@@ -1,6 +1,6 @@
 use zipeek_ai_protocol::failure::AiFailure;
 use zipeek_local_tls::is_managed_ai_url;
-use zipeek_browser::ai_configuration::{AiConfigurationStore, ExternalAiEndpoint};
+use zipeek_browser::ai_configuration::*;
 use super::AiRuntime;
 
 use web_sys::Storage;

@@ -4,7 +4,7 @@ use gloo::timers::future::TimeoutFuture;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_db::refinement::QueueStatus;
-use zipeek_services::refinement::{RefinementService, SourceStatus};
+use zipeek_services::refinement::*;
 
 const SNAPSHOT_INTERVAL_MS: u32 = 2_500;
 

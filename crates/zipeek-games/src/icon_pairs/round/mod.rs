@@ -5,10 +5,10 @@ pub use generation::supports;
 use generation::{choose_review_words, choose_words, shuffle};
 
 use std::collections::BTreeMap;
-use zipeek_core::{HskLevel, Word, normalize_for_comparison};
+use zipeek_core::*;
 
-use super::catalogue::{IconWord, all_words};
-use super::config::{Assistance, GameConfig, MistakeLimit, Source};
+use super::catalogue::*;
+use super::config::*;
 
 #[derive(Clone, PartialEq)]
 pub struct Candidate {
@@ -364,7 +364,7 @@ impl Round {
 
 #[cfg(test)]
 mod tests {
-    use super::compatibility::{compatible, similar_icons};
+    use super::compatibility::*;
     use super::*;
 
     #[test]

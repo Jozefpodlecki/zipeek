@@ -1,6 +1,6 @@
-use super::state::{CloudSetupState, SetupAction};
+use super::state::*;
 use yew::prelude::*;
-use zipeek_exercises::cloud_match::{GameLength, LifeLimit};
+use zipeek_exercises::cloud_match::*;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 

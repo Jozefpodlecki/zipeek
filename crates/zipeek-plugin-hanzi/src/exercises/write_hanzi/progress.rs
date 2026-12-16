@@ -1,8 +1,6 @@
 use std::rc::Rc;
 use yew::prelude::*;
-use zipeek_pedagogy::learning::assessment::{
-    AssessmentCapability, AssessmentEvidence, ExerciseAssessment,
-};
+use zipeek_pedagogy::learning::assessment::*;
 use zipeek_pedagogy::writing::assessment::summarize as summarize_writing;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

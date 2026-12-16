@@ -1,19 +1,17 @@
 use super::error_page::ErrorPage;
 #[cfg(all(not(debug_assertions), not(feature = "release-e2e")))]
 use super::release_deterrent::ReleaseDeterrent;
-use super::storage_lifecycle::{StorageLifecycle, use_storage_lifecycle};
+use super::storage_lifecycle::*;
 use crate::documents::DocumentService;
 use crate::home::LandingPage;
 use crate::platform::ai::AiRuntime;
 use crate::platform::database::context::DatabaseStatus;
-use crate::platform::database::hooks::{use_database_status, use_dictionary};
+use crate::platform::database::hooks::*;
 use crate::platform::storage::use_local_storage;
 use crate::platform::storage::{
     AppStorageSession, finish_reset_onboarding, personal_data::OpfsStore,
 };
-use crate::practice::{
-    PlannedSessionProvider, PracticeProfilesStore, PracticeSessionStore, QuizSessionProvider,
-};
+use crate::practice::*;
 use crate::settings::PreferencesService;
 use crate::shared::notifications::NotificationProvider;
 use zipeek_services::speech::SpeechService;
@@ -26,10 +24,10 @@ use zipeek_browser::document::BrowserDocument;
 use zipeek_browser::static_assets::StaticAssetClient;
 use zipeek_browser::storage::StorageGeneration;
 use zipeek_browser::time::PerformanceClock;
-use zipeek_services::{AppServices, RuntimeKind};
+use zipeek_services::*;
 use zipeek_services::preferences::PreferencesStore;
 
-use crate::app::environment::{AppEnvironment, OperationalCapabilities};
+use crate::app::environment::*;
 use crate::app::routing::{Route, switch};
 use crate::app::shell::app_shell::AppShell;
 use crate::appearance::ThemeProvider;
@@ -43,7 +41,7 @@ use crate::platform::desktop::window::WindowChromeProvider;
 #[cfg(debug_assertions)]
 use crate::platform::diagnostics::RefinementTaskProvider;
 use crate::simulator::SimulatorTaskProvider;
-use crate::statistics::{LearningTargetProvider, PedagogyAnalysisProvider};
+use crate::statistics::*;
 use zipeek_browser::events::BrowserErrorMonitor;
 
 #[function_component(App)]

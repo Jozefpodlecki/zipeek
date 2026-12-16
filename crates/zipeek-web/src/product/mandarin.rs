@@ -1,6 +1,6 @@
-use zipeek_application::dictionary::{LexicalEntryDescriptor, ProficiencyDescriptor, WrittenFormDescriptor};
-use zipeek_application::preferences::{LexicalFieldSetting, LexicalPresentationField, PresentationLayout};
-use zipeek_plugin_web::{ProductComposition, WebPlugin};
+use zipeek_application::dictionary::*;
+use zipeek_application::preferences::*;
+use zipeek_plugin_web::*;
 
 const PLUGINS: &[WebPlugin] = &[
     #[cfg(feature = "hanzi-studio")]

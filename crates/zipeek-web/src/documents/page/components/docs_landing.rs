@@ -1,6 +1,6 @@
 use std::rc::Rc;
 use zipeek_ui::button::Button;
-use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 
 use yew::prelude::*;
@@ -8,7 +8,7 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 use zipeek_docs::DocumentEntry;
 
-use zipeek_docs::{group_entries, ordered_categories};
+use zipeek_docs::*;
 
 use super::super::navigation::doc_route;
 use crate::app::Route;

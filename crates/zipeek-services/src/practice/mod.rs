@@ -1,4 +1,4 @@
-use crate::dictionary::{DictionaryRepository, TextReadingCandidates};
+use crate::dictionary::*;
 mod filters;
 mod graphic_material;
 mod profiles;
@@ -12,9 +12,9 @@ use std::collections::BTreeSet;
 
 use zipeek_core::{Word, WordId, practice::PracticeFilter, round::CandidatePool};
 
-use crate::dictionary::{Database, DbError};
+use crate::dictionary::*;
 
-use zipeek_db::practice::{PracticeSelectionPolicy, PracticeVocabularyQuery};
+use zipeek_db::practice::*;
 
 #[derive(Clone, PartialEq)]
 pub struct PracticeRepository(Database);

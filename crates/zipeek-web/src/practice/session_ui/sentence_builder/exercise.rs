@@ -1,6 +1,6 @@
 use super::audio::use_builder_audio;
 use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
-use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::*;
 use crate::practice::session_ui::sentence_presentation::SentenceActionKind;
 use crate::practice::session_ui::sentence_presentation::SentenceActions;
 use crate::practice::session_ui::sentence_presentation::SentencePrompt as SharedSentencePrompt;
@@ -9,9 +9,7 @@ use web_sys::MouseEvent;
 use yew::{Callback, Html, Properties, Reducible, function_component, html};
 use yew::functional::{use_effect_with, use_reducer_eq};
 use yew_icons::IconData;
-use zipeek_exercises::sentence_builder::{
-    BuilderAction, BuilderChallenge, BuilderState, TileId, Verdict,
-};
+use zipeek_exercises::sentence_builder::*;
 use zipeek_ui::button::IconButton;
 use zipeek_ui::typography::Typography;
 

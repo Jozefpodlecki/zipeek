@@ -3,9 +3,8 @@ use super::playback::use_quiz_playback;
 use super::state::QuizInteractionState;
 use crate::dictionary::SenseBadges;
 use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
-use zipeek_plugin_web::practice::feedback::{AnswerState, FeedbackVerdict};
-use zipeek_plugin_web::practice::feedback::{ExercisePrimaryAction, ExerciseReview};
-use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::feedback::*;
+use zipeek_plugin_web::practice::review_slot::*;
 use crate::settings::use_preferences_service;
 use std::{collections::BTreeMap, rc::Rc};
 use yew::prelude::*;
@@ -14,9 +13,9 @@ use zipeek_core::practice::QuizModality;
 use zipeek_exercises::local_quiz::QuizInteractionAction;
 use zipeek_exercises::local_quiz::QuizRound;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 use zipeek_ui::display::PlaybackWaveform;
-use zipeek_ui::layout::{GridStyle, VisualAsset, VisualLoad, VisualMedia};
+use zipeek_ui::layout::*;
 
 #[derive(Properties, PartialEq)]
 pub struct MultipleChoiceProps {

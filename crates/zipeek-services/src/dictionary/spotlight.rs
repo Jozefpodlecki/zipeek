@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use zipeek_core::WordId;
 
-use super::{BrowseRelation, DbError, DictionaryEntrySummary, DictionaryMeaning, LexicalCriteria, WordQueryService};
+use super::*;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct WordSpotlightData {

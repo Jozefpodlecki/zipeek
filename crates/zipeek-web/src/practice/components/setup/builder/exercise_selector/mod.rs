@@ -8,7 +8,7 @@ use zipeek_exercises::{definition::required_external_services, practice_draft::P
 
 use self::exercise_tile::ExerciseTile;
 
-use crate::app::{exercise_is_registered, exercise_is_selectable};
+use crate::app::*;
 use crate::practice::components::descriptor::EXERCISES;
 
 pub fn eligible_exercise_ids(database: &Database, advanced: bool, skill: Option<&str>) -> Vec<&'static str> {

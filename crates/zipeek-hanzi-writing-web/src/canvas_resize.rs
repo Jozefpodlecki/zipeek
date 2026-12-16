@@ -1,4 +1,4 @@
-use super::capture::{CanvasCapture, CanvasGeometry};
+use super::capture::*;
 use gloo::events::EventListener;
 use std::{cell::Cell, rc::Rc};
 use web_sys::{HtmlCanvasElement, Window};

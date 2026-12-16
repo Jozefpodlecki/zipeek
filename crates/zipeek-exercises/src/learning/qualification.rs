@@ -1,7 +1,5 @@
 use super::calendar::local_day_number;
-use super::model::{
-    AssessmentObservation, EvidenceKind, ExerciseAttempt, InputMode, ObservationOutcome, Skill,
-};
+use super::model::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EvidenceValidity {
@@ -164,7 +162,7 @@ pub fn validate_observation(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::learning::{AttemptCompletion, CueFlags, TargetKind};
+    use crate::learning::*;
 
     fn attempt(mode: InputMode) -> ExerciseAttempt {
         ExerciseAttempt {

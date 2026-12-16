@@ -3,7 +3,7 @@ use zipeek_e2e::ChromeDevTools;
 use zipeek_e2e::js_scripts::platform;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::browser;
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 pub async fn shell_and_card_styling(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

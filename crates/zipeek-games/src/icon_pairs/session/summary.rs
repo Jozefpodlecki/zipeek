@@ -1,10 +1,10 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
 
-use super::super::state::{Termination, Totals};
+use super::super::state::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SessionSummaryProps {

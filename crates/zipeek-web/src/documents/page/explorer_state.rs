@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 
-use zipeek_docs::{category, topic};
+use zipeek_docs::*;
 
 
 pub type TopicKey = (String, String);

@@ -1,6 +1,6 @@
 use crate::contexts::notifications::use_notification_service;
 use crate::contexts::speech::use_speech_service;
-use zipeek_services::speech::{PreparedPronunciation, PronunciationDownloadError, SpeechService};
+use zipeek_services::speech::*;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;

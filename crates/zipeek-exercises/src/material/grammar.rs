@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use zipeek_pedagogy::grammar::catalogue::{GRAMMAR_PATTERNS, GrammarPattern};
+use zipeek_pedagogy::grammar::catalogue::*;
 
 pub fn grammar_entries() -> impl Iterator<Item = GrammarPattern> {
     GRAMMAR_PATTERNS.iter().copied()

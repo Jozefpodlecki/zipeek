@@ -1,5 +1,5 @@
 use web_sys::Element;
-use zipeek_core::material::{WorldFeature, WorldFeatureId};
+use zipeek_core::material::*;
 
 pub fn project_selection(
     element: &Element,

@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use super::config::Config;
-use super::layout::{Layout, Point, Random};
+use super::layout::*;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AnimationVariant {

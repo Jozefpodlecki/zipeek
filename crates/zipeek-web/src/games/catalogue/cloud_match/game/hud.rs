@@ -1,5 +1,5 @@
 use zipeek_exercises::cloud_match::GameLength;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

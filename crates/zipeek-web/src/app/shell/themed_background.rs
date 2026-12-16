@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_themes::{ThemeRequest, resolve_theme};
+use zipeek_themes::*;
 
 use crate::appearance::use_appearance;
 

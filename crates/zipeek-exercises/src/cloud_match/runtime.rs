@@ -1,6 +1,6 @@
 use std::iter::once;
 
-use super::{CloudGame, CloudSide, TapResult};
+use super::*;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CloudSession {

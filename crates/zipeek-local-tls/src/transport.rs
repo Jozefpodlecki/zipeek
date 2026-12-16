@@ -340,7 +340,7 @@ impl Listener for TlsListener {
 
 #[cfg(test)]
 mod tests {
-    use super::{DeadlineSocket, PeerScope, require_loopback};
+    use super::*;
     use std::{
         io::{ErrorKind, Read, Write},
         net::{TcpListener, TcpStream},

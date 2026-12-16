@@ -119,7 +119,7 @@ impl CacheStatus {
 
 #[cfg(test)]
 mod tests {
-    use super::{CacheAction, CacheFailure, CacheStatus, valid_cache_digest};
+    use super::*;
     #[test]
     fn cache_http_failures_are_distinct() {
         assert_eq!(CacheFailure::from_http(200), None);

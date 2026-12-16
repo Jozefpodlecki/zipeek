@@ -1,6 +1,6 @@
 use crate::app::routing::Route;
 use crate::app::shell::navigation::Navigation;
-use crate::app::stage_transition::{StageAnimation, StageAnimator};
+use crate::app::stage_transition::*;
 use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
 use gloo::events::EventListener;

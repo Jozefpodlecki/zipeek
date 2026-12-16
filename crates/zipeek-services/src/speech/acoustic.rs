@@ -2,7 +2,7 @@ use wasm_bindgen::JsValue;
 use zipeek_application::speech::PronunciationRequest;
 use zipeek_browser::local_speech::{self, AcousticMeasurements};
 
-use super::{PreparedPronunciation, SpeechError, SpeechMode, SpeechService};
+use super::*;
 
 #[derive(Clone, PartialEq)]
 pub struct AcousticComparison {

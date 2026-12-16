@@ -1,6 +1,6 @@
 use super::state::AiSettingsState;
 use yew::prelude::*;
-use zipeek_ui::feedback::{StatusKind, StatusNotice};
+use zipeek_ui::feedback::*;
 use zipeek_ui::typography::Typography;
 
 pub fn status(state: &AiSettingsState) -> Html {

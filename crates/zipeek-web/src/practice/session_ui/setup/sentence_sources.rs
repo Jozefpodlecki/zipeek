@@ -2,7 +2,7 @@ use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::{UseStateHandle, hook, use_effect_with, use_state};
-use zipeek_db::sentence_bank::{SentenceBankQuery, SentenceBankResponse, SentenceSetRecord};
+use zipeek_db::sentence_bank::*;
 use zipeek_services::database::DatabaseService;
 
 use crate::platform::service_hooks::use_database_service;

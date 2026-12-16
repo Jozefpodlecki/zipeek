@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use wasm_bindgen::JsValue;
 use web_sys::Element;
-use zipeek_core::material::{WorldFeature, WorldFeatureId};
+use zipeek_core::material::*;
 use zipeek_db::learning::material_progress::MaterialProgress;
 
 use super::state::WorldInventory;

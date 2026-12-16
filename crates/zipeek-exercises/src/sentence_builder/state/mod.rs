@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use super::BuilderChallenge;
-use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
+use zipeek_core::sentence_tiles::*;
+use zipeek_pedagogy::learning::assessment::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TileId(usize);

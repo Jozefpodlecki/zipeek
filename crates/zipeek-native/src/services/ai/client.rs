@@ -1,8 +1,8 @@
 use std::{net::SocketAddr, time::Duration};
-use zipeek_local_tls::{AI_PORT, is_managed_ai_url};
+use zipeek_local_tls::*;
 
 use serde_json::Value;
-use zipeek_ai_protocol::failure::{AiFailure, HTTP_COMPLETION_DEADLINE};
+use zipeek_ai_protocol::failure::*;
 
 use crate::services::native_http::{HttpRequest, HttpResponse, Method, Transport, request};
 
@@ -207,7 +207,7 @@ pub async fn complete(
 
 #[cfg(test)]
 mod tests {
-    use super::{validate_credentials, validated_endpoint};
+    use super::*;
 
     #[test]
     fn blocks_untrusted_destination_and_credentials() {

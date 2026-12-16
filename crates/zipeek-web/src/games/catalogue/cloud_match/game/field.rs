@@ -1,9 +1,4 @@
-use super::{
-    dom::CloudDom,
-    exit,
-    motion::{CloudId, CloudMotion, CloudWorld},
-    tile,
-};
+use super::{dom::CloudDom, exit, motion::*, tile};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -11,7 +6,7 @@ use std::{
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use zipeek_browser::animation::FrameQueue;
-use zipeek_exercises::cloud_match::{CloudGame, CloudSide};
+use zipeek_exercises::cloud_match::*;
 
 #[derive(Properties, PartialEq)]
 pub struct CloudFieldProps {

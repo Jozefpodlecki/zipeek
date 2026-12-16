@@ -4,11 +4,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::Window;
 
-use super::{
-    TauriError,
-    commands::{Command, Load},
-    error::message,
-};
+use super::{TauriError, commands::*, error::message};
 use crate::RuntimeKind;
 
 pub struct TauriClient {

@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 use serde_json::json;
-use zipeek_application::practice::session::{GraphicMaterialCapability, SessionRequirements};
+use zipeek_application::practice::session::*;
 use zipeek_application::practice::GraphicMaterialCoverage;
 use zipeek_core::Word;
 

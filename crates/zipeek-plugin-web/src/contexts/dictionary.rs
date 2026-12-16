@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use uuid::Uuid;
 use yew::prelude::*;
-use zipeek_services::dictionary::{Dictionary, DictionarySearchScope, WordQueryService};
+use zipeek_services::dictionary::*;
 
 #[hook]
 pub fn use_dictionary() -> Dictionary {

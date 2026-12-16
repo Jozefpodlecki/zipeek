@@ -6,8 +6,8 @@ use yew::prelude::*;
 
 use crate::platform::diagnostics::use_database_debug_service;
 
-use super::catalog::{InspectorMode, InspectorResult};
-use super::inspector_state::{InspectorAction, InspectorState};
+use super::catalog::*;
+use super::inspector_state::*;
 use super::inspector_view::InspectorView;
 use super::state::WorkspaceState;
 

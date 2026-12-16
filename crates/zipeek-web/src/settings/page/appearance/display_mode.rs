@@ -2,7 +2,7 @@ use yew::prelude::*;
 use zipeek_ui::button::Button;
 use zipeek_ui::typography::Typography;
 
-use crate::appearance::{use_theme, use_theme_commands};
+use crate::appearance::*;
 
 #[function_component(DisplayMode)]
 pub fn display_mode() -> Html {

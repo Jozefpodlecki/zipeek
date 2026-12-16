@@ -1,14 +1,8 @@
-use super::{
-    NativeServices, ServiceError,
-    health::{self, HEALTH_TIMEOUT},
-    managed_child::ContainedChild,
-    output::OutputTail,
-    ownership,
-    registry::{ManagedProcess, ServiceKey, Transition},
-};
+use std::mem::take;
+use super::{NativeServices, ServiceError, health::{self, HEALTH_TIMEOUT}, managed_child::ContainedChild, output::OutputTail, ownership, registry::*};
 use crate::downloads::catalog::ModelSlot;
 use thiserror::Error;
-use zipeek_local_tls::{CertificateDirectory, service::{ServiceHealth, ServiceIdentity, ServiceLease}};
+use zipeek_local_tls::{CertificateDirectory, service::*};
 use std::collections::HashMap;
 use std::{
     env,
@@ -344,7 +338,7 @@ impl NativeServices {
         let mut processes = {
             let mut registry = self.lock()?;
             registry.cancel_transitions();
-            std::mem::take(&mut registry.processes)
+            take(&mut registry.processes)
         };
         let mut failures = Vec::new();
         let stopped = thread::scope(|scope| {

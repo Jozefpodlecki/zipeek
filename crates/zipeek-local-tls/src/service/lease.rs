@@ -1,3 +1,4 @@
+use std::str::from_utf8;
 use std::{
     fs::{self, File, OpenOptions},
     io::{self, Read, Write},
@@ -14,7 +15,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::CertificateDirectory;
-use super::{ServiceIdentity, ServiceInstanceId, ServiceKind, ServiceOwnerId, valid_instance_id};
+use super::*;
 
 #[derive(Debug, Error)]
 pub enum ServiceLeaseError {
@@ -242,7 +243,7 @@ fn read_credential(path: &Path) -> Result<LeaseCredential, ServiceLeaseError> {
     if !valid_instance_id(&credential.owner_id.0)
         || credential.secret.len() != 72
         || !credential.secret.as_bytes().chunks_exact(36).all(|part| {
-            std::str::from_utf8(part).is_ok_and(valid_instance_id)
+            from_utf8(part).is_ok_and(valid_instance_id)
         })
     {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "Invalid ownership credential").into());
@@ -257,7 +258,7 @@ fn lock_busy(error: &io::Error) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{LeaseTransaction, ServiceKind, ServiceLease, ServiceLeaseError, open_private, record_path};
+    use super::*;
     use std::{env, fs, io::Write, path::PathBuf};
     use uuid::Uuid;
 

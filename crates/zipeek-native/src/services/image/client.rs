@@ -6,8 +6,8 @@ use std::{
     net::{Ipv4Addr, SocketAddr, SocketAddrV4},
     time::Duration,
 };
-use zipeek_image_server::protocol::{GenerateRequest, ImageJob};
-use zipeek_local_tls::service::{ServiceHealth, ServiceKind};
+use zipeek_image_server::protocol::*;
+use zipeek_local_tls::service::*;
 
 use super::error::ImageError;
 use crate::services::native_http::{HttpRequest, HttpResponse, Method, Transport, request};

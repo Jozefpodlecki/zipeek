@@ -1,7 +1,7 @@
 use super::{ServiceAvailability, ServiceOperation, probe};
 use std::rc::Rc;
 use yew::prelude::*;
-use zipeek_services::process::{ServiceFailure, ServiceFailureKind, ServiceStatus};
+use zipeek_services::process::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct ManagementOperation {

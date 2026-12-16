@@ -1,6 +1,6 @@
 use std::fmt::Result as FmtResult;
 use std::fmt::{Display, Formatter};
-use zipeek_services::{ServiceError, TauriError};
+use zipeek_services::*;
 
 use zipeek_db::dictionary::DictionarySchemaError;
 use zipeek_db::wasm::{DbError as BrowserDbError, DictionaryTransportError};

@@ -1,11 +1,9 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
-use zipeek_exercises::province_quest::{
-    Difficulty, GameConfig, LearningSupport, MistakeAllowance, RoundLimit,
-};
+use zipeek_exercises::province_quest::*;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 

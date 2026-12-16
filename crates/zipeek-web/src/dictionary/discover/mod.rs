@@ -7,7 +7,7 @@ use zipeek_ui::typography::Typography;
 use crate::settings::use_preferences_service;
 use crate::shared::randomness::random_seed;
 
-use super::{LexicalCriteria, LexicalFilterPicker, WordSpotlight};
+use super::*;
 use settings::DiscoverySettings;
 
 #[function_component(Discover)]

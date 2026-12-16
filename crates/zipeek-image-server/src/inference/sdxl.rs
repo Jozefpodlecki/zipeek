@@ -14,7 +14,7 @@ use candle_nn::Module;
 use candle_transformers::models::stable_diffusion;
 use tokenizers::Tokenizer;
 
-use super::{GeneratedImage, ImageBackend, ImageGenerationError};
+use super::*;
 use crate::error::SdxlSetupError;
 
 #[derive(Clone)]

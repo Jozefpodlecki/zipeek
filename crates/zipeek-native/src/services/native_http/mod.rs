@@ -181,7 +181,7 @@ pub(super) fn request_with<S: Read + Write>(
 
 #[cfg(test)]
 mod tests {
-    use super::{HttpError, HttpRequest, Method, read_response, request_with};
+    use super::*;
     use std::io::{Cursor, Error, ErrorKind};
     use std::time::Duration;
 

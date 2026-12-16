@@ -1,11 +1,11 @@
-use crate::shared::ui::{ConfirmationDialog, Drawer};
+use crate::shared::ui::*;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, ButtonVariant, CopyButton};
-use zipeek_ui::display::{DescriptionItem, DescriptionList, DescriptionListDensity};
-use zipeek_ui::overlay::{ContextMenu, ContextMenuItem, InfoPopover, InfoPopoverDensity};
-use zipeek_ui::layout::{ActionToolbar, Panel, PanelStyle};
+use zipeek_ui::button::*;
+use zipeek_ui::display::*;
+use zipeek_ui::overlay::*;
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

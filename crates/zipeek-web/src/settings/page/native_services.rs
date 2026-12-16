@@ -1,12 +1,12 @@
 use super::service_details::ServiceDetails;
-use crate::platform::service_management::{ServiceAvailability, ServiceHandle, ServiceOperation};
+use crate::platform::service_management::*;
 use zipeek_plugin_web::presentation::TechnicalDetails;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_local_tls::service::ServiceKind;
-use zipeek_services::process::{ServiceFailure, ServiceFailureKind, ServicePhase};
+use zipeek_services::process::*;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::button::*;
 
 #[derive(Clone, PartialEq, Properties)]
 pub struct NativeServicePanelProps {

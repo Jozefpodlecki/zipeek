@@ -1,9 +1,9 @@
-use zipeek_application::dictionary::{FilterChoice, FilterChoices};
+use zipeek_application::dictionary::*;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use zipeek_ui::input::{OptionItem, OptionList};
+use zipeek_ui::input::*;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseFilterSuggestionsProps {

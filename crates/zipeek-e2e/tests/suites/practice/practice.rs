@@ -3,7 +3,7 @@ use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::page_objects::round;
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 async fn ready(driver: &WebDriver, variant: &str) -> WebDriverResult<WebElement> {
     driver

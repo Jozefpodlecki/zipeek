@@ -3,13 +3,13 @@ use crate::platform::ai::use_ai_runtime;
 use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_ai_protocol::{Sentence, evaluation_messages_for_direction, parse_evaluation};
+use zipeek_ai_protocol::*;
 use zipeek_core::sentence_tiles::assembled_answer_with_separator;
 use zipeek_exercises::translation::TranslationDirection;
 
 use crate::platform::ai::TranslationTask;
 
-use super::state::{TranslationAction, TranslationState};
+use super::state::*;
 
 pub struct EvaluationActions {
     pub check: Callback<MouseEvent>,

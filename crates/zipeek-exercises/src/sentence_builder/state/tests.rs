@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use super::{BuilderAction, BuilderState, DragSource, DropTarget, MoveDirection, TileId, Verdict};
-use crate::sentence_builder::{BuilderChallenge, PROMPTS, SentencePrompt};
+use super::*;
+use crate::sentence_builder::*;
 
 fn builder_state(prompt: &SentencePrompt, automatic: bool, retry: bool) -> BuilderState {
     BuilderState::new(Arc::new(BuilderChallenge::authored(prompt, 0).unwrap()), automatic, retry)

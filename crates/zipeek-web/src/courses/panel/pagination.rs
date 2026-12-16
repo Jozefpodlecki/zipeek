@@ -1,7 +1,7 @@
 use super::ACTION_CLASSES;
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::{PagePosition, Pagination};
+use zipeek_ui::navigation::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SetPaginationProps {

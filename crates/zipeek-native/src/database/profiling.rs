@@ -1,8 +1,8 @@
 use super::diagnostics_log::DiagnosticsLog;
 use serde_json::{Value, json};
 use std::{path::Path, time::Instant};
-use zipeek_db::native::{Connection, Parameters, QueryParameters, QueryTimer};
-use zipeek_db::resource_settings::{DatabaseResourceSettings, SearchPlanMode};
+use zipeek_db::native::*;
+use zipeek_db::resource_settings::*;
 
 #[derive(Default)]
 pub struct QueryDiagnostics {
@@ -142,7 +142,7 @@ mod tests {
     use serde_json::{Value, json};
     use std::{env, fs, process::id, time::{Instant, SystemTime, UNIX_EPOCH}};
     use zipeek_db::native::Parameters;
-    use zipeek_db::resource_settings::{DatabaseResourceSettings, SearchPlanMode};
+    use zipeek_db::resource_settings::*;
 
     #[test]
     fn explain_then_execute_survives_unavailable_diagnostic_log() {

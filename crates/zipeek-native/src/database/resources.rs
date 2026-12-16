@@ -4,7 +4,7 @@ use std::{
     process::id,
     sync::atomic::{AtomicU64, Ordering},
 };
-use zipeek_db::native::{Connection, Parameters};
+use zipeek_db::native::*;
 use zipeek_db::resource_settings::ResourceBudget;
 
 static NEXT_CONNECTION: AtomicU64 = AtomicU64::new(0);

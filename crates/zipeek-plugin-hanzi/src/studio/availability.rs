@@ -3,7 +3,7 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_plugin_web::contexts::hanzi::use_hanzi_repository;
-use zipeek_services::{dictionary::DbError, hanzi::{HanziAvailability, HanziRepository}};
+use zipeek_services::{dictionary::DbError, hanzi::*};
 
 #[derive(Clone)]
 pub enum Availability {

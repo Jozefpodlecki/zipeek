@@ -1,9 +1,7 @@
 use crate::dictionary::PartOfSpeechBadges;
 use yew::prelude::*;
 use zipeek_application::dictionary::LexicalEntryDescriptor;
-use zipeek_application::preferences::{
-    LexicalPresentationField, LexicalPresentationProfile, PresentationLayout,
-};
+use zipeek_application::preferences::*;
 use zipeek_ui::display::Badge;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;

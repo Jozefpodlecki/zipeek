@@ -1,10 +1,5 @@
-use zipeek_e2e::page_objects::{
-    WebDriverActions,
-    practice_setup::{ExerciseId, PracticeSetup},
-    selectors::word_mosaics as mosaic,
-    session,
-};
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::page_objects::{WebDriverActions, practice_setup::*, selectors::word_mosaics as mosaic, session};
+use zipeek_e2e::*;
 
 pub async fn complete_word_mosaics_round(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

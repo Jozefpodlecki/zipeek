@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::{AnswerMode, Difficulty, GeoDataset, MapRegion, QuestionKind};
+use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Question {
@@ -132,7 +132,7 @@ pub fn build_deck(
 
 #[cfg(test)]
 mod tests {
-    use crate::province_quest::{Action, GameConfig, Phase, RoundLimit, Termination};
+    use crate::province_quest::*;
 
     use super::*;
     use crate::province_quest::RegionKind;

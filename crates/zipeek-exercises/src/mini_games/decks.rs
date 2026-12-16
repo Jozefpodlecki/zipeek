@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::{CLASSIFIER_QUESTIONS, NAVIGATION_ROUTE, SENTENCE_QUESTIONS};
+use super::*;
 
 pub fn classifier_rounds<'a>(words: impl IntoIterator<Item = &'a str>) -> Vec<usize> {
     let known: HashSet<&str> = words

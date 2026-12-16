@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_ui::input::{IntegerRange, NumberField, NumberUpdate};
+use zipeek_ui::input::*;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 

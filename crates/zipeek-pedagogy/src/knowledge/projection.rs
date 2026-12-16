@@ -1,4 +1,4 @@
-use super::{KnowledgeEntityId, KnowledgeState, ScoringPolicy};
+use super::*;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

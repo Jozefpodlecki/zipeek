@@ -1,11 +1,11 @@
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_application::preferences::{DiscoveryMode, DiscoveryPreferences};
+use zipeek_application::preferences::*;
 use zipeek_core::Word;
-use zipeek_services::image_generation::{DEFAULT_URL, forget_vocabulary_image};
+use zipeek_services::image_generation::*;
 use zipeek_ui::layout::VisualLoad;
 
-use crate::dictionary::{LexicalCriteria, use_word_query_service};
+use crate::dictionary::*;
 use crate::platform::{service_hooks::use_native_image, storage::use_storage_generation};
 use crate::settings::use_preferences_service;
 use crate::shared::request_lifecycle::use_request_scope;

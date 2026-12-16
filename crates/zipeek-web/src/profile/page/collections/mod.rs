@@ -1,10 +1,5 @@
 use zipeek_ui::feedback::LoadingState;
-use zipeek_ui::{
-    attributes::DataAttributes,
-    button::IconButton,
-    input::TextField,
-    layout::{CollectionListRow, CollectionWorkspace},
-};
+use zipeek_ui::{attributes::DataAttributes, button::IconButton, input::TextField, layout::*};
 mod character_review;
 mod member_browser;
 mod vocabulary;
@@ -15,13 +10,11 @@ mod resource;
 mod review;
 
 use crate::app::Route;
-use crate::courses::{
-    MATERIAL_ACTION_CLASSES, MaterialPracticeAction, MaterialPresentation, use_material_repository,
-};
+use crate::courses::*;
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::Revision;
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
+use crate::shared::ui::*;
 use crate::statistics::use_material_progress;
 use member_browser::MemberBrowser;
 use resource::{CollectionResource, use_collection_resource};
@@ -29,7 +22,7 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
-use zipeek_core::material::{AcquisitionKind, MaterialSetId};
+use zipeek_core::material::*;
 
 #[derive(Properties, PartialEq)]
 pub struct AcquiredCollectionsProps {

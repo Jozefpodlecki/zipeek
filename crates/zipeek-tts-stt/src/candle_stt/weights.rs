@@ -3,14 +3,7 @@ use std::path::Path;
 use candle_core::{DType, Device};
 use candle_nn::VarBuilder;
 
-use super::{
-    QwenAsrAssets,
-    decoder::{
-        TEXT_FFN_WIDTH, TEXT_HEAD_WIDTH, TEXT_HEADS, TEXT_KV_HEADS, TEXT_LAYERS, TEXT_WIDTH,
-    },
-    encoder::{AUDIO_ENCODER_LAYERS, AUDIO_FFN_WIDTH, AUDIO_OUTPUT_WIDTH},
-    stem::{QWEN_ASR_06B_CONV_CHANNELS, QWEN_ASR_06B_ENCODER_WIDTH},
-};
+use super::{QwenAsrAssets, decoder::*, encoder::*, stem::*};
 
 pub fn probe_qwen_asr_checkpoint(checkpoint: &Path, device: &Device) -> Result<(), String> {
     QwenAsrAssets::from_checkpoint(checkpoint)

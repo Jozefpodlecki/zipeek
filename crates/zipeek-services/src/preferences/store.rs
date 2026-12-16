@@ -1,6 +1,6 @@
 use super::PreferencesError;
 use web_sys::Storage;
-use zipeek_application::preferences::{KEY, Preferences};
+use zipeek_application::preferences::*;
 use zipeek_browser::storage::StorageGeneration;
 
 #[derive(Clone, Debug, PartialEq)]

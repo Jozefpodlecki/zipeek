@@ -1,4 +1,4 @@
-use super::games::{Game, GameSummary};
+use super::games::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -277,12 +277,10 @@ impl RecordedGameDetails {
 
 #[cfg(test)]
 mod tests {
-    use crate::learning::{
-        EVIDENCE_VERSION, EventId, LearningEvent, LearningEventKind, LearningTime, RecordingSource,
-    };
+    use crate::learning::*;
 
-    use super::{IconPairObservation, IconPairOutcome, RecordedGameDetails, RecordedGameResult};
-    use crate::learning::games::{Game, GameResult, GameSummary};
+    use super::*;
+    use crate::learning::games::*;
 
     fn observations() -> Vec<IconPairObservation> {
         [

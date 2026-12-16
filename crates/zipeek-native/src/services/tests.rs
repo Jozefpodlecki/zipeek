@@ -1,13 +1,9 @@
-use super::registry::{ServiceFailureKind, ServicePhase};
-use super::{
-    NativeServices, ServiceError,
-    health::{HEALTH_TIMEOUT, health_ready_with_tls},
-    managed_child::ContainedChild,
-    output::OutputTail,
-    registry::{ManagedChild, ManagedProcess, ProcessExit, ServiceKey},
-};
+use std::time::Duration;
+use std::time::Instant;
+use super::registry::*;
+use super::{NativeServices, ServiceError, health::*, managed_child::ContainedChild, output::OutputTail, registry::*};
 use std::collections::HashMap;
-use zipeek_local_tls::{TlsFixture, service::{ServiceControl, ServiceKind}};
+use zipeek_local_tls::{TlsFixture, service::*};
 use std::path::PathBuf;
 use std::{
     io::{Read, Write},
@@ -276,7 +272,7 @@ fn contained_child_captures_both_output_streams() {
     let output = OutputTail::attach(&mut command).expect("attach output capture");
     let mut child =
         ManagedChild::Spawned(ContainedChild::spawn(command).expect("spawn contained child"));
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(5);
     assert!(matches!(child.wait_until(deadline).expect("wait for child"), ProcessExit::Known(status) if status.code() == Some(7)));
     let details = output.describe_exit("fixture failure".into());
     assert!(details.contains("output-marker"), "{details}");

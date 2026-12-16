@@ -1,7 +1,7 @@
-use super::state::{CloudSetupState, SetupAction};
+use super::state::*;
 use yew::prelude::*;
 use zipeek_exercises::cloud_match::SpawnMode;
-use zipeek_ui::input::{CheckState, Checkbox};
+use zipeek_ui::input::*;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 

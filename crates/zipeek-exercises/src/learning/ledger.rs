@@ -2,8 +2,8 @@ use super::calendar::local_day_number;
 
 use std::collections::{HashMap, HashSet};
 
-use super::model::{AssessmentObservation, ExerciseAttempt};
-use super::qualification::{EvidenceValidity, validate_observation};
+use super::model::*;
+use super::qualification::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CorrectionKind {
@@ -193,9 +193,7 @@ impl EvidenceJournal {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::learning::{
-        AttemptCompletion, CueFlags, EvidenceKind, InputMode, ObservationOutcome, Skill, TargetKind,
-    };
+    use crate::learning::*;
 
     fn fixture() -> (ExerciseAttempt, AssessmentObservation) {
         let attempt = ExerciseAttempt {

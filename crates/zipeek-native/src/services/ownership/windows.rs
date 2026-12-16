@@ -1,3 +1,5 @@
+use std::mem::size_of;
+use std::ptr::null_mut;
 use std::{
     ffi::{OsString, c_void},
     io,
@@ -161,11 +163,11 @@ fn token_user(process: Handle) -> io::Result<Vec<usize>> {
     }
     let token = ProcessHandle(token);
     let mut length = 0;
-    unsafe { GetTokenInformation(token.0, 1, std::ptr::null_mut(), 0, &mut length); }
-    if length < std::mem::size_of::<TokenUser>() as u32 || length > 64 * 1024 {
+    unsafe { GetTokenInformation(token.0, 1, null_mut(), 0, &mut length); }
+    if length < size_of::<TokenUser>() as u32 || length > 64 * 1024 {
         return Err(io::Error::other("Invalid Windows token user size"));
     }
-    let mut buffer = vec![0usize; (length as usize).div_ceil(std::mem::size_of::<usize>())];
+    let mut buffer = vec![0usize; (length as usize).div_ceil(size_of::<usize>())];
     if unsafe { GetTokenInformation(token.0, 1, buffer.as_mut_ptr().cast(), length, &mut length) } == 0 {
         return Err(io::Error::last_os_error());
     }
@@ -184,7 +186,7 @@ fn owns_listener(kind: ServiceKey, pid: u32) -> io::Result<bool> {
     let address = kind.address();
     let IpAddr::V4(ip) = address.ip() else { return Ok(false); };
     let mut size = 0;
-    let result = unsafe { GetExtendedTcpTable(std::ptr::null_mut(), &mut size, 0, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0) };
+    let result = unsafe { GetExtendedTcpTable(null_mut(), &mut size, 0, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0) };
     if result != ERROR_INSUFFICIENT_BUFFER {
         return Err(io::Error::from_raw_os_error(result as i32));
     }
@@ -200,7 +202,7 @@ fn owns_listener(kind: ServiceKey, pid: u32) -> io::Result<bool> {
         if result != 0 {
             return Err(io::Error::from_raw_os_error(result as i32));
         }
-        let returned_words = (size as usize) / std::mem::size_of::<u32>();
+        let returned_words = (size as usize) / size_of::<u32>();
         let returned = table.get(..returned_words)
             .filter(|words| !words.is_empty())
             .ok_or_else(|| io::Error::other("Invalid returned TCP table size"))?;

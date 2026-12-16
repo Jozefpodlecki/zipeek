@@ -1,6 +1,6 @@
 use std::rc::Rc;
 use yew::Reducible;
-use zipeek_exercises::cloud_match::{Difficulty, GameLength, LifeLimit, MatchMode, SpawnMode};
+use zipeek_exercises::cloud_match::*;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct CloudSetupState {

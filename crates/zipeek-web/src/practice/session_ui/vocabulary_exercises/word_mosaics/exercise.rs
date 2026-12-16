@@ -9,7 +9,7 @@ use zipeek_core::Word;
 use zipeek_plugin_web::practice::{instruction::InstructionIcon, surface::ExerciseSurface};
 
 use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
-use zipeek_exercises::word_mosaics::{MosaicAction, mosaic_complete, mosaic_tiles};
+use zipeek_exercises::word_mosaics::*;
 
 use super::state::MosaicState;
 

@@ -1,6 +1,6 @@
 use super::controller::WritingState;
 use zipeek_application::preferences::HanziAnimationSpeed;
-use zipeek_handwriting::{AnimationCompletion, WritingAnimation};
+use zipeek_handwriting::*;
 
 pub const ACCEPT_MS: u32 = 220;
 pub const DEMO_HOLD_MS: u32 = 400;

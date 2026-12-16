@@ -1,23 +1,13 @@
 use crate::courses::MaterialRepository;
-use crate::dictionary::{TextReadingCandidates, resolve_text_readings};
+use crate::dictionary::*;
 use crate::platform::ai::ai_failure_message;
 use zipeek_services::practice::PracticeRepository;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use zipeek_ai_protocol::{
-    prompts::{
-        conversation_practice::{ConversationDraft, ConversationPlan},
-        dialogue_response::{DialogueResponseDraft, DialogueResponsePlan},
-        reading_comprehension::{ReadingDraft, ReadingPlan},
-        story_builder::{StoryPlan, StorySentences},
-    },
-    structured_schema::{
-        conversation_draft, dialogue_response_draft, reading_draft, story_sentences,
-    },
-};
+use zipeek_ai_protocol::{prompts::{conversation_practice::*, dialogue_response::*, reading_comprehension::*, story_builder::*}, structured_schema::*};
 use zipeek_application::practice::GenerationTrace;
 use zipeek_application::practice::GrammarSelection;
-use zipeek_exercises::ai_narrative::{NarrativeSettings, is_story_hanzi, valid_story_pinyin};
+use zipeek_exercises::ai_narrative::*;
 
 use crate::platform::ai::AiRuntime;
 

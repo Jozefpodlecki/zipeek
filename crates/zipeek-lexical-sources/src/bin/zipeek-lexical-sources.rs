@@ -1,6 +1,6 @@
 use std::error::Error as StdError;
 use std::{env, path::PathBuf};
-use zipeek_lexical_sources::{LexicalSources, LookupRequest, Provider, SourceConfig};
+use zipeek_lexical_sources::*;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn StdError>> {

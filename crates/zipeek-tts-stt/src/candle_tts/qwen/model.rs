@@ -3,11 +3,7 @@ use std::path::Path;
 use candle_core::{D, DType, Device, Module, Result, Tensor};
 use candle_nn::{Embedding, Linear, VarBuilder};
 
-use super::{
-    config::CustomVoiceConfig,
-    sampling::{GenerationSampling, SamplingRng, sample_acoustic_code, sample_residual_code},
-    transformer::CausalTransformer,
-};
+use super::{config::CustomVoiceConfig, sampling::*, transformer::CausalTransformer};
 
 pub struct QwenTtsTalker {
     pub config: CustomVoiceConfig,
@@ -474,7 +470,7 @@ impl QwenTtsCodePredictor {
 mod tests {
     use std::env::temp_dir;
 
-    use super::{QwenTtsTalker, select_acoustic_token};
+    use super::*;
     use candle_core::{Device, Tensor};
 
     #[test]

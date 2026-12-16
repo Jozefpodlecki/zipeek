@@ -1,4 +1,4 @@
-use zipeek_handwriting::{GeometryError, Point, Stroke};
+use zipeek_handwriting::*;
 
 pub fn reference_point(x: f64, y: f64) -> Result<Point, GeometryError> {
     Point::new(x / 1024.0, (900.0 - y) / 1024.0)

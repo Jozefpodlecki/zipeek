@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_ui::navigation::{PagePosition, Pagination, PaginationMode};
+use zipeek_ui::navigation::*;
 
 #[derive(Properties, PartialEq)]
 pub struct PaginationProps {

@@ -1,6 +1,6 @@
 use yew::{Callback, Html, Properties, classes, function_component, html};
 use yew_icons::{Icon, IconData};
-use zipeek_ui::navigation::{NavigationOption, NavigationStyle, SegmentedControl};
+use zipeek_ui::navigation::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tab {

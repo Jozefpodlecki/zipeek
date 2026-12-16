@@ -1,5 +1,5 @@
 use crate::attributes::DataAttributes;
-use crate::button::{ButtonVariant, IconButton};
+use crate::button::*;
 use crate::layout::DisclosurePanel;
 use yew::prelude::*;
 use yew_icons::IconData;

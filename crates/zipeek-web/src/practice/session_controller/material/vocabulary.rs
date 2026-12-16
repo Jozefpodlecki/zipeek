@@ -1,11 +1,11 @@
-use super::super::{SessionLaunchError, SessionLaunchSpec};
+use super::super::*;
 use super::MaterialResolver;
 use zipeek_services::practice::VocabularySelection;
 use std::collections::BTreeSet;
-use zipeek_application::practice::{MaterialResolution, SessionVocabulary, VocabularyPopulation};
+use zipeek_application::practice::*;
 use zipeek_application::practice::session::SessionRequirements;
 use zipeek_core::WordId;
-use zipeek_exercises::practice_draft::{VocabularyCollectionRef, VocabularyMaterial};
+use zipeek_exercises::practice_draft::*;
 
 impl MaterialResolver {
     async fn collect_composed_ids(

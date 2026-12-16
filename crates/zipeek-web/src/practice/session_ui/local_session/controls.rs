@@ -3,7 +3,7 @@ use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 
-use super::exit_dialog::{SessionExitDialog, SessionExitIntent};
+use super::exit_dialog::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ExitPrompt {

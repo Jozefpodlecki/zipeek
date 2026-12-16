@@ -3,7 +3,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_services::file_export::ExportReceipt;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::service_hooks::use_native_file_export;

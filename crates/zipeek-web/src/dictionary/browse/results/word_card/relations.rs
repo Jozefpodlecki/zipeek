@@ -1,5 +1,5 @@
 use crate::app::Route;
-use crate::dictionary::{DictionaryRelation, RelationDirection};
+use crate::dictionary::*;
 use yew::prelude::*;
 use yew_router::prelude::*;
 use zipeek_ui::typography::Typography;

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use zipeek_core::Word;
-use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
+use zipeek_core::sentence_tiles::*;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -338,9 +338,7 @@ impl PhraseState {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        PhraseChallenge, PhraseDraft, PhraseGranularity, PhraseLayout, PhraseOptions, PhraseState,
-    };
+    use super::*;
     use zipeek_core::sentence_tiles::TileMove;
 
     fn challenge() -> PhraseChallenge {

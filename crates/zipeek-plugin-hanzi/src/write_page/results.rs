@@ -7,11 +7,7 @@ use zipeek_services::dictionary::LoadedWordSearch;
 use zipeek_ui::input::OptionList;
 use zipeek_ui::typography::Typography;
 
-use super::{
-    pagination::PaginationControls,
-    result_row::ResultRow,
-    state::{PAGE_SIZE, VocabularyMode},
-};
+use super::{pagination::PaginationControls, result_row::ResultRow, state::*};
 
 #[derive(Properties, PartialEq)]
 pub struct VocabularyResultsProps {

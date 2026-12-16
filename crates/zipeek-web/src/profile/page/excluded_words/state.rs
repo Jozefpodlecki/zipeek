@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, rc::Rc};
 
 use yew::Reducible;
-use zipeek_core::{Word, WordId};
+use zipeek_core::*;
 
 #[derive(Clone, PartialEq)]
 pub enum QueryState {

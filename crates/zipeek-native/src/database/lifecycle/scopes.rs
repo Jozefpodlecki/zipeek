@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::sync::watch;
-use zipeek_db::contracts::{DictionaryRequestIdentity, QueryStopReason};
+use zipeek_db::contracts::*;
 
 use crate::database::DatabaseError;
 

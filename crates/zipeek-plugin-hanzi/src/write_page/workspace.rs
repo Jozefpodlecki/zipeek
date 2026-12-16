@@ -5,7 +5,7 @@ use yew_icons::IconData;
 use zipeek_core::Word;
 use zipeek_hanzi_writing::hanzi_characters;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
 

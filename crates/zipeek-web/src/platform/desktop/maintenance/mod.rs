@@ -10,7 +10,7 @@ pub use models::{ModelDownloads, SelectedAiModel};
 pub use updates::{AppUpdateSettings, UpdateNotice};
 
 use crate::platform::browser::use_browser_document;
-use crate::platform::service_hooks::{use_is_desktop, use_native_maintenance};
+use crate::platform::service_hooks::*;
 use crate::practice::use_practice_session_store;
 use std::{cell::Cell, rc::Rc};
 
@@ -18,7 +18,7 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_router::prelude::*;
-use zipeek_services::maintenance::{MaintenanceAction, UpdatePhase};
+use zipeek_services::maintenance::*;
 
 use crate::app::Route;
 use state::{Action, MaintenanceState};

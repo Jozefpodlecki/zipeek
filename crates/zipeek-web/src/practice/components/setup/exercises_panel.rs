@@ -3,7 +3,7 @@ use crate::app::exercise_is_selectable;
 use yew::prelude::*;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 
-use crate::practice::state::setup_flow::{ExerciseStage, PracticeSetupAction, PracticeSetupFlow};
+use crate::practice::state::setup_flow::*;
 
 use super::{
     builder::PracticeBuilder, exercise_settings::PracticeExerciseSettings,

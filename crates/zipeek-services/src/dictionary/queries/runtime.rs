@@ -2,12 +2,7 @@ use crate::{ServiceError, database::DatabaseService};
 use serde::{Deserialize, de::DeserializeOwned};
 use std::rc::Rc;
 use web_sys::Document;
-use zipeek_db::{
-    contracts::DictionaryRequestIdentity,
-    dictionary::{DictionarySchema, DictionarySchemaError},
-    wasm::{BaseBundle, DuckDb, PersonalLearningHistory},
-    word_sets::{ReplaceWordSets, UserWordSet, member_checks},
-};
+use zipeek_db::{contracts::DictionaryRequestIdentity, dictionary::*, wasm::*, word_sets::*};
 
 use super::DbError;
 use zipeek_db::practice::ExerciseDefinitionRecord;

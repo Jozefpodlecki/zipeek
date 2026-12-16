@@ -2,7 +2,7 @@ use zipeek_plugin_web::practice::feedback::ExercisePrimaryAction;
 use zipeek_plugin_web::practice::feedback::ExerciseReview;
 use zipeek_plugin_web::practice::feedback::FeedbackVerdict;
 use zipeek_plugin_web::practice::instruction::InstructionIcon;
-use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::*;
 use zipeek_plugin_web::practice::surface::ExerciseSurface;
 use zipeek_plugin_web::practice::typography::ExerciseTypography;
 use crate::settings::use_preferences_service;
@@ -10,10 +10,7 @@ use std::ops::Deref;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::ai_narrative::{ConversationAction, ConversationState};
-use zipeek_exercises::ai_narrative::{
-    ConversationPractice, ReadingComprehension, StoryBuilder, StoryPinyinVisibility,
-};
+use zipeek_exercises::ai_narrative::*;
 use zipeek_ui::button::Button;
 use zipeek_ui::layout::PanelStyle;
 use zipeek_ui::typography::Typography;

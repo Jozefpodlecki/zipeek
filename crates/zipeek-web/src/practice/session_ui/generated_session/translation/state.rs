@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::Reducible;
 use zipeek_ai_protocol::Evaluation;
-use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
+use zipeek_core::sentence_tiles::*;
 
 #[derive(Default)]
 pub struct TranslationState {

@@ -4,10 +4,10 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::display::*;
 use zipeek_ui::typography::Typography;
 
-use crate::platform::storage::personal_data::{OpfsEntry, OpfsEntryKind};
+use crate::platform::storage::personal_data::*;
 
 #[derive(Clone, PartialEq)]
 enum Listing {

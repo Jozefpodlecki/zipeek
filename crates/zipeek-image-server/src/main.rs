@@ -1,5 +1,5 @@
 use std::error::Error as StdError;
-use zipeek_image_server::{ImageServer, options_from_env};
+use zipeek_image_server::*;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn StdError>> {

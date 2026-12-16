@@ -260,7 +260,7 @@ fn hex(hash: Sha256) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Backend, BackendIdentities};
+    use super::*;
 
     #[test]
     fn readable_filenames_preserve_identity_and_are_path_safe() {

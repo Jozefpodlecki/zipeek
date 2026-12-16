@@ -1,5 +1,5 @@
 use super::order::shuffled_indices;
-use zipeek_ui::layout::{ActivityVisual, VisualAsset, VisualPlacement};
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 mod actions;
 mod answer_actions;
@@ -12,18 +12,11 @@ use answer_actions::AnswerActions;
 use prompt::SentencePrompt;
 use state::{TranslationAction, TranslationState};
 
-use zipeek_plugin_web::practice::{
-    feedback::{ExerciseReview, FeedbackVerdict},
-    instruction::InstructionIcon,
-    review_slot::{ExerciseReviewSlot, ReviewMode, ReviewPhase},
-    surface::ExerciseSurface,
-};
-use crate::translation::{
-    BoundaryWordHints, SentenceWordBank, WordBankPresentation, canonical_tile_positions,
-};
+use zipeek_plugin_web::practice::{feedback::*, instruction::InstructionIcon, review_slot::*, surface::ExerciseSurface};
+use crate::translation::*;
 use yew::prelude::*;
 use zipeek_ai_protocol::Sentence;
-use zipeek_core::sentence_tiles::{TileMove, assembled_answer_with_separator, is_complete};
+use zipeek_core::sentence_tiles::*;
 
 #[derive(Properties, PartialEq)]
 pub struct TranslationPracticeProps {

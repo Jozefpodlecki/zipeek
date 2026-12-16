@@ -1,13 +1,11 @@
 use crate::shared::ui::ConfirmationIntent;
 use yew::prelude::*;
-use zipeek_games::icon_pairs::{IconPairs, LeavePrompt, Outcome, RecordingSnapshot};
-use zipeek_pedagogy::learning::recorded_games::{
-    IconPairObservation, IconPairOutcome, RecordedGameDetails,
-};
+use zipeek_games::icon_pairs::*;
+use zipeek_pedagogy::learning::recorded_games::*;
 
-use crate::app::{Route, use_required_navigator};
+use crate::app::*;
 use crate::games::recording::use_game_recording;
-use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};
+use crate::shared::ui::*;
 
 use super::audio::use_icon_audio;
 use super::dictionary::use_icon_dictionary;

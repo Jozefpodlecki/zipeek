@@ -3,7 +3,7 @@ use serde::Deserialize;
 use zipeek_db::contracts::NativeFtsExtension;
 #[cfg(all(feature = "refinement", debug_assertions))]
 use zipeek_db::native::DatabaseSession;
-use zipeek_db::native::{Connection, Parameters};
+use zipeek_db::native::*;
 
 const FTS_SCHEMA: &str = "SELECT count(*) AS count FROM duckdb_schemas() WHERE database_name = current_database() AND schema_name = 'fts_main_word_search_documents'";
 

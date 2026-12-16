@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
-use zipeek_exercises::crossword::{Crossword, CrosswordWord};
+use zipeek_exercises::crossword::*;
 
 pub const HISTORY_KEY: &str = "zipeek.crosswords.rotation.v1";
 const MAX_WORDS: usize = 100;

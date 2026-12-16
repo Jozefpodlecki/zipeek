@@ -5,12 +5,12 @@ use yew::functional::{use_effect_with, use_state_eq};
 use yew_icons::IconData;
 use zipeek_core::material::MaterialSet;
 use zipeek_db::word_sets::MAX_WORDS;
-use zipeek_exercises::practice_draft::{VocabularyCollectionRef, VocabularyCombination, VocabularyMaterial};
+use zipeek_exercises::practice_draft::*;
 
 use crate::courses::use_material_repository;
 use crate::platform::service_hooks::use_database_service;
 use crate::word_sets::UserWordSet;
-use super::super::picker::{MaterialPicker, PickerRow};
+use super::super::picker::*;
 
 #[derive(Properties, PartialEq)]
 pub struct CollectionMaterialProps {

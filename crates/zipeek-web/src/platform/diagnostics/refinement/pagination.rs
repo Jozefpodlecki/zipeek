@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_ui::input::{SelectField, SelectOption, SelectionIndicator};
+use zipeek_ui::input::*;
 
 pub const DEFAULT_PAGE_SIZE: u32 = 5;
 const PAGE_SIZES: [u32; 3] = [5, 10, 15];

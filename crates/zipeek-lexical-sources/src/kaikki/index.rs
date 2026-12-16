@@ -1,3 +1,4 @@
+use std::process::id as process_id;
 use std::io::ErrorKind;
 use std::{
     fs::{self, File, Metadata, OpenOptions},
@@ -10,12 +11,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::{
-    dto::IndexRecord,
-    pointer::{MAX_SHARD_BYTES, POINTER_BYTES, SHARDS, key_for, shard_path, sort_shard},
-    reader::{self, MAX_LINE_BYTES},
-};
-use crate::{Evidence, SourceError, hex};
+use super::{dto::IndexRecord, pointer::*, reader::{self, MAX_LINE_BYTES}};
+use crate::*;
 
 const VERSION: u32 = 1;
 const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
@@ -185,7 +182,7 @@ impl KaikkiIndex {
             .duration_since(UNIX_EPOCH)
             .map_err(|error| SourceError::InvalidData(error.to_string()))?
             .as_nanos();
-        let stage = root.join(format!(".building-{}-{nonce}", std::process::id()));
+        let stage = root.join(format!(".building-{}-{nonce}", process_id()));
         fs::create_dir(&stage)?;
         let mut cleanup = StageCleanup(Some(stage.clone()));
         let manifest = build(&stamp, &stage, progress)?;
@@ -205,7 +202,7 @@ impl KaikkiIndex {
     }
 
     pub fn lookup(&self, query: &str) -> Result<Evidence, SourceError> {
-        let query = crate::validated_query(query)?;
+        let query = validated_query(query)?;
         let mut source = File::open(&self.manifest.source.path)?;
         self.manifest.source.check(&source)?;
         let result = reader::lookup(

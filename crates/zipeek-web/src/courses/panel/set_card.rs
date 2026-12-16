@@ -1,11 +1,11 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_core::material::{MaterialSet, MaterialSetId};
+use zipeek_core::material::*;
 use zipeek_db::learning::material_progress::MaterialProgress;
 
 use super::ACTION_CLASSES;
 use crate::courses::state::SetAcquisition;
-use crate::courses::{MaterialPracticeAction, MaterialSetSummary};
+use crate::courses::*;
 use zipeek_plugin_web::presentation::InlineError;
 use zipeek_ui::button::BusyButton;
 

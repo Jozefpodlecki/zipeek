@@ -3,9 +3,9 @@ use std::rc::Rc;
 use yew::Reducible;
 
 use crate::platform::diagnostics::CatalogTable;
-use crate::platform::diagnostics::{TablePageSize, TableSort};
+use crate::platform::diagnostics::*;
 
-use super::catalog::{InspectorMode, InspectorResult};
+use super::catalog::*;
 
 #[derive(Clone, PartialEq)]
 pub enum CatalogStatus {

@@ -5,10 +5,7 @@ use crate::practice::session_store::PracticeSessionStore;
 use zipeek_application::practice::session::ExerciseReadiness;
 use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 
-use super::{
-    persistence,
-    state::{SessionAction, SessionState},
-};
+use super::{persistence, state::*};
 
 pub fn finish_endless(
     session: UseReducerHandle<SessionState>,

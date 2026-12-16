@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use yew::Reducible;
 
-use super::state::{Action, State};
+use super::state::*;
 
 impl Reducible for State {
     type Action = Action;

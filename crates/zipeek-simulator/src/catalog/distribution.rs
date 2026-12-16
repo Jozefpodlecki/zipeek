@@ -1,4 +1,4 @@
-use super::{ActivityPolicy, EXERCISES, Exercise, GAMES, Game};
+use super::*;
 use crate::error::ScenarioConfigError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

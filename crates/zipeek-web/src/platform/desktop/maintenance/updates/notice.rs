@@ -8,7 +8,7 @@ use zipeek_ui::button::Button;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
 
-use super::super::{BUTTON, bytes, use_maintenance};
+use super::super::*;
 
 #[function_component(UpdateNotice)]
 pub fn update_notice() -> Html {

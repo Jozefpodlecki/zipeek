@@ -1,8 +1,4 @@
-use zipeek_core::{
-    Word,
-    hanzi_composition::{Decomposition, is_component_glyph},
-    seeded_random::SeededRandom,
-};
+use zipeek_core::{Word, hanzi_composition::*, seeded_random::SeededRandom};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -261,10 +257,7 @@ impl Assembly {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zipeek_core::{
-        WordId,
-        hanzi_composition::{ComponentSlot, SlotBounds},
-    };
+    use zipeek_core::{WordId, hanzi_composition::*};
 
     fn catalogue() -> Vec<Decomposition> {
         [

@@ -1,8 +1,5 @@
 use web_sys::Storage;
-use zipeek_application::practice::{
-    PracticeProfile, PracticeProfileError, decode_profiles, encode_profiles, remove_profile,
-    save_profile,
-};
+use zipeek_application::practice::*;
 use zipeek_browser::js_interop::JsInteropError;
 
 const KEY: &str = "zipeek.practice.profiles.v1";

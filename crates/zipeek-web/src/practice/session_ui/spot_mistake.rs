@@ -1,9 +1,9 @@
-use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::*;
 use crate::settings::use_preferences_service;
 use std::ops::Deref;
 use std::rc::Rc;
 use zipeek_exercises::authored::AuthoredOptions;
-use zipeek_exercises::spot_mistake::{SpotAction, SpotState};
+use zipeek_exercises::spot_mistake::*;
 use zipeek_ui::button::Button;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
@@ -11,7 +11,7 @@ use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use zipeek_exercises::spot_mistake::{self, MistakePrompt};
 
-use zipeek_plugin_web::practice::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
+use zipeek_plugin_web::practice::feedback::*;
 use zipeek_plugin_web::practice::instruction::InstructionIcon;
 use zipeek_plugin_web::practice::surface::ExerciseSurface;
 use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;

@@ -2,12 +2,10 @@ mod hooks;
 
 pub use hooks::use_courses_world;
 
-use super::state::{
-    CatalogueState, LoadState, SetAcquisition, WorldAction, WorldInventory, WorldState,
-};
+use super::state::*;
 use std::{collections::BTreeSet, rc::Rc};
 use yew::UseReducerHandle;
-use zipeek_core::material::{MaterialSetId, WorldFeatureId};
+use zipeek_core::material::*;
 
 #[derive(Clone, PartialEq)]
 pub struct CoursesWorld(UseReducerHandle<WorldState>);

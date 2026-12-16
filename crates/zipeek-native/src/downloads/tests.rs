@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+use std::process::id as process_id;
 use super::*;
 use std::env;
 use std::sync::atomic::AtomicU64;
@@ -7,7 +9,7 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 fn downloads() -> NativeDownloads {
     let root = env::temp_dir().join(format!(
         "zipeek-models-{}-{}",
-        std::process::id(),
+        process_id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
     fs::create_dir_all(&root).unwrap();
@@ -28,7 +30,7 @@ fn bundled_packs_are_pinned_complete_and_distinct() {
         packs
             .iter()
             .map(|p| p.slot)
-            .collect::<std::collections::HashSet<_>>()
+            .collect::<HashSet<_>>()
             .len(),
         4
     );

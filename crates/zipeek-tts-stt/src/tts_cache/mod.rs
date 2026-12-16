@@ -16,12 +16,12 @@ use std::{
 
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard, OwnedSemaphorePermit, Semaphore};
 
-use crate::{speech::{SpeechError, excessive_neural_duration, synthesis_duration_ms}, speech_workers::ComputeDevice};
+use crate::{speech::*, speech_workers::ComputeDevice};
 use config::DiskConfig;
 use disk::DiskCache;
 use identity::BackendIdentities;
 use memory::TtsAudioCache;
-use zipeek_tts_stt_client::cache_protocol::{CacheAction, CacheStatus, PersistenceState};
+use zipeek_tts_stt_client::cache_protocol::*;
 
 const MAX_REQUESTS: usize = 32;
 const DUPLICATE_WAIT: Duration = Duration::from_secs(190);
@@ -278,7 +278,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Arc, Backend, CacheAction, PersistenceState, SpeechError, TtsCache};
+    use super::*;
 
     #[tokio::test]
     async fn maintenance_requires_exclusive_admission_and_clears_memory() {

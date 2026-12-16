@@ -10,7 +10,7 @@ use grammar_picker::GrammarPatternPicker;
 use yew::functional::use_state;
 use yew::{Callback, Html, Properties, function_component, html};
 use yew_icons::{Icon, IconData};
-use zipeek_application::practice::{GrammarMaterialEdit, PracticeMaterial};
+use zipeek_application::practice::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use zipeek_ui::config::CONFIG_CHOICE_CLASS;

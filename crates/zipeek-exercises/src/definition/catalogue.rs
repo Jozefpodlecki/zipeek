@@ -1,7 +1,4 @@
-use super::{
-    ExerciseCategory, ExerciseDefinition, ExerciseIcon, ExerciseId, ExerciseInteraction, ExercisePresentation,
-    ExternalService, SessionHost, VerdictAuthority,
-};
+use super::*;
 use crate::material::MaterialCapability;
 
 pub const MATCHING: ExerciseDefinition = ExerciseDefinition {

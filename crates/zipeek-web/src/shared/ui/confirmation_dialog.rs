@@ -1,10 +1,10 @@
-use super::overlay_transition::{OverlayDecision, use_overlay_transition};
+use super::overlay_transition::*;
 use crate::platform::browser::use_browser_document;
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use yew::create_portal;
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_ui::overlay::{ConfirmationActionPresentation, ConfirmationIntent, ConfirmationSurface, ModalFailure};
+use zipeek_ui::overlay::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ConfirmationDialogProps {

@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use super::{Database, DbError};
+use super::*;
 
 #[derive(Clone)]
 pub struct Dictionary(Rc<RefCell<Option<Database>>>);

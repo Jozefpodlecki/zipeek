@@ -1,15 +1,15 @@
-use super::widgets::{ButtonMarker, ConfigMultiSelect, ConfigPanel, MultiSelectChoice};
+use super::widgets::*;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 use zipeek_application::practice::ExerciseOptionEdit;
-use zipeek_core::practice::{ExerciseVariant, QuizModality};
+use zipeek_core::practice::*;
 use zipeek_exercises::{
     local_quiz::SelectionCounts,
     practice_draft::PracticeDraft,
 };
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
-use zipeek_ui::input::{CheckState, Checkbox};
+use zipeek_ui::input::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SelectionSettingsProps {

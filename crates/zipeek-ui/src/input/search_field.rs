@@ -2,7 +2,7 @@ use yew::prelude::*;
 
 use crate::attributes::DataAttributes;
 
-use super::{TextField, TextFieldKind};
+use super::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SearchFieldProps {

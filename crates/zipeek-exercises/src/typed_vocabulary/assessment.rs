@@ -1,6 +1,6 @@
-use zipeek_core::{Word, normalize_for_comparison};
+use zipeek_core::*;
 
-use super::{TypeExerciseOptions, TypePromptKind, TypedAnswerKind};
+use super::*;
 use zipeek_pedagogy::learning::assessment::AssessmentCapability;
 
 pub fn prompt(word: &Word, kind: TypePromptKind) -> Option<&str> {

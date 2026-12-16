@@ -2,25 +2,23 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use thiserror::Error;
 #[cfg(target_arch = "wasm32")]
-use zipeek_browser::storage::{
-    BrowserLockError, BrowserLockService, LockManager, PrivateStorage, PrivateStorageError,
-};
+use zipeek_browser::storage::*;
 use zipeek_core::material::DictionaryWritingProfile;
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
-use zipeek_db::contracts::{DatabaseInfo, DictionaryRequestIdentity, HistoryRow};
-use zipeek_db::dictionary::{DICTIONARY_WRITING_PROFILE, DictionaryWritingProfileRow};
+use zipeek_db::contracts::*;
+use zipeek_db::dictionary::*;
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::{
     analysis::AnalysisCheckpoint, queries::LearningQuery, simulation::SimulationWorkerEvent,
 };
-use zipeek_db::resource_settings::{DatabaseResourceSettings, DatabaseResourceStatus};
-use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
+use zipeek_db::resource_settings::*;
+use zipeek_db::sentence_bank::*;
 #[cfg(target_arch = "wasm32")]
-use zipeek_db::wasm::{PersonalDatabase, PersonalLearningHistory};
+use zipeek_db::wasm::*;
 #[cfg(target_arch = "wasm32")]
-use zipeek_db::wasm::{PersonalMaterialAcquisitions, PersonalSentenceBank};
-use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
+use zipeek_db::wasm::*;
+use zipeek_db::word_sets::*;
 
 use crate::{
     AppServices, RuntimeKind, ServiceError,

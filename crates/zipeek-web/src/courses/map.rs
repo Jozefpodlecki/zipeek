@@ -1,12 +1,8 @@
-use super::{
-    artwork::{ArtworkState, FeatureIdentities, use_world_artwork},
-    illumination::FeatureProgress,
-    map_canvas::WorldMapCanvas,
-};
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
+use super::{artwork::*, illumination::FeatureProgress, map_canvas::WorldMapCanvas};
+use crate::shared::ui::*;
 use std::{collections::BTreeMap, rc::Rc};
 use yew::prelude::*;
-use zipeek_core::material::{WorldFeature, WorldFeatureId};
+use zipeek_core::material::*;
 use zipeek_ui::feedback::LoadingState;
 
 #[derive(Clone, Properties, PartialEq)]

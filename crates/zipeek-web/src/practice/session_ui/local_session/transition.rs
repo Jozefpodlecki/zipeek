@@ -1,11 +1,11 @@
 use web_sys::{FocusOptions, HtmlElement};
 use yew::prelude::*;
 
-use crate::app::{StageAnimation, StageAnimator};
+use crate::app::*;
 use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
 
-use super::lifecycle::{TransitionState, TransitionTicket};
+use super::lifecycle::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ExerciseTransitionProps {

@@ -1,10 +1,10 @@
 use web_sys::Document;
 use yew::prelude::*;
-use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
+use zipeek_browser::document::*;
 
 use crate::appearance::fonts::CharacterSize;
 use crate::appearance::fonts::HanziFont;
-use zipeek_plugin_web::contexts::appearance::{Appearance, Density, Preset};
+use zipeek_plugin_web::contexts::appearance::*;
 
 use crate::appearance::motion::ThemeTransitionTimer;
 use crate::settings::PreferencesService;

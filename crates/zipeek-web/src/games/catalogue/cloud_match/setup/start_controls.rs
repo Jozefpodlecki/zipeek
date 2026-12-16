@@ -1,7 +1,7 @@
 use super::state::CloudSetupState;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::cloud_match::{CloudPair, MIN_PAIRS, SpawnMode, eligible_pairs};
+use zipeek_exercises::cloud_match::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 

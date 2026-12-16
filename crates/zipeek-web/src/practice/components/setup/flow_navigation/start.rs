@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::practice_draft::PracticeDraft;
-use zipeek_ui::feedback::{Spinner, SpinnerSize};
+use zipeek_ui::feedback::*;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {

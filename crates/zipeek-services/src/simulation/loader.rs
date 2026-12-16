@@ -3,10 +3,7 @@ use crate::dictionary::DbError;
 use crate::materials::MaterialRepository;
 use thiserror::Error;
 use zipeek_simulator::ScenarioConfiguration;
-use zipeek_simulator::{
-    CatalogueError, CatalogueRadical, CatalogueVocabulary, IconPairIdentity, SimulatorCatalogue,
-    SimulatorCatalogueBuilder,
-};
+use zipeek_simulator::*;
 
 #[derive(Debug, Error)]
 pub enum CatalogueLoadError {

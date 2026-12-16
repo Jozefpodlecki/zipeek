@@ -8,9 +8,9 @@ use std::{
 use std::{net::TcpStream, time::Duration};
 #[cfg(feature = "ai")]
 use zipeek_local_tls::DeadlineSocket;
-use zipeek_local_tls::{BlockingClientStream, ClientTls};
+use zipeek_local_tls::*;
 
-use super::{HttpError, HttpRequest, HttpResponse, request_with};
+use super::*;
 
 pub enum Transport {
     ManagedTls,

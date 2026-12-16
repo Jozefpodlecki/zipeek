@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_docs::{DocumentEntry, SearchIndex};
+use zipeek_docs::*;
 
 use crate::documents::hooks::use_document_service;
 use zipeek_services::documents::DocumentError;

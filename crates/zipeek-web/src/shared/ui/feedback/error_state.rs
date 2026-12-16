@@ -2,7 +2,7 @@ use yew::prelude::*;
 use zipeek_ui::feedback::ErrorStateView;
 
 use zipeek_plugin_web::presentation::TechnicalDetails;
-use super::{ErrorPresentation, ErrorRecovery};
+use super::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ErrorStateProps {

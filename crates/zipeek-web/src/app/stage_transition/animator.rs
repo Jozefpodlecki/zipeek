@@ -5,7 +5,7 @@ use web_sys::{HtmlElement, Window};
 use yew::NodeRef;
 use zipeek_browser::animation::FrameQueue;
 
-use super::progress::{AnimationProgress, StageStyle};
+use super::progress::*;
 use zipeek_browser::time::PerformanceClock;
 
 pub use super::progress::StageAnimation;

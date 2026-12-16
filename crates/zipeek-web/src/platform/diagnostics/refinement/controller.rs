@@ -4,7 +4,7 @@ use futures::future::{Either, select};
 use gloo::timers::future::TimeoutFuture;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_db::refinement::{WorkerConfig, WorkerPhase, WorkerStatus};
+use zipeek_db::refinement::*;
 use zipeek_services::refinement::RefinementService;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

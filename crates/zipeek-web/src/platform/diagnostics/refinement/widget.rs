@@ -1,8 +1,4 @@
-use super::{
-    activity::{PhaseIndicator, stage_label},
-    controller::WorkerView,
-    summary::QueueProgress,
-};
+use super::{activity::*, controller::WorkerView, summary::QueueProgress};
 use gloo::timers::callback::Interval;
 use js_sys::Date;
 use yew::prelude::*;

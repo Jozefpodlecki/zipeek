@@ -1,8 +1,8 @@
 use web_sys::StorageManager;
 use web_sys::{Storage, Window};
-use zipeek_browser::storage::{PrivateDirectory, PrivateStorage};
+use zipeek_browser::storage::*;
 
-use super::policy::{owns_private_entry, owns_storage_key};
+use super::policy::*;
 use zipeek_services::message;
 
 pub async fn private_directory(storage: StorageManager) -> Result<PrivateDirectory, String> {

@@ -1,7 +1,7 @@
 use crate::services::native_http::HttpError;
 use serde::{Serialize, Serializer};
 use thiserror::Error;
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 
 #[derive(Debug, Error)]
 pub enum AiError {

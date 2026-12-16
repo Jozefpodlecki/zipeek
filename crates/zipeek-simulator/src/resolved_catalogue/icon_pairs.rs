@@ -1,9 +1,7 @@
 use std::collections::BTreeSet;
 use zipeek_core::practice::fnv1a64;
-use zipeek_pedagogy::learning::games::{GameResult, IconPairsResult};
-use zipeek_pedagogy::learning::recorded_games::{
-    IconPairObservation, IconPairOutcome, RecordedGameDetails, RecordedGameResult,
-};
+use zipeek_pedagogy::learning::games::*;
+use zipeek_pedagogy::learning::recorded_games::*;
 
 use super::CatalogueError;
 

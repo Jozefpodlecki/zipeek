@@ -5,7 +5,7 @@ use zipeek_exercises::practice_draft::VocabularyCombination;
 use zipeek_exercises::character_hunt::Candidate;
 
 use super::super::config::VocabularySource;
-use crate::dictionary::{WordLookupError, WordQueryService};
+use crate::dictionary::*;
 use crate::practice::decode_vocabulary_filter;
 use zipeek_services::dictionary::DbError;
 

@@ -1,6 +1,6 @@
 use yew::{Callback, Html, Properties, function_component, html};
 use std::sync::Arc;
-use zipeek_exercises::sentence_builder::{BuilderChallenge, SentenceBuilderOptions};
+use zipeek_exercises::sentence_builder::*;
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
 mod audio;

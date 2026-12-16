@@ -7,7 +7,7 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::{Blob, Response, Url, Window};
 use zipeek_browser::audio::AudioClips;
 
-use zipeek_application::speech::{AudioIndex, Clip, RecordingAsset, RecordingPage};
+use zipeek_application::speech::*;
 
 type Cached<T> = Rc<RefCell<Option<Shared<LocalBoxFuture<'static, Result<Rc<T>, String>>>>>>;
 

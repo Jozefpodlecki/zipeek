@@ -11,10 +11,7 @@ use yew::prelude::*;
 
 use zipeek_plugin_web::practice::repository::use_practice_repository;
 
-use self::{
-    board::HuntBoard,
-    state::{HuntAction, HuntLoad, HuntState, targets_from_words},
-};
+use self::{board::HuntBoard, state::*};
 
 #[derive(Properties, PartialEq)]
 pub struct LoadingCharacterHuntProps {

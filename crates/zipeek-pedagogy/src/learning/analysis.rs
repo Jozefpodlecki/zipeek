@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use super::LearningItem;
-use crate::{EvidenceError, RecognitionEvent, RecognitionIdentity, project_recognition};
+use crate::*;
 
 pub const MAX_ITEM_EVIDENCE_ROWS: usize = 100_000;
 pub const ANALYSIS_BATCH_ROWS: usize = 2_048;

@@ -1,4 +1,4 @@
-use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::*;
 use std::rc::Rc;
 use zipeek_ui::typography::Typography;
 
@@ -30,7 +30,7 @@ use controller::{BuilderController, use_builder};
 use selected_characters::SelectedCharacters;
 use zipeek_exercises::character_builder::BuilderPhase;
 
-use zipeek_exercises::vocabulary_round::{VocabularyRoundResult, concise_prompt_meaning};
+use zipeek_exercises::vocabulary_round::*;
 
 #[derive(Properties, PartialEq)]
 pub struct CharacterBuilderProps {

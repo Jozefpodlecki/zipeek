@@ -1,7 +1,4 @@
-use crate::learning::{
-    LearningItem,
-    assessment::{AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseVerdict},
-};
+use crate::learning::{LearningItem, assessment::*};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WritingObservation {

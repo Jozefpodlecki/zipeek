@@ -2,10 +2,7 @@ use crate::platform::ai::ai_failure_message;
 use thiserror::Error;
 use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
 use zipeek_core::material::*;
-use zipeek_db::sentence_bank::{
-    NewSentence, NewSentenceSet, SentenceBankMutation, SentenceBankQuery, SentenceBankResponse,
-    SentenceRecord, SentenceSetRecord, SetTarget,
-};
+use zipeek_db::sentence_bank::*;
 use zipeek_services::{ServiceError, database::DatabaseService};
 
 use crate::platform::ai::AiRuntime;

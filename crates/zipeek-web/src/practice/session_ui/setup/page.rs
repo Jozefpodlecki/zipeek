@@ -1,13 +1,11 @@
 use super::launch::use_launch;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_image;
-use crate::practice::session_controller::{
-    MaterialInspection, SessionLaunchSpec, use_material_resolution,
-};
+use crate::practice::session_controller::*;
 use crate::settings::use_preferences_service;
-use crate::statistics::{AnalysisState, use_pedagogy_analysis};
+use crate::statistics::*;
 use crate::word_sets::use_word_sets;
-use zipeek_application::practice::session::{PracticeSessionId, SessionRequirements};
+use zipeek_application::practice::session::*;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
@@ -18,11 +16,9 @@ use super::profiles::use_profile_controls;
 use super::sentence_sources::use_sentence_sources;
 use super::speech_readiness::use_speech_readiness;
 use super::validation::evaluate;
-use crate::practice::components::setup::material::{
-    BuilderSentenceMaterial, GrammarMaterial, MaterialPreview, PracticeSentenceMaterial,
-};
+use crate::practice::components::setup::material::*;
 use zipeek_application::practice::GrammarMaterialEdit;
-use zipeek_exercises::material::{BuilderSentenceSource, SentenceSource};
+use zipeek_exercises::material::*;
 use zipeek_ui::layout::PanelStyle;
 use zipeek_ui::typography::Typography;
 
@@ -32,7 +28,7 @@ use zipeek_exercises::practice_draft::HskBand;
 
 use super::{recovery_controller::RecoveryController, route_source};
 use crate::app::use_query_params;
-use crate::app::{Route, StageAnimation, StageAnimator, exercise_is_quick, exercise_is_registered};
+use crate::app::*;
 use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
 
@@ -40,8 +36,8 @@ use yew::{
     Callback, Html, MouseEvent, classes, function_component, html, use_effect_with, use_memo,
     use_mut_ref, use_node_ref, use_reducer, use_reducer_eq,
 };
-use zipeek_core::{HskLevel, HskSystem};
-use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
+use zipeek_core::*;
+use zipeek_exercises::practice_draft::*;
 
 use crate::app::use_required_navigator;
 use crate::platform::service_management::ServiceAvailability;
@@ -61,7 +57,7 @@ use crate::practice::session_hooks::use_practice_session_inventory;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::state::setup::SetupAction;
 use crate::practice::state::setup::SetupState;
-use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow};
+use crate::practice::state::setup_flow::*;
 use crate::profile::SavedExclusions;
 use crate::profile::use_saved_exclusions;
 use zipeek_local_tls::service::ServiceKind;

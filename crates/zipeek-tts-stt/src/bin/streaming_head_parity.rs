@@ -3,9 +3,7 @@ use std::{env, fs, path::Path, process};
 use candle_core::{DType, Device, Tensor};
 use candle_nn::VarBuilder;
 use serde_json::Value;
-use zipeek_tts_stt::candle_streaming_stt::checkpoint_head::{
-    Zipformer32Decoder, Zipformer32Joiner,
-};
+use zipeek_tts_stt::candle_streaming_stt::checkpoint_head::*;
 
 fn number(value: &Value) -> Result<f32, String> {
     let number = value.as_f64().ok_or("expected numeric tensor element")?;

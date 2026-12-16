@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use super::{Spinner, SpinnerSize};
+use super::*;
 
 #[derive(Properties, PartialEq)]
 pub struct LoadingStateProps {

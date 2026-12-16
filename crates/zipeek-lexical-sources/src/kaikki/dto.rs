@@ -1,3 +1,4 @@
+use crate::validated_query;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
@@ -79,7 +80,7 @@ impl IndexRecord {
 
     pub fn keys(&self) -> BTreeSet<&str> {
         let mut keys = BTreeSet::new();
-        if crate::validated_query(&self.word).is_ok_and(|query| query == self.word.as_str()) {
+        if validated_query(&self.word).is_ok_and(|query| query == self.word.as_str()) {
             keys.insert(self.word.as_str());
         }
         for form in &self.forms {
@@ -95,7 +96,7 @@ impl IndexRecord {
             });
             if script
                 && only_orthographic
-                && crate::validated_query(&form.form).is_ok_and(|query| query == form.form.as_str())
+                && validated_query(&form.form).is_ok_and(|query| query == form.form.as_str())
             {
                 keys.insert(form.form.as_str());
             }

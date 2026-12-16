@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use web_sys::HtmlElement;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::input::SearchField;
 
 use zipeek_plugin_web::presentation::InlineError;
@@ -13,7 +13,7 @@ use yew_icons::{Icon, IconData};
 
 use super::hooks::use_filter_catalogue;
 use crate::platform::browser::use_browser_document;
-use zipeek_services::dictionary::{BrowseFilter, LexicalCriteria, LexicalFilter};
+use zipeek_services::dictionary::*;
 
 #[derive(Clone, Default, PartialEq, Eq)]
 struct PickerState {

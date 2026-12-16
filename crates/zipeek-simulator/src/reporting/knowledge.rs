@@ -1,13 +1,7 @@
-use crate::{
-    error::ScenarioBuildError,
-    scenario::{LearningSubject, SimulatedActivity, SimulatedSession},
-};
+use crate::{error::ScenarioBuildError, scenario::*};
 use chrono::Datelike;
 use std::collections::BTreeMap;
-use zipeek_pedagogy::knowledge::{
-    AssessmentEvent, AssessmentOutcome, KnowledgeCategory, KnowledgeDimension, KnowledgeEngine,
-    KnowledgeEntityId, KnowledgeState, ScoringPolicy,
-};
+use zipeek_pedagogy::knowledge::*;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct KnowledgePreview {

@@ -1,12 +1,12 @@
 use zipeek_local_tls::is_previous_managed_image_url;
 use zipeek_plugin_web::practice::typography::ExerciseTypography;
-use zipeek_services::preferences::{PreferencesError, PreferencesStore};
-use crate::appearance::{AppearanceSettings, CharacterSize, Density, HanziFont, Preset};
-use zipeek_application::preferences::{EvidenceSubmission, HanziAnimationSpeed, Preferences};
+use zipeek_services::preferences::*;
+use crate::appearance::*;
+use zipeek_application::preferences::*;
 use zipeek_application::runtime::RuntimeKind;
 use zipeek_application::service_providers::AiProvider;
 use zipeek_pedagogy::RecognitionPolicy;
-use zipeek_services::image_generation::{DEFAULT_URL, validate_api_url};
+use zipeek_services::image_generation::*;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PreferencesService(PreferencesStore);

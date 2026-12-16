@@ -18,11 +18,7 @@ use rustls::{ServerConfig, pki_types::PrivatePkcs8KeyDer};
 use time::{Duration, OffsetDateTime};
 use x509_parser::{extensions::GeneralName, parse_x509_certificate};
 
-use super::super::{
-    AuthorityDirectory, PREPARATION_LOCK_TIMEOUT, Result,
-    generate::{create_private_directory, write_new},
-    validation::certificate_der,
-};
+use super::super::{AuthorityDirectory, PREPARATION_LOCK_TIMEOUT, Result, generate::*, validation::certificate_der};
 use crate::transport::server_config;
 
 const CA_NAME: &str = "Zipeek LAN Gateway CA";

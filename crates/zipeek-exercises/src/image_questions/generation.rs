@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
-use super::eligibility::{confusable, eligible_words};
-use super::model::{ImageQuestion, ImageQuestionError, ImageQuestionMode, VisualWord};
+use super::eligibility::*;
+use super::model::*;
 
 pub fn prepare(
     words: &[VisualWord],

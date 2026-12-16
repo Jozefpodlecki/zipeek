@@ -2,15 +2,13 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::HskSystem;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 
-use super::super::config::{
-    Assistance, ConfigAction, FontSize, GameConfig, MistakeLimit, PairCount, RoundLimit, Source,
-};
-use super::super::coverage::{CatalogueStatus, Coverage};
+use super::super::config::*;
+use super::super::coverage::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SetupPanelProps {

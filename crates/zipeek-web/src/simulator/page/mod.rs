@@ -1,11 +1,11 @@
-use crate::shared::ui::{DrawerScroll, DrawerWidth};
+use crate::shared::ui::*;
 use crate::shared::ui::ConfirmationIntent;
-use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog, Drawer};
+use crate::shared::ui::*;
 use web_sys::HtmlInputElement;
 use zipeek_exercises::definition::exercise_title;
 use zipeek_ui::button::Button;
 use zipeek_ui::input::TextField;
-use zipeek_ui::layout::{FlowStyle, GridStyle};
+use zipeek_ui::layout::*;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 
@@ -26,8 +26,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::simulator::task::TaskPhase;
-use crate::simulator::task::{RunMode, SimulatorTaskContext};
-use zipeek_simulator::{EXERCISES, GAMES};
+use crate::simulator::task::*;
+use zipeek_simulator::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ExerciseGroup {

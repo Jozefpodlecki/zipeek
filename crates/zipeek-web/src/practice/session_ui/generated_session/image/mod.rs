@@ -1,4 +1,4 @@
-use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::*;
 use zipeek_ui::layout::PanelStyle;
 mod layout;
 mod state;
@@ -10,18 +10,14 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 
 use yew::prelude::*;
-use zipeek_exercises::image_questions::{ImageQuestionMode, ImageVocabularyOptions, VisualWord};
+use zipeek_exercises::image_questions::*;
 
-use zipeek_plugin_web::practice::{
-    feedback::{ExercisePrimaryAction, ExerciseReview, FeedbackVerdict},
-    instruction::InstructionIcon,
-    surface::ExerciseSurface,
-};
+use zipeek_plugin_web::practice::{feedback::*, instruction::InstructionIcon, surface::ExerciseSurface};
 use crate::practice::components::image_answer_grid::ImageAnswerGrid;
 use crate::practice::generated::GeneratedImageChoice;
 
 use self::layout::ImagePlacement;
-use self::state::{ImageAction, ImageAnswerState, ImageLoad};
+use self::state::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ImagePracticeProps {

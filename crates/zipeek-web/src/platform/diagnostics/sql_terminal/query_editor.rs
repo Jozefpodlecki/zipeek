@@ -14,7 +14,7 @@ use crate::platform::diagnostics::use_database_debug_service;
 
 use super::query_examples::QueryExamples;
 use super::query_tabs::QueryTabs;
-use super::state::{QueryResult, WorkspaceAction, WorkspaceState};
+use super::state::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SqlQueryEditorProps {

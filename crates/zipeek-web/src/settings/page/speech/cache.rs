@@ -1,9 +1,6 @@
 use zipeek_services::process::ServicePhase;
 use crate::shared::ui::ConfirmationIntent;
-use crate::platform::{
-    browser::use_browser_navigator,
-    service_management::{ServiceAvailability, ServiceOperation, use_speech_cache_status},
-};
+use crate::platform::{browser::use_browser_navigator, service_management::*};
 use crate::shared::{request_lifecycle::use_request_scope, ui::ConfirmationDialog};
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use zipeek_plugin_web::contexts::speech::use_speech_service;
@@ -16,13 +13,7 @@ use zipeek_browser::{
     clipboard::copy_hanzi,
     local_speech::{self, CacheAction, CacheFailure, CacheStatus},
 };
-use zipeek_ui::{
-    attributes::DataAttributes,
-    button::{ButtonVariant, IconButton},
-    feedback::LoadingState,
-    progress::{LinearProgress, ScaledProgressFill},
-    typography::Typography,
-};
+use zipeek_ui::{attributes::DataAttributes, button::*, feedback::LoadingState, progress::*, typography::Typography};
 
 #[derive(Clone, PartialEq, Eq)]
 enum CacheView {

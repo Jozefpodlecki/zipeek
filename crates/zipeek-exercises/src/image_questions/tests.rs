@@ -1,6 +1,6 @@
 use super::ImageVocabularyOptions;
 use super::candidates_from_dictionary;
-use zipeek_core::{PartOfSpeech, Word, WordId};
+use zipeek_core::*;
 
 use super::toggle_selection;
 

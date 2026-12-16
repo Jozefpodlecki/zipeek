@@ -9,11 +9,10 @@ pub(super) mod widgets;
 
 use yew::prelude::*;
 
-use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow};
+use crate::practice::state::setup_flow::*;
 
 #[cfg(debug_assertions)]
-use self::widgets::{ConfigNumericInput, NumberFieldMarker};
-use self::widgets::{ConfigPanel, PanelMarker};
+use self::widgets::*;
 use self::presets::CataloguePresets;
 
 use self::{

@@ -1,12 +1,12 @@
-use crate::appearance::{AppearanceManager, ThemeManager};
-use crate::documents::{DocumentError, DocumentService};
+use crate::appearance::*;
+use crate::documents::*;
 use crate::platform::ai::AiRuntime;
-use crate::practice::{PracticeProfilesStore, PracticeSessionStore};
+use crate::practice::*;
 use crate::settings::PreferencesService;
 use zipeek_services::preferences::PreferencesStore;
 use zipeek_application::notifications::AppNotifications;
 use zipeek_browser::local_speech::configure_origin;
-use zipeek_services::{AppServices, ServiceFactory, TauriError};
+use zipeek_services::*;
 
 use std::str::FromStr;
 
@@ -17,16 +17,13 @@ use log::Level;
 use thiserror::Error;
 use wasm_bindgen::JsCast;
 use web_sys::{Document, HtmlElement, Navigator, Storage, Window};
-use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
+use zipeek_browser::document::*;
 use zipeek_browser::http::BrowserHttpClient;
 use zipeek_browser::static_assets::StaticAssetClient;
-use zipeek_browser::storage::{
-    BrowserLockService, LockManager, PrivateStorage, PrivateStorageError,
-};
-use zipeek_browser::storage::{StorageGeneration, StorageGenerationError};
+use zipeek_browser::storage::*;
 use zipeek_browser::time::PerformanceClock;
 
-use zipeek_services::speech::{E2E_SETTINGS_KEY, SpeechMode, SpeechService};
+use zipeek_services::speech::*;
 use yew::prelude::*;
 
 #[derive(Debug, Clone, PartialEq, Properties)]

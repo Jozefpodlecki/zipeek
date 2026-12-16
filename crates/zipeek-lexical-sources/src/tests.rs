@@ -1,3 +1,4 @@
+use std::process::id as process_id;
 use std::env;
 use std::{
     fs,
@@ -6,10 +7,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use crate::{
-    EvidenceEntry, IndexStatus, LanguageScope, LexicalSources, LookupOrigin,
-    LookupRequest, MatchKind, Provider, SourceConfig, SourceError,
-};
+use crate::*;
 use serde::Serialize;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -24,7 +22,7 @@ impl Scratch {
             .as_nanos();
         let path = env::temp_dir().join(format!(
             "zipeek-lexical-sources-{}-{nonce}-{}",
-            std::process::id(),
+            process_id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&path).unwrap();

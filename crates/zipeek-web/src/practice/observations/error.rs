@@ -1,7 +1,5 @@
 use std::{error::Error, fmt, rc::Rc};
-use zipeek_application::practice::observations::{
-    ObservationJournalError, PracticeObservationError,
-};
+use zipeek_application::practice::observations::*;
 use zipeek_browser::js_interop::JsInteropError;
 use zipeek_browser::storage::StorageGenerationError;
 

@@ -2,9 +2,9 @@ use crate::platform::ai::ai_failure_message;
 use std::iter::once;
 use zipeek_ai_protocol::prompts::phrase_builder::{messages, parse, schema};
 use zipeek_core::Word;
-use zipeek_exercises::phrase_builder::{PhraseChallenge, PhraseOptions};
+use zipeek_exercises::phrase_builder::*;
 
-use crate::dictionary::{TextReadingCandidates, resolve_segment_readings};
+use crate::dictionary::*;
 use crate::platform::ai::AiRuntime;
 use zipeek_services::practice::PracticeRepository;
 

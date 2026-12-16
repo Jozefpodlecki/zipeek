@@ -4,29 +4,18 @@ use std::{iter::once, rc::Rc};
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::input::{FieldStyle, SelectField, SelectOption};
+use zipeek_ui::input::*;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
-use crate::app::{Route, use_required_navigator};
-use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};
-use zipeek_exercises::province_quest::{
-    Action, AnswerMode, Difficulty, GameError, GamePhase, Phase, ProvinceQuestAction, Session,
-    Termination,
-};
+use crate::app::*;
+use crate::shared::ui::*;
+use zipeek_exercises::province_quest::*;
 
-use super::{
-    choices::HanziChoices,
-    data::load_map,
-    map::{RegionMap, eligible_parent_regions},
-    prompt::ProvincePrompt,
-    review::ProvinceReview,
-    setup::ProvinceSetup,
-    state::ProvinceQuestState,
-};
+use super::{choices::HanziChoices, data::load_map, map::*, prompt::ProvincePrompt, review::ProvinceReview, setup::ProvinceSetup, state::ProvinceQuestState};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum AbandonDestination {

@@ -1,7 +1,7 @@
 use zipeek_application::dictionary::LexicalEntryDescriptor;
-use zipeek_application::preferences::{LexicalFieldSetting, PresentationLayout};
+use zipeek_application::preferences::*;
 
-use crate::{ReservedRoute, WebPlugin, WebPluginRegistry, WebRegistrationError};
+use crate::*;
 
 pub struct ProductComposition {
     pub plugins: &'static [WebPlugin],

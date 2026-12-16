@@ -1,6 +1,6 @@
 use chrono::Duration;
 
-use super::{GenerationPhase, ScenarioBuilder};
+use super::*;
 use crate::error::ScenarioBuildError;
 use crate::reporting::project_knowledge;
 use crate::scenario::{Scenario, SimulatedActivity, SimulatedSession, verify};

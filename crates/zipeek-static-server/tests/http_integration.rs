@@ -19,7 +19,7 @@ use tokio::{
     net::TcpStream,
     time::timeout,
 };
-use zipeek_static_server::{ServerConfig, StaticServer};
+use zipeek_static_server::*;
 
 static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 

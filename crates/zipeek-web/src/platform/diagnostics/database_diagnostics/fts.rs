@@ -8,7 +8,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::contracts::NativeFtsExtension;
 use zipeek_services::database::DatabaseService;
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::layout::DisclosurePanel;
 use zipeek_ui::typography::Typography;
 

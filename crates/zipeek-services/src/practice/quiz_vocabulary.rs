@@ -1,13 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use zipeek_core::Word;
-use zipeek_exercises::{
-    local_quiz::{QuizWord, gloss_index},
-    practice_draft::DictionaryFilters,
-};
+use zipeek_exercises::{local_quiz::*, practice_draft::DictionaryFilters};
 
 use super::PracticeRepository;
-use crate::dictionary::{DbError, DictionaryRepository, LexicalGloss};
+use crate::dictionary::*;
 
 fn quiz_word(gloss: LexicalGloss, word: &Word) -> QuizWord {
     QuizWord {

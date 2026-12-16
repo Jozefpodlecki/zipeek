@@ -1,12 +1,12 @@
 use yew::prelude::*;
 use zipeek_core::material::SentenceOrigin;
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 use zipeek_ui::layout::CollectionWorkspace;
 use zipeek_ui::typography::Typography;
 
-use super::bindings::{Command, click, use_bank_commands};
-use super::state::{BankState, Operation};
-use super::views::{SavedSentences, SentenceEditor, SentenceSetList};
+use super::bindings::*;
+use super::state::*;
+use super::views::*;
 
 #[function_component(SentenceSetsPage)]
 pub fn sentence_sets_page() -> Html {

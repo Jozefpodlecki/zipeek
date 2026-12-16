@@ -1,4 +1,4 @@
-use zipeek_services::maintenance::{UpdateFailureKind, UpdateFailureStage};
+use zipeek_services::maintenance::*;
 
 pub fn failure_summary(
     stage: Option<UpdateFailureStage>,

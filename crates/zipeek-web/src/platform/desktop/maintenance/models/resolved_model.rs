@@ -2,9 +2,9 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_browser::clipboard::copy_hanzi;
-use zipeek_services::maintenance::{AiModelResolution, ModelOrigin};
+use zipeek_services::maintenance::*;
 use zipeek_services::process::ServiceStatus;
-use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
 
 use crate::platform::browser::use_browser_navigator;

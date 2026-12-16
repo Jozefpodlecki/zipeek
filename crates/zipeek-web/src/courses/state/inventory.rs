@@ -3,7 +3,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     rc::Rc,
 };
-use zipeek_core::material::{WorldFeature, WorldFeatureId, WorldRegion};
+use zipeek_core::material::*;
 use zipeek_services::dictionary::DbError;
 
 #[derive(Clone, PartialEq)]

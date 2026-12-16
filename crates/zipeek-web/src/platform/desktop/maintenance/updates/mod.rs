@@ -2,14 +2,14 @@ use crate::platform::browser::use_browser_navigator;
 use crate::platform::service_hooks::use_is_desktop;
 use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::layout::{FlowStyle, GridStyle};
+use zipeek_ui::button::*;
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_services::maintenance::{MaintenanceAction, UpdateFailureStage, UpdatePhase};
-use zipeek_ui::feedback::{StatusKind, StatusNotice};
+use zipeek_services::maintenance::*;
+use zipeek_ui::feedback::*;
 
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use wasm_bindgen_futures::spawn_local;

@@ -1,6 +1,6 @@
 use serde::Serialize;
 use thiserror::Error;
-use zipeek_image_server::protocol::{ImageErrorCode, ImageErrorResponse};
+use zipeek_image_server::protocol::*;
 
 #[derive(Debug, Error, Serialize)]
 #[serde(tag = "kind", content = "details", rename_all = "snake_case")]

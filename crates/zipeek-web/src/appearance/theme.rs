@@ -1,5 +1,5 @@
 use crate::settings::PreferencesService;
-use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
+use zipeek_browser::document::*;
 
 use zipeek_plugin_web::contexts::appearance::Theme;
 

@@ -75,7 +75,7 @@ pub fn score_completed_round(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::practice_draft::{PracticeDraft, SessionLength};
+    use crate::practice_draft::*;
 
     fn started() -> PlannedRuntime {
         let mut runtime = PlannedRuntime::default();

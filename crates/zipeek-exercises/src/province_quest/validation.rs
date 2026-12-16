@@ -2,7 +2,7 @@ use super::Difficulty;
 
 use std::collections::HashSet;
 
-use super::{GeoDataset, MapCoverage, RegionKind};
+use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DatasetIssue {
@@ -84,7 +84,7 @@ pub fn validate_dataset(dataset: &GeoDataset, hard: bool) -> Result<(), Vec<Data
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::province_quest::{MapRegion, RegionKind};
+    use crate::province_quest::*;
 
     #[test]
     fn orphan_parent_is_rejected() {

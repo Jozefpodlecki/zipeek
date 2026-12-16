@@ -1,6 +1,6 @@
 use zipeek_ai_client::{connectivity_messages, discover_models as discover_provider_models};
 use zipeek_ai_protocol::failure::AiFailure;
-use super::{AiRuntime, AiConnectionTrace, AiTraceMessage};
+use super::*;
 use super::CompletionOptions;
 
 impl AiRuntime {

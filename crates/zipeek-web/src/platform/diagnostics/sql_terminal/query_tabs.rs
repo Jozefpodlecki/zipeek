@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_ui::button::IconButton;
 use zipeek_ui::navigation::TabButton;
 
-use super::state::{QueryResult, QueryTab};
+use super::state::*;
 
 #[derive(Properties, PartialEq)]
 pub struct QueryTabsProps {

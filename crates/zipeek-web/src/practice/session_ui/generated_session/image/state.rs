@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, rc::Rc};
 
 use yew::Reducible;
-use zipeek_exercises::image_questions::{ImageQuestionMode, toggle_selection};
+use zipeek_exercises::image_questions::*;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ImageLoad {

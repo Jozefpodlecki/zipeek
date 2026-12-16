@@ -1,12 +1,6 @@
 use web_sys::Storage;
-use zipeek_application::practice::observations::{
-    ObservationJournalError, ObservationJournalPort, ObservationRead, PracticeObservation,
-    erase_observations, read_observation_inbox, record_observation,
-};
-use zipeek_browser::{
-    js_interop::JsInteropError,
-    storage::{KeyInventory, StorageGeneration},
-};
+use zipeek_application::practice::observations::*;
+use zipeek_browser::{js_interop::JsInteropError, storage::*};
 
 use super::error::ObservationStorageError;
 

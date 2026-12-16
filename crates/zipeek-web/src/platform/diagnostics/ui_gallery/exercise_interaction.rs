@@ -1,12 +1,9 @@
-use zipeek_plugin_web::practice::{
-    feedback::{ExerciseReview, FeedbackVerdict},
-    review_slot::{ExerciseReviewSlot, ReviewMode, ReviewPhase},
-};
-use crate::translation::{SentenceWordBank, WordBankPresentation};
+use zipeek_plugin_web::practice::{feedback::*, review_slot::*};
+use crate::translation::*;
 use yew::prelude::*;
-use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
+use zipeek_core::sentence_tiles::*;
 use zipeek_ui::button::Button;
-use zipeek_ui::layout::{Panel, PanelStyle};
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 
 #[function_component(ExerciseInteractionExamples)]

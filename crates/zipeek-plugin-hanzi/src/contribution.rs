@@ -1,9 +1,9 @@
 use crate::exercises::{render_build, render_write as render_write_exercise};
-use crate::studio::{HanziStudio, StudioMode};
+use crate::studio::*;
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_plugin_core::{ExerciseContribution, PluginDescriptor};
-use zipeek_plugin_web::{LexicalEntryAction, NavigationContribution, PluginRoute, WebExerciseContribution, WebPlugin, WorkspaceLayout};
+use zipeek_plugin_core::*;
+use zipeek_plugin_web::*;
 
 const HANZI_ROUTES: &[PluginRoute] = &[
     PluginRoute {

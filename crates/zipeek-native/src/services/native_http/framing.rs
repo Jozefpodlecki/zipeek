@@ -1,7 +1,7 @@
 use std::io::{BufRead, BufReader, Error as IoError, ErrorKind, Read};
 use std::str::from_utf8;
 
-use super::{HttpError, HttpResponse, MAX_HEADERS};
+use super::*;
 
 const MAX_CHUNK_METADATA: usize = 64 * 1024;
 

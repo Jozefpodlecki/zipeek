@@ -1,12 +1,10 @@
 use zipeek_application::practice::observations::ObservationScope;
-use zipeek_application::practice::session::{
-    PracticeSession, SessionMutationKind, SessionMutationPort, mutate_session,
-};
+use zipeek_application::practice::session::*;
 use zipeek_pedagogy::learning::LearningTime;
 
 use super::super::PracticeSessionError;
 use super::PracticeSessionStore;
-use crate::practice::observations::{reconcile, reconcile_progress};
+use crate::practice::observations::*;
 
 impl PracticeSessionStore {
     pub async fn update<F>(

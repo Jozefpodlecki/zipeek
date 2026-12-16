@@ -1,8 +1,4 @@
-use super::{
-    controller::{PendingCommand, WorkerDisplayPhase},
-    job_state::state_icon,
-    summary::remaining_jobs,
-};
+use super::{controller::*, job_state::state_icon, summary::remaining_jobs};
 use gloo::timers::callback::Interval;
 use js_sys::Date;
 use wasm_bindgen::JsValue;
@@ -10,12 +6,12 @@ use yew::{
     Callback, Html, MouseEvent, Properties, function_component, html, use_effect_with, use_state_eq,
 };
 use yew_icons::{Icon, IconData};
-use zipeek_db::refinement::{QueueStatus, WorkerPhase, WorkerStatus};
-use zipeek_services::refinement::{KaikkiStatus, SourceStatus};
+use zipeek_db::refinement::*;
+use zipeek_services::refinement::*;
 use zipeek_ui::button::Button;
 use zipeek_ui::display::duration_label;
 use zipeek_ui::layout::PanelStyle;
-use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::progress::*;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {

@@ -1,12 +1,12 @@
 use std::cell::OnceCell;
 use thiserror::Error;
 use zipeek_application::dictionary::LexicalEntryDescriptor;
-use zipeek_application::preferences::{LexicalFieldSetting, PresentationLayout};
+use zipeek_application::preferences::*;
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_exercises::definition::definition;
 use zipeek_services::dictionary::Database;
 use zipeek_plugin_web::ExerciseRenderer;
-use zipeek_plugin_web::{ProductComposition, ReservedRoute, WebPluginRegistry, WebRegistrationError};
+use zipeek_plugin_web::*;
 
 const RESERVED_ROUTES: &[ReservedRoute] = &[
     ReservedRoute::Exact("/"),

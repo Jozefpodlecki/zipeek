@@ -1,5 +1,5 @@
 use yew::TargetCast;
-use super::{IntegerRange, NumberField, NumberUpdate};
+use super::*;
 use crate::attributes::DataAttributes;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;

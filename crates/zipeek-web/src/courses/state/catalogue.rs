@@ -1,6 +1,6 @@
 use super::super::error::CoursesFailure;
 use std::rc::Rc;
-use zipeek_core::material::{MaterialSet, Revision, WorldFeatureId};
+use zipeek_core::material::*;
 
 pub const SET_PAGE_SIZE: u32 = 6;
 

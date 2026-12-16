@@ -3,10 +3,8 @@ use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_application::preferences::EvidenceSubmission;
 use zipeek_pedagogy::RecognitionPolicy;
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
-use zipeek_ui::config::{
-    CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ConfigLayout, ConfigOptionGroup, ConfigSection,
-};
+use zipeek_ui::button::*;
+use zipeek_ui::config::*;
 use zipeek_ui::input::ConfigRangeField;
 
 use zipeek_application::preferences::HanziAnimationSpeed;

@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 use zipeek_core::Word;
-use zipeek_db::dictionary::{MeaningSelection, WordProjection};
+use zipeek_db::dictionary::*;
 
 use super::{Database, DbError, row::WordRow};
 

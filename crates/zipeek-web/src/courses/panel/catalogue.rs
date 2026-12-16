@@ -1,7 +1,7 @@
 use super::{pagination::SetPagination, set_card::SetPanel};
 use crate::courses::controller::CoursesWorld;
-use crate::courses::state::{CatalogueState, LoadState, SET_PAGE_SIZE};
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
+use crate::courses::state::*;
+use crate::shared::ui::*;
 use crate::statistics::use_material_progress;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

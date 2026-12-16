@@ -1,4 +1,6 @@
-use crate::practice::state::setup_flow::{PracticeRouteSource, PracticeSetupFlow};
+use crate::app::exercise_is_registered;
+use crate::word_sets::WordSetId;
+use crate::practice::state::setup_flow::*;
 use zipeek_application::preferences::HskPreferences;
 use zipeek_exercises::practice_draft::VocabularySource;
 
@@ -13,7 +15,7 @@ pub fn initial_practice_flow(
     let acquired = matches!(&source, Some(PracticeRouteSource::Acquired(_)));
     let mut flow = PracticeSetupFlow::with_source(source);
     flow.apply_catalogue_defaults(database.exercise_definitions().iter().filter(|definition| {
-        crate::app::exercise_is_registered(database, &definition.exercise_code)
+        exercise_is_registered(database, &definition.exercise_code)
     }))?;
     if acquired {
         flow.exercise_options.matching_show_pinyin = false;
@@ -43,6 +45,6 @@ fn parse_source(source: &str) -> Option<PracticeRouteSource> {
         return id.parse().ok().map(PracticeRouteSource::Acquired);
     }
     let reference = source.strip_prefix("saved:")?;
-    reference.parse::<crate::word_sets::WordSetId>().ok()?;
+    reference.parse::<WordSetId>().ok()?;
     Some(PracticeRouteSource::Personal(reference.to_owned()))
 }

@@ -1,11 +1,6 @@
 use std::{collections::BTreeMap, ops::RangeInclusive};
 
-use crate::{
-    catalog::{ActivityDistribution, GrammarPolicy, RadicalPolicy},
-    error::ScenarioBuildError,
-    random::SimulationRng,
-    scenario::{LearningSubject, SimulatedAttempt},
-};
+use crate::{catalog::*, error::ScenarioBuildError, random::SimulationRng, scenario::*};
 
 const MAX_PRACTICE_DAYS: usize = 24;
 pub const MAX_CONTEXTS_PER_DAY: usize = 20;

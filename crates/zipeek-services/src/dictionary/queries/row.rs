@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use std::num::TryFromIntError;
-use zipeek_core::{HskLevelError, PartOfSpeechError, Word, WordId, WordIdError};
+use zipeek_core::*;
 use zipeek_db::dictionary::WordProjectionRow;
 
 use super::DbError;

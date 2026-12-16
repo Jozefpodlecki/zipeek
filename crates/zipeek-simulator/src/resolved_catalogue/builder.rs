@@ -1,7 +1,5 @@
 use super::icon_pairs::IconPairCatalogue;
-use super::{
-    CatalogueError, CatalogueRadical, CatalogueVocabulary, IconPairIdentity, SimulatorCatalogue,
-};
+use super::*;
 use crate::ScenarioConfiguration;
 
 pub struct SimulatorCatalogueBuilder<'a> {

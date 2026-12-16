@@ -14,7 +14,7 @@ use std::{cell::Cell, collections::BTreeMap, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_hanzi_writing::{is_hanzi_character, reference_medians};
+use zipeek_hanzi_writing::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 

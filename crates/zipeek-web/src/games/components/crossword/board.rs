@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use yew::prelude::*;
-use zipeek_exercises::crossword::{Crossword, Direction};
+use zipeek_exercises::crossword::*;
 
 #[derive(Properties, PartialEq)]
 pub struct CrosswordBoardProps {

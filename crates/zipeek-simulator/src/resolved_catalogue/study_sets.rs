@@ -1,5 +1,5 @@
 use super::CatalogueRadical;
-use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, StudyItem, StudyKind};
+use zipeek_pedagogy::learning::study_sets::*;
 
 pub(super) fn study_sets(
     seed: u64,

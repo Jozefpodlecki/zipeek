@@ -2,7 +2,7 @@ use yew::prelude::*;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 
-use crate::appearance::{Density, use_appearance};
+use crate::appearance::*;
 
 #[function_component(LayoutDensity)]
 pub fn layout_density() -> Html {

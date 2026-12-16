@@ -1,10 +1,10 @@
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::dictionary::{WordSpotlightSelection, use_word_query_service};
+use crate::dictionary::*;
 use crate::shared::request_lifecycle::use_request_scope;
 
-use super::state::{SpotlightAction, SpotlightState};
+use super::state::*;
 
 #[hook]
 pub(super) fn use_spotlight_state(

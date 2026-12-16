@@ -1,6 +1,6 @@
 use super::{label, motion::CloudMotion, shape};
 use yew::prelude::*;
-use zipeek_exercises::cloud_match::{CloudGame, CloudPair, CloudSide, Difficulty};
+use zipeek_exercises::cloud_match::*;
 
 #[derive(Properties, PartialEq)]
 pub struct CloudTileProps {

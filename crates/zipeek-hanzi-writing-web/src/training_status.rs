@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_hanzi_writing::practice::{AttemptFeedback, StrokeStudy};
+use zipeek_hanzi_writing::practice::*;
 use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]

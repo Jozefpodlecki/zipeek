@@ -1,6 +1,7 @@
+use crate::practice::ExerciseRenderRequest;
 use yew::Html;
 use yew_icons::IconData;
-use zipeek_plugin_core::{ExerciseContribution, PluginDescriptor};
+use zipeek_plugin_core::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorkspaceLayout {
@@ -54,7 +55,7 @@ impl NavigationContribution {
 }
 
 #[cfg(all(target_arch = "wasm32", feature = "practice"))]
-pub type ExerciseRenderer = fn(&crate::practice::ExerciseRenderRequest<'_>) -> Html;
+pub type ExerciseRenderer = fn(&ExerciseRenderRequest<'_>) -> Html;
 
 #[derive(Clone, Copy)]
 pub struct WebExerciseContribution {

@@ -1,5 +1,5 @@
 use crate::practice::session_store::PracticeSessionStore;
-use zipeek_plugin_web::contexts::notifications::{use_notification_bus, use_notification_service};
+use zipeek_plugin_web::contexts::notifications::*;
 use zipeek_services::database::DatabaseService;
 
 use std::{cell::Cell, rc::Rc};

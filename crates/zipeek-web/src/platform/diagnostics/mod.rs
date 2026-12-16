@@ -21,7 +21,7 @@ use crate::simulator::LearningSimulator;
 pub use hooks::*;
 pub use repository::*;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::{NavigationOption, NavigationStyle, TabList};
+use zipeek_ui::navigation::*;
 mod native_storage;
 mod opfs;
 mod runtime;

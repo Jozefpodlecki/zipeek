@@ -4,7 +4,7 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 
 use super::super::config::FontSize;
-use super::super::round::{Candidate, Tile};
+use super::super::round::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TileState {

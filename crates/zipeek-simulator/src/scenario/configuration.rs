@@ -1,4 +1,4 @@
-use crate::catalog::{ActivityDistribution, ActivityPolicy, GrammarPolicy, RadicalPolicy};
+use crate::catalog::*;
 use crate::distribution::StageDistribution;
 use crate::error::ScenarioConfigError;
 use crate::scheduling::{QUALIFYING_SESSIONS, rehearsal};

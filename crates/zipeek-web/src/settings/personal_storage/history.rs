@@ -1,7 +1,7 @@
 use crate::shared::ui::ConfirmationIntent;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_database_service;
-use crate::platform::storage::{use_app_storage_session, use_local_storage};
+use crate::platform::storage::*;
 use crate::practice::use_practice_session_store;
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::shared::ui::ConfirmationDialog;

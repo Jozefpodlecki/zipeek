@@ -1,6 +1,6 @@
 use std::{error::Error, fmt};
 
-use crate::{GeometryError, Point, Stroke, resample};
+use crate::*;
 
 const POINTS_PER_STROKE: usize = 8;
 

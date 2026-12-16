@@ -11,7 +11,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-use crate::protocol::{ImageErrorCode, ImageErrorResponse};
+use crate::protocol::*;
 
 #[derive(Debug)]
 pub enum ApiError {

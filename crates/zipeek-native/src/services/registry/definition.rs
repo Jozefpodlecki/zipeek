@@ -2,7 +2,7 @@ use std::{net::SocketAddr, time::Duration};
 
 use super::ServiceError;
 use zipeek_local_tls::service::ServiceKind;
-use zipeek_local_tls::{AI_URL, IMAGE_URL, SPEECH_URL};
+use zipeek_local_tls::*;
 
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const SPEECH_STARTUP_TIMEOUT: Duration = Duration::from_secs(120);

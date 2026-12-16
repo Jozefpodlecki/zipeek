@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::button::*;
 
 use super::state::InputKind;
 

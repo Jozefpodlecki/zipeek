@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::iter;
 
-use zipeek_plugin_core::{ExercisePluginAvailability, PluginRegistrationError, PluginRegistry, is_valid_code};
+use zipeek_plugin_core::*;
 
 use crate::contribution::*;
 
@@ -208,7 +208,7 @@ mod tests {
     use super::*;
     use yew::Html;
     use yew_icons::IconData;
-    use zipeek_plugin_core::{ExerciseContribution, PluginDescriptor};
+    use zipeek_plugin_core::*;
 
     fn render() -> Html {
         Html::default()

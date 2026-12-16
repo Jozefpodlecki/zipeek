@@ -6,19 +6,17 @@ use web_sys::{Element, HtmlCanvasElement, HtmlInputElement};
 use yew::prelude::*;
 use zipeek_hanzi_writing::recognition_error_message;
 use zipeek_services::hanzi::StrokeRecognitionError;
-use zipeek_browser::recognition_workspace::{
-    RecognitionWorkspace, RecognitionWorkspaceCallback, RecognitionWorkspaceEvent,
-};
+use zipeek_browser::recognition_workspace::*;
 
 use zipeek_plugin_web::contexts::dictionary::use_word_query_service;
 use zipeek_plugin_web::contexts::hanzi::use_hanzi_repository;
-use zipeek_plugin_web::contexts::ai::{ai_failure_message, use_ai_runtime};
-use zipeek_plugin_web::contexts::browser::{use_browser_window, use_document_root, use_scroller};
+use zipeek_plugin_web::contexts::ai::*;
+use zipeek_plugin_web::contexts::browser::*;
 
 use super::controls::RecognitionControlsProps;
 use super::response::parse_candidates;
-use super::results::{RECOGNITION_RESULTS_ID, RecognitionResultsProps};
-use super::state::{input_kind, InputKind, RecognitionAction, RecognitionEngine, RecognitionState};
+use super::results::*;
+use super::state::*;
 
 pub struct RecognitionWorkspaceView {
     pub canvas: NodeRef,

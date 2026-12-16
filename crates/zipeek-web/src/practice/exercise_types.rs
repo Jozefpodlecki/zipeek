@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 use yew_router::prelude::*;
-use zipeek_core::practice::{ExerciseVariant, NormalizedPracticeQuery};
+use zipeek_core::practice::*;
 
 pub const EXERCISES: [ExerciseVariant; ExerciseVariant::CANONICAL.len()] =
     ExerciseVariant::CANONICAL;

@@ -1,11 +1,11 @@
-use crate::app::{StageAnimation, StageAnimator};
+use crate::app::*;
 use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::RuntimeKind;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::{NavigationOption, NavigationStyle, TabList, navigation_item_id};
+use zipeek_ui::navigation::*;
 use zipeek_ui::typography::Typography;
 
 use super::super::external_service::ExternalAiServicePanel;

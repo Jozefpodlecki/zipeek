@@ -13,11 +13,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 use zipeek_local_tls::service::ServiceControl;
 
-use crate::{
-    error::ApiError,
-    jobs::JobCoordinator,
-    protocol::{GenerateRequest, ImageJob},
-};
+use crate::{error::ApiError, jobs::JobCoordinator, protocol::*};
 
 pub fn router(coordinator: Arc<JobCoordinator>, allowed_origins: Vec<String>, control: &ServiceControl, allow_control: bool) -> Router {
     let allowed_origins = Arc::new(allowed_origins);

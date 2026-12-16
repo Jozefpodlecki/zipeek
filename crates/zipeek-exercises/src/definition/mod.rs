@@ -505,7 +505,7 @@ mod playlist_tests {
 
 #[cfg(test)]
 mod service_requirement_tests {
-    use super::{ExternalService, required_external_services};
+    use super::*;
 
     #[test]
     fn generated_exercises_expose_their_actual_service_dependencies() {

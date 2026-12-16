@@ -5,14 +5,14 @@ use yew::{Callback, Html, Properties, function_component, html};
 use yew_icons::{Icon, IconData};
 use zipeek_core::material::SentenceSetId;
 use zipeek_db::sentence_bank::SentenceSetRecord;
-use zipeek_exercises::material::{BuilderSentenceSource, SentenceSource};
+use zipeek_exercises::material::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use zipeek_ui::config::CONFIG_CHOICE_CLASS;
 use zipeek_ui::layout::PanelStyle;
 use zipeek_ui::typography::Typography;
 
-use super::picker::{MaterialPicker, PickerRow};
+use super::picker::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SentenceMaterialProps {

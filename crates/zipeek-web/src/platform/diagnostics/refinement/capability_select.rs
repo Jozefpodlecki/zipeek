@@ -2,7 +2,7 @@ use super::FIELD;
 use std::iter::once;
 use yew::prelude::*;
 use zipeek_db::refinement::RefinementCapability;
-use zipeek_ui::input::{SelectField, SelectOption};
+use zipeek_ui::input::*;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {

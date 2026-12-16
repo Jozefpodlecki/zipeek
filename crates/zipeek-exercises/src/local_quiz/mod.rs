@@ -8,11 +8,11 @@ mod interaction;
 pub use assessment::evaluate;
 pub use interaction::{LocalQuizMode, QuizInteraction, QuizInteractionAction};
 
-use crate::image_questions::{visual_prompt_for_subject, visual_subject_for_gloss};
+use crate::image_questions::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use zipeek_core::normalize_for_comparison;
-use zipeek_core::practice::{ExerciseVariant, QuizModality};
+use zipeek_core::practice::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

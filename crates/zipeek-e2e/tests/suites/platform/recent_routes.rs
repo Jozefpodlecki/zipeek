@@ -4,7 +4,7 @@ use zipeek_e2e::js_scripts::platform;
 use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::page_objects::crossword;
 use zipeek_e2e::page_objects::{WebDriverActions, selectors, settings::{self, Section}};
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 pub async fn crossword_click_to_place_and_reset(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

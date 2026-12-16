@@ -1,9 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{
-    onnx_inspect::{Dimension, OnnxModelReport, inspect_file},
-    tokens::TransducerTokens,
-};
+use super::{onnx_inspect::*, tokens::TransducerTokens};
 
 #[derive(Clone, Debug)]
 pub struct StreamingCheckpointPaths {

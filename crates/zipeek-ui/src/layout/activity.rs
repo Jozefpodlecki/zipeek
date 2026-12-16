@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use super::{ActivityVisual, AdaptiveStimulus, VisualMedia, VisualPlacement};
+use super::*;
 use crate::attributes::DataAttributes;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

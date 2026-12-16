@@ -1,17 +1,13 @@
-use super::{
-    ai_content,
-    setup::GameSetup,
-    vocabulary::{GameVocabulary, VocabularyFallback, use_game_vocabulary},
-};
+use super::{ai_content, setup::GameSetup, vocabulary::*};
 use crate::games::recording::use_game_recording;
 use crate::platform::ai::use_ai_runtime;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_exercises::mini_games::dialogue::{DialogueAction, DialogueRound, DialogueState};
+use zipeek_exercises::mini_games::dialogue::*;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 use zipeek_ui::layout::PageHeader;
 use zipeek_ui::typography::Typography;
 

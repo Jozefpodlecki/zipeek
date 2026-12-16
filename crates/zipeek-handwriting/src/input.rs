@@ -1,4 +1,4 @@
-use crate::geometry::{GeometryError, Point, Stroke};
+use crate::geometry::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CaptureError {

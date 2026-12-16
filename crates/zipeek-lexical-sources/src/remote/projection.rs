@@ -1,6 +1,6 @@
 use serde::de::DeserializeOwned;
 
-use crate::{CurriculumEvidence, Evidence, EvidenceEntry, RemoteEvidence, SourceError};
+use crate::*;
 
 const MAX_TEXT_CHARS: usize = 512;
 const MAX_LABEL_CHARS: usize = 128;

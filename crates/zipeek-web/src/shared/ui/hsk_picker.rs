@@ -1,6 +1,6 @@
 use crate::practice::SetupChoice;
 use yew::prelude::*;
-use zipeek_core::{HskLevel, HskSystem};
+use zipeek_core::*;
 use zipeek_ui::layout::FlowStyle;
 
 #[derive(Properties, PartialEq)]

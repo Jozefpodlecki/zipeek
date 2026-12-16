@@ -2,10 +2,10 @@ use super::setup::SimpleGameSetup;
 use crate::games::recording::use_game_recording;
 use std::rc::Rc;
 use yew::prelude::*;
-use zipeek_exercises::mini_games::radical::{QUESTIONS, RadicalAction, RadicalState};
+use zipeek_exercises::mini_games::radical::*;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 use zipeek_ui::layout::GridStyle;
 use zipeek_ui::typography::Typography;
 

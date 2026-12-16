@@ -8,13 +8,13 @@ use zipeek_ui::input::TextArea;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
 
-use zipeek_plugin_web::practice::feedback::{ExerciseReview, FeedbackVerdict};
+use zipeek_plugin_web::practice::feedback::*;
 use zipeek_plugin_web::practice::instruction::InstructionIcon;
-use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
-use super::sentence_presentation::{SentenceActionKind, SentenceActions, SentencePrompt};
+use zipeek_plugin_web::practice::review_slot::*;
+use super::sentence_presentation::*;
 use zipeek_plugin_web::practice::surface::ExerciseSurface;
 use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
-use crate::translation::{SentenceWordBank, WordBankPresentation};
+use crate::translation::*;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::sentence_transformation::{

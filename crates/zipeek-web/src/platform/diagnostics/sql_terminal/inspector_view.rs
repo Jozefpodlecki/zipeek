@@ -2,13 +2,13 @@ use super::query_editor::SqlQueryEditor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::button::IconButton;
-use zipeek_ui::navigation::{NavigationOption, NavigationStyle, SegmentedControl};
+use zipeek_ui::navigation::*;
 use zipeek_ui::typography::Typography;
 
 use crate::platform::diagnostics::TablePageSize;
 
-use super::catalog::{InspectorMode, InspectorResult};
-use super::inspector_state::{CatalogStatus, InspectorAction, InspectorState};
+use super::catalog::*;
+use super::inspector_state::*;
 use super::results::render_result;
 use super::state::WorkspaceState;
 use super::structure::TableStructure;

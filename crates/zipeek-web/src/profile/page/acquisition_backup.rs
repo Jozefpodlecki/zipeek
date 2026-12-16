@@ -1,14 +1,14 @@
 use crate::courses::use_material_repository;
 use crate::platform::service_hooks::use_database_service;
-use zipeek_plugin_web::contexts::notifications::{use_notification_bus, use_notification_service};
+use zipeek_plugin_web::contexts::notifications::*;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 use zipeek_ui::feedback::Spinner;
 use zipeek_ui::input::TextArea;
-use zipeek_ui::layout::{ActionToolbar, PanelStyle};
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 
 #[derive(Clone, PartialEq)]

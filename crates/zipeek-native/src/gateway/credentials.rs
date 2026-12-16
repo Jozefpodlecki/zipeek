@@ -125,7 +125,7 @@ impl GatewayCredentials {
 
 #[cfg(test)]
 mod tests {
-    use super::{GatewayCredentialError, GatewayCredentials, MAX_DEVICES};
+    use super::*;
 
     #[test]
     fn credentials_are_independent_and_revocable() {

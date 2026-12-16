@@ -2,15 +2,15 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::config::{ConfigSection, SwitchCard};
-use zipeek_ui::display::{Badge, BadgeGroup};
+use zipeek_ui::button::*;
+use zipeek_ui::config::*;
+use zipeek_ui::display::*;
 use zipeek_ui::feedback::ToastSurface;
-use zipeek_ui::input::{SearchField, SearchFrame};
+use zipeek_ui::input::*;
 use zipeek_ui::interaction::use_disclosure;
-use zipeek_ui::layout::{FlowStyle, GridStyle, Panel, PanelStyle, ResponsiveGrid, SectionHeader};
+use zipeek_ui::layout::*;
 use zipeek_ui::navigation::PageStepper;
-use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::progress::*;
 use zipeek_ui::typography::Typography;
 
 #[function_component(SurfaceExamples)]

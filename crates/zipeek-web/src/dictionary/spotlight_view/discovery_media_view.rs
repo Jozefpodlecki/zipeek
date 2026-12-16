@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::feedback::{LoadingState, SpinnerSize};
-use zipeek_ui::layout::{VisualAsset, VisualLoad, VisualMedia};
+use zipeek_ui::feedback::*;
+use zipeek_ui::layout::*;
 
 use zipeek_plugin_web::speech::PreparedAudioPlayer;
 

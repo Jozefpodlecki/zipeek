@@ -3,10 +3,8 @@ use zipeek_local_tls::service::ServiceControl;
 use crate::audio_codec::wav_to_mp3;
 use crate::audio_codec::wav_to_ogg_opus;
 use crate::live_stt::upgrade;
-use zipeek_tts_stt_client::acoustic_protocol::{ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH};
-use zipeek_tts_stt_client::cache_protocol::{
-    CACHE_AUDIO_PATH, CACHE_CONTENT_TYPE, CACHE_PATH, CacheAction, MAX_CACHE_AUDIO_BYTES, MAX_CACHE_REQUEST_BYTES, MAX_CACHE_STATUS_BYTES, valid_cache_digest,
-};
+use zipeek_tts_stt_client::acoustic_protocol::*;
+use zipeek_tts_stt_client::cache_protocol::*;
 
 use std::env::var;
 use std::str::from_utf8;
@@ -28,7 +26,7 @@ use axum::{
     routing::{get, post},
 };
 
-use crate::speech::{MAX_AUDIO_BYTES, MAX_TEXT_BYTES, Speech, SpeechError};
+use crate::speech::*;
 
 pub fn router(speech: Speech, control: &ServiceControl, allow_control: bool) -> Router {
     Router::new()

@@ -1,6 +1,6 @@
-use crate::platform::browser::{use_browser_navigator, use_browser_window};
+use crate::platform::browser::*;
 use std::rc::Rc;
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
+use zipeek_ui::button::*;
 
 use serde_json::{Map, Value};
 use wasm_bindgen_futures::{JsFuture, spawn_local};

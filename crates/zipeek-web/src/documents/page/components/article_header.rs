@@ -4,7 +4,7 @@ use yew_router::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 
-use zipeek_docs::{category, topic};
+use zipeek_docs::*;
 
 use crate::app::Route;
 

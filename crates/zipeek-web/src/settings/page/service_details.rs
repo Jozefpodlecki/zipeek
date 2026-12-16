@@ -2,13 +2,13 @@ use zipeek_plugin_web::presentation::use_copy_diagnostics;
 use js_sys::Date;
 use wasm_bindgen::JsValue;
 use yew::prelude::*;
-use zipeek_local_tls::service::{ServiceHealthStatus, ServiceOwnership};
-use zipeek_services::process::{ServicePhase, ServiceStatus};
+use zipeek_local_tls::service::*;
+use zipeek_services::process::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::CopyButton;
-use zipeek_ui::display::{DescriptionItem, DescriptionList, DescriptionListDensity, duration_label};
+use zipeek_ui::display::*;
 use zipeek_ui::layout::DisclosurePanel;
-use zipeek_ui::overlay::{InfoPopover, InfoPopoverDensity};
+use zipeek_ui::overlay::*;
 
 struct ServiceDiagnostics {
     reported: Vec<DescriptionItem>,

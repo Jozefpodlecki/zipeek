@@ -1,5 +1,5 @@
 use web_sys::console::log_1;
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 
 use web_sys::console::error_1;
 use web_sys::console::info_1;
@@ -8,7 +8,7 @@ use zipeek_ai_protocol::image_scene::json_schema;
 
 use serde::Serialize;
 use serde_json::Value;
-use zipeek_ai_client::{AiClient, ResponseFormat};
+use zipeek_ai_client::*;
 
 use super::AiRuntime;
 

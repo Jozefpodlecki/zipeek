@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use super::{Answer, Candidate, CharacterHunt, Difficulty, HuntError, Tile};
+use super::*;
 
 impl CharacterHunt {
     pub fn generate(

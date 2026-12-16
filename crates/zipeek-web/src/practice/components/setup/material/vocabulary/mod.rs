@@ -6,13 +6,11 @@ mod words;
 use web_sys::MouseEvent;
 use yew::{Callback, Html, Properties, classes, function_component, html};
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::practice_draft::{
-    DictionaryFilters, HskBand, VocabularyCombination, VocabularyMaterial, VocabularySource,
-};
+use zipeek_exercises::practice_draft::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use zipeek_ui::config::CONFIG_CHOICE_CLASS;
-use zipeek_ui::layout::{DisclosurePanel, PanelStyle};
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 
 use crate::settings::HskPreferencesSelector;
@@ -21,7 +19,7 @@ use categories::CategoryMaterial;
 use collections::CollectionMaterial;
 pub use preview::MaterialPreview;
 use words::IndividualWords;
-use zipeek_application::practice::{MaterialResolution, PracticeMaterial};
+use zipeek_application::practice::*;
 
 #[derive(Properties, PartialEq)]
 pub struct PracticeVocabularyPanelProps {

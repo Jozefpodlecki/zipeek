@@ -1,18 +1,10 @@
 use std::rc::Rc;
 use yew::prelude::*;
-use zipeek_exercises::mini_games::{
-    SENTENCE_QUESTIONS, SentenceAction, SentenceState, sentence_rounds,
-};
+use zipeek_exercises::mini_games::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 
-use super::{
-    sentence::SentenceRound,
-    setup::{GameFlow, GameFlowAction, GamePhase, GameSetup},
-    shell::GameShell,
-    summary::GameSummary,
-    vocabulary::{GameVocabulary, VocabularyFallback, use_game_vocabulary},
-};
+use super::{sentence::SentenceRound, setup::*, shell::GameShell, summary::GameSummary, vocabulary::*};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 struct SentenceController(SentenceState);

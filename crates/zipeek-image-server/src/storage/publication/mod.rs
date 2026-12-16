@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use uuid::Uuid;
 
-use super::{ImageStore, StoredImage};
+use super::*;
 
 const PENDING_PREFIX: &str = ".pending-image-";
 const READY: &[u8] = b"zipeek-image-publication-v1";

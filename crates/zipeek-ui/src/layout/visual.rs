@@ -1,4 +1,4 @@
-use crate::feedback::{LoadingState, SpinnerSize};
+use crate::feedback::*;
 use yew::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

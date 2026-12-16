@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{PairAttempt, QuizRound};
+use super::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum LocalQuizMode {

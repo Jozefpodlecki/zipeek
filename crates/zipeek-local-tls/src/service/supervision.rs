@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{ServiceHealth, ServiceKind};
+use super::*;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

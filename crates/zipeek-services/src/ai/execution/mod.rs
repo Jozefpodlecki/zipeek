@@ -24,9 +24,9 @@ fn log_ai_failure(error: &AiFailure) {
     log::warn!("Language AI failure class={:?} status={:?}", error.class, error.status);
 }
 use serde::Serialize;
-use zipeek_ai_client::{AiClient, ResponseFormat, StreamUpdate};
+use zipeek_ai_client::*;
 
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 
 
 

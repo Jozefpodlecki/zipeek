@@ -2,14 +2,11 @@ use std::rc::Rc;
 
 use wasm_bindgen_futures::spawn_local;
 use web_sys::Window;
-use zipeek_application::notifications::{SpeechNotification, SpeechNotifications};
-use zipeek_application::speech::{NoSpeechProvider, SpeechOperation};
-use zipeek_browser::speech::{BrowserSynthesis, SynthesisError, SynthesisOutcome};
+use zipeek_application::notifications::*;
+use zipeek_application::speech::*;
+use zipeek_browser::speech::*;
 
-use super::{
-    SpeechError,
-    state::{PlaybackTicket, SpeechState},
-};
+use super::{SpeechError, state::*};
 
 #[derive(Clone)]
 pub struct BrowserSpeechService(BrowserSynthesis);

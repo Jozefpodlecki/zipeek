@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_application::notifications::{AppNotifications, Notification, NotificationKind};
+use zipeek_application::notifications::*;
 
 #[derive(Clone, PartialEq)]
 pub struct NotificationService(Callback<Notification>);

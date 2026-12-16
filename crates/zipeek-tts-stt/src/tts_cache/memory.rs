@@ -1,7 +1,7 @@
 use std::{collections::VecDeque, time::{Duration, Instant}};
 use super::identity::CacheKey;
-use crate::speech::{excessive_neural_duration, synthesis_duration_ms};
-use zipeek_tts_stt_client::cache_protocol::{MemoryCacheEntry, PersistenceState};
+use crate::speech::*;
+use zipeek_tts_stt_client::cache_protocol::*;
 
 pub const TTS_CACHE_ENTRIES: usize = 20;
 pub const TTS_CACHE_MAX_BYTES: usize = 32 * 1024 * 1024;
@@ -124,8 +124,8 @@ impl TtsAudioCache {
 
 #[cfg(test)]
 mod tests {
-    use super::{TTS_CACHE_MAX_BYTES, TtsAudioCache, synthesis_duration_ms};
-    use crate::tts_cache::identity::{Backend, BackendIdentities};
+    use super::*;
+    use crate::tts_cache::identity::*;
     use zipeek_tts_stt_client::cache_protocol::PersistenceState;
 
     #[test]

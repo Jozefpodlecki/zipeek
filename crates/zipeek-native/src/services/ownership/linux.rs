@@ -1,3 +1,4 @@
+use std::ptr::null;
 use std::{
     fs, io,
     net::IpAddr,
@@ -72,7 +73,7 @@ impl RecoveredProcess {
     }
 
     pub fn kill(&mut self) -> io::Result<()> {
-        let result = unsafe { libc::syscall(libc::SYS_pidfd_send_signal, self.handle.as_raw_fd(), libc::SIGKILL, std::ptr::null::<libc::siginfo_t>(), 0u32) };
+        let result = unsafe { libc::syscall(libc::SYS_pidfd_send_signal, self.handle.as_raw_fd(), libc::SIGKILL, null::<libc::siginfo_t>(), 0u32) };
         if result < 0 {
             return Err(io::Error::last_os_error());
         }

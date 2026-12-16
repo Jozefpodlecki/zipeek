@@ -3,9 +3,7 @@ use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_application::practice::session::PracticeStep;
-use zipeek_application::practice::{
-    ContextualCandidate, ContextualScene, contextual_admission, contextual_candidates,
-};
+use zipeek_application::practice::*;
 use zipeek_services::image_generation;
 
 use crate::platform::{service_hooks::use_native_image, storage::use_storage_generation};

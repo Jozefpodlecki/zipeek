@@ -1,8 +1,8 @@
 use yew::prelude::*;
 
 use super::super::config::GameConfig;
-use super::super::round::{Round, Selection, Tile};
-use super::tile::{GameTile, TileState};
+use super::super::round::*;
+use super::tile::*;
 
 #[derive(Properties, PartialEq)]
 pub struct BoardProps {

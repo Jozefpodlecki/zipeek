@@ -14,11 +14,9 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use super::catalog::{ModelPack, ModelSlot};
-use super::error::{DownloadError, Result};
-use zipeek_ai_server::local_model::{
-    ModelOrigin, ModelPath, ModelResolutionError, ModelResolver, ResolvedModel,
-};
+use super::catalog::*;
+use super::error::*;
+use zipeek_ai_server::local_model::*;
 
 #[derive(Clone, Copy, Default, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]

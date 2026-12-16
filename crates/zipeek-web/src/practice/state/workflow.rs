@@ -1,7 +1,7 @@
 use crate::practice::loader::PreparedPractice;
 use std::rc::Rc;
 use yew::Reducible;
-use zipeek_core::practice::{ExerciseVariant, ParsedPracticeQuery};
+use zipeek_core::practice::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PracticeRequest {

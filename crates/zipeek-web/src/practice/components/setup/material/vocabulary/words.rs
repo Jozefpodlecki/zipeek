@@ -4,10 +4,10 @@ use wasm_bindgen_futures::spawn_local;
 use yew::{Callback, Html, Properties, function_component, html};
 use yew::functional::{use_effect_with, use_state_eq};
 use yew_icons::IconData;
-use zipeek_core::{Word, WordId};
-use zipeek_exercises::practice_draft::{VocabularyCombination, VocabularyMaterial};
-use crate::dictionary::{use_dictionary_search_scope, use_word_query_service};
-use super::super::picker::{MaterialPicker, PickerRow};
+use zipeek_core::*;
+use zipeek_exercises::practice_draft::*;
+use crate::dictionary::*;
+use super::super::picker::*;
 
 #[derive(Properties, PartialEq)]
 pub struct IndividualWordsProps {

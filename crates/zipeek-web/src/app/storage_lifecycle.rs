@@ -5,7 +5,7 @@ use web_sys::{Document, Window};
 use yew::prelude::*;
 
 use crate::platform::storage::reload_for_onboarding;
-use zipeek_browser::storage::{StorageGeneration, StorageGenerationError};
+use zipeek_browser::storage::*;
 
 const CHECK_INTERVAL_MS: u32 = 1_000;
 

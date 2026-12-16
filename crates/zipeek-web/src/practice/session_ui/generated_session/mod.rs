@@ -1,5 +1,5 @@
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::ai_narrative::{GenerationWarning, NarrativeSettings};
+use zipeek_exercises::ai_narrative::*;
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 use zipeek_ui::button::IconButton;
 mod dialogue_response;

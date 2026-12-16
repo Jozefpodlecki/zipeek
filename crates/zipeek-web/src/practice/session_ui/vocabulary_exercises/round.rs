@@ -1,7 +1,7 @@
 use zipeek_services::practice::PracticeRepository;
 use crate::practice::session_ui::preparation::PreparationError;
 use zipeek_application::practice::session::PracticeSession;
-use zipeek_exercises::vocabulary_round::{PreparedVocabulary, VocabularyExerciseOptions};
+use zipeek_exercises::vocabulary_round::*;
 
 use zipeek_services::practice::VocabularySelection;
 

@@ -3,10 +3,10 @@ use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_application::preferences::MAX_GENERATION_RETRIES;
-use zipeek_application::preferences::{ExerciseHanziSize, ExerciseHanziSpacing};
+use zipeek_application::preferences::*;
 use zipeek_ui::button::Button;
 use zipeek_ui::config::NumberPicker;
-use zipeek_ui::input::{CheckState, Checkbox, ConfigRangeField};
+use zipeek_ui::input::*;
 use zipeek_ui::typography::Typography;
 
 #[function_component(ExerciseSettings)]

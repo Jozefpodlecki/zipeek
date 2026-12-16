@@ -68,7 +68,7 @@ impl From<TauriError> for LookupFailure {
 
 #[cfg(test)]
 mod tests {
-    use super::{LookupFailure, LookupFailureKind};
+    use super::*;
     use crate::TauriError;
 
     #[test]

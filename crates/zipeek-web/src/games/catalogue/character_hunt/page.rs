@@ -4,11 +4,7 @@ use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use super::{
-    config::HuntConfig,
-    session::HuntSession,
-    vocabulary::{VocabularyLoadState, use_hunt_vocabulary},
-};
+use super::{config::HuntConfig, session::HuntSession, vocabulary::*};
 
 #[function_component(CharacterHuntPage)]
 pub fn character_hunt_page() -> Html {

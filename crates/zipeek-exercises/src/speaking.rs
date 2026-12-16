@@ -1,5 +1,5 @@
 use crate::definition::SPEAKING;
-use crate::session::{ExerciseInstance, SessionError};
+use crate::session::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpeakingTarget {

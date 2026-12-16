@@ -1,6 +1,6 @@
 use zipeek_core::Word;
 
-use zipeek_services::dictionary::{WordLookupError, WordQueryService};
+use zipeek_services::dictionary::*;
 
 use super::state::VocabularyMode;
 

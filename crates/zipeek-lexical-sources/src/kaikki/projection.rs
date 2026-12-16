@@ -1,9 +1,6 @@
-use super::dto::{ExampleDto, RecordDto, RelationDto};
-use crate::evidence::{bounded_optional, bounded_strings, bounded_text};
-use crate::{
-    ExampleEvidence, KaikkiEvidence, KaikkiSenseEvidence, LanguageScope, MatchKind,
-    ReadingEvidence, RelationEvidence, SourceError,
-};
+use super::dto::*;
+use crate::evidence::*;
+use crate::*;
 
 const RECORD_BUDGET: usize = 12 * 1024;
 

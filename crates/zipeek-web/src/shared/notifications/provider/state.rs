@@ -1,6 +1,6 @@
 use std::rc::Rc;
 use yew::Reducible;
-use zipeek_application::notifications::{Action, NotificationState};
+use zipeek_application::notifications::*;
 
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct NotificationReducer(pub Rc<NotificationState>);

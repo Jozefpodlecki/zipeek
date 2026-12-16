@@ -5,12 +5,12 @@ use thiserror::Error;
 use web_sys::Storage;
 use yew::prelude::*;
 use zipeek_core::WordId;
-use zipeek_db::word_sets::{MAX_WORDS, MIN_PRACTICE_WORDS};
+use zipeek_db::word_sets::*;
 
 use crate::platform::{service_hooks::use_database_service, storage::use_local_storage};
 use crate::profile::read_saved_checked;
-use crate::settings::{PreferencesService, use_preferences_service};
-use crate::statistics::{AnalysisError, current_analysis};
+use crate::settings::*;
+use crate::statistics::*;
 use zipeek_services::learning::LearningHistoryRepository;
 
 use zipeek_services::practice::PracticeRepository;

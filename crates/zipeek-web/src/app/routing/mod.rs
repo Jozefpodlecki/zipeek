@@ -3,11 +3,11 @@ use crate::dictionary::BrowseDetail;
 
 use yew::prelude::*;
 use yew_router::{Routable, prelude::Redirect};
-use zipeek_plugin_web::{PluginRoute, WorkspaceLayout};
+use zipeek_plugin_web::*;
 
 use crate::app::not_found::NotFound;
 use crate::app::product::with_web_plugins;
-use crate::app::stage_transition::{StageAnimation, StageEntrance};
+use crate::app::stage_transition::*;
 use crate::dictionary::Browse;
 use crate::dictionary::BrowseProvider;
 use crate::dictionary::Discover;

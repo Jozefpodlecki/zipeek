@@ -2,7 +2,7 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use super::state::{SpeechSettingsAction, SpeechSettingsState};
+use super::state::*;
 use zipeek_services::speech::SpeechService;
 use zipeek_plugin_web::contexts::speech::use_speech_service;
 use zipeek_application::speech::SpeechOperation;

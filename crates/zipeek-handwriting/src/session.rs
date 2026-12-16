@@ -1,7 +1,4 @@
-use crate::{
-    geometry::Stroke,
-    matching::{MatchConfig, StrokeRejection, StrokeScore, match_stroke},
-};
+use crate::{geometry::Stroke, matching::*};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct WritingSession {

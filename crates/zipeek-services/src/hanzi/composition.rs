@@ -2,9 +2,7 @@ use crate::dictionary::DbError;
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::BTreeSet;
-use zipeek_core::hanzi_composition::{
-    ComponentSlot, Decomposition, SlotBounds, is_component_glyph,
-};
+use zipeek_core::hanzi_composition::*;
 
 use super::HanziRepository;
 

@@ -5,9 +5,7 @@ use web_sys::{DedicatedWorkerGlobalScope, MessageEvent};
 
 use super::runtime::handle;
 use serde::{Deserialize, Serialize};
-use zipeek_pedagogy::worker_wire::{
-    RequestId, WorkerFailure, WorkerMessage, WorkerRequest, WorkerResponse,
-};
+use zipeek_pedagogy::worker_wire::*;
 
 fn respond(scope: &DedicatedWorkerGlobalScope, data: JsValue) {
     #[derive(Deserialize)]

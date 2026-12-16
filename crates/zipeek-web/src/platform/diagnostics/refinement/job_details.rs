@@ -11,7 +11,7 @@ use yew_icons::{Icon, IconData};
 use serde_json::to_string_pretty;
 use zipeek_db::refinement::*;
 use zipeek_ui::layout::DisclosurePanel;
-use zipeek_ui::navigation::{PageStepper, Segment};
+use zipeek_ui::navigation::*;
 
 use super::{BUTTON, ICON_BUTTON, errors::DiagnosticIssue, events::RecordedEvents, job_state::JobStateIndicator};
 use crate::{platform::service_hooks::use_refinement_service, shared::ui::use_scroller};

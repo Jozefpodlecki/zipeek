@@ -6,7 +6,7 @@ use wasm_bindgen_futures::spawn_local;
 
 use yew::prelude::*;
 
-use crate::app::{Route, use_required_navigator};
+use crate::app::*;
 use crate::platform::service_hooks::use_database_service;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
@@ -14,19 +14,13 @@ use crate::practice::session_ui::session_unavailable::SessionUnavailable;
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 
-use super::content::{
-    CompletionFeedback, ExerciseActions, PreparationFailureView, SessionContent, SessionRestoring,
-};
+use super::content::*;
 use super::controls::SessionControls;
 use super::layout::SessionLayout;
-use super::lifecycle::{LifecycleAction, TransitionState, use_exercise_lifecycle};
+use super::lifecycle::*;
 use super::replay::use_replay;
 use super::transition::ExerciseTransition;
-use super::{
-    LocalPracticeSessionProps, actions, generation_hook, history,
-    progress::{self, CompletionPreview},
-    state::{SessionAction, SessionState},
-};
+use super::{LocalPracticeSessionProps, actions, generation_hook, history, progress::{self, CompletionPreview}, state::*};
 
 #[function_component(LocalPracticeSessionPage)]
 pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
@@ -53,7 +47,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
                 Some(external_sessions.subscribe(move || {
                     let result = store.load(&id).and_then(|saved| {
                         if !saved.is_completed() {
-                            if let Some(code) = crate::app::unavailable_session_exercise(&catalogue, &saved) {
+                            if let Some(code) = unavailable_session_exercise(&catalogue, &saved) {
                                 return Err(PracticeSessionError::UnregisteredExercise(code.to_owned()));
                             }
                             saved.validate_catalogue_configurations(catalogue.exercise_definitions())?;

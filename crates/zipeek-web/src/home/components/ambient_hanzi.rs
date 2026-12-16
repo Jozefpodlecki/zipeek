@@ -6,8 +6,8 @@ use yew::prelude::*;
 
 use zipeek_services::hanzi::HanziRepository;
 use crate::platform::database::context::DatabaseStatus;
-use crate::platform::database::hooks::{use_database_status, use_dictionary};
-use crate::shared::{AmbientField, AmbientMode};
+use crate::platform::database::hooks::*;
+use crate::shared::*;
 
 #[hook]
 fn use_ambient_characters() -> UseStateHandle<Vec<String>> {

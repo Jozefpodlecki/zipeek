@@ -1,4 +1,4 @@
-use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::*;
 use zipeek_plugin_web::contexts::preferences::use_preferences_store;
 use zipeek_plugin_web::practice::typography::ExerciseTypography;
 use std::{
@@ -10,16 +10,12 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_core::hanzi_composition::SlotBounds;
-use zipeek_exercises::build_hanzi::{Assembly, BuildHanziOptions, Puzzle, generate_configured};
+use zipeek_exercises::build_hanzi::*;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
 
-use zipeek_plugin_web::practice::{
-    feedback::{ExerciseReview, FeedbackVerdict},
-    instruction::InstructionIcon,
-    surface::ExerciseSurface,
-};
+use zipeek_plugin_web::practice::{feedback::*, instruction::InstructionIcon, surface::ExerciseSurface};
 use zipeek_plugin_web::contexts::hanzi::use_hanzi_repository;
 use zipeek_services::hanzi::HanziCatalogue;
 use zipeek_plugin_web::practice::repository::use_practice_repository;

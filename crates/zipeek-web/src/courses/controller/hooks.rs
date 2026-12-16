@@ -1,11 +1,8 @@
 use super::CoursesWorld;
 use crate::courses::MaterialPresentation;
-use crate::courses::{
-    state::{SET_PAGE_SIZE, WorldAction, WorldInventory, WorldState},
-    use_material_repository,
-};
+use crate::courses::{state::*, use_material_repository};
 use crate::platform::service_hooks::use_database_service;
-use zipeek_plugin_web::contexts::notifications::{use_notification_bus, use_notification_service};
+use zipeek_plugin_web::contexts::notifications::*;
 use std::{
     cell::Cell,
     collections::{BTreeMap, BTreeSet},

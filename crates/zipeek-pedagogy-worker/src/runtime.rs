@@ -1,7 +1,4 @@
-use zipeek_pedagogy::{
-    learning::analysis::analyze_recognition_batch,
-    worker_wire::{WorkerCommand, WorkerFailure, WorkerOutput, WorkerRequest, WorkerResponse},
-};
+use zipeek_pedagogy::{learning::analysis::analyze_recognition_batch, worker_wire::*};
 
 pub fn handle(request: WorkerRequest) -> WorkerResponse {
     let outcome = if request.correlation_id.0 == 0 {

@@ -2,7 +2,7 @@ use zipeek_plugin_web::presentation::InlineError;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
 
 use super::controller::use_writing_vocabulary;

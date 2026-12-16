@@ -6,10 +6,10 @@ use yew::prelude::*;
 
 use zipeek_hanzi_writing_web::HanziWriting;
 use zipeek_application::practice::WriteHanziOptions;
-use zipeek_pedagogy::learning::assessment::{AssessmentEvidence, ExerciseAssessment};
+use zipeek_pedagogy::learning::assessment::*;
 
-use super::loader::{PreparedWritingWord, WordPreparation, use_writing_word};
-use super::progress::{CharacterPosition, CharacterProgress};
+use super::loader::*;
+use super::progress::*;
 use super::prompt::WritingPrompt;
 
 #[derive(Properties, PartialEq)]

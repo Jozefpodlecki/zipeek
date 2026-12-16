@@ -1,9 +1,9 @@
 use serde_json::{Value, json};
 use zipeek_ai_protocol::starter_set;
-use zipeek_application::dictionary::{MeaningSearchLanguage, MeaningSearchMode, TranscriptionSystem};
-use zipeek_core::{HskSystem, PinyinSearch, WordId};
+use zipeek_application::dictionary::*;
+use zipeek_core::*;
 
-use crate::dictionary::{LexicalCriteria, PronunciationEligibility};
+use crate::dictionary::*;
 use zipeek_db::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntries};
 
 use crate::dictionary::DbError;
@@ -253,7 +253,7 @@ impl BrowseQuery {
 mod tests {
     use serde_json::json;
 
-    use super::{BrowseField, BrowseQuery, BrowseSearch};
+    use super::*;
 
     #[test]
     fn browse_search_binds_each_candidate_branch_in_sql_order() {

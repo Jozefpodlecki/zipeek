@@ -39,7 +39,7 @@ mod tests {
     use super::super::execute_json;
     use super::*;
     use zipeek_db::resource_settings::DatabaseResourceSettings;
-    use crate::database::{memory_connection, open_personal_connection};
+    use crate::database::*;
     use std::env::temp_dir;
     use std::path::PathBuf;
     use std::process::id;

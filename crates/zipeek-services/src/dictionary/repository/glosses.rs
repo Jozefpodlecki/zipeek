@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use serde::Deserialize;
 use serde_json::json;
-use zipeek_db::{SelectQuery, SqlColumn, SqlFragment};
+use zipeek_db::*;
 
 use super::DictionaryRepository;
 use crate::dictionary::DbError;

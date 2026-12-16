@@ -1,10 +1,8 @@
 use super::super::playback::QuizPlaybackState;
 use super::MatchingProps;
 use crate::dictionary::SenseBadges;
-use zipeek_plugin_web::practice::feedback::{ContinueExercise, ContinueExerciseKind};
-use crate::practice::session_ui::local_quiz_session::tile::{
-    matching_tile_classes, matching_tile_indicator,
-};
+use zipeek_plugin_web::practice::feedback::*;
+use crate::practice::session_ui::local_quiz_session::tile::*;
 use crate::settings::use_preferences_service;
 use zipeek_plugin_web::contexts::speech::use_speech_service;
 use yew::prelude::*;

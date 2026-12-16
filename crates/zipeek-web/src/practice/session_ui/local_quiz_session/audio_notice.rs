@@ -1,13 +1,8 @@
 use super::audio::AudioPreparation;
 use yew::prelude::*;
 use zipeek_exercises::local_quiz::QuizRound;
-use zipeek_ui::feedback::{LoadingState, SpinnerSize};
-use zipeek_ui::{
-    button::{Button, ButtonVariant},
-    layout::FlowStyle,
-    progress::LinearProgress,
-    typography::Typography,
-};
+use zipeek_ui::feedback::*;
+use zipeek_ui::{button::*, layout::FlowStyle, progress::LinearProgress, typography::Typography};
 
 #[derive(Properties, PartialEq)]
 pub struct AudioNoticeProps {

@@ -2,7 +2,7 @@ use std::{cell::Cell, rc::Rc};
 
 use gloo::events::EventListener;
 use web_sys::Window;
-use zipeek_application::notifications::{Notifications, Subscription};
+use zipeek_application::notifications::*;
 use zipeek_browser::events::TextBroadcast;
 
 const CHANNEL: &str = "zipeek-learning-changes";

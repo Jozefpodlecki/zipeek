@@ -2,7 +2,7 @@ use std::{collections::BTreeSet, rc::Rc};
 use zipeek_exercises::image_questions::toggle_selection as toggle_image_selection;
 
 use yew::Reducible;
-use zipeek_exercises::image_questions::{ImageQuestion, ImageQuestionMode};
+use zipeek_exercises::image_questions::*;
 
 use super::generation::GeneratedQuestion;
 

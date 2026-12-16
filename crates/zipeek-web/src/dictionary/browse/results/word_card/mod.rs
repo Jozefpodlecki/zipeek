@@ -2,7 +2,7 @@ mod relations;
 pub use relations::BrowseWordRelations;
 
 use crate::app::Route;
-use crate::dictionary::{DictionaryEntrySummary, LexicalEntryFields};
+use crate::dictionary::*;
 use zipeek_application::preferences::LexicalPresentationProfile;
 use zipeek_plugin_web::speech::ListenButton;
 use yew::prelude::*;

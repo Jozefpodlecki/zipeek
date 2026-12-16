@@ -1,4 +1,4 @@
-use super::tiles::{MosaicChoice, MosaicTile, choose_tile};
+use super::tiles::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter::once;
 

@@ -1,10 +1,7 @@
-use super::exercise_settings::widgets::{
-    ButtonMarker, ConfigButton, ConfigLayout, ConfigMultiSelect, ConfigSection,
-    ConfigOptionGroup, ConfigPanel, MultiSelectChoice,
-};
+use super::exercise_settings::widgets::*;
 use yew::prelude::*;
 use zipeek_core::practice::ExerciseVariant;
-use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft};
+use zipeek_exercises::practice_draft::*;
 use zipeek_ui::typography::Typography;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 

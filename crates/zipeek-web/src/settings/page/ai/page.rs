@@ -1,11 +1,11 @@
-use crate::platform::desktop::maintenance::{ModelDownloads, SelectedAiModel};
-use crate::platform::service_hooks::{use_ai_service, use_is_desktop};
+use crate::platform::desktop::maintenance::*;
+use crate::platform::service_hooks::*;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::maintenance::ModelSlot;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{ButtonVariant, IconButton};
-use zipeek_ui::feedback::{StatusKind, StatusNotice};
+use zipeek_ui::button::*;
+use zipeek_ui::feedback::*;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 

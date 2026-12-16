@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
-use super::config::{ConfigAction, GameConfig};
-use super::round::{Candidate, HistoryEntry, Outcome, Round, Selection, Tile};
+use super::config::*;
+use super::round::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PairResult {
@@ -386,11 +386,11 @@ impl State {
 
 #[cfg(test)]
 mod tests {
-    use crate::icon_pairs::config::{Assistance, MistakeLimit};
+    use crate::icon_pairs::config::*;
 
     use super::*;
     use crate::icon_pairs::config::RoundLimit;
-    use crate::icon_pairs::round::{Outcome, candidates};
+    use crate::icon_pairs::round::*;
 
     #[test]
     fn invalid_actions_preserve_state_identity() {

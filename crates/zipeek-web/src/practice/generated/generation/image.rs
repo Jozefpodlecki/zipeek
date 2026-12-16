@@ -1,7 +1,7 @@
 use crate::platform::ai::ai_failure_message;
 use web_sys::console::info_1;
 use zipeek_ai_protocol::image_scene::{messages as image_scene_messages, validate_scene};
-use zipeek_application::practice::{GenerationRetryPolicy, GenerationTrace, ImageSource};
+use zipeek_application::practice::*;
 use zipeek_core::Word;
 use zipeek_exercises::image_questions::{
     ImageQuestionMode, ImageVocabularyOptions, candidates_from_dictionary,
@@ -14,7 +14,7 @@ use crate::platform::ai::AiRuntime;
 use crate::settings::PreferencesService;
 use zipeek_services::image_generation;
 
-use super::super::{GeneratedImageChoice, GeneratedInstance};
+use super::super::*;
 
 pub async fn generate(
     ai: &AiRuntime,

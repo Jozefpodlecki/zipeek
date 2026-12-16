@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
-use super::modal::{ModalFailure, OverlayState, use_modal_dialog};
+use super::modal::*;
 use crate::attributes::DataAttributes;
-use crate::button::{Button, ButtonVariant};
+use crate::button::*;
 use crate::typography::Typography;
 use web_sys::HtmlElement;
 use yew::prelude::*;

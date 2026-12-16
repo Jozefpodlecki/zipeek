@@ -2,7 +2,7 @@ use std::rc::Rc;
 use yew::Reducible;
 use zipeek_core::WordId;
 
-use crate::dictionary::{WordSpotlightData, WordSpotlightError, WordSpotlightSelection};
+use crate::dictionary::*;
 
 const HISTORY_LIMIT: usize = 32;
 

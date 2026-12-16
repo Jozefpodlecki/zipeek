@@ -1,4 +1,4 @@
-use zipeek_core::{PinyinMatch, PinyinSearch, Word};
+use zipeek_core::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum MatchRank {

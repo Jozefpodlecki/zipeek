@@ -14,11 +14,7 @@ use reqwest::{
 };
 use sha2::{Digest, Sha256};
 
-use super::{
-    catalog::{ModelFile, https_url},
-    error::{DownloadError, Result},
-    storage,
-};
+use super::{catalog::*, error::*, storage};
 
 pub fn client() -> Result<Client> {
     Ok(Client::builder()

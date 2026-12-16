@@ -1,19 +1,9 @@
-use super::super::{
-    bindings::{Command, click},
-    controller::Review,
-    details::SentenceDetails,
-    state::Action,
-};
+use super::super::{bindings::*, controller::Review, details::SentenceDetails, state::Action};
 use super::BankViewProps;
 use web_sys::{HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
-use zipeek_ui::{
-    attributes::DataAttributes,
-    button::{Button, ButtonVariant},
-    input::{FieldStyle, SelectField, SelectOption, TextArea, TextField},
-    typography::Typography,
-};
+use zipeek_ui::{attributes::DataAttributes, button::*, input::*, typography::Typography};
 
 #[function_component(SentenceEditor)]
 pub fn sentence_editor(props: &BankViewProps) -> Html {

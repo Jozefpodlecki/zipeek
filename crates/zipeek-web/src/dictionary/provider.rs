@@ -6,7 +6,7 @@ use crate::app::use_query_params;
 use crate::dictionary::browse_controller::BrowseController;
 use crate::dictionary::state::BrowseAction;
 use crate::dictionary::state::BrowseState;
-use crate::dictionary::{use_dictionary_search_scope, use_word_query_service};
+use crate::dictionary::*;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseProviderProps {

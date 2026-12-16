@@ -1,4 +1,4 @@
-use crate::error::{ScenarioBuildError, ScenarioConfigError};
+use crate::error::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StageDistribution([u8; 7]);

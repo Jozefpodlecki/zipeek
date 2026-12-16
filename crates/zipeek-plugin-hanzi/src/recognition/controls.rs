@@ -3,7 +3,7 @@ use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 
-use super::state::{InputKind, RecognitionEngine};
+use super::state::*;
 
 #[derive(Properties, PartialEq)]
 pub struct RecognitionControlsProps {

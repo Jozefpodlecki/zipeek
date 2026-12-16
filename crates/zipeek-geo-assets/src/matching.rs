@@ -1,9 +1,4 @@
-use crate::{
-    Region, Result,
-    catalog::CatalogRecord,
-    geojson::{Feature, source_name},
-    geometry::geometry_path,
-};
+use crate::{Region, Result, catalog::CatalogRecord, geojson::*, geometry::geometry_path};
 use std::collections::{HashMap, HashSet};
 
 fn canonical_name(name: &str) -> String {

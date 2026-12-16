@@ -6,7 +6,7 @@ mod status;
 use fade::BrowseFade;
 mod word_card;
 
-use crate::app::{browse_presentation_defaults, browse_presentation_layout};
+use crate::app::*;
 use crate::dictionary::hooks::use_browse;
 use zipeek_plugin_web::contexts::preferences::use_preferences_store;
 use crate::word_sets::use_word_sets;
@@ -17,11 +17,7 @@ use crate::dictionary::state::SearchMode;
 use crate::dictionary::state::SearchState;
 use zipeek_core::WordId;
 
-use self::{
-    pagination::BrowsePagination,
-    status::{BrowseEmpty, BrowseError, BrowseLoading},
-    word_card::BrowseWordCard,
-};
+use self::{pagination::BrowsePagination, status::*, word_card::BrowseWordCard};
 
 #[function_component(BrowseResults)]
 pub fn browse_results() -> Html {

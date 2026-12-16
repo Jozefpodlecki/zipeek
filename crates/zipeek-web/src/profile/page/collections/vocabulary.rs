@@ -1,32 +1,23 @@
 use super::removal;
-use super::{
-    member_browser::MemberBrowser,
-    resource::{CollectionResource, use_collection_resource},
-};
-use crate::app::{Route, StageAnimation, StageAnimator};
+use super::{member_browser::MemberBrowser, resource::*};
+use crate::app::*;
 use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
-use crate::courses::{MATERIAL_ACTION_CLASSES, MaterialPracticeAction, use_material_repository};
+use crate::courses::*;
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::Revision;
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::shared::ui::Drawer;
 use crate::statistics::use_material_progress;
-use crate::word_sets::{CustomSetContent, WordSetsCommand, WordSetsFeedback, use_word_sets};
+use crate::word_sets::*;
 use web_sys::{HtmlElement, HtmlInputElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
-use zipeek_core::material::{MaterialSet, MaterialSetId};
-use zipeek_ui::{
-    attributes::DataAttributes,
-    button::{Button, ButtonKind, IconButton},
-    feedback::LoadingState,
-    input::TextField,
-    layout::{CollectionListRow, CollectionWorkspace, CollectionWorkspaceMode},
-};
+use zipeek_core::material::*;
+use zipeek_ui::{attributes::DataAttributes, button::*, feedback::LoadingState, input::TextField, layout::*};
 
 #[derive(Clone, PartialEq, Eq)]
 enum Selection {

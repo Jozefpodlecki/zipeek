@@ -1,6 +1,6 @@
 use std::{ops::Deref, rc::Rc};
 use yew::Reducible;
-use zipeek_exercises::local_quiz::{QuizInteraction, QuizInteractionAction};
+use zipeek_exercises::local_quiz::*;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct QuizInteractionState(QuizInteraction);

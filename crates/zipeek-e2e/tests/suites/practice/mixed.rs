@@ -4,7 +4,7 @@ use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::page_objects::mcq;
 use zipeek_e2e::page_objects::round as zipeek_e2e_page_objects_round;
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 async fn ready(driver: &WebDriver) -> WebDriverResult<WebElement> {
     driver

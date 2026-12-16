@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::input::{ListOption, OptionList, OptionListKind};
+use zipeek_ui::input::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SuggestionListProps {

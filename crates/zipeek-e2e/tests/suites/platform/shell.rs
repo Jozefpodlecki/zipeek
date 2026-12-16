@@ -221,7 +221,7 @@ pub async fn onboarding_opt_in_persists_and_updates_header(
 }
 
 use thirtyfour::prelude::*;
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 pub async fn landing_page_loads(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = ctx.driver.clone();

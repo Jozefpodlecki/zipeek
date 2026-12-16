@@ -1,4 +1,4 @@
-use crate::scenario::{Scenario, SimulatedActivity};
+use crate::scenario::*;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

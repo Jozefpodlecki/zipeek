@@ -9,7 +9,7 @@ use std::{
 };
 
 use thiserror::Error;
-use zipeek_local_tls::service::{ServiceFailure, ServiceFailureKind, ServiceHealth, ServiceIdentity, ServiceLease};
+use zipeek_local_tls::service::*;
 
 use super::ServiceKey;
 use crate::services::{

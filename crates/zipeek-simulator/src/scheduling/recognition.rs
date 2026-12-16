@@ -1,13 +1,7 @@
 use super::QUALIFYING_SESSIONS;
 use std::collections::BTreeMap;
 
-use crate::{
-    catalog::{ActivityDistribution, Exercise},
-    error::ScenarioBuildError,
-    learner::LearnerMemory,
-    random::SimulationRng,
-    scenario::{LearningSubject, SimulatedAttempt},
-};
+use crate::{catalog::*, error::ScenarioBuildError, learner::LearnerMemory, random::SimulationRng, scenario::*};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RecognitionOutcome {

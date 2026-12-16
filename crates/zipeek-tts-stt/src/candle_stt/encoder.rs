@@ -1,11 +1,7 @@
 use candle_core::{D, Module, Result, Tensor};
 use candle_nn::{LayerNorm, Linear, VarBuilder};
 
-use super::{
-    layout::encoder_attention_windows,
-    stem::{QWEN_ASR_06B_ENCODER_WIDTH, QwenAsrConvStem},
-    tensor::QwenAudioInput,
-};
+use super::{layout::encoder_attention_windows, stem::*, tensor::QwenAudioInput};
 
 pub const AUDIO_ENCODER_LAYERS: usize = 18;
 pub const AUDIO_ATTENTION_HEADS: usize = 14;

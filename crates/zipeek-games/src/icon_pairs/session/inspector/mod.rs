@@ -5,7 +5,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use super::super::contracts::AudioCommand;
-use super::super::round::{Candidate, HistoryEntry, Round};
+use super::super::round::*;
 use super::super::state::RunHistory;
 
 mod history;

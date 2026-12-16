@@ -1,5 +1,5 @@
 use crate::games::recording::use_game_recording;
-use crate::platform::browser::{use_browser_document, use_browser_window};
+use crate::platform::browser::*;
 use crate::platform::storage::use_local_storage;
 use zipeek_plugin_web::practice::repository::use_practice_repository;
 use crate::shared::request_lifecycle::use_request_scope;

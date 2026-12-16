@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::UseStateSetter;
-use zipeek_services::window::{WindowAction, WindowService};
+use zipeek_services::window::*;
 
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct WindowState {

@@ -1,6 +1,6 @@
 mod state;
 pub use state::{SpotAction, SpotState};
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
+use zipeek_pedagogy::learning::assessment::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MistakePrompt {

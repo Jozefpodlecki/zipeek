@@ -3,7 +3,7 @@ use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_exercises::listening_choice::ListeningQuestion;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::layout::GridStyle;
 use zipeek_ui::typography::Typography;
 

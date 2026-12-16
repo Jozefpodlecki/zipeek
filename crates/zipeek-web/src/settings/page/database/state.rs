@@ -1,6 +1,6 @@
 use std::rc::Rc;
 use yew::Reducible;
-use zipeek_db::resource_settings::{DatabaseResourceSettings, DatabaseResourceStatus, ResourceBudget, SearchPlanMode};
+use zipeek_db::resource_settings::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum DatabaseKind {

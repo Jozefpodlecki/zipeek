@@ -1,4 +1,4 @@
-use super::{GridStyle, PanelStyle};
+use super::*;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]

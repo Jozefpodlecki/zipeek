@@ -1,4 +1,4 @@
-use crate::courses::{GrammarPatternRow, use_material_repository};
+use crate::courses::*;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;

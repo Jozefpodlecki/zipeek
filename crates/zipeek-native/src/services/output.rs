@@ -92,7 +92,7 @@ impl OutputTail {
 
 #[cfg(test)]
 mod tests {
-    use super::{LIMIT, OutputTail};
+    use super::*;
 
     #[test]
     fn retains_only_latest_output() {

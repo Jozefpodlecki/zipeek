@@ -25,7 +25,7 @@ use jobs::JobCoordinator;
 use storage::ImageStore;
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
 use zipeek_local_tls::ServerTls;
-use zipeek_local_tls::service::{ServiceControl, ServiceKind};
+use zipeek_local_tls::service::*;
 
 pub struct ImageServerOptions {
     pub address: SocketAddr,

@@ -2,9 +2,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use super::calendar::local_day_number;
 use super::ledger::EvidenceJournal;
-use super::model::{ObservationOutcome, Skill};
-use super::policy::{MasteryPolicy, SkillState};
-use super::qualification::{EvidenceValidity, validate_observation};
+use super::model::*;
+use super::policy::*;
+use super::qualification::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkillProjection {
@@ -128,10 +128,7 @@ pub fn rebuild_skill(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::learning::{
-        AssessmentObservation, AttemptCompletion, CueFlags, EvidenceKind, ExerciseAttempt,
-        InputMode, TargetKind,
-    };
+    use crate::learning::*;
 
     fn submit(journal: &mut EvidenceJournal, id: usize, day: &str, outcome: ObservationOutcome) {
         let attempt = ExerciseAttempt {

@@ -1,4 +1,4 @@
-use super::{AssociationKind, IconAssociation, MappedWord};
+use super::*;
 use yew_icons::IconData;
 
 pub(super) const ASSOCIATIONS: &[IconAssociation] = &[

@@ -1,10 +1,7 @@
 use candle_core::{Module, Result, Tensor};
 use candle_nn::{Conv2d, Conv2dConfig, Linear, VarBuilder};
 
-use super::{
-    frontend::{CHUNK_FRAMES, MEL_BINS},
-    tensor::QwenAudioInput,
-};
+use super::{frontend::*, tensor::QwenAudioInput};
 
 pub const QWEN_ASR_06B_CONV_CHANNELS: usize = 480;
 pub const QWEN_ASR_06B_ENCODER_WIDTH: usize = 896;

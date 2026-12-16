@@ -1,4 +1,4 @@
-use zipeek_application::practice::{ExerciseConfiguration, PracticeProfile};
+use zipeek_application::practice::*;
 use zipeek_application::practice::session::SessionRequirements;
 use crate::app::exercise_is_selectable;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;

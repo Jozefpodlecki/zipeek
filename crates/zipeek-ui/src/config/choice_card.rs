@@ -1,4 +1,4 @@
-use super::{CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ChoiceContent};
+use super::*;
 use crate::attributes::DataAttributes;
 use crate::button::Button;
 use yew::prelude::*;

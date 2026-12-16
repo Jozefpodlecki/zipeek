@@ -3,7 +3,7 @@ use std::rc::Rc;
 use yew::prelude::*;
 
 use crate::practice::session_store::PracticeSessionError;
-use zipeek_application::practice::session::{PracticeSession, PracticeSessionId};
+use zipeek_application::practice::session::*;
 
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct SessionState {

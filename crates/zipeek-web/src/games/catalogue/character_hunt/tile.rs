@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_exercises::character_hunt::{Difficulty, Tile};
+use zipeek_exercises::character_hunt::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 

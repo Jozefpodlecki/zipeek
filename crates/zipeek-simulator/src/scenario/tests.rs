@@ -1,9 +1,9 @@
 use super::super::catalog;
-use super::super::catalog::{EXERCISES, Exercise};
+use super::super::catalog::*;
 use super::*;
 use crate::cancellation::CancellationToken;
-use crate::catalog::{ActivityPolicy, GrammarPolicy, RadicalPolicy, VocabularyPolicy};
-use crate::error::{ScenarioBuildError, ScenarioConfigError};
+use crate::catalog::*;
+use crate::error::*;
 use crate::games::GameResult;
 use crate::scheduling::rehearsal;
 use chrono::{DateTime, TimeZone, Utc};

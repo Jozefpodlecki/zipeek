@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use zipeek_db::refinement::*;
-use zipeek_ui::display::{DescriptionItem, DescriptionList, DescriptionListDensity};
+use zipeek_ui::display::*;
 use zipeek_ui::layout::DisclosurePanel;
 
 #[derive(Properties, PartialEq)]

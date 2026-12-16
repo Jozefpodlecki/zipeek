@@ -1,17 +1,15 @@
-use crate::app::{browse_presentation_defaults, browse_presentation_example, browse_presentation_layout};
+use crate::app::*;
 use crate::dictionary::LexicalEntryFields;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_application::preferences::{
-    LexicalFieldSetting, LexicalPresentationChange, LexicalPresentationProfile, PresentationDirection, PresentationLayout,
-};
+use zipeek_application::preferences::*;
 use zipeek_plugin_web::contexts::preferences::use_preferences_store;
 use zipeek_plugin_web::presentation::InlineError;
-use zipeek_services::preferences::{PreferencesError, PreferencesStore};
+use zipeek_services::preferences::*;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
-use zipeek_ui::input::{CheckState, Checkbox};
-use zipeek_ui::navigation::{NavigationOption, NavigationStyle, SegmentedControl};
+use zipeek_ui::button::*;
+use zipeek_ui::input::*;
+use zipeek_ui::navigation::*;
 use zipeek_ui::typography::Typography;
 
 struct PresentationEditorState {

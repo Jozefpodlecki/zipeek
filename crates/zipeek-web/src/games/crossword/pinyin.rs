@@ -13,7 +13,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::crossword::PinyinTile;
 
 use super::pinyin_matches::PinyinMatches;
-use super::state::{CrosswordAction, CrosswordState};
+use super::state::*;
 use crate::shared::events::KeyboardShortcut;
 
 enum PinyinShortcut {

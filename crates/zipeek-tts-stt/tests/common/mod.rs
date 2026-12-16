@@ -1,8 +1,9 @@
 #![allow(dead_code)]
 
+use std::process::id as process_id;
 use std::f64::consts::PI;
 use std::{env, fs, path::PathBuf, sync::atomic::{AtomicU64, Ordering}};
-use zipeek_local_tls::{CertificateDirectory, ClientTls, service::{ServiceHealth, ServiceKind}};
+use zipeek_local_tls::{CertificateDirectory, ClientTls, service::*};
 
 static SEQUENCE: AtomicU64 = AtomicU64::new(0);
 use std::io::Error as IoError;
@@ -57,7 +58,7 @@ impl Server {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind ephemeral loopback port");
         let address = listener.local_addr().expect("ephemeral port address");
         drop(listener);
-        let root = env::temp_dir().join(format!("zipeek-speech-binary-{}-{}", std::process::id(), SEQUENCE.fetch_add(1, Ordering::Relaxed)));
+        let root = env::temp_dir().join(format!("zipeek-speech-binary-{}-{}", process_id(), SEQUENCE.fetch_add(1, Ordering::Relaxed)));
         fs::create_dir(&root).expect("create isolated service data");
         let user_data = if cfg!(target_os = "macos") { root.join("Library/Application Support") } else { root.clone() };
         let directory = CertificateDirectory::in_user_data(&user_data.join("zipeek"));

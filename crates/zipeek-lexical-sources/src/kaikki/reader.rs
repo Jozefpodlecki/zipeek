@@ -5,12 +5,8 @@ use std::{
     path::Path,
 };
 
-use super::{
-    dto::{IndexRecord, RecordDto},
-    pointer::{MAX_SHARD_BYTES, POINTER_BYTES, key_for, read_pointer, shard_path},
-    projection::project,
-};
-use crate::{Evidence, EvidenceEntry, LookupOrigin, Provider, SourceError};
+use super::{dto::*, pointer::*, projection::project};
+use crate::*;
 
 pub const MAX_LINE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_LOOKUP_BYTES: u64 = 32 * 1024 * 1024;

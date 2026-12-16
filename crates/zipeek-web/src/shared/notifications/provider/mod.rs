@@ -8,7 +8,7 @@ use yew::prelude::*;
 
 use state::NotificationReducer;
 use zipeek_plugin_web::contexts::notifications::NotificationService;
-use zipeek_application::notifications::{Action, Notification, VISIBLE_LIMIT};
+use zipeek_application::notifications::*;
 
 #[derive(Properties, PartialEq)]
 pub struct NotificationProviderProps {

@@ -1,4 +1,4 @@
-use crate::practice::components::descriptor::{EXERCISES, ExerciseCategory};
+use crate::practice::components::descriptor::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::navigation::TabButton;

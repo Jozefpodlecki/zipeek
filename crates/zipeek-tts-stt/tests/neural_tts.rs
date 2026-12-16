@@ -1,10 +1,7 @@
 use zipeek_local_tls::TlsFixture;
 use tokio::net::TcpListener;
 use zipeek_tts_stt::candle_tts::qwen::synthesize_mandarin;
-use zipeek_tts_stt::candle_tts::qwen::{
-    model::{AcousticFrameDiagnostic, QwenTtsCodePredictor, QwenTtsTalker},
-    tokenizer::MandarinBpeTokenizer,
-};
+use zipeek_tts_stt::candle_tts::qwen::{model::*, tokenizer::MandarinBpeTokenizer};
 use zipeek_tts_stt::{server::SpeechServer, speech::Speech};
 
 use std::collections::HashSet;
@@ -18,8 +15,8 @@ use zipeek_tts_stt::candle_tts::qwen::codec::SpeechCodebookDecoder;
 
 use std::path::Path;
 
-use zipeek_tts_stt::audio_codec::{InputFormat, decode_for_stt, wav_to_mp3, wav_to_ogg_opus};
-use zipeek_tts_stt::candle_tts::qwen::{TtsProgress, synthesize_mandarin_with_progress};
+use zipeek_tts_stt::audio_codec::*;
+use zipeek_tts_stt::candle_tts::qwen::*;
 
 #[test]
 #[ignore = "requires downloaded Qwen3-TTS CustomVoice model and may take significant CPU/GPU time"]

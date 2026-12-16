@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 use zipeek_services::maintenance::UpdatePhase;
-use zipeek_services::maintenance::{MaintenanceAction, ModelOverview, UpdateStatus};
+use zipeek_services::maintenance::*;
 
 #[derive(Clone, Default, PartialEq)]
 pub struct MaintenanceState {

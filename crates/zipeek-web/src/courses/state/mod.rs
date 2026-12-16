@@ -11,7 +11,7 @@ use acquisition::AcquisitionRequests;
 use catalogue::CataloguePage;
 use std::{collections::BTreeSet, rc::Rc};
 use yew::Reducible;
-use zipeek_core::material::{MaterialSet, MaterialSetId, Revision, WorldFeatureId};
+use zipeek_core::material::*;
 
 #[derive(Clone, Default, PartialEq)]
 pub enum LoadState<T> {

@@ -1,11 +1,12 @@
+use std::error::Error as StdError;
 use crate::practice::observations::ObservationFailure;
 use thiserror::Error;
 use std::{fmt, rc::Rc};
 use zipeek_application::practice::CatalogueConfigurationError;
 use zipeek_application::practice::observations::PracticeObservationError;
-use zipeek_application::practice::session::{EvidenceSubmissionError, SessionStateError};
+use zipeek_application::practice::session::*;
 use zipeek_browser::js_interop::JsInteropError;
-use zipeek_browser::storage::{BrowserLockError, StorageGenerationError};
+use zipeek_browser::storage::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum PracticeSessionError {
@@ -56,8 +57,8 @@ impl fmt::Display for CatalogueConfigurationFailure {
     }
 }
 
-impl std::error::Error for CatalogueConfigurationFailure {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl StdError for CatalogueConfigurationFailure {
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
         Some(self.0.as_ref())
     }
 }

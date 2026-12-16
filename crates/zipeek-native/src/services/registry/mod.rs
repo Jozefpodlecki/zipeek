@@ -504,7 +504,7 @@ impl NativeServices {
 
 #[cfg(test)]
 mod tests {
-    use super::{Registry, ServiceKey, Transition};
+    use super::*;
 
     #[test]
     fn transition_epochs_fence_previous_operations() {

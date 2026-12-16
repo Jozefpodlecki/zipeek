@@ -84,7 +84,7 @@ impl SpeechOperation {
 
 #[cfg(test)]
 mod tests {
-    use super::{Method, SpeechOperation};
+    use super::*;
 
     #[test]
     fn speech_operations_have_bounded_and_distinct_contracts() {

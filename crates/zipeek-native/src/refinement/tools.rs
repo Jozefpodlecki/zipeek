@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use tracing::warn;
-use zipeek_ai_client::{AiClientError, FunctionDefinition, ToolDefinition, ToolType};
+use zipeek_ai_client::*;
 use zipeek_ai_tools::ToolRegistry;
 use zipeek_db::refinement::Claim;
 
@@ -200,7 +200,7 @@ pub fn register_dictionary_tools(
 
 #[cfg(test)]
 mod tests {
-    use super::{gloss_queries, is_pos, merge_categories};
+    use super::*;
     use serde_json::json;
 
     #[test]

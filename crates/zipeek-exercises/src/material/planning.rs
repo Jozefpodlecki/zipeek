@@ -6,9 +6,9 @@ use zipeek_core::material::SentenceSetId;
 use crate::definition::{
     DEFINITIONS, ExerciseDefinition, ExternalService, VerdictAuthority, definition,
 };
-use crate::practice_draft::{PracticeDraft, VocabularySource};
+use crate::practice_draft::*;
 
-use super::{MaterialCapability, PreparationKind};
+use super::*;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SentenceSource {
@@ -229,13 +229,10 @@ impl MaterialPlan {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        ExerciseMaterialPlan, MaterialConfig, MaterialPlan, MaterialPlanError, PreparationKind,
-        SentenceSource,
-    };
-    use crate::definition::{ExternalService, VerdictAuthority};
+    use super::*;
+    use crate::definition::*;
     use crate::practice_draft::DictionaryFilters;
-    use crate::practice_draft::{PracticeDraft, VocabularySource};
+    use crate::practice_draft::*;
     use std::collections::BTreeSet;
 
     fn selection(ids: &[&str]) -> BTreeSet<String> {

@@ -1,11 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::assessment::{AssessmentCapability, ExerciseOutcome, ExerciseVerdict};
-use super::{LearningEvent, LearningEventKind, LearningItem};
-use crate::{
-    AssessmentFormat, EvidenceError, MistakeAllowance, RecognitionEvent, RecognitionProjection,
-    SessionEvidence, project_recognition,
-};
+use super::assessment::*;
+use super::*;
+use crate::*;
 
 pub const PROJECTION_VERSION: u16 = 4;
 

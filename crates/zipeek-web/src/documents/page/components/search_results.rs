@@ -1,8 +1,8 @@
 use std::rc::Rc;
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 
 use yew::prelude::*;
-use zipeek_docs::{DocumentEntry, SearchIndex};
+use zipeek_docs::*;
 
 use super::super::hooks::LoadState;
 use zipeek_docs::rank_search_entries;

@@ -9,7 +9,7 @@ use zipeek_ui::typography::Typography;
 
 use crate::app::Route;
 use crate::practice::session_ui::session_overview::session_overview;
-use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};
+use crate::shared::ui::*;
 use zipeek_application::practice::session::PracticeSession;
 
 #[derive(Properties, PartialEq)]

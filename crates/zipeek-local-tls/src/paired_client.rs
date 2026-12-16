@@ -15,9 +15,7 @@ use x509_parser::parse_x509_certificate;
 
 #[cfg(test)]
 use super::fixture::handshake;
-use super::transport::{
-    BlockingClientStream, client_config, connect_client, dial_client_until, wrap_client_until,
-};
+use super::transport::*;
 
 #[derive(Clone)]
 pub struct PairedClientTls {

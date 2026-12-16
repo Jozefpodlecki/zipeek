@@ -1,4 +1,4 @@
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 use zipeek_ai_protocol::sentence_assessment::{self, SentenceAssessment};
 use zipeek_core::material::SentenceDraft;
 

@@ -1,9 +1,6 @@
 use chrono::{DateTime, Utc};
 
-use crate::{
-    games::GameResult,
-    scenario::{Scenario, SimulatedActivity, SimulatedAttempt},
-};
+use crate::{games::GameResult, scenario::*};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct EventSequence(usize);

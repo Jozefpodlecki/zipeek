@@ -1,5 +1,5 @@
 use serde::Serialize;
-use zipeek_image_server::protocol::{GenerateRequest, ImageJob, JobStatus};
+use zipeek_image_server::protocol::*;
 
 use super::error::ImageError;
 

@@ -5,8 +5,7 @@ use crate::platform::performance_clock::use_performance_clock;
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
 use zipeek_core::Word;
-use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase};
-use zipeek_exercises::character_builder::{assembled_answer, reading_for_character};
+use zipeek_exercises::character_builder::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SelectedCharactersProps {

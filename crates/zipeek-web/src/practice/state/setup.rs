@@ -1,11 +1,6 @@
 use std::{collections::BTreeSet, rc::Rc};
 use yew::Reducible;
-use zipeek_core::{
-    Hsk3Level, HskLevel, HskSystem, WordId,
-    practice::{
-        FixedRounds, NormalizedPracticeQuery, PracticeFilter, PracticeMode, SeedDisposition,
-    },
-};
+use zipeek_core::{Hsk3Level, HskLevel, HskSystem, WordId, practice::*};
 
 #[derive(Clone, PartialEq)]
 pub struct SetupState {

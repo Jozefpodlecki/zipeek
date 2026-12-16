@@ -1,3 +1,4 @@
+use std::process::id as process_id;
 use std::env;
 use std::path::PathBuf;
 use std::{
@@ -58,7 +59,7 @@ fn file(url: String) -> ModelFile {
 fn path() -> PathBuf {
     let directory = env::temp_dir().join(format!(
         "zipeek-transfer-{}-{}",
-        std::process::id(),
+        process_id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
     fs::create_dir_all(&directory).unwrap();

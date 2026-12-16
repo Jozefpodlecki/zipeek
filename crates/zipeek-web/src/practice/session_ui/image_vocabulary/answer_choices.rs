@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use yew::prelude::*;
-use zipeek_exercises::image_questions::{ImageQuestion, ImageQuestionMode};
+use zipeek_exercises::image_questions::*;
 
 use crate::practice::components::image_answer_grid::ImageAnswerGrid;
 

@@ -1,7 +1,7 @@
 mod common;
 
 use common::{Server, voiced_wav};
-use zipeek_tts_stt::audio_codec::{InputFormat, decode_for_stt, wav_to_mp3, wav_to_ogg_opus};
+use zipeek_tts_stt::audio_codec::*;
 
 const REFERENCE_MP3: &[u8] = include_bytes!("fixtures/mandarin_codec_input.mp3");
 const REFERENCE_FLAC: &[u8] = include_bytes!("fixtures/mandarin_codec_input.flac");

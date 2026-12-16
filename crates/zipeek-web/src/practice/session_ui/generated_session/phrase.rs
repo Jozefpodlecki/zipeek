@@ -1,23 +1,17 @@
-use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::*;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_core::sentence_tiles::TileMove;
-use zipeek_exercises::phrase_builder::{PhraseChallenge, PhraseLayout, PhraseState};
-use zipeek_pedagogy::learning::assessment::{
-    AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseVerdict,
-};
+use zipeek_exercises::phrase_builder::*;
+use zipeek_pedagogy::learning::assessment::*;
 use zipeek_ui::button::IconButton;
 use zipeek_ui::typography::Typography;
 
-use crate::practice::session_ui::sentence_presentation::{SentenceActionKind, SentenceActions};
-use crate::translation::{SentenceWordBank, WordBankPresentation};
+use crate::practice::session_ui::sentence_presentation::*;
+use crate::translation::*;
 
-use zipeek_plugin_web::practice::{
-    feedback::{ExerciseReview, FeedbackVerdict},
-    instruction::InstructionIcon,
-    surface::ExerciseSurface,
-};
+use zipeek_plugin_web::practice::{feedback::*, instruction::InstructionIcon, surface::ExerciseSurface};
 
 #[derive(Properties, PartialEq)]
 pub struct PhrasePracticeProps {

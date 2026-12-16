@@ -1,4 +1,4 @@
-use crate::theme::{ThemeId, ThemeRequest};
+use crate::theme::*;
 
 pub fn resolve_theme(request: &ThemeRequest) -> ThemeId {
     let mut counts = [0_usize; 4];

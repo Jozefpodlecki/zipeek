@@ -8,7 +8,7 @@ use zipeek_db::learning::analysis::AnalysisCheckpoint;
 use zipeek_db::{
     EvidenceError, PracticeOutcomeSummary, contracts::HistoryRow, learning::queries::LearningQuery,
 };
-use zipeek_pedagogy::learning::{LearningEvent, RecordingError};
+use zipeek_pedagogy::learning::*;
 
 #[derive(Debug, Error)]
 pub enum LearningHistoryError {

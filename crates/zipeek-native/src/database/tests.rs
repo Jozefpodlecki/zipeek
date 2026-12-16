@@ -14,7 +14,7 @@ mod database_tests {
     use std::time::SystemTime;
     use std::time::UNIX_EPOCH;
     use zipeek_db::native::learning::NativeLearningRepository;
-    use zipeek_db::native::{Environment, Parameters, StorageLocation};
+    use zipeek_db::native::*;
     #[test]
     fn parses_actual_dictionary_storage_tags() {
         assert_eq!(

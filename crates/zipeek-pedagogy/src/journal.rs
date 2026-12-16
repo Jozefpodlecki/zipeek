@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::{EvidenceError, RecognitionEvent, RecognitionProjection, project_recognition};
+use crate::*;
 
 pub trait EvidenceJournal<I = char> {
     type Error;
@@ -17,7 +17,7 @@ pub enum JournalError<E> {
     ConflictingReadback(String),
 }
 
-pub fn project_committed<I: crate::RecognitionIdentity, J: EvidenceJournal<I>>(
+pub fn project_committed<I: RecognitionIdentity, J: EvidenceJournal<I>>(
     journal: &J,
     as_of_utc_ms: i64,
 ) -> Result<RecognitionProjection<I>, JournalError<J::Error>> {
@@ -61,7 +61,7 @@ pub fn append_and_verify<J: EvidenceJournal>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AssessmentFormat, MistakeAllowance, SessionEvidence};
+    use crate::*;
 
     const DAY_MS: i64 = 86_400_000;
 

@@ -1,6 +1,6 @@
-use super::{Button, ButtonVariant};
+use super::*;
 use crate::attributes::DataAttributes;
-use crate::feedback::{Spinner, SpinnerSize};
+use crate::feedback::*;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]

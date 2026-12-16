@@ -1,8 +1,5 @@
 use std::{collections::BTreeSet, rc::Rc};
-use zipeek_core::{
-    WordId,
-    practice::{ExerciseVariant, FixedProgress, NormalizedPracticeQuery, PracticeMode},
-};
+use zipeek_core::{WordId, practice::*};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MatchKey {

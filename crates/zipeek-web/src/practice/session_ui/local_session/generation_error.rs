@@ -2,7 +2,7 @@ use crate::platform::browser::use_browser_navigator;
 use std::{cell::RefCell, rc::Rc};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
+use zipeek_ui::interaction::*;
 use zipeek_ui::typography::Typography;
 
 use wasm_bindgen_futures::spawn_local;

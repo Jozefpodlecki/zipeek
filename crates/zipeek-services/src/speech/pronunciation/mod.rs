@@ -9,17 +9,14 @@ use futures::{
     future::{AbortHandle, Abortable},
 };
 use wasm_bindgen_futures::spawn_local;
-use zipeek_browser::audio::{AudioClips, WaveformPeaks};
+use zipeek_browser::audio::*;
 use zipeek_browser::local_speech::{self, AcousticMeasurements};
 
 use zipeek_application::notifications::SpeechNotification;
-use zipeek_application::speech::{
-    NoSpeechProvider, PronunciationPlan, PronunciationRequest, PronunciationRequirement,
-    PronunciationSource, SpeechOperation,
-};
+use zipeek_application::speech::*;
 
-use super::{PlaybackTicket, SpeechError, SpeechEvent, SpeechMode, SpeechService};
-use zipeek_application::speech::{Clip, RecordingAsset};
+use super::*;
+use zipeek_application::speech::*;
 
 #[derive(Clone, Debug, PartialEq)]
 struct PronunciationAudio {

@@ -8,9 +8,9 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, WheelEvent};
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_exercises::province_quest::{GeoDataset, MapRegion, zoom_view_box};
+use zipeek_exercises::province_quest::*;
 
-use super::viewport::{DragGesture, MapPoint, MapViewport, ViewBox, wheel_delta_pixels};
+use super::viewport::*;
 
 mod region;
 

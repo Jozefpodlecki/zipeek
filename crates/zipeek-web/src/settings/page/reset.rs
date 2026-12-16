@@ -6,8 +6,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use zipeek_ui::feedback::{StatusKind, StatusNotice};
-use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
+use zipeek_ui::feedback::*;
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 
 #[function_component(ResetSettings)]

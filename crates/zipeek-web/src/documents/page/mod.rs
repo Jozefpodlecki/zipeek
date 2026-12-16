@@ -9,7 +9,7 @@ use zipeek_ui::button::Button;
 
 use yew::prelude::*;
 use yew_router::prelude::*;
-use zipeek_docs::{DocumentEntry, DocumentHeading};
+use zipeek_docs::*;
 
 use crate::app::Route;
 use components::{DocsArticle, DocsExplorer, DocsTableOfContents};

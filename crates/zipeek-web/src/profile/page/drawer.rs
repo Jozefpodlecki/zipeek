@@ -4,7 +4,7 @@ use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::button::Button;
-use zipeek_ui::input::{CheckState, Checkbox};
+use zipeek_ui::input::*;
 use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Copy)]

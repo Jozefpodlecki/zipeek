@@ -1,11 +1,11 @@
-use crate::platform::browser::{use_browser_document, use_browser_navigator, use_browser_window};
+use crate::platform::browser::*;
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::use_local_storage;
 use crate::settings::use_preferences_service;
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_services::word_sets::WordSetRepository;
 use wasm_bindgen_futures::spawn_local;
-use zipeek_browser::storage::{BrowserLockError, BrowserLockService, LockManager};
+use zipeek_browser::storage::*;
 
 use crate::platform::database::context::DatabaseCommands;
 use crate::platform::database::context::DatabaseStatus;
@@ -16,7 +16,7 @@ use std::{
     rc::Rc,
 };
 use yew::prelude::*;
-use zipeek_services::dictionary::{Database, Dictionary};
+use zipeek_services::dictionary::*;
 
 #[derive(Default)]
 struct RequestGate {

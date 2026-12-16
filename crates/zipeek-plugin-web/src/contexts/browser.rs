@@ -1,6 +1,6 @@
 use web_sys::{Document, Navigator, Window};
 use yew::prelude::*;
-use zipeek_browser::document::{BrowserDocument, Scroller};
+use zipeek_browser::document::*;
 use zipeek_browser::static_assets::StaticAssetClient;
 
 #[hook]

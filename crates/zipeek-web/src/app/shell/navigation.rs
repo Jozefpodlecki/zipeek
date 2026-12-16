@@ -6,9 +6,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
-use crate::app::product::{default_drawer_order, with_web_plugins};
+use crate::app::product::*;
 use crate::app::routing::Route;
-use zipeek_application::preferences::{DrawerDestination, Preferences};
+use zipeek_application::preferences::*;
 
 fn active(current: Option<&Route>, destination: &Route) -> bool {
     match destination {

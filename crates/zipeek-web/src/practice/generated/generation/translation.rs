@@ -1,7 +1,7 @@
 use crate::platform::ai::ai_failure_message;
 use zipeek_ai_protocol::contextual_sentence;
-use zipeek_ai_protocol::{generation_messages_for_vocabulary, parse_sentence_for_vocabulary};
-use zipeek_application::practice::{ContextualScene, GenerationTrace};
+use zipeek_ai_protocol::*;
+use zipeek_application::practice::*;
 use zipeek_exercises::translation::configured_translation_direction;
 
 use crate::dictionary::complete_pinyin;

@@ -1,7 +1,7 @@
 use std::env::args;
 use std::error::Error as StdError;
 
-use zipeek_static_server::{parse_args, serve};
+use zipeek_static_server::*;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn StdError>> {

@@ -1,11 +1,7 @@
 use std::{io::ErrorKind, net::SocketAddr, time::Duration};
 
 use thiserror::Error;
-use zipeek_local_tls::service::{
-    SERVICE_ACQUIRE_PATH, SERVICE_HEALTH_PATH, SERVICE_SHUTDOWN_PATH, ServiceHealth,
-    ServiceHealthStatus, ServiceIdentity, ServiceKind, ServiceLease, ServiceLeaseError,
-    ServiceOwnership,
-};
+use zipeek_local_tls::service::*;
 #[cfg(test)]
 use zipeek_local_tls::ClientTls;
 
@@ -237,7 +233,7 @@ fn control(
 mod tests {
     use std::io::{Error, ErrorKind};
 
-    use super::{HealthProbeError, HttpError, ServiceControlError};
+    use super::*;
 
     #[test]
     fn explicit_identity_and_ownership_failures_never_permit_force() {

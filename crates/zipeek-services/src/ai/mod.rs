@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 
 use crate::{AppServices, ServiceError, TauriError, tauri::commands};
 
@@ -74,7 +74,7 @@ fn ai_failure(error: TauriError) -> AiFailure {
 
 #[cfg(test)]
 mod tests {
-    use super::{AiFailure, AiFailureClass, TauriError, ai_failure};
+    use super::*;
 
     #[test]
     fn native_rejection_reaches_service_with_identity_intact() {

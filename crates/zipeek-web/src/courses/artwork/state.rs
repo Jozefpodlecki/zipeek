@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, rc::Rc};
 use yew::Reducible;
-use zipeek_browser::world_artwork::{ArtworkError, WorldArtwork};
-use zipeek_core::material::{Revision, WorldFeatureId};
+use zipeek_browser::world_artwork::*;
+use zipeek_core::material::*;
 
 pub type FeatureIdentities = Rc<BTreeSet<WorldFeatureId>>;
 

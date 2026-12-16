@@ -1,5 +1,5 @@
 use super::controller::VOICE_SAMPLE;
-use super::feedback::{speech_activity, speech_error};
+use super::feedback::*;
 use zipeek_services::speech::SpeechError;
 use zipeek_application::speech::PronunciationSource;
 use yew::prelude::*;

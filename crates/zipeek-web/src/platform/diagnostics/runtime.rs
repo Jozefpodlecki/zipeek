@@ -12,7 +12,7 @@ use web_sys::{Navigator, Storage};
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::progress::LinearProgress;
 use zipeek_ui::typography::Typography;
 

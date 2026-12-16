@@ -16,13 +16,7 @@ use axum::{
 use tokio::sync::watch;
 use uuid::Uuid;
 
-use super::{
-    SERVICE_ACQUIRE_PATH, SERVICE_HEALTH_PATH, SERVICE_PROTOCOL_VERSION,
-    SERVICE_RELEASE_PATH, SERVICE_SHUTDOWN_PATH, ServiceApplication, ServiceHealth,
-    ServiceHealthStatus, ServiceIdentity, ServiceInstanceId, ServiceKind, ServiceOwnerId,
-    ServiceLeaseError, ServiceOwnership,
-    lease::{ControlRequest, LeaseTransaction, ownership_directory},
-};
+use super::{SERVICE_ACQUIRE_PATH, SERVICE_HEALTH_PATH, SERVICE_PROTOCOL_VERSION, SERVICE_RELEASE_PATH, SERVICE_SHUTDOWN_PATH, ServiceApplication, ServiceHealth, ServiceHealthStatus, ServiceIdentity, ServiceInstanceId, ServiceKind, ServiceOwnerId, ServiceLeaseError, ServiceOwnership, lease::*};
 
 struct ControlState {
     identity: ServiceIdentity,
@@ -245,8 +239,8 @@ async fn shutdown(
 
 #[cfg(test)]
 mod tests {
-    use super::{ControlAction, ControlRequest, ServiceControl, ServiceHealthStatus, ServiceKind, ServiceOwnership};
-    use crate::service::{ServiceLease, ServiceLeaseError};
+    use super::*;
+    use crate::service::*;
     use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
     use std::{env, fs, path::PathBuf};
     use uuid::Uuid;

@@ -1,6 +1,6 @@
 use std::cell::{Cell, RefCell};
 use zipeek_application::operations::RequestScope;
-use zipeek_application::speech::{Clip, PronunciationRetry, PronunciationSource};
+use zipeek_application::speech::*;
 
 use futures::{channel::oneshot, future::AbortHandle};
 

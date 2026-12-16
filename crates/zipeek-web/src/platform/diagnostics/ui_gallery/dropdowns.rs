@@ -1,11 +1,6 @@
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_ui::{
-    attributes::DataAttributes,
-    button::{Button, ButtonVariant},
-    input::{Autocomplete, AutocompleteOptions, SelectField, SelectOption},
-    typography::Typography,
-};
+use zipeek_ui::{attributes::DataAttributes, button::*, input::*, typography::Typography};
 
 #[function_component(DropdownExamples)]
 pub fn dropdown_examples() -> Html {

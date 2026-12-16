@@ -1,3 +1,6 @@
+use crate::AI_PORT;
+use crate::IMAGE_PORT;
+use crate::SPEECH_PORT;
 use std::net::SocketAddr;
 
 use serde::{Deserialize, Serialize};
@@ -22,9 +25,9 @@ pub enum ServiceKind {
 impl ServiceKind {
     pub const fn port(self) -> u16 {
         match self {
-            Self::Ai => crate::AI_PORT,
-            Self::Image => crate::IMAGE_PORT,
-            Self::Speech => crate::SPEECH_PORT,
+            Self::Ai => AI_PORT,
+            Self::Image => IMAGE_PORT,
+            Self::Speech => SPEECH_PORT,
         }
     }
 

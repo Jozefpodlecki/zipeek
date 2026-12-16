@@ -1,11 +1,11 @@
-use super::animation::{ACCEPT_MS, DEMO_FADE_MS};
-use super::replay::{StrokeReplay, replay_median_path};
+use super::animation::*;
+use super::replay::*;
 use zipeek_application::practice::WritingGuidance;
 use zipeek_application::preferences::HanziAnimationSpeed;
 use zipeek_handwriting::WritingAnimation;
 use zipeek_hanzi_writing::practice::StrokeStudy;
 
-use super::direction_guide::{DirectionGuide, median_path};
+use super::direction_guide::*;
 use web_sys::PointerEvent;
 use yew::prelude::*;
 

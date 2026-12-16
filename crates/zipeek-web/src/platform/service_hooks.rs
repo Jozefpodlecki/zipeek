@@ -8,7 +8,7 @@ use zipeek_services::{
     maintenance::MaintenanceService, process::ProcessService,
 };
 
-use crate::platform::service_management::{ServiceHandle, use_monitored_service};
+use crate::platform::service_management::*;
 use zipeek_local_tls::service::ServiceKind;
 
 #[hook]

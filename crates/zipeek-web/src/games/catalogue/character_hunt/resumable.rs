@@ -4,11 +4,7 @@ use zipeek_plugin_web::practice::surface::ExerciseSurface;
 use zipeek_plugin_web::practice::instruction::InstructionIcon;
 use yew::prelude::*;
 
-use super::{
-    config::HuntConfig,
-    session::HuntSession,
-    vocabulary::{VocabularyLoadState, use_hunt_vocabulary},
-};
+use super::{config::HuntConfig, session::HuntSession, vocabulary::*};
 
 #[derive(Properties, PartialEq)]
 pub struct ResumableCharacterHuntProps {

@@ -5,7 +5,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::HistoryView;
 use zipeek_ui::button::Button;
-use zipeek_ui::input::{IntegerRange, NumberField, NumberUpdate};
+use zipeek_ui::input::*;
 use zipeek_ui::layout::FlowStyle;
 
 #[derive(Properties, PartialEq)]

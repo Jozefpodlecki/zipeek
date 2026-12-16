@@ -1,10 +1,7 @@
-use super::{LocalQuizMode, QuizInteraction, QuizRound};
+use super::*;
 use zipeek_core::practice::ExerciseVariant;
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
-use zipeek_pedagogy::learning::{
-    LearningItem,
-    assessment::{AssessmentCapability, AssessmentEvidence},
-};
+use zipeek_pedagogy::learning::assessment::*;
+use zipeek_pedagogy::learning::{LearningItem, assessment::*};
 
 pub fn evaluate(
     question: &QuizRound,

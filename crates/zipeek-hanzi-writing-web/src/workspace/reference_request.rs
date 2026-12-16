@@ -1,6 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 use zipeek_hanzi_writing::practice::WritingAction;
-use zipeek_pedagogy::writing::{PrefillAmount, WritingMode};
+use zipeek_pedagogy::writing::*;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;

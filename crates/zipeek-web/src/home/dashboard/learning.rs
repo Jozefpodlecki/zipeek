@@ -1,6 +1,6 @@
-use super::controller::{HomeLearningState, use_home_learning};
-use crate::app::{Route, use_required_navigator};
-use crate::statistics::{AnalysisState, use_pedagogy_analysis};
+use super::controller::*;
+use crate::app::*;
+use crate::statistics::*;
 use crate::word_sets::MIN_PRACTICE_WORDS;
 use std::collections::HashMap;
 use yew::prelude::*;
@@ -8,7 +8,7 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 use zipeek_application::statistics::LearningSummary;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::display::MetricCard;
 use zipeek_ui::typography::Typography;
 

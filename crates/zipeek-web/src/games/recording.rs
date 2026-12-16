@@ -1,7 +1,7 @@
 use crate::platform::service_hooks::use_database_service;
-use crate::platform::storage::{use_local_storage, use_storage_generation};
+use crate::platform::storage::*;
 use crate::practice::recording_preference;
-use zipeek_plugin_web::contexts::notifications::{use_notification_bus, use_notification_service};
+use zipeek_plugin_web::contexts::notifications::*;
 use crate::shared::randomness;
 use chrono::Utc;
 use std::{cell::Cell, rc::Rc};
@@ -9,11 +9,9 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_application::practice::session::RecordingPreference;
 use zipeek_browser::time::LearningClock;
-use zipeek_pedagogy::learning::games::{GameResult, GameSummary};
-use zipeek_pedagogy::learning::recorded_games::{RecordedGameDetails, RecordedGameResult};
-use zipeek_pedagogy::learning::{
-    EVIDENCE_VERSION, EventId, LearningEvent, LearningEventKind, RecordingSource,
-};
+use zipeek_pedagogy::learning::games::*;
+use zipeek_pedagogy::learning::recorded_games::*;
+use zipeek_pedagogy::learning::*;
 use zipeek_services::learning::LearningHistoryRepository;
 
 #[derive(Default)]

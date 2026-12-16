@@ -1,10 +1,8 @@
 mod common;
 
 use common::{Server, voiced_wav};
-use zipeek_local_tls::service::{ServiceHealth, ServiceKind};
-use zipeek_tts_stt_client::acoustic_protocol::{
-    ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH, AcousticMeasurements,
-};
+use zipeek_local_tls::service::*;
+use zipeek_tts_stt_client::acoustic_protocol::*;
 
 #[test]
 fn real_server_health_capabilities_and_api_contracts() {

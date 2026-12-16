@@ -3,23 +3,19 @@ mod reference_request;
 
 use self::evidence::completed_evidence;
 use self::reference_request::use_reference_request;
-use crate::{
-    CanvasCapture, HanziTrainingStatus, StrokeProgress, WritingBoard, WritingControls, WritingState,
-    WritingViewState, use_canvas_resize, use_writing_assistance, use_writing_canvas,
-    use_writing_commands,
-};
+use crate::*;
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_application::practice::{StrokeAssistance, WriteHanziOptions, WritingGuidance};
+use zipeek_application::practice::*;
 use zipeek_application::preferences::HanziAnimationSpeed;
 use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
 use zipeek_pedagogy::writing::WritingCharacterPolicy;
-use zipeek_plugin_web::contexts::appearance::{use_appearance, use_theme};
+use zipeek_plugin_web::contexts::appearance::*;
 use zipeek_plugin_web::contexts::browser::use_browser_window;
 use zipeek_plugin_web::contexts::hanzi::use_hanzi_repository;
 use zipeek_plugin_web::contexts::preferences::use_preferences_store;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 
 #[derive(Properties, PartialEq)]
 pub struct HanziWritingProps {

@@ -10,9 +10,9 @@ use crate::shared::request_lifecycle::use_request_scope;
 use gloo::timers::callback::Timeout;
 use std::rc::Rc;
 use yew::prelude::*;
-use zipeek_exercises::local_quiz::{QuizInteractionAction, QuizRound, evaluate};
+use zipeek_exercises::local_quiz::*;
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 use zipeek_ui::layout::ActivityFrameSize;
 
 #[derive(Properties, PartialEq)]

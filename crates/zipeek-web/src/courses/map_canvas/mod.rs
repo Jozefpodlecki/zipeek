@@ -13,14 +13,14 @@ use zipeek_ui::button::IconButton;
 use crate::courses::map::WorldMapProps;
 use web_sys::FocusOptions;
 use zipeek_browser::events::ElementResizeObserver;
-use zipeek_browser::world_artwork::{ArtworkError, WorldArtwork};
+use zipeek_browser::world_artwork::*;
 
 use gloo::events::{EventListener, EventListenerOptions};
 use web_sys::{Element, HtmlElement, WheelEvent};
 use yew::prelude::*;
 use yew_icons::IconData;
 
-use crate::courses::illumination::{paint_progress, prepare_mask};
+use crate::courses::illumination::*;
 
 const MAP_CLASSES: &str = "absolute inset-0 touch-none select-none overflow-hidden text-accent cursor-theme-grab
     data-[panning=true]:cursor-theme-grabbing [&[data-panning=true]_.world-feature]:cursor-theme-grabbing

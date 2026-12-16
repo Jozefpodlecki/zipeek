@@ -4,8 +4,8 @@ use web_sys::{HtmlInputElement, InputEvent, MouseEvent};
 use yew::{Callback, Html, Properties, TargetCast, classes, function_component, html};
 use yew::functional::{use_effect_with, use_mut_ref, use_state};
 use yew_icons::{Icon, IconData};
-use zipeek_browser::local_speech::{MemoryCacheEntry, PersistenceState, SpeechPlayback, cached_audio, download_cached_audio, play_recorded_wav};
-use zipeek_ui::{button::{ButtonVariant, IconButton}, display::duration_label, input::SearchField, typography::Typography};
+use zipeek_browser::local_speech::*;
+use zipeek_ui::{button::*, display::duration_label, input::SearchField, typography::Typography};
 
 #[derive(Properties, PartialEq)]
 pub struct CacheEntriesProps {

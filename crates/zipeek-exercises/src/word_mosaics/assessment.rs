@@ -1,8 +1,6 @@
 use zipeek_core::Word;
 use zipeek_pedagogy::learning::LearningItem;
-use zipeek_pedagogy::learning::assessment::{
-    AssessmentCapability, AssessmentEvidence, ExerciseVerdict,
-};
+use zipeek_pedagogy::learning::assessment::*;
 
 use super::state::MosaicState;
 use crate::vocabulary_round::VocabularyRoundResult;

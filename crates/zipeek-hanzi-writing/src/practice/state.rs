@@ -1,7 +1,4 @@
-use zipeek_handwriting::{
-    AnimationCompletion, InkCapture, MatchConfig, Point, StrokeOutcome, StrokeRejection,
-    WritingAnimation,
-};
+use zipeek_handwriting::*;
 
 use super::StrokeStudy;
 

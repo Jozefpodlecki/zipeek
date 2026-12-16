@@ -1,4 +1,4 @@
-use crate::geometry::{Point, Stroke};
+use crate::geometry::*;
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ShapeFit {

@@ -10,7 +10,7 @@ use gloo::timers::callback::Timeout;
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
 use zipeek_exercises::answer_policy::AnswerPolicy;
-use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase, builder_bank};
+use zipeek_exercises::character_builder::*;
 
 pub struct BuilderController {
     pub state: UseReducerHandle<BuilderState>,

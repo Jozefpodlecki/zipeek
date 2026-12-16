@@ -1,16 +1,13 @@
 use serde::Deserialize;
 use serde_json::json;
 use thiserror::Error;
-use zipeek_handwriting::{GeometryError, RecognitionError, RecognitionReference, recognition_strokes};
+use zipeek_handwriting::*;
 use zipeek_hanzi_writing::practice::StrokeStudy;
-use zipeek_hanzi_writing::{rank_recognition, recognition_reference_range};
+use zipeek_hanzi_writing::*;
 
 use crate::dictionary::DbError;
 
-use super::{
-    HanziRepository,
-    stroke_model::{GlyphReference, StrokeRow},
-};
+use super::{HanziRepository, stroke_model::*};
 
 const STROKE_REFERENCE: &str = r#"
 SELECT

@@ -175,7 +175,7 @@ pub(super) fn shuffled_indices(len: usize, seed: u64) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{BuilderChallenge, BuilderChallengeError};
+    use super::*;
 
     fn challenge() -> BuilderChallenge {
         BuilderChallenge::from_segments(

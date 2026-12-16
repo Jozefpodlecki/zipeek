@@ -2,7 +2,7 @@ use super::KnowledgeCategory;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{AssessmentEvent, AssessmentOutcome, KnowledgeDimension, KnowledgeEntityId};
+use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EvidenceModality {

@@ -2,17 +2,13 @@ use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_core::Word;
 use zipeek_exercises::typed_vocabulary::TypePromptKind;
-use zipeek_exercises::typed_vocabulary::{AnswerAction, AnswerPhase};
+use zipeek_exercises::typed_vocabulary::*;
 use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
 use zipeek_pedagogy::learning::LearningItem;
 
-use zipeek_plugin_web::practice::{
-    feedback::{ContinueExercise, ExercisePrimaryAction},
-    instruction::InstructionIcon,
-    surface::ExerciseSurface,
-};
+use zipeek_plugin_web::practice::{feedback::*, instruction::InstructionIcon, surface::ExerciseSurface};
 use crate::shared::ui::ChineseInputMode;
-use crate::shared::ui::{ChineseTextInput, PinyinInput};
+use crate::shared::ui::*;
 use zipeek_exercises::answer_policy::AnswerPolicy;
 use zipeek_exercises::typed_vocabulary::TypedAnswerKind;
 use zipeek_exercises::typed_vocabulary::{self as type_assessment, TypeExerciseOptions};

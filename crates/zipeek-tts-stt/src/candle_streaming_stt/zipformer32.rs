@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use candle_core::{DType, Device, Result as CandleResult, Tensor};
 
-use super::onnx_inspect::{Dimension, OnnxModelReport, TensorPort, TensorWeight};
+use super::onnx_inspect::*;
 
 pub const FEATURES_PER_CHUNK: usize = 77;
 pub const FEATURE_BINS: usize = 80;

@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_application::preferences::{ExerciseHanziSize, ExerciseHanziSpacing, Preferences};
+use zipeek_application::preferences::*;
 
 const fn tile_class(value: ExerciseHanziSize) -> &'static str {
     match value {

@@ -1,7 +1,5 @@
 use super::DictionaryEntrySummary;
-use zipeek_application::dictionary::{
-    LexicalEntryDescriptor, ProficiencyDescriptor, WrittenFormDescriptor,
-};
+use zipeek_application::dictionary::*;
 use zipeek_core::Hsk3Level;
 
 impl DictionaryEntrySummary {

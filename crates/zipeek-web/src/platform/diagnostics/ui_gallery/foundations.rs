@@ -1,13 +1,13 @@
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::feedback::{ErrorStateView, InlineErrorView, TechnicalDetailsView};
-use zipeek_ui::input::{ConfigRangeField, FieldStyle, FormField, IntegerRange, NumberField, NumberUpdate, SearchActionControls, Slider};
-use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
-use zipeek_ui::layout::{ActionToolbar, GridStyle, Panel, PanelStyle, ResponsiveGrid};
-use zipeek_ui::navigation::{Segment, TabButton};
-use zipeek_ui::progress::{StrokeProgress, StrokeSegment, StrokeState};
+use zipeek_ui::button::*;
+use zipeek_ui::feedback::*;
+use zipeek_ui::input::*;
+use zipeek_ui::interaction::*;
+use zipeek_ui::layout::*;
+use zipeek_ui::navigation::*;
+use zipeek_ui::progress::*;
 use zipeek_ui::typography::Typography;
 
 #[function_component(FoundationExamples)]

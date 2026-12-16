@@ -2,8 +2,8 @@ use yew::prelude::*;
 use zipeek_application::practice::ExerciseConfiguration;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 
-use super::{catalogue_controls::CatalogueControls, widgets::{ConfigPanel, PanelMarker}};
-use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow};
+use super::{catalogue_controls::CatalogueControls, widgets::*};
+use crate::practice::state::setup_flow::*;
 
 #[derive(Properties, PartialEq)]
 pub struct CatalogueSettingsProps {

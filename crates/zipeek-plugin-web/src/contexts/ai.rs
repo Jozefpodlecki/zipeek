@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 use zipeek_services::ai::AiRuntime;
 
 pub fn ai_failure_message(error: AiFailure) -> String {

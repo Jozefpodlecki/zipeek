@@ -11,7 +11,7 @@ use yew::prelude::*;
 
 use self::lifecycle::FieldLifecycle;
 use crate::platform::browser::use_browser_window;
-use crate::shared::randomness::{random_index, random_seed};
+use crate::shared::randomness::*;
 
 pub fn shuffle_ambient_pool(mut pool: Vec<String>) -> Vec<String> {
     for index in (1..pool.len()).rev() {

@@ -1,9 +1,9 @@
 use yew::prelude::*;
-use zipeek_application::practice::{CatalogueControl, ExerciseConfiguration};
-use zipeek_db::practice::{ExerciseParameterKind, ExerciseParameterValue};
+use zipeek_application::practice::*;
+use zipeek_db::practice::*;
 use zipeek_ui::{attributes::DataAttributes, config::Switch};
 
-use super::widgets::{ButtonMarker, ConfigButton, ConfigLayout, ConfigOptionGroup};
+use super::widgets::*;
 
 #[derive(Properties, PartialEq)]
 pub struct CatalogueControlsProps {

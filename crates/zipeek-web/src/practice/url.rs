@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use yew_router::prelude::*;
-use zipeek_core::practice::{ParsedPracticeQuery, QueryWarning};
+use zipeek_core::practice::*;
 
 pub fn read_query(location: &Location) -> ParsedPracticeQuery {
     match location.query::<HashMap<String, String>>() {

@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use super::calendar::local_day_number;
 use super::ledger::EvidenceJournal;
-use super::model::{ObservationOutcome, Skill};
-use super::qualification::{EvidenceValidity, validate_observation};
+use super::model::*;
+use super::qualification::*;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RawSkillEvidence {
@@ -68,10 +68,7 @@ pub fn raw_skill_evidence(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::learning::{
-        AssessmentObservation, AttemptCompletion, CueFlags, EvidenceKind, ExerciseAttempt,
-        InputMode, TargetKind,
-    };
+    use crate::learning::*;
 
     fn record(journal: &mut EvidenceJournal, id: &str, day: &str, passed: bool) {
         let attempt = ExerciseAttempt {

@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::ledger::EvidenceJournal;
-use super::mastery::{SkillProjection, rebuild_skill};
-use super::model::{Skill, TargetKind};
+use super::mastery::*;
+use super::model::*;
 use super::policy::MasteryPolicy;
 
 pub fn rebuild_all(
@@ -46,10 +46,7 @@ pub fn skills_for_target(kind: TargetKind) -> &'static [Skill] {
 
 #[cfg(test)]
 mod tests {
-    use crate::learning::{
-        AssessmentObservation, AttemptCompletion, CueFlags, EvidenceKind, ExerciseAttempt,
-        InputMode, ObservationOutcome, SkillState,
-    };
+    use crate::learning::*;
 
     use super::*;
 

@@ -2,13 +2,13 @@ use yew::prelude::*;
 use zipeek_application::{preferences::DiscoveryPreferences, speech::PronunciationRequest};
 use zipeek_core::Word;
 
-use crate::dictionary::{DictionaryMeaning, LexicalCriteria};
+use crate::dictionary::*;
 use crate::speech::SpeakingRecorder;
 
-use super::actions::{ActionsProps, SpotlightActions};
+use super::actions::*;
 use super::discovery_controls::DiscoveryControls;
-use super::discovery_media::{DiscoveryMedia, use_discovery_media};
-use super::discovery_media_view::{DiscoveryFallback, DiscoveryMediaView};
+use super::discovery_media::*;
+use super::discovery_media_view::*;
 use super::meaning_navigator::MeaningNavigator;
 use super::word_header::WordSpotlightHeader;
 

@@ -21,10 +21,7 @@ use symphonia::core::{
 };
 use symphonia::default::{get_codecs, get_probe};
 
-use crate::speech::{
-    MAX_AUDIO_BYTES, MAX_AUDIO_SAMPLES, SpeechError, decode_pcm16_wav, encode_native_tts_waveform,
-    finalize_synthesis_wav,
-};
+use crate::speech::*;
 
 const INPUT_SAMPLE_LIMIT: usize = 96_000 * 30;
 const OPUS_SAMPLE_RATE: u32 = 48_000;

@@ -1,7 +1,7 @@
 use yew::{Html, Properties, function_component, html};
 use yew_icons::{Icon, IconData};
 use zipeek_application::practice::MaterialResolution;
-use zipeek_ui::feedback::{Spinner, SpinnerSize};
+use zipeek_ui::feedback::*;
 
 #[derive(Properties, PartialEq)]
 pub struct MaterialPreviewProps {

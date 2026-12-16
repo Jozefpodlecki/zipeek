@@ -1,7 +1,7 @@
-use crate::platform::service_hooks::{use_ai_service, use_image_service, use_local_speech_status};
+use crate::platform::service_hooks::*;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 
 use super::super::native_services::NativeServicePanel;
 

@@ -1,18 +1,14 @@
-use super::{
-    member_row::MemberRow,
-    resource::{CollectionResource, use_collection_resource},
-    review::CollectionReview,
-};
-use crate::courses::{MATERIAL_ACTION_CLASSES, use_material_repository};
+use super::{member_row::MemberRow, resource::*, review::CollectionReview};
+use crate::courses::*;
 use crate::shared::notifications::Revision;
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
+use crate::shared::ui::*;
 use std::rc::Rc;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_core::material::{AcquisitionKind, MaterialSet};
+use zipeek_core::material::*;
 use zipeek_services::dictionary::DbError;
-use zipeek_ui::button::{Button, ButtonKind, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::feedback::LoadingState;
 use zipeek_ui::input::SearchField;
 use zipeek_ui::navigation::PageStepper;

@@ -5,15 +5,15 @@ use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use yew_router::prelude::*;
 
 use crate::app::Route;
-use crate::practice::session_ui::preparation::{PreparationFailure, PreparedExercise};
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
+use crate::practice::session_ui::preparation::*;
+use crate::shared::ui::*;
 use zipeek_application::practice::session::CompletionDisposition;
 use zipeek_application::practice::session::ExerciseReadiness;
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 
-use super::exercise_surface::{ExerciseSurface, ExerciseSurfaceState};
-use super::frame::{ExerciseFrame, ExercisePosition};
+use super::exercise_surface::*;
+use super::frame::*;
 use super::replay::ReplayControl;
 use super::{exercise, summary};
 

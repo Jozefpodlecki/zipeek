@@ -1,7 +1,7 @@
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_application::speech::{SttProvider, TtsProvider};
+use zipeek_application::speech::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::layout::DisclosurePanel;
 use zipeek_ui::navigation::Segment;

@@ -1,5 +1,5 @@
 use crate::speech::MAX_AUDIO_SAMPLES;
-use zipeek_tts_stt_client::acoustic_protocol::{AcousticMeasurements, FRAME_MS, PitchFrame};
+use zipeek_tts_stt_client::acoustic_protocol::*;
 
 const SAMPLE_RATE: usize = 16_000;
 const FRAME_SAMPLES: usize = SAMPLE_RATE * FRAME_MS as usize / 1000;

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use zipeek_exercises::sentence_builder::{BuilderChallenge, PROMPTS, prompt_index_for_session};
+use zipeek_exercises::sentence_builder::*;
 
 use zipeek_application::practice::ExerciseConfiguration;
 

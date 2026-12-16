@@ -14,10 +14,7 @@ use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
 use zipeek_plugin_web::practice::repository::use_practice_repository;
 
-use super::{
-    generation,
-    state::{SessionAction, SessionState},
-};
+use super::{generation, state::*};
 
 #[hook]
 pub fn use_exercise_generation(

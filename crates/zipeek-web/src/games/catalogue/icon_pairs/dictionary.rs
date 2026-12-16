@@ -1,7 +1,7 @@
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_games::icon_pairs::{CatalogueStatus, spellings};
+use zipeek_games::icon_pairs::*;
 
 use crate::dictionary::use_word_query_service;
 

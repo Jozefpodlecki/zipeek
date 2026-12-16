@@ -1,5 +1,5 @@
-use super::gesture::{Gesture, set_panning};
-use crate::courses::camera::{Camera, Viewport};
+use super::gesture::*;
+use crate::courses::camera::*;
 use std::{cell::RefCell, rc::Rc};
 use web_sys::{PointerEvent, WheelEvent};
 use yew::prelude::*;

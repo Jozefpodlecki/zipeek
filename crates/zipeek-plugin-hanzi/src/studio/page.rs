@@ -1,4 +1,4 @@
-use super::{StudioMode, availability::{Availability, use_availability}};
+use super::{StudioMode, availability::*};
 use crate::{recognition::RecognizeHanziPage, write_page::WriteHanziPage};
 use zipeek_plugin_web::contexts::browser::use_scroller;
 use zipeek_plugin_web::presentation::InlineError;

@@ -1,5 +1,5 @@
 use gloo::net::http::Request;
-use zipeek_exercises::province_quest::{GeoDataset, validate_dataset};
+use zipeek_exercises::province_quest::*;
 
 pub async fn load_map(difficulty_is_hard: bool) -> Result<GeoDataset, String> {
     let file_name = if difficulty_is_hard {

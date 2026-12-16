@@ -1,9 +1,6 @@
 use std::{env, path::PathBuf, process};
 
-use zipeek_tts_stt::candle_streaming_stt::{
-    checkpoint::{StreamingCheckpointPaths, inspect_checkpoint},
-    onnx_inspect::{Dimension, OnnxModelReport, export_embedded_initializers},
-};
+use zipeek_tts_stt::candle_streaming_stt::{checkpoint::*, onnx_inspect::*};
 
 fn describe_dimension(dimension: &Dimension) -> String {
     match dimension {

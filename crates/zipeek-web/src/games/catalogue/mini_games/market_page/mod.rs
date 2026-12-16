@@ -1,4 +1,4 @@
-use zipeek_ui::layout::{GridStyle, PageHeader};
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 mod components;
 mod state;
@@ -8,7 +8,7 @@ use components::{MarketPricePrompt, MarketSetup};
 use state::{MarketController, PageAction};
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::progress::LinearProgress;
 
 use yew::prelude::*;

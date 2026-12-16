@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 use zipeek_application::practice::session::SessionStateError;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 
 use crate::app::Route;
 use crate::practice::session_store::PracticeSessionError;

@@ -1,18 +1,9 @@
-use super::super::{
-    bindings::{Command, click},
-    state::Action,
-};
+use super::super::{bindings::*, state::Action};
 use super::BankViewProps;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_ui::{
-    attributes::DataAttributes,
-    button::{Button, ButtonVariant},
-    input::TextField,
-    layout::CollectionListRow,
-    typography::Typography,
-};
+use zipeek_ui::{attributes::DataAttributes, button::*, input::TextField, layout::CollectionListRow, typography::Typography};
 
 #[function_component(SentenceSetList)]
 pub fn sentence_set_list(props: &BankViewProps) -> Html {

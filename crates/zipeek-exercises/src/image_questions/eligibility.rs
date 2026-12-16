@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
-use zipeek_core::{PartOfSpeech, Word};
+use zipeek_core::*;
 
-use super::model::{ImageQuestionError, VisualWord};
+use super::model::*;
 
 pub fn visual_subject_for_gloss(gloss: &str, parts_of_speech: &[String]) -> Option<String> {
     if !parts_of_speech

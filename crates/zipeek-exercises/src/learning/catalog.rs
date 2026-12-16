@@ -70,7 +70,7 @@ impl AssessmentCatalog {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::learning::{ContextRequirement, MasteryPolicy};
+    use crate::learning::*;
 
     #[test]
     fn identity_downgrade_revokes_existing_policies() {

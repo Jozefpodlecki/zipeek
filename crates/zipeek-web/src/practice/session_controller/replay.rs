@@ -1,10 +1,8 @@
 use crate::shared::randomness::random_seed;
 use crate::app::unavailable_session_exercise;
 use zipeek_services::dictionary::Database;
-use zipeek_services::practice::{PracticeRepository, VocabularySelection};
-use zipeek_application::practice::session::{
-    PracticeSession, PracticeSessionId, SessionReplayRequest,
-};
+use zipeek_services::practice::*;
+use zipeek_application::practice::session::*;
 
 use super::SessionLaunchError;
 use super::finalization::SessionFinalizer;

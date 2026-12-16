@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::{Candidate, CharacterHunt, Difficulty, HuntError, HuntSessionStats, TapResult};
+use super::*;
 
 #[derive(Clone, PartialEq)]
 pub struct HuntState {

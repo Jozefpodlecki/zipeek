@@ -1,10 +1,7 @@
 use yew::prelude::*;
-use zipeek_ui::{
-    attributes::DataAttributes,
-    layout::{ActivityFrame, ActivityFrameSize, ActivityVisual},
-};
+use zipeek_ui::{attributes::DataAttributes, layout::*};
 
-use super::instruction::{ExerciseInstruction, InstructionIcon};
+use super::instruction::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ExerciseSurfaceProps {

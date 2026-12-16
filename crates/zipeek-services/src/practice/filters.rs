@@ -1,4 +1,4 @@
-use zipeek_db::dictionary::{MeaningSelection, VocabularyCount, VocabularyIdentity};
+use zipeek_db::dictionary::*;
 
 use crate::dictionary::DbError;
 
@@ -6,7 +6,7 @@ use super::PracticeRepository;
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::BTreeSet;
-use zipeek_core::{Word, WordId};
+use zipeek_core::*;
 use zipeek_db::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntries};
 use zipeek_exercises::practice_draft::DictionaryFilters;
 

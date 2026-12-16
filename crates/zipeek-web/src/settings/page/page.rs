@@ -1,5 +1,5 @@
-use crate::app::{Route, StageEntrance, use_query_params, use_required_navigator};
-use crate::platform::desktop::maintenance::{AppUpdateSettings, ModelDownloads};
+use crate::app::*;
+use crate::platform::desktop::maintenance::*;
 use crate::platform::service_hooks::use_runtime_kind;
 use crate::shared::ui::use_scroller;
 use std::collections::HashMap;
@@ -8,22 +8,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::maintenance::ModelSlot;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::button::*;
 
-use super::{
-    ai::AiTranslationSettings,
-    appearance::AppearanceSettings,
-    characters::CharacterSettings,
-    database::DatabaseSettings,
-    exercises::ExerciseSettings,
-    image_server::ImageServerSettings,
-    learning::LearningSettings,
-    navigation::{SettingsNavigation, SettingsSection},
-    presentation::PresentationSettings,
-    reset::ResetSettings,
-    services::ServicesSettings,
-    speech::SpeechSettings,
-};
+use super::{ai::AiTranslationSettings, appearance::AppearanceSettings, characters::CharacterSettings, database::DatabaseSettings, exercises::ExerciseSettings, image_server::ImageServerSettings, learning::LearningSettings, navigation::*, presentation::PresentationSettings, reset::ResetSettings, services::ServicesSettings, speech::SpeechSettings};
 
 #[function_component(SettingsPage)]
 pub fn settings_page() -> Html {

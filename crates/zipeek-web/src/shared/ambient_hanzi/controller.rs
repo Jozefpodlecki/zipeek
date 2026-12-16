@@ -6,7 +6,7 @@ use zipeek_browser::animation::FrameQueue;
 
 use super::config::AmbientMode;
 use super::layout::Layout;
-use super::scene::{AnimationVariant, Glyph, Scene};
+use super::scene::*;
 
 pub struct Controller {
     field: Element,

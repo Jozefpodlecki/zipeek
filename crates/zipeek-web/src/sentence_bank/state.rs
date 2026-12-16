@@ -4,7 +4,7 @@ use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
 use zipeek_core::material::*;
 use zipeek_db::sentence_bank::SentenceRecord;
 
-use super::controller::{BankSnapshot, Review, SaveContent};
+use super::controller::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Operation {

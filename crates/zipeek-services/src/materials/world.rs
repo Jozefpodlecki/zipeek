@@ -2,15 +2,8 @@ use crate::ServiceError;
 use crate::database::DatabaseService;
 use serde_json::json;
 use zipeek_core::WordId;
-use zipeek_core::material::{
-    AcquirableMaterial, AcquisitionKind, MaterialAcquisition, PinyinItemId,
-};
-use zipeek_core::material::{
-    MaterialSet, MaterialSetId, WorldFeature, WorldFeatureId, WorldRegion,
-};
-use zipeek_db::acquisition::{
-    AcquisitionBackupError, AcquisitionOperation, decode_backup, encode_backup,
-};
+use zipeek_core::material::*;
+use zipeek_db::acquisition::*;
 use zipeek_db::word_sets::MAX_WORDS;
 use zipeek_db::world::{self, MaterialPreview, MembershipRow};
 

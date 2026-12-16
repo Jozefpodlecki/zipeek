@@ -1,6 +1,6 @@
-use crate::appearance::{Preset, use_appearance};
+use crate::appearance::*;
 use crate::platform::database::context::DatabaseStatus;
-use crate::platform::database::hooks::{use_database_status, use_dictionary};
+use crate::platform::database::hooks::*;
 use crate::settings::use_preferences_service;
 use crate::shared::request_lifecycle::use_request_scope;
 use crate::word_sets::use_word_set_repository;

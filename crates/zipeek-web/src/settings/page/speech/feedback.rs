@@ -1,7 +1,7 @@
 use zipeek_services::speech::SpeechError;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::feedback::{StatusKind, StatusNotice};
+use zipeek_ui::feedback::*;
 use zipeek_ui::typography::Typography;
 
 fn microphone_percentage(level: f32) -> u32 {

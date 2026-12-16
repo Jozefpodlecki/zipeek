@@ -1,10 +1,11 @@
+use std::time::Duration;
 use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::audio_probes;
 use zipeek_e2e::page_objects::sentence_builder;
 
 use thirtyfour::prelude::*;
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 async fn current(driver: &WebDriver, step: &str) -> WebDriverResult<WebElement> {
     driver
@@ -145,7 +146,7 @@ pub async fn setup_progress_mode_and_responsive_layout(ctx: ScenarioContext) -> 
         driver.query_single(format!("[data-mode-picker] [data-setup-choice='{length}'][aria-pressed='true']")).await?;
     }
     // Sample across the old 250 ms material debounce boundary as well.
-    tokio::time::sleep(std::time::Duration::from_millis(350)).await;
+    tokio::time::sleep(Duration::from_millis(350)).await;
     zipeek_e2e::e2e_ensure!(driver.execute(trace, vec![serde_json::json!("end")]).await?.convert::<bool>()?,
         "Changing valid lengths must not disable Start, show a warning, change the count or move the summary");
 

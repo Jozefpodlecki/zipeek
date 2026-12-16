@@ -1,15 +1,16 @@
+use std::path::Component;
 use std::io::ErrorKind;
 use std::{
     fs::{self, File, OpenOptions},
     path::{Path, PathBuf},
 };
 
-use super::error::{DownloadError, Result};
+use super::error::*;
 
 pub fn directory(root: &Path, relative: &Path) -> Result<PathBuf> {
     let mut path = root.to_owned();
     for component in relative.components() {
-        if !matches!(component, std::path::Component::Normal(_)) {
+        if !matches!(component, Component::Normal(_)) {
             return Err(DownloadError::Invalid("Unsafe model directory".into()));
         }
         path.push(component);

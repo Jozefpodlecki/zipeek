@@ -1,14 +1,8 @@
-use super::{
-    controller::{WorkerCommand, WorkerView, use_worker_controller},
-    errors::{ActionIssueUpdate, ActionIssues, DiagnosticIssue},
-    report::RefinementExecutionReport,
-    snapshots::{RefinementSnapshots, use_refinement_snapshots},
-    widget::RefinementProgressWidget,
-};
-use crate::platform::service_hooks::{use_is_desktop, use_refinement_service};
+use super::{controller::*, errors::*, report::RefinementExecutionReport, snapshots::*, widget::RefinementProgressWidget};
+use crate::platform::service_hooks::*;
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use yew::prelude::*;
-use zipeek_db::refinement::{QueueStatus, WorkerConfig};
+use zipeek_db::refinement::*;
 use zipeek_services::refinement::SourceStatus;
 
 #[derive(Clone, PartialEq)]

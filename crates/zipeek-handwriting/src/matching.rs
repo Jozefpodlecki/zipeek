@@ -1,7 +1,4 @@
-use crate::{
-    elastic,
-    geometry::{Point, Stroke, resample},
-};
+use crate::{elastic, geometry::*};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MatchConfig {

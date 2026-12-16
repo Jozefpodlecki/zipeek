@@ -1,7 +1,7 @@
 use candle_core::{DType, Module, Result, Tensor};
 use candle_nn::{Conv2d, Conv2dConfig, VarBuilder};
 
-use super::zipformer32::{FEATURE_BINS, FEATURES_PER_CHUNK};
+use super::zipformer32::*;
 
 const EMBED_CHANNELS: usize = 128;
 const EMBED_FREQ: usize = 19;

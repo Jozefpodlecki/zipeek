@@ -1,11 +1,12 @@
+use crate::app::exercise_is_registered;
 use yew::prelude::*;
 use zipeek_application::practice::ExerciseConfiguration;
 use zipeek_db::practice::ExerciseParameterOverrides;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
-use zipeek_ui::config::{ChoiceCard, ConfigLayout, ConfigOptionGroup, ConfigSection};
+use zipeek_ui::config::*;
 use zipeek_ui::attributes::DataAttributes;
 
-use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow};
+use crate::practice::state::setup_flow::*;
 
 #[derive(Properties, PartialEq)]
 pub struct CataloguePresetsProps {
@@ -19,7 +20,7 @@ pub fn catalogue_presets(props: &CataloguePresetsProps) -> Html {
     let Some(definition) = database.exercise_definitions().iter().find(|definition| {
         definition.configuration_tab == props.flow.navigation.active_tab
             && props.flow.draft.has_exercise(&definition.exercise_code)
-            && crate::app::exercise_is_registered(&database, &definition.exercise_code)
+            && exercise_is_registered(&database, &definition.exercise_code)
     }) else {
         return Html::default();
     };

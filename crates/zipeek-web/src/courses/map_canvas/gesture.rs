@@ -1,4 +1,4 @@
-use crate::courses::camera::{Camera, Viewport};
+use crate::courses::camera::*;
 use std::collections::BTreeMap;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, PointerEvent};

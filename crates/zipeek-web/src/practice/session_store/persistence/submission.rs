@@ -1,10 +1,8 @@
 use std::collections::BTreeMap;
 use zipeek_application::notifications::Notifications;
-use zipeek_application::practice::session::{
-    EvidenceSubmissionPort, PracticeSession, SessionFinalizationPort,
-};
+use zipeek_application::practice::session::*;
 use zipeek_pedagogy::learning::LearningTime;
-use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
+use zipeek_services::learning::*;
 
 use super::super::PracticeSessionError;
 use super::PracticeSessionStore;

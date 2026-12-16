@@ -18,7 +18,7 @@ use rustls::{
     ClientConfig, ClientConnection, ServerConfig, ServerConnection, pki_types::ServerName,
 };
 
-use super::{CertificateDirectory, ClientTls, ServerTls};
+use super::*;
 
 static SEQUENCE: AtomicU64 = AtomicU64::new(0);
 

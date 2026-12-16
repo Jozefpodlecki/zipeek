@@ -6,7 +6,7 @@ use yew_icons::IconData;
 use zipeek_exercises::practice_draft::VocabularyMaterial;
 use zipeek_services::practice::PracticeCategoryChoice;
 use zipeek_plugin_web::practice::repository::use_practice_repository;
-use super::super::picker::{MaterialPicker, PickerRow};
+use super::super::picker::*;
 
 #[derive(Properties, PartialEq)]
 pub struct CategoryMaterialProps {

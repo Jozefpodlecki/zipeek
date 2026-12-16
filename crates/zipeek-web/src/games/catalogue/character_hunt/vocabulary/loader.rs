@@ -1,6 +1,6 @@
 use super::super::config::VocabularySource;
-use super::repository::{VocabularyError, load_candidates};
-use crate::dictionary::{WordQueryService, use_word_query_service};
+use super::repository::*;
+use crate::dictionary::*;
 use zipeek_services::practice::PracticeRepository;
 use zipeek_plugin_web::practice::repository::use_practice_repository;
 use std::{cell::Cell, rc::Rc};

@@ -1,13 +1,7 @@
 use std::collections::BTreeSet;
 
-use crate::{
-    catalog::Exercise,
-    error::ScenarioBuildError,
-    scenario::{LearningSubject, Scenario, SimulatedActivity},
-};
-use zipeek_pedagogy::{
-    AssessmentFormat, MistakeAllowance, RecognitionEvent, RecognitionIdentity, SessionEvidence,
-};
+use crate::{catalog::Exercise, error::ScenarioBuildError, scenario::*};
+use zipeek_pedagogy::*;
 
 use crate::scheduling::rehearsal;
 

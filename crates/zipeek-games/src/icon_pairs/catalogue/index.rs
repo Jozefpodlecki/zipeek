@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use super::{AssociationKind, CatalogueStats, IconWord, domains};
+use super::*;
 
 pub fn all_words() -> Vec<IconWord> {
     static WORDS: OnceLock<Vec<IconWord>> = OnceLock::new();

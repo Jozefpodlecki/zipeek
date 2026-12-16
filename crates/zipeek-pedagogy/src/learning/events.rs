@@ -1,10 +1,11 @@
+use crate::RecognitionPolicy;
 use super::study_sets;
 use super::study_sets::CharacterStudySet;
 use serde::{Deserialize, Serialize};
 use std::slice;
 use thiserror::Error;
 
-use super::assessment::{AssessmentCapability, ExerciseOutcome};
+use super::assessment::*;
 use super::games::GameResult;
 use super::recorded_games::RecordedGameDetails;
 use crate::local_day_number;
@@ -136,7 +137,7 @@ pub struct LearningEvent {
     pub started_at_ms: Option<i64>,
     pub completed_at: LearningTime,
     pub source: RecordingSource,
-    pub recognition_policy: crate::RecognitionPolicy,
+    pub recognition_policy: RecognitionPolicy,
     pub context: Option<String>,
     pub activity: LearningEventKind,
 }

@@ -10,8 +10,8 @@ use zipeek_plugin_web::speech::ListenButton;
 use zipeek_plugin_web::contexts::word_sets::use_word_sets;
 use zipeek_core::WordId;
 
-use super::state::{RecognitionEngine, RecognitionFailure};
-use zipeek_services::dictionary::{DictionaryMatch, RecognitionHit};
+use super::state::*;
+use zipeek_services::dictionary::*;
 
 pub const RECOGNITION_RESULTS_ID: &str = "studio-recognition-results";
 

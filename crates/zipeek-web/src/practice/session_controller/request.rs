@@ -4,9 +4,7 @@ use zipeek_application::practice::PracticeExerciseOptions;
 use zipeek_application::practice::session::SessionLaunchRequest;
 use zipeek_core::WordId;
 use zipeek_exercises::material::MaterialPlan;
-use zipeek_exercises::practice_draft::{
-    PracticeDraft, VocabularyCollectionRef, VocabularyMaterial,
-};
+use zipeek_exercises::practice_draft::*;
 
 use super::SessionLaunchError;
 

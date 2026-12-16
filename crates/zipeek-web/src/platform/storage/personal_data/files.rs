@@ -3,7 +3,7 @@ use js_sys::{Array, Uint8Array};
 use wasm_bindgen::JsValue;
 use web_sys::{Blob, Document};
 use zipeek_application::personal_data::backup;
-use zipeek_browser::files::{BrowserFilePickerError, download_blob, pick_file, read_file_text};
+use zipeek_browser::files::*;
 use zipeek_db::contracts::validate_learning_snapshot_size;
 
 pub fn download(document: &Document, raw: &str) -> Result<(), PersonalDataError> {

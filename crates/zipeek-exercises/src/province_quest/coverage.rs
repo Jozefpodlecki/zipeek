@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::{Difficulty, GeoDataset, RegionKind};
+use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MapCoverage {

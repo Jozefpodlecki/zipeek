@@ -3,7 +3,7 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 
 use yew::prelude::*;
-use zipeek_exercises::province_quest::{GeoDataset, LearningSupport};
+use zipeek_exercises::province_quest::*;
 
 #[derive(Properties)]
 pub struct HanziChoicesProps {

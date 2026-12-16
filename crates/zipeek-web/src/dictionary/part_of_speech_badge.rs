@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use zipeek_ui::display::{Badge, BadgeGroup};
+use zipeek_ui::display::*;
 
 #[derive(Properties, PartialEq)]
 pub struct PartOfSpeechBadgesProps {

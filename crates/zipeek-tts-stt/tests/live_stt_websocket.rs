@@ -6,7 +6,7 @@ use tokio::{
 };
 use zipeek_local_tls::TlsFixture;
 use zipeek_tts_stt::{server::SpeechServer, speech::Speech};
-use zipeek_tts_stt_client::live_protocol::{LiveClientFrame, LiveServerFrame};
+use zipeek_tts_stt_client::live_protocol::*;
 
 fn speech_without_models() -> Speech {
     Speech::with_paths(

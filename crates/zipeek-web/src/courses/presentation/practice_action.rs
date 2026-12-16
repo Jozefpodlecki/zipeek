@@ -1,10 +1,10 @@
 use super::MATERIAL_ACTION_CLASSES;
-use crate::app::{Route, use_required_navigator};
+use crate::app::*;
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_core::material::{AcquisitionKind, MaterialSet};
-use zipeek_db::word_sets::{MAX_WORDS, MIN_PRACTICE_WORDS};
+use zipeek_core::material::*;
+use zipeek_db::word_sets::*;
 use zipeek_ui::button::IconButton;
 
 #[derive(Properties, PartialEq)]

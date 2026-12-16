@@ -1,4 +1,4 @@
-use super::{CharacterHunt, FoundWord, HuntError, TapResult};
+use super::*;
 
 impl CharacterHunt {
     pub fn completed_words(&self) -> Vec<FoundWord> {

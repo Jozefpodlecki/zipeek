@@ -3,7 +3,7 @@ use std::{collections::HashSet, path::Path};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
 
-use super::error::{DownloadError, Result};
+use super::error::*;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]

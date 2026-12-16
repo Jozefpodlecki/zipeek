@@ -2,9 +2,7 @@ use crate::settings::use_preferences_service;
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use yew::prelude::*;
 use zipeek_ui::button::Button;
-use zipeek_ui::config::{
-    CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ConfigLayout, ConfigOptionGroup, ConfigSection,
-};
+use zipeek_ui::config::*;
 use zipeek_ui::typography::Typography;
 
 use zipeek_application::preferences::ReviewFocus;

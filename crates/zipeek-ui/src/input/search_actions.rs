@@ -1,4 +1,4 @@
-use crate::button::{ButtonVariant, IconButton};
+use crate::button::*;
 use yew::prelude::*;
 use yew_icons::IconData;
 

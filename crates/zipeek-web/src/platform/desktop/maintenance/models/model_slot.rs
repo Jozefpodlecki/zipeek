@@ -2,13 +2,10 @@ use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_services::maintenance::{MaintenanceAction, ModelOverview, ModelSlot as Slot};
 use zipeek_services::process::ServiceStatus;
-use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
 
-use super::{
-    model_pack::ModelPack,
-    resolved_model::{ResolvedModel, model_filename},
-};
+use super::{model_pack::ModelPack, resolved_model::*};
 
 #[derive(Properties, PartialEq)]
 pub struct ModelSlotProps {

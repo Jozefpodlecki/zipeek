@@ -1,4 +1,4 @@
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery};
+use crate::shared::ui::*;
 use zipeek_db::dictionary::DictionarySchemaError;
 use zipeek_db::wasm::DbError as BrowserDbError;
 use zipeek_services::{ServiceError, TauriError, dictionary::DbError};

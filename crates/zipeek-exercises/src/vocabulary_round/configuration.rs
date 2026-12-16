@@ -1,5 +1,5 @@
 use crate::answer_policy::AnswerPolicy;
-use crate::character_builder::{AudioPreference, CharacterBuilderOptions};
+use crate::character_builder::*;
 use crate::typed_vocabulary::TypeExerciseOptions;
 use crate::word_mosaics::MosaicOptions;
 

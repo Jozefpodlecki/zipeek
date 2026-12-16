@@ -1,6 +1,6 @@
 use std::rc::Rc;
 use yew::Reducible;
-use zipeek_exercises::crossword::{Crossword, CrosswordWord, Placement};
+use zipeek_exercises::crossword::*;
 use zipeek_exercises::practice_draft::HskBand;
 
 use super::{rotation::CrosswordRotation, storage};

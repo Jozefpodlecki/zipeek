@@ -29,13 +29,7 @@ fn load_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{
-        catalog::CatalogRecord,
-        geojson::{Feature, Geometry},
-        geometry::{geometry_path, projected},
-        matching::matching_features,
-        model::Region,
-    };
+    use crate::{catalog::CatalogRecord, geojson::*, geometry::*, matching::matching_features, model::Region};
     use serde_json::Value;
 
     fn feature(name: &str, geometry: Value) -> Feature {

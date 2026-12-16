@@ -1,13 +1,7 @@
-use super::{
-    matching::{CardChoice, MatchAction, MatchKey, MatchQuestion, MatchState},
-    mcq::{McqAction, McqKey, McqQuestion, McqState},
-};
+use super::{matching::*, mcq::*};
 use std::rc::Rc;
-use zipeek_core::{
-    practice::{ExerciseVariant, FixedProgress, NormalizedPracticeQuery},
-    round::RoundContent,
-};
-use crate::session::{ExerciseInstance, ExerciseResult, QuizSession};
+use zipeek_core::{practice::*, round::RoundContent};
+use crate::session::*;
 
 mod reducer;
 mod round;

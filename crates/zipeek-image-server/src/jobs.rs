@@ -7,10 +7,7 @@ use std::{
 use tokio::sync::Semaphore;
 use uuid::Uuid;
 
-use crate::{
-    inference::ImageBackend,
-    storage::{ImageStore, StoredImage},
-};
+use crate::{inference::ImageBackend, storage::*};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

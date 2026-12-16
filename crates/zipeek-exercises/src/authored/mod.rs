@@ -5,7 +5,7 @@ pub use configuration::AuthoredOptions;
 pub use state::{AuthoredAction, AuthoredState};
 
 use super::{audio_dictation, fill_blank};
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
+use zipeek_pedagogy::learning::assessment::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AuthoredExerciseMode {

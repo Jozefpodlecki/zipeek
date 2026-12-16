@@ -5,7 +5,7 @@ mod resolved_model;
 
 use yew::prelude::*;
 use zipeek_services::maintenance::ModelSlot;
-use zipeek_ui::feedback::{StatusKind, StatusNotice};
+use zipeek_ui::feedback::*;
 
 use crate::platform::service_hooks::use_is_desktop;
 use zipeek_services::process::ServiceStatus;

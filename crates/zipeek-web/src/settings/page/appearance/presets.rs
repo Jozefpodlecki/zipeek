@@ -3,7 +3,7 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use zipeek_ui::typography::Typography;
 
-use crate::appearance::{PalettePreview, Preset, use_appearance};
+use crate::appearance::*;
 
 #[function_component(ThemePresets)]
 pub fn theme_presets() -> Html {

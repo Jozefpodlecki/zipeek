@@ -1,7 +1,7 @@
 use super::LoadState;
 use crate::courses::error::CoursesFailure;
 use std::collections::{BTreeMap, BTreeSet};
-use zipeek_core::material::{MaterialSetId, Revision};
+use zipeek_core::material::*;
 
 #[derive(Clone, PartialEq)]
 pub struct AcquisitionRequest {

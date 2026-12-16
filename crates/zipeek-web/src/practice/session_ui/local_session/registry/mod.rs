@@ -4,9 +4,9 @@ use yew::prelude::*;
 use crate::app::plugin_exercise_renderer;
 use zipeek_services::dictionary::Database;
 
-use crate::practice::session_ui::preparation::{DirectExercise, PreparedExercise};
-use zipeek_application::practice::session::{PracticeSession, PracticeStep};
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseOutcome};
+use crate::practice::session_ui::preparation::*;
+use zipeek_application::practice::session::*;
+use zipeek_pedagogy::learning::assessment::*;
 
 pub struct ExerciseRenderContext<'a> {
     pub database: &'a Database,

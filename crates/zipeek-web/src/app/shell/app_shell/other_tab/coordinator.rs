@@ -5,7 +5,7 @@ use std::{cell::RefCell, rc::Rc};
 use gloo::timers::callback::Interval;
 use wasm_bindgen::JsValue;
 use yew::UseStateHandle;
-use zipeek_browser::events::{TextBroadcast, TextBroadcastSender};
+use zipeek_browser::events::*;
 
 use super::{identity::TabId, protocol::TabMessage, registry::PeerRegistry};
 

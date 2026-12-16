@@ -1,9 +1,6 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::{
-    attributes::DataAttributes,
-    navigation::{NavigationOption, NavigationStyle, TabList},
-};
+use zipeek_ui::{attributes::DataAttributes, navigation::*};
 
 #[derive(Clone, PartialEq)]
 pub struct NavigationItem {

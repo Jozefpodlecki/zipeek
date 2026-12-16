@@ -3,7 +3,7 @@ mod lexical;
 
 use super::{NativeRefinement, RunOptions, session};
 use tokio::sync::watch;
-use zipeek_ai_client::{AiClient, AiClientError};
+use zipeek_ai_client::*;
 use zipeek_db::refinement::*;
 use zipeek_lexical_sources::LexicalSources;
 

@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
-use zipeek_exercises::cloud_match::{CloudSide, Difficulty};
+use zipeek_exercises::cloud_match::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct CloudId {

@@ -1,4 +1,4 @@
-use super::{LearningSupport, MapRegion, QuestionKind};
+use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reading<'a> {

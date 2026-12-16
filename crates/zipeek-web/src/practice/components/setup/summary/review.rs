@@ -3,17 +3,14 @@ use crate::practice::components::setup::material::MaterialPreview;
 use crate::word_sets::UserWordSet;
 use yew::{Callback, Html, MouseEvent, Properties, function_component, html};
 use yew_icons::{Icon, IconData};
-use zipeek_application::practice::{GrammarSelection, MaterialResolution};
-use zipeek_core::practice::{ExerciseVariant, QuizModality};
+use zipeek_application::practice::*;
+use zipeek_core::practice::*;
 use zipeek_exercises::local_quiz::SelectionCounts;
-use zipeek_exercises::material::{BuilderSentenceSource, MaterialPlan, SentenceSource};
-use zipeek_exercises::practice_draft::{
-    MatchingColumnOrder, PracticeDraft, VocabularyCollectionRef, VocabularyCombination,
-    VocabularySource,
-};
+use zipeek_exercises::material::*;
+use zipeek_exercises::practice_draft::*;
 use zipeek_ui::button::Button;
 
-use super::{exercise_label, format_label, vocabulary_label};
+use super::*;
 
 #[derive(Properties, Clone, PartialEq)]
 pub struct ReviewProps {

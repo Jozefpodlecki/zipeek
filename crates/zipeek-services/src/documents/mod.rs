@@ -4,9 +4,9 @@ pub use error::DocumentError;
 
 use serde::de::DeserializeOwned;
 use zipeek_browser::document::AssetPath;
-use zipeek_browser::http::{CachePolicy, HttpError, HttpUrl, RequestCancellation, ResponseLimit};
-use zipeek_browser::static_assets::{AssetError, StaticAssetClient};
-use zipeek_docs::{DocumentEntry, SearchIndex, is_safe_path};
+use zipeek_browser::http::*;
+use zipeek_browser::static_assets::*;
+use zipeek_docs::*;
 
 const DOCS_PATH: &str = "docs/";
 const DOCUMENT_LIMIT: ResponseLimit = ResponseLimit::bytes(16 * 1024 * 1024);

@@ -1,3 +1,4 @@
+use crate::RecognitionPolicy;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScoringPolicy {
     pub required_days: u16,
@@ -15,7 +16,7 @@ pub enum PolicyError {
 
 impl Default for ScoringPolicy {
     fn default() -> Self {
-        let recognition = crate::RecognitionPolicy::default();
+        let recognition = RecognitionPolicy::default();
         Self {
             required_days: recognition.required_days,
             base_daily_successes: recognition.daily_successes,

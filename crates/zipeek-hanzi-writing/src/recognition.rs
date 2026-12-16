@@ -1,6 +1,4 @@
-use zipeek_handwriting::{
-    RecognitionError, RecognitionPolicy, RecognitionReference, Stroke, VerticalAxis,
-};
+use zipeek_handwriting::*;
 
 pub const HANZI_RECOGNITION_POLICY: RecognitionPolicy = RecognitionPolicy {
     input_axis: VerticalAxis::Down,

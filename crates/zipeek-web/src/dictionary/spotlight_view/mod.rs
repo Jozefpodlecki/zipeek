@@ -5,7 +5,7 @@ use yew::prelude::*;
 use zipeek_application::preferences::DiscoveryPreferences;
 use zipeek_browser::clipboard::copy_hanzi;
 
-use crate::dictionary::{LexicalCriteria, WordSpotlightData, WordSpotlightSelection};
+use crate::dictionary::*;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_navigator;
 use zipeek_plugin_web::contexts::notifications::use_notification_service;

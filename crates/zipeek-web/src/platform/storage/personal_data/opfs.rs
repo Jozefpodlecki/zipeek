@@ -1,7 +1,7 @@
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::rc::Rc;
 
-use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
+use zipeek_browser::storage::*;
 
 use super::error::PersonalDataError;
 use zipeek_services::word_sets::WordSetRepository;

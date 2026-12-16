@@ -1,21 +1,10 @@
-use super::{
-    activity::{ActivityPanel, PhaseIndicator},
-    controller::WorkerView,
-    errors::DiagnosticIssue,
-    events::EventsPanel,
-    job_details::JobDetails,
-    summary::QueueSummary,
-};
-use crate::shared::ui::{Drawer, DrawerScroll, DrawerWidth};
+use super::{activity::*, controller::WorkerView, errors::DiagnosticIssue, events::EventsPanel, job_details::JobDetails, summary::QueueSummary};
+use crate::shared::ui::*;
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_db::refinement::{HistoryView, QueueStatus};
+use zipeek_db::refinement::*;
 use zipeek_services::refinement::SourceStatus;
-use zipeek_ui::{
-    attributes::DataAttributes,
-    button::IconButton,
-    navigation::{NavigationOption, NavigationStyle, SegmentedControl},
-};
+use zipeek_ui::{attributes::DataAttributes, button::IconButton, navigation::*};
 
 #[derive(Clone, PartialEq, Eq)]
 enum ReportSection {
