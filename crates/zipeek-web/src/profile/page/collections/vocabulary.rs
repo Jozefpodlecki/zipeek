@@ -239,9 +239,24 @@ pub fn word_sets_page() -> Html {
         <div class="space-y-3" data-component="word-set-panel">
             <div class="flex items-center gap-1">
                 <h2 class="min-w-0 flex-1 font-semibold">{"Word sets"}</h2>
-                <IconButton class={action_class.clone()} icon={IconData::LUCIDE_SEARCH} title="Find collections" label="Find collections" pressed={searching.to_string()} on_click={toggle_search} />
+                <IconButton
+                    class={action_class.clone()}
+                    icon={IconData::LUCIDE_SEARCH}
+                    title="Find collections"
+                    label="Find collections"
+                    pressed={searching.to_string()}
+                    on_click={toggle_search}
+                />
                 <Link<Route> to={Route::Courses} classes={action_class.clone()}><span class="sr-only">{"Browse Courses"}</span><Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" /></Link<Route>>
-                <IconButton class={action_class.clone()} icon={IconData::LUCIDE_PLUS} label="Create Word Set" title="New Word Set" disabled={sets.busy() || sets.snapshot().is_err()} on_click={start_create} data={DataAttributes::default().with("data-open-create-word-set", "")} />
+                <IconButton
+                    class={action_class.clone()}
+                    icon={IconData::LUCIDE_PLUS}
+                    label="Create Word Set"
+                    title="New Word Set"
+                    disabled={sets.busy() || sets.snapshot().is_err()}
+                    on_click={start_create}
+                    data={DataAttributes::default().with("data-open-create-word-set", "")}
+                />
             </div>
             if *searching { <TextField class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" maxlength="128" label="Find collections" placeholder="Find collections" value={(*search).clone()} on_input={on_search} /> }
             <div class="flex flex-wrap gap-1" role="group" aria-label="Collection origin">
@@ -269,7 +284,18 @@ pub fn word_sets_page() -> Html {
                             selection.set(Selection::Custom);
                             open_detail.emit(());
                         });
-                        html! { <CollectionListRow key={format!("custom:{}",set.id)} title={set.name.clone()} detail={set.word_ids.len().to_string()} icon={IconData::LUCIDE_FOLDER} selected={chosen} disabled={disabled} on_select={on_click} data={DataAttributes::default().with("data-word-set-option", set.id.to_string()).with("data-selected", chosen.to_string())} /> }
+                        html! {
+                            <CollectionListRow
+                                key={format!("custom:{}",set.id)}
+                                title={set.name.clone()}
+                                detail={set.word_ids.len().to_string()}
+                                icon={IconData::LUCIDE_FOLDER}
+                                selected={chosen}
+                                disabled={disabled}
+                                on_select={on_click}
+                                data={DataAttributes::default().with("data-word-set-option", set.id.to_string()).with("data-selected", chosen.to_string())}
+                            />
+                        }
                     })}
                     if sets.snapshot().is_err() { <div class="flex items-center gap-2 text-xs text-muted"><span class="flex-1">{"Custom sets unavailable"}</span><IconButton class={action_class.clone()} icon={IconData::LUCIDE_REFRESH_CW} label="Reload custom sets" title="Reload custom sets" on_click={retry_custom} /></div> }
                 }
@@ -283,11 +309,40 @@ pub fn word_sets_page() -> Html {
                             open_detail.emit(());
                         });
                         let learned = progress.rows().and_then(|rows| rows.iter().find(|row| row.set_id == set.id)).map(|row| row.learned_items);
-                        html! { <CollectionListRow key={format!("acquired:{}",set.id)} title={set.title.clone()} detail={learned.map(|count| format!("{count}/{}", set.member_count)).unwrap_or_else(|| set.member_count.to_string())} icon={IconData::LUCIDE_LOCK} selected={chosen} on_select={on_click} tooltip="Acquired, read-only collection" data={DataAttributes::default().with("data-component", "profile-material-set").with("data-material-set", set.id.to_string())} /> }
+                        html! {
+                            <CollectionListRow
+                                key={format!("acquired:{}",set.id)}
+                                title={set.title.clone()}
+                                detail={learned.map(|count| format!("{count}/{}", set.member_count)).unwrap_or_else(|| set.member_count.to_string())}
+                                icon={IconData::LUCIDE_LOCK}
+                                selected={chosen}
+                                on_select={on_click}
+                                tooltip="Acquired, read-only collection"
+                                data={DataAttributes::default().with("data-component", "profile-material-set").with("data-material-set", set.id.to_string())}
+                            />
+                        }
                     })}
                     {match &acquired {
-                        CollectionResource::Loading => html! { <LoadingState label="Loading acquired sets" class="py-2" /> },
-                        CollectionResource::Failed(error) => { log::warn!("Could not load acquired vocabulary: {error}"); html! { <div class="flex items-center gap-2 text-xs text-muted"><span class="flex-1">{"Acquired sets unavailable"}</span><IconButton class={action_class.clone()} icon={IconData::LUCIDE_REFRESH_CW} label="Reload acquired sets" title="Reload acquired sets" on_click={retry_acquired} /></div> } },
+                        CollectionResource::Loading => html! {
+                            <LoadingState
+                                label="Loading acquired sets"
+                                class="py-2"
+                            />
+                        },
+                        CollectionResource::Failed(error) => { log::warn!("Could not load acquired vocabulary: {error}"); html! {
+                            <div class="flex items-center gap-2 text-xs text-muted">
+                                <span class="flex-1">
+                                    {"Acquired sets unavailable"}
+                                </span>
+                                <IconButton
+                                    class={action_class.clone()}
+                                    icon={IconData::LUCIDE_REFRESH_CW}
+                                    label="Reload acquired sets"
+                                    title="Reload acquired sets"
+                                    on_click={retry_acquired}
+                                />
+                            </div>
+                        } },
                         CollectionResource::Ready(_) => Html::default(),
                     }}
                 }
@@ -302,10 +357,39 @@ pub fn word_sets_page() -> Html {
         Some(Selection::Custom) => html! { <CustomSetContent key={sets.target().as_ref().map(ToString::to_string).unwrap_or_default()} /> },
         Some(Selection::Acquired(_)) => selected_acquired.map(|set| {
             let on_remove = removal.request.reform({ let set = set.clone(); move |_: MouseEvent| set.clone() });
-            let actions = html! { <div class="flex shrink-0 items-center gap-1"><Icon data={IconData::LUCIDE_LOCK} width="16px" height="16px" /><MaterialPracticeAction set={set.clone()} /><IconButton class={action_class.clone()} icon={IconData::LUCIDE_TRASH_2} label="Remove acquired collection" title="Remove acquired collection" disabled={removal.pending} on_click={on_remove} /></div> };
-            html! { <MemberBrowser key={set.id.to_string()} set={set.clone()} header_actions={actions} /> }
+            let actions = html! {
+                <div class="flex shrink-0 items-center gap-1">
+                    <Icon
+                        data={IconData::LUCIDE_LOCK}
+                        width="16px"
+                        height="16px"
+                    />
+                    <MaterialPracticeAction set={set.clone()} />
+                    <IconButton
+                        class={action_class.clone()}
+                        icon={IconData::LUCIDE_TRASH_2}
+                        label="Remove acquired collection"
+                        title="Remove acquired collection"
+                        disabled={removal.pending}
+                        on_click={on_remove}
+                    />
+                </div>
+            };
+            html! {
+                <MemberBrowser
+                    key={set.id.to_string()}
+                    set={set.clone()}
+                    header_actions={actions}
+                />
+            }
         }).unwrap_or_default(),
-        None => html! { <div class="grid min-h-32 place-items-center rounded-xl border border-line bg-surface text-sm text-muted">{"Select a collection"}</div> },
+        None => html! {
+            <div
+                class="grid min-h-32 place-items-center rounded-xl border border-line bg-surface text-sm text-muted"
+            >
+                {"Select a collection"}
+            </div>
+        },
     };
     let content = html! {
         <div class="min-w-0 space-y-2">
@@ -327,7 +411,15 @@ pub fn word_sets_page() -> Html {
             if *creating {
                 <Drawer title="New Word Set" on_close={cancel_create}>
                     <form class="flex items-center gap-2" onsubmit={create}>
-                        <TextField class="min-h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3" label="Word Set name" maxlength="64" value={(*name).clone()} on_input={on_name} placeholder="My vocabulary" data={DataAttributes::default().with("data-new-word-set", "")} />
+                        <TextField
+                            class="min-h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3"
+                            label="Word Set name"
+                            maxlength="64"
+                            value={(*name).clone()}
+                            on_input={on_name}
+                            placeholder="My vocabulary"
+                            data={DataAttributes::default().with("data-new-word-set", "")}
+                        />
                         <Button kind={ButtonKind::Submit} class={action_class.clone()} label="Create Word Set" title="Create Word Set" disabled={sets.busy() || name.trim().is_empty()} data={DataAttributes::default().with("data-create-word-set", "")}><Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" /></Button>
                     </form>
                 </Drawer>

@@ -47,7 +47,7 @@ pub fn catalogue_presets(props: &CataloguePresetsProps) -> Html {
                             }
                         });
                         html! { <ChoiceCard key={code.clone()} label={title.to_owned()} selected={false} {on_select}
-                            data={DataAttributes::default().with("data-exercise-preset", code)} /> }
+                            data={DataAttributes::default().with("data-exercise-preset", code.clone())} /> }
                     })}
                 </ConfigOptionGroup>
                 if let Some(message) = &*error {

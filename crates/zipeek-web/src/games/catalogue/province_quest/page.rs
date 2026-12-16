@@ -225,7 +225,16 @@ pub fn province_quest_page() -> Html {
         <main class={if playing && !matches!(&game.phase, Phase::Complete(_)) { "relative h-full min-h-0 w-full overflow-hidden" } else { "mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col gap-2 overflow-y-auto p-3" }} data-province-quest="">
             {recording}
             if !playing {
-                <ProvinceSetup config={state.config} {on_difficulty} {on_support} {on_rounds} {on_mistakes} {on_start} {error} {loading} />
+                <ProvinceSetup
+                    config={state.config}
+                    {on_difficulty}
+                    {on_support}
+                    {on_rounds}
+                    {on_mistakes}
+                    {on_start}
+                    {error}
+                    {loading}
+                />
             } else if let Phase::Complete(reason) = &game.phase {
                 <section class="m-auto w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6" data-province-results="">
                     <h1 class="text-xl font-bold text-center">{"China Map Challenge complete"}</h1>
@@ -242,7 +251,15 @@ pub fn province_quest_page() -> Html {
                     </div>
                     if let Some(error) = &state.continuation_error { <p role="alert" class="text-sm text-danger">{error.to_string()}</p> }
                     <div class="flex justify-center gap-2">
-                        <IconButton label="Back to setup" title="Back to setup" class="grid size-11 place-items-center rounded-lg bg-brand-action text-white" on_click={on_setup.clone()} icon={IconData::LUCIDE_SETTINGS} width="20px" height="20px" />
+                        <IconButton
+                            label="Back to setup"
+                            title="Back to setup"
+                            class="grid size-11 place-items-center rounded-lg bg-brand-action text-white"
+                            on_click={on_setup.clone()}
+                            icon={IconData::LUCIDE_SETTINGS}
+                            width="20px"
+                            height="20px"
+                        />
                         <Link<Route> to={Route::Games} classes="grid size-11 place-items-center rounded-lg border border-line"><Icon data={IconData::LUCIDE_LOG_OUT} width="20px" height="20px" /><span class="sr-only">{"Exit"}</span></Link<Route>>
                     </div>
                 </section>
@@ -258,9 +275,34 @@ pub fn province_quest_page() -> Html {
                             </span>
                         </div>
                         <div class="pointer-events-auto flex items-center gap-2 rounded-xl border border-line bg-surface p-1">
-                            <IconButton label="Game settings" title="Game settings" class="grid size-10 place-items-center rounded-lg border border-line text-ink focus-visible:outline-2 focus-visible:outline-accent" on_click={on_settings} icon={IconData::LUCIDE_SETTINGS} width="19px" height="19px" />
-                            <IconButton label="Finish game" title="Finish game" class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" on_click={on_finish} data={DataAttributes::default().with("data-province-finish", "")} icon={IconData::LUCIDE_SQUARE} width="19px" height="19px" />
-                            <IconButton label="Exit without results" title="Exit without results" class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" on_click={on_abandon} icon={IconData::LUCIDE_LOG_OUT} width="19px" height="19px" />
+                            <IconButton
+                                label="Game settings"
+                                title="Game settings"
+                                class="grid size-10 place-items-center rounded-lg border border-line text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                                on_click={on_settings}
+                                icon={IconData::LUCIDE_SETTINGS}
+                                width="19px"
+                                height="19px"
+                            />
+                            <IconButton
+                                label="Finish game"
+                                title="Finish game"
+                                class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent"
+                                on_click={on_finish}
+                                data={DataAttributes::default().with("data-province-finish", "")}
+                                icon={IconData::LUCIDE_SQUARE}
+                                width="19px"
+                                height="19px"
+                            />
+                            <IconButton
+                                label="Exit without results"
+                                title="Exit without results"
+                                class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent"
+                                on_click={on_abandon}
+                                icon={IconData::LUCIDE_LOG_OUT}
+                                width="19px"
+                                height="19px"
+                            />
                         </div>
                     </header>
                     <RegionMap
@@ -277,7 +319,15 @@ pub fn province_quest_page() -> Html {
                         disabled={is_review || choice_round}
                     />
                     <aside class="absolute bottom-3 left-16 right-3 z-10 max-h-[55%] overflow-y-auto rounded-xl border border-line bg-surface p-2 shadow-lg sm:left-auto sm:w-80 sm:p-3" aria-label="Question" data-province-question-panel="">
-                    <ProvincePrompt region={region.clone()} kind={question.kind} answer_mode={question.answer_mode} support={game.config.support} revealed={game.hint_revealed} reviewing={is_review} on_reveal={on_reveal}/>
+                    <ProvincePrompt
+                        region={region.clone()}
+                        kind={question.kind}
+                        answer_mode={question.answer_mode}
+                        support={game.config.support}
+                        revealed={game.hint_revealed}
+                        reviewing={is_review}
+                        on_reveal={on_reveal}
+                    />
                     if game.config.difficulty == Difficulty::Hard && !choice_round && !is_review {
                         <label class="block text-sm"><span class="sr-only">{"Zoom to province"}</span>
                             <SelectField style={FieldStyle::RaisedPadded} label="Zoom to province" on_change={on_parent}
@@ -305,7 +355,15 @@ pub fn province_quest_page() -> Html {
                 </section>
             }
             if abandon.is_some() {
-                <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Abandon game?" description="This run will not be recorded. Finish the game instead to keep your results." confirm_label="Abandon game" action_presentation={ConfirmationActionPresentation::Icons} on_cancel={cancel_abandon} on_confirm={confirm_abandon} />
+                <ConfirmationDialog
+                    intent={ConfirmationIntent::Destructive}
+                    title="Abandon game?"
+                    description="This run will not be recorded. Finish the game instead to keep your results."
+                    confirm_label="Abandon game"
+                    action_presentation={ConfirmationActionPresentation::Icons}
+                    on_cancel={cancel_abandon}
+                    on_confirm={confirm_abandon}
+                />
             }
         </main>
     }

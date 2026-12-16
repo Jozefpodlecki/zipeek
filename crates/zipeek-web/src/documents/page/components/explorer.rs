@@ -103,9 +103,20 @@ pub fn docs_explorer(props: &ExplorerProps) -> Html {
             <div class="space-y-3 p-3 sm:p-4">
                 <div class="relative">
                     <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted" aria-hidden="true">
-                        <Icon data={IconData::LUCIDE_SEARCH} width="16px" height="16px" />
+                        <Icon
+                            data={IconData::LUCIDE_SEARCH}
+                            width="16px"
+                            height="16px"
+                        />
                     </span>
-                    <SearchField label="Search documentation" placeholder="Search documentation" value={state.query.clone()} on_input={on_input} class="w-full min-h-11 appearance-none rounded-md border border-transparent bg-raised py-2 pl-10 pr-3 text-sm text-ink outline-none transition-colors placeholder:text-muted hover:bg-surface focus-visible:bg-surface focus-visible:ring-0 focus-visible:shadow-sm" data={DataAttributes::default().with("data-docs-search", "")} />
+                    <SearchField
+                        label="Search documentation"
+                        placeholder="Search documentation"
+                        value={state.query.clone()}
+                        on_input={on_input}
+                        class="w-full min-h-11 appearance-none rounded-md border border-transparent bg-raised py-2 pl-10 pr-3 text-sm text-ink outline-none transition-colors placeholder:text-muted hover:bg-surface focus-visible:bg-surface focus-visible:ring-0 focus-visible:shadow-sm"
+                        data={DataAttributes::default().with("data-docs-search", "")}
+                    />
                 </div>
                 {content}
             </div>

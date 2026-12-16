@@ -30,7 +30,17 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
                 let selected = *grouping == value;
                 let grouping = grouping.clone();
                 let select = Callback::from(move |_: MouseEvent| grouping.set(value));
-                html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{value.label()}</></Segment> }
+                html! {
+                    <Segment
+                        class={CONTROL}
+                        selected={selected}
+                        on_select={select}
+                    >
+                        <>
+                            {value.label()}
+                        </>
+                    </Segment>
+                }
             })}</div>
         </SectionHeader>
         if series.points.is_empty() { <p class="py-8 text-center text-sm text-muted">{"No recorded Practice sessions or games in this period."}</p> }
@@ -53,7 +63,28 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
         }
         <div class="mt-2 flex justify-between gap-2 text-xs text-muted"><span>{series.points.first().map(|point| point.label.as_str()).unwrap_or_default()}</span><span>{series.points.last().map(|point| point.label.as_str()).unwrap_or_default()}</span></div>
         <div class="mt-3 flex flex-wrap gap-4 text-xs text-muted"><span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-accent"/>{"Practice"}</span><span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-accent/35"/>{"Games"}</span></div>
-        <DisclosurePanel class="mt-3 text-sm" summary_class="cursor-theme-pointer text-muted" summary={html! {{"View activity values"}}}><div class="mt-3 overflow-x-auto"><DataTable style={TableStyle::Compact}><caption class="sr-only">{"Activity counts by reporting interval"}</caption><thead><tr><th scope="col" class="py-2">{"Date"}</th><th scope="col">{"Practice"}</th><th scope="col">{"Games"}</th><th scope="col">{"Correct / assessed"}</th></tr></thead><tbody>{for series.points.iter().map(|point| html!{<tr key={point.label.clone()} class="border-t border-line"><th scope="row" class="py-2 font-normal">{&point.label}</th><td>{point.totals.practice_sessions}</td><td>{point.totals.game_sessions}</td><td>{if point.totals.assessed_attempts == 0 { "Unassessed".into() } else { format!("{} / {}",point.totals.correct_attempts,point.totals.assessed_attempts) }}</td></tr>})}</tbody></DataTable></div></DisclosurePanel>
+        <DisclosurePanel class="mt-3 text-sm" summary_class="cursor-theme-pointer text-muted" summary={html! {{"View activity values"}}}><div class="mt-3 overflow-x-auto"><DataTable style={TableStyle::Compact}><caption class="sr-only">{"Activity counts by reporting interval"}</caption><thead><tr><th scope="col" class="py-2">{"Date"}</th><th scope="col">{"Practice"}</th><th scope="col">{"Games"}</th><th scope="col">{"Correct / assessed"}</th></tr></thead><tbody>{for series.points.iter().map(|point| html!{
+            <tr
+                key={point.label.clone()}
+                class="border-t border-line"
+            >
+                <th
+                    scope="row"
+                    class="py-2 font-normal"
+                >
+                    {&point.label}
+                </th>
+                <td>
+                    {point.totals.practice_sessions}
+                </td>
+                <td>
+                    {point.totals.game_sessions}
+                </td>
+                <td>
+                    {if point.totals.assessed_attempts == 0 { "Unassessed".into() } else { format!("{} / {}",point.totals.correct_attempts,point.totals.assessed_attempts) }}
+                </td>
+            </tr>
+        })}</tbody></DataTable></div></DisclosurePanel>
     </section> }
 }
 
@@ -70,7 +101,28 @@ pub fn recognition_summary(props: &RecognitionSummaryProps) -> Html {
             <div><div class="flex justify-between gap-3 text-sm"><h3 class="font-medium">{subject.label}</h3><span class="text-muted">{format!("{} items",subject.total)}</span></div>
                 <div class="mt-3 grid grid-cols-8 gap-1.5">{for subject.stages.iter().map(|stage| {
                     let label = match stage.stage { 0 => "No active streak".into(), 7 => "Recognized".into(), value => format!("Stage {value}") };
-                    html! { <div class="text-center" title={format!("{label}: {} items",stage.items)}><span class="block h-4 text-xs tabular-nums">{if stage.items == 0 { String::new() } else { stage.items.to_string() }}</span><div class="mt-1 flex h-12 items-end rounded bg-raised"><div class="w-full rounded-t bg-accent/75" style={format!("height:{}%",stage.height_percent)} /></div><span class="mt-1 block text-xs text-muted">{stage.stage}</span><span class="sr-only">{format!("{label}: {} items", stage.items)}</span></div> }
+                    html! {
+                        <div
+                            class="text-center"
+                            title={format!("{label}: {} items",stage.items)}
+                        >
+                            <span class="block h-4 text-xs tabular-nums">
+                                {if stage.items == 0 { String::new() } else { stage.items.to_string() }}
+                            </span>
+                            <div class="mt-1 flex h-12 items-end rounded bg-raised">
+                                <div
+                                    class="w-full rounded-t bg-accent/75"
+                                    style={format!("height:{}%",stage.height_percent)}
+                                />
+                            </div>
+                            <span class="mt-1 block text-xs text-muted">
+                                {stage.stage}
+                            </span>
+                            <span class="sr-only">
+                                {format!("{label}: {} items", stage.items)}
+                            </span>
+                        </div>
+                    }
                 })}</div>
             </div>
         })}</div>

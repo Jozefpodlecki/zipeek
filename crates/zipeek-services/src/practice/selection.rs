@@ -7,7 +7,7 @@ use zipeek_exercises::practice_draft::{DictionaryFilters, VocabularyCombination}
 use zipeek_exercises::vocabulary_round::distinct_eligible_words;
 use zipeek_application::practice::{SessionVocabulary, SessionVocabularyError};
 use zipeek_application::practice::session::PracticeSession;
-use zipeek_services::dictionary::DbError;
+use crate::dictionary::DbError;
 
 use super::PracticeRepository;
 

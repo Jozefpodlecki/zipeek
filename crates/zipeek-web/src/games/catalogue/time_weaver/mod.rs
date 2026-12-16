@@ -181,7 +181,14 @@ pub fn time_weaver_page() -> Html {
                         <div class="mt-3 flex justify-center">
                             <div class="flex min-h-20 min-w-24 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-surface px-5 py-3">
                                 <span lang="zh-Hans" class={format!("font-semibold text-ink {}", preview_font)}>{"星期一"}</span>
-                                {if options.show_pinyin {html! {<span lang="en" class={Typography::Caption.class()}>{"xīng qī yī"}</span>}} else {Html::default()}}
+                                {if options.show_pinyin {html! {
+                                    <span
+                                        lang="en"
+                                        class={Typography::Caption.class()}
+                                    >
+                                        {"xīng qī yī"}
+                                    </span>
+                                }} else {Html::default()}}
                             </div>
                         </div>
                     </div>
@@ -461,7 +468,14 @@ pub fn time_weaver_page() -> Html {
                 class={format!("flex min-h-18 flex-col items-center justify-center gap-1 rounded-xl border px-4 py-3 font-semibold text-ink transition-colors disabled:cursor-theme-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {answer_class}")}
             >
                 <span class={tile_font}>{answer}</span>
-                {if show_pinyin {html! {<span lang="en" class="text-xs font-normal text-muted">{reading}</span>}} else {Html::default()}}
+                {if show_pinyin {html! {
+                    <span
+                        lang="en"
+                        class="text-xs font-normal text-muted"
+                    >
+                        {reading}
+                    </span>
+                }} else {Html::default()}}
             </button>
         }
     }).collect::<Html>());
@@ -503,7 +517,14 @@ pub fn time_weaver_page() -> Html {
             <LinearProgress class="h-1.5 w-full overflow-hidden rounded-full bg-raised" label="Questions completed" maximum={game.total().to_string()} value={completed.to_string()}>
                 <div class="h-full rounded-full bg-brand-action transition-all" style={progress}></div>
             </LinearProgress>
-            {if *audio_error {html! {<p role="status" class="text-center text-sm text-muted">{"Audio playback is unavailable in this browser."}</p>}} else {Html::default()}}
+            {if *audio_error {html! {
+                <p
+                    role="status"
+                    class="text-center text-sm text-muted"
+                >
+                    {"Audio playback is unavailable in this browser."}
+                </p>
+            }} else {Html::default()}}
             <section class="rounded-2xl border border-line bg-surface p-4 shadow-lg sm:p-6" data-time-weaver-question="">
                 <div class="mb-5 space-y-2 text-center">
                     <p class="text-xs font-semibold uppercase tracking-wide text-accent">{question_label}</p>
@@ -527,7 +548,14 @@ pub fn time_weaver_page() -> Html {
                                     data-state={if review.is_some() { "reviewed" } else if chosen.is_empty() { "empty" } else { "editing" }}
                                 >
                                     {chosen_tiles}
-                                    {if chosen.is_empty() { html! {<span lang="en" class="text-sm font-normal text-muted">{"Choose or drag tiles here"}</span>} } else {Html::default()}}
+                                    {if chosen.is_empty() { html! {
+                                        <span
+                                            lang="en"
+                                            class="text-sm font-normal text-muted"
+                                        >
+                                            {"Choose or drag tiles here"}
+                                        </span>
+                                    } } else {Html::default()}}
                                 </div>
                             </div>
                             <div
@@ -542,15 +570,40 @@ pub fn time_weaver_page() -> Html {
                             </div>
                             <div class="flex items-center justify-between gap-3 pt-1">
                                 <div class="flex items-center gap-2">
-                                    <IconButton title="Undo last tile" label="Undo last tile" on_click={on_remove} disabled={review.is_some() || chosen.is_empty()} class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" icon={IconData::LUCIDE_ARROW_LEFT} width="19" height="19" />
-                                    <IconButton title="Reset answer" label="Reset answer" on_click={on_reset_answer} disabled={review.is_some() || chosen.is_empty()} class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" icon={IconData::LUCIDE_REFRESH_CW} width="19" height="19" />
+                                    <IconButton
+                                        title="Undo last tile"
+                                        label="Undo last tile"
+                                        on_click={on_remove}
+                                        disabled={review.is_some() || chosen.is_empty()}
+                                        class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                                        icon={IconData::LUCIDE_ARROW_LEFT}
+                                        width="19"
+                                        height="19"
+                                    />
+                                    <IconButton
+                                        title="Reset answer"
+                                        label="Reset answer"
+                                        on_click={on_reset_answer}
+                                        disabled={review.is_some() || chosen.is_empty()}
+                                        class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                                        icon={IconData::LUCIDE_REFRESH_CW}
+                                        width="19"
+                                        height="19"
+                                    />
                                 </div>
                                 <Button on_click={on_submit} disabled={review.is_some() || chosen.len() != tile_count} class="rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data={DataAttributes::default().with("data-time-weaver-submit", "").with("data-action", "check-time-weaver-answer")}>{"Check answer"}</Button>
                             </div>
                         </div>
                     }
                 } else {
-                    html! { <div class="grid gap-2" data-time-weaver-choices="">{choice_buttons.unwrap_or_default()}</div> }
+                    html! {
+                        <div
+                            class="grid gap-2"
+                            data-time-weaver-choices=""
+                        >
+                            {choice_buttons.unwrap_or_default()}
+                        </div>
+                    }
                 }}
                 {if let Some(correct) = review {
                     html! {

@@ -41,14 +41,25 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                 class="flex flex-col gap-2"
             >
                 {if props.presentation == WordBankPresentation::Guided {
-                    html! { <p class={Typography::SmallHeading.class()}>{format!("Your {} translation", if props.target_language == "zh" { "Chinese" } else { "English" })}</p> }
+                    html! {
+                        <p class={Typography::SmallHeading.class()}>
+                            {format!("Your {} translation", if props.target_language == "zh" { "Chinese" } else { "English" })}
+                        </p>
+                    }
                 } else { Html::default() }}
                 <div
                     data-translation-assembly="" data-sentence-transformation-selection={props.transformation.then_some("")} data-sentence-builder-selection={(props.presentation == WordBankPresentation::Builder).then_some("")} role="group" aria-label="Constructed sentence"
                     class="flex min-h-24 flex-wrap items-center gap-2 rounded-xl border border-dashed border-accent/60 bg-surface focus-within:border-accent p-3"
                     data-sort-zone="ordered"
                 >
-                    {if props.presentation == WordBankPresentation::Guided { html! { <span class="rounded-md border border-accent bg-accent-soft px-2 py-2 text-xs font-bold text-ink" aria-label="Start of sentence">{"START"}</span> } } else { Html::default() }}
+                    {if props.presentation == WordBankPresentation::Guided { html! {
+                        <span
+                            class="rounded-md border border-accent bg-accent-soft px-2 py-2 text-xs font-bold text-ink"
+                            aria-label="Start of sentence"
+                        >
+                            {"START"}
+                        </span>
+                    } } else { Html::default() }}
                     {for props.selected.iter().enumerate().filter(|(_, index)| **index < props.words.len()).map(|(position, index)| {
                         let index = *index;
                         let is_first = props.boundary_hints.contains_first(index);
@@ -129,10 +140,22 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                 </button>
                                 {if minimal { Html::default() } else { html! { <div class="flex flex-col gap-1">
                                     <Button class="rounded border border-line px-2 text-xs disabled:opacity-40" disabled={props.disabled || move_left.is_none()} label={format!("Move {} left", props.words[index])} on_click={on_add_separator} data={DataAttributes::default().with("data-tile-move-left", index.to_string())}>
-                                        {html! { <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="15" height="15" /> }}
+                                        {html! {
+                                            <Icon
+                                                data={IconData::LUCIDE_CHEVRON_LEFT}
+                                                width="15"
+                                                height="15"
+                                            />
+                                        }}
                                     </Button>
                                     <Button class="rounded border border-line px-2 text-xs disabled:opacity-40" disabled={props.disabled || move_right.is_none()} label={format!("Move {} right", props.words[index])} on_click={on_add_space} data={DataAttributes::default().with("data-tile-move-right", index.to_string())}>
-                                        {html! { <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15" height="15" /> }}
+                                        {html! {
+                                            <Icon
+                                                data={IconData::LUCIDE_CHEVRON_RIGHT}
+                                                width="15"
+                                                height="15"
+                                            />
+                                        }}
                                     </Button>
                                 </div> } } }
                             </div>
@@ -145,9 +168,20 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                 class={classes!("size-11", "shrink-0", "rounded-lg", "border", "border-dashed", "border-line", "bg-raised/40", props.group_starts.contains(&position).then_some("ml-3"))} />
                         })}
                     }
-                    {if props.presentation == WordBankPresentation::Guided { html! { <span class="rounded-md border border-emerald-600 bg-emerald-50 px-2 py-2 text-xs font-bold text-emerald-800" aria-label="End of sentence">{"END"}</span> } } else { Html::default() }}
+                    {if props.presentation == WordBankPresentation::Guided { html! {
+                        <span
+                            class="rounded-md border border-emerald-600 bg-emerald-50 px-2 py-2 text-xs font-bold text-emerald-800"
+                            aria-label="End of sentence"
+                        >
+                            {"END"}
+                        </span>
+                    } } else { Html::default() }}
                 </div>
-                {if props.presentation == WordBankPresentation::Guided { html! { <p class={Typography::Caption.class()}>{"Select words in order. Drag tiles or use the arrow buttons to reorder; select an answer word to return it."}</p> } } else { Html::default() }}
+                {if props.presentation == WordBankPresentation::Guided { html! {
+                    <p class={Typography::Caption.class()}>
+                        {"Select words in order. Drag tiles or use the arrow buttons to reorder; select an answer word to return it."}
+                    </p>
+                } } else { Html::default() }}
             </div>
     }
 }

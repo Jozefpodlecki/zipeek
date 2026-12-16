@@ -84,7 +84,12 @@ pub fn material_panel(props: &MaterialPanelProps) -> Html {
             class="absolute inset-x-2 bottom-2 z-10 flex max-h-[min(65%,calc(100%_-_1rem))] min-h-0 flex-col gap-2 rounded-xl border border-line bg-canvas p-3 shadow-lg sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:max-h-[calc(100%_-_1.5rem)] sm:w-[min(360px,calc(100%_-_1.5rem))]">
             <div class="flex shrink-0 items-center justify-between gap-2">
                 <h2 class="sr-only">{"Material sets"}</h2>
-                <Icon data={IconData::LUCIDE_PACKAGE} width="20px" height="20px" class="text-accent" />
+                <Icon
+                    data={IconData::LUCIDE_PACKAGE}
+                    width="20px"
+                    height="20px"
+                    class="text-accent"
+                />
                 <Button title="Close" label="Close location" on_click={close} class="grid size-8 shrink-0 place-items-center rounded-md hover:bg-raised cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent">
                     <Icon data={IconData::LUCIDE_X} width="18px" />
                 </Button>
@@ -96,7 +101,12 @@ pub fn material_panel(props: &MaterialPanelProps) -> Html {
                 }} on_retry={retry_ownership} retry_icon_only={true} />
             }
             <div class="min-h-0 overflow-y-auto overscroll-contain">{content}</div>
-            <SetPagination {page} {pages} pending={world.catalogue().pending().is_some()} {on_page} />
+            <SetPagination
+                {page}
+                {pages}
+                pending={world.catalogue().pending().is_some()}
+                {on_page}
+            />
         </aside>
     }
 }

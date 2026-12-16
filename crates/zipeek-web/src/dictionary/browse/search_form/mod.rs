@@ -178,7 +178,16 @@ pub fn browse_search_form() -> Html {
     let clear_filters_action = {
         if has_filters {
             html! {
-                <IconButton label="Clear all filters" title="Clear all filters" class="absolute right-1 top-0 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" on_click={clear} data={DataAttributes::default().with("data-browse-clear", "").with("data-action", "clear-browse-filters")} icon={IconData::LUCIDE_X} width="18px" height="18px" />
+                <IconButton
+                    label="Clear all filters"
+                    title="Clear all filters"
+                    class="absolute right-1 top-0 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                    on_click={clear}
+                    data={DataAttributes::default().with("data-browse-clear", "").with("data-action", "clear-browse-filters")}
+                    icon={IconData::LUCIDE_X}
+                    width="18px"
+                    height="18px"
+                />
             }
         } else {
             Html::default()
@@ -215,7 +224,17 @@ pub fn browse_search_form() -> Html {
                     maxlength="128"
                 />
             </label>
-            <IconButton class={classes!("grid", "size-12", "place-items-center", "rounded-lg", "border", if has_filters { "border-accent bg-accent-soft text-accent" } else { "border-line" })} label="Filters" title={format!("Filters · {} entries", state.snapshot().total)} expanded={(*focused).to_string()} on_click={toggle_filters} data={DataAttributes::default().with("data-browse-filter-toggle", "")} icon={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="20px" height="20px" />
+            <IconButton
+                class={classes!("grid", "size-12", "place-items-center", "rounded-lg", "border", if has_filters { "border-accent bg-accent-soft text-accent" } else { "border-line" })}
+                label="Filters"
+                title={format!("Filters · {} entries", state.snapshot().total)}
+                expanded={(*focused).to_string()}
+                on_click={toggle_filters}
+                data={DataAttributes::default().with("data-browse-filter-toggle", "")}
+                icon={IconData::LUCIDE_SLIDERS_HORIZONTAL}
+                width="20px"
+                height="20px"
+            />
             </div>
             <div class="relative rounded-lg border border-line bg-canvas p-2" hidden={!*focused}>
                 <label
@@ -239,7 +258,11 @@ pub fn browse_search_form() -> Html {
                 if metadata.is_none() {
                     <p role="status" class={Typography::Caption.class()}>{"Loading dictionary categories and grammatical filters…"}</p>
                 } else if let Some(Err(error)) = &metadata {
-                    <InlineError message="Dictionary filters unavailable" code="DICTIONARY_FILTERS" details={error.to_string()} />
+                    <InlineError
+                        message="Dictionary filters unavailable"
+                        code="DICTIONARY_FILTERS"
+                        details={error.to_string()}
+                    />
                     <Button class="text-sm text-accent" on_click={retry_metadata} data={DataAttributes::default().with("data-filter-catalogue-retry", "")}>{"Retry dictionary filter catalogue"}</Button>
                 }
                 <BrowseFilterSuggestions

@@ -1,9 +1,9 @@
-use crate::app::{browse_presentation_defaults, browse_presentation_example};
+use crate::app::{browse_presentation_defaults, browse_presentation_example, browse_presentation_layout};
 use crate::dictionary::LexicalEntryFields;
 use yew::prelude::*;
-use yew_icons::IconData;
+use yew_icons::{Icon, IconData};
 use zipeek_application::preferences::{
-    LexicalFieldSetting, LexicalPresentationChange, LexicalPresentationProfile, PresentationDirection,
+    LexicalFieldSetting, LexicalPresentationChange, LexicalPresentationProfile, PresentationDirection, PresentationLayout,
 };
 use zipeek_plugin_web::contexts::preferences::use_preferences_store;
 use zipeek_plugin_web::presentation::InlineError;
@@ -11,6 +11,7 @@ use zipeek_services::preferences::{PreferencesError, PreferencesStore};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, ButtonVariant, IconButton};
 use zipeek_ui::input::{CheckState, Checkbox};
+use zipeek_ui::navigation::{NavigationOption, NavigationStyle, SegmentedControl};
 use zipeek_ui::typography::Typography;
 
 struct PresentationEditorState {
@@ -22,11 +23,11 @@ impl PresentationEditorState {
     fn new(store: &PreferencesStore) -> Self {
         match store.read_checked() {
             Ok(preferences) => Self {
-                profile: preferences.presentation.lexical_browse(browse_presentation_defaults()),
+                profile: preferences.presentation.lexical_browse(browse_presentation_defaults(), browse_presentation_layout()),
                 error: None,
             },
             Err(error) => Self {
-                profile: LexicalPresentationProfile::resolve(browse_presentation_defaults(), None),
+                profile: LexicalPresentationProfile::resolve(browse_presentation_defaults(), None, browse_presentation_layout()),
                 error: Some(error),
             },
         }
@@ -37,6 +38,7 @@ impl PresentationEditorState {
         match store.update(|preferences| {
             profile = preferences.presentation.change_lexical_browse(
                 browse_presentation_defaults(),
+                browse_presentation_layout(),
                 change,
             );
         }) {
@@ -61,43 +63,76 @@ pub fn presentation_settings() -> Html {
     };
     let profile = &state.profile;
     let on_reset = on_change.reform(|_: MouseEvent| LexicalPresentationChange::Reset);
+    let on_layout = {
+        let on_change = on_change.clone();
+        Callback::from(move |value: AttrValue| {
+            let layout = match value.as_str() {
+                "horizontal" => PresentationLayout::Horizontal,
+                "vertical" => PresentationLayout::Vertical,
+                _ => return,
+            };
+            on_change.emit(LexicalPresentationChange::Layout(layout));
+        })
+    };
     html! {
         <section data-settings-presentation="" class="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6">
             <h2 class={Typography::Subheading.class()}>{"Presentation"}</h2>
-            <p class="mt-2 text-sm text-muted">
-                {"Choose which linguistic information appears in the application and in which order."}
-            </p>
-            <h3 class="mt-6 text-lg font-semibold">{"Lexical entries"}</h3>
-            <h4 class="mt-3 font-semibold">{"Browse results"}</h4>
-            <p class="mt-1 text-sm text-muted">
-                {"The primary written form stays first. Other fields appear when enabled and available. Changes are saved immediately."}
-            </p>
-            <div class="mt-3 flex min-w-0 flex-col gap-2" aria-label="Browse presentation fields">
-                {for profile.fields().iter().map(|setting| html! {
-                    <PresentationFieldRow key={setting.field().key()} setting={*setting}
-                        can_move_earlier={profile.can_move(setting.field(), PresentationDirection::Earlier)}
-                        can_move_later={profile.can_move(setting.field(), PresentationDirection::Later)}
-                        on_change={on_change.clone()} />
-                })}
+            <h3 class="mt-4 text-lg font-semibold">{"Lexical entries"}</h3>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <h4 class="font-semibold">{"Browse results"}</h4>
+                <Button
+                    variant={ButtonVariant::CompactSecondary}
+                    class="inline-flex items-center gap-2"
+                    on_click={on_reset}
+                    data={DataAttributes::default().with("data-presentation-reset", "")}
+                >
+                    <Icon
+                        data={IconData::LUCIDE_ROTATE_CCW}
+                        width="16px"
+                        height="16px"
+                    />
+                    {"Reset to defaults"}
+                </Button>
             </div>
-            <div class="mt-6 space-y-2" data-presentation-preview="">
-                <h4 class={Typography::Heading.class()}>{"Live preview"}</h4>
-                <p class={Typography::Caption.class()}>{"Illustrative entry, not a dictionary record."}</p>
-                <div class="rounded-xl border border-line bg-canvas px-3 py-2">
-                    <LexicalEntryFields descriptor={browse_presentation_example()} profile={(*profile).clone()} />
+            <div class="mt-3 grid min-w-0 gap-4 xl:grid-cols-2">
+                <div class="flex min-w-0 flex-col gap-2" aria-label="Browse presentation fields">
+                    {for profile.fields().iter().map(|setting| html! {
+                        <PresentationFieldRow
+                            key={setting.field().key()}
+                            setting={*setting}
+                            can_move_earlier={profile.can_move(setting.field(), PresentationDirection::Earlier)}
+                            can_move_later={profile.can_move(setting.field(), PresentationDirection::Later)}
+                            on_change={on_change.clone()}
+                        />
+                    })}
+                </div>
+                <div class="min-w-0 space-y-3" data-presentation-preview="">
+                    <h4 class={Typography::Heading.class()}>{"Live preview"}</h4>
+                    <SegmentedControl
+                        label="Layout"
+                        options={vec![NavigationOption::new("horizontal", "Horizontal"), NavigationOption::new("vertical", "Vertical")]}
+                        value={profile.layout().key()}
+                        on_change={on_layout}
+                        style={NavigationStyle::Outline}
+                        data={DataAttributes::default().with("data-presentation-layout-control", "")}
+                    />
+                    <div class="rounded-xl border border-line bg-canvas px-3 py-2">
+                        <LexicalEntryFields
+                            descriptor={browse_presentation_example()}
+                            profile={(*profile).clone()}
+                        />
+                    </div>
                 </div>
             </div>
             if let Some(error) = &state.error {
                 <div class="mt-3">
-                    <InlineError message="Could not access presentation preferences" code="PRESENTATION_PREFERENCES" details={error.to_string()} />
+                    <InlineError
+                        message="Could not access presentation preferences"
+                        code="PRESENTATION_PREFERENCES"
+                        details={error.to_string()}
+                    />
                 </div>
             }
-            <div class="mt-4">
-                <Button variant={ButtonVariant::CompactSecondary} on_click={on_reset}
-                    data={DataAttributes::default().with("data-presentation-reset", "")}>
-                    {"Restore product defaults"}
-                </Button>
-            </div>
         </section>
     }
 }
@@ -127,9 +162,23 @@ fn presentation_field_row(props: &PresentationFieldRowProps) -> Html {
     html! {
         <div data-presentation-setting={field.key()} class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-2">
             <label class="flex min-w-0 flex-1 items-center gap-2 text-sm">
-                <Checkbox state={CheckState::from(props.setting.visible())} disabled={field.required()}
-                    on_change={on_visibility} label={field.label()}
-                    data={DataAttributes::default().with("data-presentation-visibility", field.key())} />
+                if field.required() {
+                    <span class="inline-flex size-5 shrink-0 items-center justify-center text-muted" title="Required field" data-presentation-required={field.key()}>
+                        <Icon
+                            data={IconData::LUCIDE_LOCK}
+                            width="16px"
+                            height="16px"
+                        />
+                        <span class="sr-only">{"Required field"}</span>
+                    </span>
+                } else {
+                    <Checkbox
+                        state={CheckState::from(props.setting.visible())}
+                        on_change={on_visibility}
+                        label={field.label()}
+                        data={DataAttributes::default().with("data-presentation-visibility", field.key())}
+                    />
+                }
                 <span class="min-w-0 break-words">{field.label()}</span>
             </label>
             <div class="flex shrink-0 gap-1">

@@ -209,7 +209,11 @@ fn synthetic_outcomes_view(props: &SyntheticOutcomesProps) -> Html {
         <div class="space-y-2" data-history-synthetic-rounds="">
             <p class={Typography::Caption.class()}>{"Synthetic rounds; numerical prompt identities are not vocabulary evidence."}</p>
             if !segments.is_empty() {
-                <OutcomeProgress {segments} label="Visible synthetic round outcomes" item_label="Pair" />
+                <OutcomeProgress
+                    {segments}
+                    label="Visible synthetic round outcomes"
+                    item_label="Pair"
+                />
             }
             <ul class="divide-y divide-line">
                 {for visible.iter().enumerate().map(|(index, outcome)| {
@@ -252,7 +256,11 @@ fn game_details(result: &GameResult) -> Html {
             .collect::<Vec<_>>();
         return html! {
             <div class="space-y-3" data-history-icon-pairs="">
-                <OutcomeProgress {segments} label="Recorded pair outcomes" item_label="Pair" />
+                <OutcomeProgress
+                    {segments}
+                    label="Recorded pair outcomes"
+                    item_label="Pair"
+                />
                 <ul class="divide-y divide-line">
                     {for pairs.iter().map(|pair| {
                         let (label, icon) = match pair.outcome {
@@ -264,7 +272,11 @@ fn game_details(result: &GameResult) -> Html {
                         html! {
                             <li key={format!("{}:{}", pair.icon_key, pair.hanzi)} class="flex flex-wrap items-center gap-3 py-2 text-sm">
                                 if let Some(word) = association {
-                                    <Icon data={word.icon} width="24px" height="24px" />
+                                    <Icon
+                                        data={word.icon}
+                                        width="24px"
+                                        height="24px"
+                                    />
                                 }
                                 <div class="min-w-0 flex-1">
                                     <span class="font-medium">{&pair.hanzi}</span>

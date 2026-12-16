@@ -374,7 +374,12 @@ pub fn dropdown_popup(props: &DropdownPopupProps) -> Html {
                 kind={ListOptionKind::Block} {selected} {highlighted} disabled={option.disabled}
                 preserve_focus=true {on_select} data={DataAttributes::default().with("data-value", option.value.clone())}>
                 if let Some(icon) = option.icon {
-                    <Icon data={icon} width="18px" height="18px" class="shrink-0 text-muted" />
+                    <Icon
+                        data={icon}
+                        width="18px"
+                        height="18px"
+                        class="shrink-0 text-muted"
+                    />
                 }
                 <span data-part="option-content">
                     <span data-part="option-label">{option.label.clone()}</span>
@@ -383,10 +388,20 @@ pub fn dropdown_popup(props: &DropdownPopupProps) -> Html {
                     }
                 </span>
                 if let Some(icon) = option.trailing_icon {
-                    <Icon data={icon} width="18px" height="18px" class="shrink-0 text-muted" />
+                    <Icon
+                        data={icon}
+                        width="18px"
+                        height="18px"
+                        class="shrink-0 text-muted"
+                    />
                 }
                 if selected && props.indicator == SelectionIndicator::Checkmark {
-                    <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" class="shrink-0" />
+                    <Icon
+                        data={IconData::LUCIDE_CHECK}
+                        width="18px"
+                        height="18px"
+                        class="shrink-0"
+                    />
                 }
             </ListOption>
         }

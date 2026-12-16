@@ -199,10 +199,24 @@ pub fn onboarding_form(props: &Props) -> Html {
                         />
                 </label>
                 {if let Err(message) = &existing_consent {
-                    html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{format!("Existing learning-history preference could not be read: {message}. Recording will remain off until you save a valid choice.")}</p> }
+                    html! {
+                        <p
+                            role="alert"
+                            class="rounded-lg bg-black/40 p-3 text-sm text-red-100"
+                        >
+                            {format!("Existing learning-history preference could not be read: {message}. Recording will remain off until you save a valid choice.")}
+                        </p>
+                    }
                 } else { Html::default() }}
                 {if let Submission::Failed(message) = &*submission {
-                    html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{message.clone()}</p> }
+                    html! {
+                        <p
+                            role="alert"
+                            class="rounded-lg bg-black/40 p-3 text-sm text-red-100"
+                        >
+                            {message.clone()}
+                        </p>
+                    }
                 } else { Html::default() }}
                 <div class="flex justify-center">
                     <Button disabled={saving || !ready} on_click={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-welcome-action px-8 font-semibold text-welcome-action-ink transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none" data={DataAttributes::default().with("data-onboarding-finish", "")}>

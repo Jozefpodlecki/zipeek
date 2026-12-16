@@ -119,13 +119,27 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
                 <div class="space-y-3">
                     <div class="flex items-center gap-1">
                         <h2 class="min-w-0 flex-1 font-semibold">{presentation.collection}</h2>
-                        <IconButton class={MATERIAL_ACTION_CLASSES} icon={IconData::LUCIDE_SEARCH} title="Find collections" label="Find collections" pressed={searching.to_string()} on_click={toggle_search.clone()} />
+                        <IconButton
+                            class={MATERIAL_ACTION_CLASSES}
+                            icon={IconData::LUCIDE_SEARCH}
+                            title="Find collections"
+                            label="Find collections"
+                            pressed={searching.to_string()}
+                            on_click={toggle_search.clone()}
+                        />
                         <Link<Route> to={Route::Courses} classes={MATERIAL_ACTION_CLASSES}>
                             <span class="sr-only">{"Browse Courses"}</span><Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
                         </Link<Route>>
                     </div>
                     if *searching {
-                        <TextField class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" maxlength="128" label="Find collections" placeholder="Find collections" value={(*search).clone()} on_input={on_search.clone()} />
+                        <TextField
+                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+                            maxlength="128"
+                            label="Find collections"
+                            placeholder="Find collections"
+                            value={(*search).clone()}
+                            on_input={on_search.clone()}
+                        />
                     }
                     <nav class="max-h-[65vh] space-y-1 overflow-y-auto overscroll-contain" aria-label="Acquired sets">
                         if sets.is_empty() {
@@ -157,7 +171,14 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
                     <div class="flex shrink-0 items-center gap-1">
                         <Icon data={IconData::LUCIDE_LOCK} width="16px" height="16px" />
                         <MaterialPracticeAction set={set.clone()} />
-                        <IconButton class={MATERIAL_ACTION_CLASSES} icon={IconData::LUCIDE_TRASH_2} label="Remove acquired collection" title="Remove acquired collection" disabled={removal.pending} on_click={on_remove} />
+                        <IconButton
+                            class={MATERIAL_ACTION_CLASSES}
+                            icon={IconData::LUCIDE_TRASH_2}
+                            label="Remove acquired collection"
+                            title="Remove acquired collection"
+                            disabled={removal.pending}
+                            on_click={on_remove}
+                        />
                     </div>
                 };
                 html! { <MemberBrowser key={set.id.to_string()} set={set.clone()} header_actions={actions} /> }

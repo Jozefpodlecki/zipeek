@@ -75,7 +75,16 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                         let onclick = Callback::from(move |_: MouseEvent| on_view.emit(view));
                         let class = classes!(CONTROL, if selected { "border-accent" } else { "border-line" });
                         html! {
-                            <IconButton class={class} on_click={onclick} title={label} label={label} pressed={selected.to_string()} icon={icon} width="18px" height="18px" />
+                            <IconButton
+                                class={class}
+                                on_click={onclick}
+                                title={label}
+                                label={label}
+                                pressed={selected.to_string()}
+                                icon={icon}
+                                width="18px"
+                                height="18px"
+                            />
                         }
                     })}
                 </div>
@@ -83,7 +92,12 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
             if let Some(start) = props.week_start {
                 {match &props.calendar {
                     CalendarLoadState::Ready(rows) => html! {
-                        <HistoryCalendar {start} rows={rows.clone()} selected_day={props.selected_day.clone()} on_day={props.on_day.clone()} />
+                        <HistoryCalendar
+                            {start}
+                            rows={rows.clone()}
+                            selected_day={props.selected_day.clone()}
+                            on_day={props.on_day.clone()}
+                        />
                     },
                     CalendarLoadState::Loading => html! {
                         <p class="min-h-24 py-3 text-xs text-muted" role="status">{"Loading activity calendar…"}</p>
@@ -116,10 +130,18 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                                         <span class="mt-1 block text-xs">{entry_summary(entry)}</span>
                                     </span>
                                     {origin(entry.source)}
-                                    <Icon data={if open { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_CHEVRON_DOWN }} width="18px" height="18px" />
+                                    <Icon
+                                        data={if open { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_CHEVRON_DOWN }}
+                                        width="18px"
+                                        height="18px"
+                                    />
                                 </Button>
                                 if open {
-                                    <HistoryDetails key={entry.id.clone()} entry={entry.clone()} detail={detail.clone()} />
+                                    <HistoryDetails
+                                        key={entry.id.clone()}
+                                        entry={entry.clone()}
+                                        detail={detail.clone()}
+                                    />
                                 }
                             </article>
                         }
@@ -150,7 +172,17 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                                         </th>
                                         <td class="py-3 pr-3">{origin(entry.source)}</td>
                                         <td class="py-3 text-right">
-                                            <IconButton class={CONTROL} on_click={onclick} disabled={props.busy} expanded={open.to_string()} label={format!("Inspect {}", entry_title(entry))} title="Inspect activity" icon={if open { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_CHEVRON_DOWN }} width="18px" height="18px" />
+                                            <IconButton
+                                                class={CONTROL}
+                                                on_click={onclick}
+                                                disabled={props.busy}
+                                                expanded={open.to_string()}
+                                                label={format!("Inspect {}", entry_title(entry))}
+                                                title="Inspect activity"
+                                                icon={if open { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_CHEVRON_DOWN }}
+                                                width="18px"
+                                                height="18px"
+                                            />
                                         </td>
                                     </tr>
                                     if open {

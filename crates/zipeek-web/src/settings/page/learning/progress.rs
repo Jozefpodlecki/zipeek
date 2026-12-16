@@ -145,7 +145,18 @@ pub fn progression_settings() -> Html {
                         {for [(0_u8, "Strict (0)"), (1, "1 mistake"), (2, "2 mistakes")].into_iter().map(|(value, label)| {
                             let set_tolerance = set_tolerance.clone();
                             let onclick = Callback::from(move |_: MouseEvent| set_tolerance.emit(value));
-                            html! { <Button key={value} pressed={(*tolerance == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}><>{label}</></Button> }
+                            html! {
+                                <Button
+                                    key={value}
+                                    pressed={(*tolerance == value).to_string()}
+                                    on_click={onclick}
+                                    class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}
+                                >
+                                    <>
+                                        {label}
+                                    </>
+                                </Button>
+                            }
                         })}
                     </ConfigOptionGroup>
                 </ConfigSection>
@@ -156,7 +167,17 @@ pub fn progression_settings() -> Html {
                         {for [(EvidenceSubmission::OnCompletion, "On session completion"), (EvidenceSubmission::Incremental, "After each round")].into_iter().map(|(value, label)| {
                             let set_submission = set_submission.clone();
                             let onclick = Callback::from(move |_: MouseEvent| set_submission.emit(value));
-                            html! { <Button pressed={(*submission == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}><>{label}</></Button> }
+                            html! {
+                                <Button
+                                    pressed={(*submission == value).to_string()}
+                                    on_click={onclick}
+                                    class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}
+                                >
+                                    <>
+                                        {label}
+                                    </>
+                                </Button>
+                            }
                         })}
                     </ConfigOptionGroup>
                 </ConfigSection>
@@ -183,8 +204,24 @@ pub fn progression_settings() -> Html {
                             }
                         })}
                         <div class="flex items-center justify-end gap-1">
-                            <IconButton title="Use fast manual-test policy" label="Use fast manual-test policy" on_click={fast_policy} variant={ButtonVariant::ModalSecondary} icon={IconData::LUCIDE_ZAP} width="18px" height="18px" />
-                            <IconButton title="Restore recognition defaults" label="Restore recognition defaults" on_click={reset_policy} variant={ButtonVariant::ModalSecondary} icon={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
+                            <IconButton
+                                title="Use fast manual-test policy"
+                                label="Use fast manual-test policy"
+                                on_click={fast_policy}
+                                variant={ButtonVariant::ModalSecondary}
+                                icon={IconData::LUCIDE_ZAP}
+                                width="18px"
+                                height="18px"
+                            />
+                            <IconButton
+                                title="Restore recognition defaults"
+                                label="Restore recognition defaults"
+                                on_click={reset_policy}
+                                variant={ButtonVariant::ModalSecondary}
+                                icon={IconData::LUCIDE_REFRESH_CW}
+                                width="18px"
+                                height="18px"
+                            />
                         </div>
                     </div>
                 </ConfigSection>
@@ -195,7 +232,18 @@ pub fn progression_settings() -> Html {
                         {for HanziAnimationSpeed::ALL.into_iter().map(|(value, label)| {
                             let set_speed = set_speed.clone();
                             let onclick = Callback::from(move |_: MouseEvent| set_speed.emit(value));
-                            html! { <Button key={value.key()} pressed={(*speed == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}><>{label}</></Button> }
+                            html! {
+                                <Button
+                                    key={value.key()}
+                                    pressed={(*speed == value).to_string()}
+                                    on_click={onclick}
+                                    class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}
+                                >
+                                    <>
+                                        {label}
+                                    </>
+                                </Button>
+                            }
                         })}
                     </ConfigOptionGroup>
                 </ConfigSection>

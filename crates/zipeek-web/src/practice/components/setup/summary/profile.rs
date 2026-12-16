@@ -53,7 +53,11 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
             {if let Some(profile) = loaded {
                 html! {
                     <div class="flex items-center gap-2 text-sm text-muted" data-practice-profile-active="">
-                        <Icon data={IconData::LUCIDE_BOOKMARK} width="18px" height="18px" />
+                        <Icon
+                            data={IconData::LUCIDE_BOOKMARK}
+                            width="18px"
+                            height="18px"
+                        />
                         <span>{format!("Using saved profile: {}", profile.name)}</span>
                     </div>
                 }
@@ -62,10 +66,18 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
                 html! {
                     <details class="group" open={props.profile_error.is_some()}>
                         <summary class="flex min-h-10 cursor-theme-pointer list-none items-center gap-2 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-accent">
-                            <Icon data={IconData::LUCIDE_BOOKMARK} width="17px" height="17px" />
+                            <Icon
+                                data={IconData::LUCIDE_BOOKMARK}
+                                width="17px"
+                                height="17px"
+                            />
                             {heading}
                             <span class="ml-auto text-muted transition-transform group-open:rotate-180" aria-hidden="true">
-                                <Icon data={IconData::LUCIDE_CHEVRON_DOWN} width="19px" height="19px" />
+                                <Icon
+                                    data={IconData::LUCIDE_CHEVRON_DOWN}
+                                    width="19px"
+                                    height="19px"
+                                />
                             </span>
                         </summary>
                         <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -80,7 +92,11 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
                             />
                             <Button on_click={props.on_save_profile.clone()} class="min-h-10 rounded-lg border border-line px-4 font-semibold" data={DataAttributes::default().with("data-practice-profile-save", "")}>
                                 <span class="inline-flex items-center gap-2">
-                                    <Icon data={IconData::LUCIDE_SAVE} width="17px" height="17px" />
+                                    <Icon
+                                        data={IconData::LUCIDE_SAVE}
+                                        width="17px"
+                                        height="17px"
+                                    />
                                     {save_label}
                                 </span>
                             </Button>
@@ -94,7 +110,11 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
             {if let Some(notice) = props.profile_saved_notice.as_ref().filter(|_| unchanged) {
                 html! {
                     <p role="status" data-practice-profile-saved="" class="flex items-center gap-2 text-sm text-green-400">
-                        <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" />
+                        <Icon
+                            data={IconData::LUCIDE_CHECK}
+                            width="18px"
+                            height="18px"
+                        />
                         {notice.clone()}
                     </p>
                 }

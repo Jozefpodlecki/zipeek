@@ -59,7 +59,11 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class={Typography::SmallHeading.class()}>{if relative { "Relative pitch (semitones)" } else { "Estimated pitch (Hz)" }}</h3>
                 <label class="flex items-center gap-2 text-sm">
-                    <Checkbox state={CheckState::from(relative)} disabled={!relative_available} on_change={change_scale} />
+                    <Checkbox
+                        state={CheckState::from(relative)}
+                        disabled={!relative_available}
+                        on_change={change_scale}
+                    />
                     {"Speaker-relative"}
                 </label>
             </div>
@@ -69,7 +73,13 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
                     actions={html! { <PreparedAudioPlayer pronunciation={pronunciation.clone()} autoplay=false suspended={props.suspended} layout={PreparedAudioLayout::Compact} /> }} />
                 {recording_notices(&plot.description)}
             }
-            <PitchContour label="Your recording" points={learner_plot.points(relative)} {scale} duration_ms={learner.duration_ms} time_extent_ms={extent} />
+            <PitchContour
+                label="Your recording"
+                points={learner_plot.points(relative)}
+                {scale}
+                duration_ms={learner.duration_ms}
+                time_extent_ms={extent}
+            />
             {recording_notices(&learner_plot.description)}
             if let Some(ReferenceMeasurement::Unavailable(message)) = reference {
                 <p class={Typography::Caption.class()}>{format!("Reference pitch unavailable: {message}")}</p>

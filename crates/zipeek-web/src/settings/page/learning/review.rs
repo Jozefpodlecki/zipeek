@@ -38,7 +38,17 @@ pub fn review_settings() -> Html {
                     {for ReviewFocus::ALL.into_iter().map(|(value, label)| {
                         let choose = choose.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <Button on_click={onclick} pressed={(*focus == value).to_string()} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}><>{label}</></Button> }
+                        html! {
+                            <Button
+                                on_click={onclick}
+                                pressed={(*focus == value).to_string()}
+                                class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}
+                            >
+                                <>
+                                    {label}
+                                </>
+                            </Button>
+                        }
                     })}
                 </ConfigOptionGroup>
             </ConfigSection>

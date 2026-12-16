@@ -13,7 +13,7 @@ mod presentation;
 
 pub use presentation::{
     LexicalFieldSetting, LexicalPresentationChange, LexicalPresentationField,
-    LexicalPresentationProfile, PresentationDirection, PresentationPreferences,
+    LexicalPresentationProfile, PresentationDirection, PresentationLayout, PresentationPreferences,
 };
 
 pub use appearance::{ExerciseHanziSize, ExerciseHanziSpacing, HanziAnimationSpeed};

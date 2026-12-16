@@ -16,6 +16,8 @@ pub struct StatementError {
 
 #[derive(Debug, Error)]
 pub enum RowError {
+    #[error("Required exercise definition is missing: {0}")]
+    MissingExerciseDefinition(String),
     #[error(transparent)]
     Statement(#[from] StatementError),
     #[error("Database returned a null JSON row")]

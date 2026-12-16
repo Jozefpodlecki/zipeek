@@ -13,9 +13,21 @@ pub struct SearchActionControlsProps {
 pub fn search_action_controls(props: &SearchActionControlsProps) -> Html {
     html! {
         <>
-            <IconButton title="Paste from clipboard" label="Paste from clipboard" variant={ButtonVariant::SearchAction} on_click={props.on_paste.clone()} icon={IconData::LUCIDE_CLIPBOARD} />
+            <IconButton
+                title="Paste from clipboard"
+                label="Paste from clipboard"
+                variant={ButtonVariant::SearchAction}
+                on_click={props.on_paste.clone()}
+                icon={IconData::LUCIDE_CLIPBOARD}
+            />
             if props.has_value {
-                <IconButton title="Clear search" label="Clear search" variant={ButtonVariant::SearchAction} on_click={props.on_clear.clone()} icon={IconData::LUCIDE_X} />
+                <IconButton
+                    title="Clear search"
+                    label="Clear search"
+                    variant={ButtonVariant::SearchAction}
+                    on_click={props.on_clear.clone()}
+                    icon={IconData::LUCIDE_X}
+                />
             }
         </>
     }

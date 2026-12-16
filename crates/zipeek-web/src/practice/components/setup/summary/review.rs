@@ -53,7 +53,11 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
 
                 <div class="mb-3 flex items-center gap-2">
                     <h3 class="flex items-center gap-2 font-semibold">
-                        <Icon data={IconData::LUCIDE_LAYOUT_GRID} width="18px" height="18px" />
+                        <Icon
+                            data={IconData::LUCIDE_LAYOUT_GRID}
+                            width="18px"
+                            height="18px"
+                        />
                         {"Exercises"}
                     </h3>
                 </div>
@@ -70,7 +74,11 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                             <li key={id.clone()}>
                                 <Button on_click={props.on_edit_exercises.clone()} label={format!("Edit {} settings", exercise_label(&id))} class="group flex w-full items-center gap-3 rounded-lg border border-line/60 bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-action/60 hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                                     <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-ink">
-                                        <Icon data={exercise_icon(&id)} width="18px" height="18px" />
+                                        <Icon
+                                            data={exercise_icon(&id)}
+                                            width="18px"
+                                            height="18px"
+                                        />
                                     </span>
                                     <span class="min-w-0 flex-1">
                                         <span class="block text-sm font-semibold text-ink">{exercise_label(&id)}</span>
@@ -99,7 +107,11 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                                         </span>
                                     </span>
                                     <span class="shrink-0 text-muted transition-colors group-hover:text-brand-action" aria-hidden="true">
-                                        <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
+                                        <Icon
+                                            data={IconData::LUCIDE_CHEVRON_RIGHT}
+                                            width="18px"
+                                            height="18px"
+                                        />
                                     </span>
                                 </Button>
                             </li>
@@ -110,7 +122,11 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
             <section class="min-w-0 rounded-xl border border-line bg-raised p-3 sm:p-4" data-practice-vocabulary-validation="on-launch">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="flex items-center gap-2 font-semibold">
-                        <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
+                        <Icon
+                            data={IconData::LUCIDE_BOOK_OPEN}
+                            width="18px"
+                            height="18px"
+                        />
                         {"Learning material"}
                     </h3>
                     if props.draft.requires_vocabulary() || (props.draft.has_exercise("sentence-builder") && props.draft.material.builder_sentences.saved().is_some()) {
@@ -158,18 +174,56 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                             if material.dictionary.is_some() && material.has_explicit_sources() { <p>{if material.combination == VocabularyCombination::Union { "Include all selected sources (OR)" } else { "Filter selected sources (AND)" }}</p> }
                             if let Some(filters) = &material.dictionary {
                                 <div class="flex flex-wrap gap-1.5">
-                                    {for filters.hsk.iter().map(|band| html! { <span class="rounded-full border border-line px-2 py-1">{format!("HSK {} · {}", band.system, band.level)}</span> })}
-                                    {for filters.categories.iter().map(|category| html! { <span class="rounded-full border border-line px-2 py-1">{category.replace('_', " ")}</span> })}
-                                    {for filters.parts_of_speech.iter().map(|pos| html! { <span class="rounded-full border border-line px-2 py-1">{pos}</span> })}
+                                    {for filters.hsk.iter().map(|band| html! {
+                                        <span class="rounded-full border border-line px-2 py-1">
+                                            {format!("HSK {} · {}", band.system, band.level)}
+                                        </span>
+                                    })}
+                                    {for filters.categories.iter().map(|category| html! {
+                                        <span class="rounded-full border border-line px-2 py-1">
+                                            {category.replace('_', " ")}
+                                        </span>
+                                    })}
+                                    {for filters.parts_of_speech.iter().map(|pos| html! {
+                                        <span class="rounded-full border border-line px-2 py-1">
+                                            {pos}
+                                        </span>
+                                    })}
                                 </div>
                             }
                             {for material.collections.iter().map(|reference| match reference {
-                                VocabularyCollectionRef::Personal(id) => html! { <span class="flex items-center gap-1.5" data-material-summary-collection={format!("personal:{id}")}><Icon data={IconData::LUCIDE_BOOKMARK} width="14px" />{props.personal_sets.as_ref().ok().and_then(|sets| sets.iter().find(|set| set.id.as_str() == id)).map(|set| set.name.as_str()).unwrap_or("Unavailable Word Set")}</span> },
-                                VocabularyCollectionRef::Acquired(id) => html! { <span class="flex items-center gap-1.5" data-material-summary-collection={format!("acquired:{id}")}><Icon data={IconData::LUCIDE_GRADUATION_CAP} width="14px" />{"Acquired collection"}</span> },
+                                VocabularyCollectionRef::Personal(id) => html! {
+                                    <span
+                                        class="flex items-center gap-1.5"
+                                        data-material-summary-collection={format!("personal:{id}")}
+                                    >
+                                        <Icon
+                                            data={IconData::LUCIDE_BOOKMARK}
+                                            width="14px"
+                                        />
+                                        {props.personal_sets.as_ref().ok().and_then(|sets| sets.iter().find(|set| set.id.as_str() == id)).map(|set| set.name.as_str()).unwrap_or("Unavailable Word Set")}
+                                    </span>
+                                },
+                                VocabularyCollectionRef::Acquired(id) => html! {
+                                    <span
+                                        class="flex items-center gap-1.5"
+                                        data-material-summary-collection={format!("acquired:{id}")}
+                                    >
+                                        <Icon
+                                            data={IconData::LUCIDE_GRADUATION_CAP}
+                                            width="14px"
+                                        />
+                                        {"Acquired collection"}
+                                    </span>
+                                },
                             })}
                         </div>
                     },
-                    VocabularySource::AcquiredSet(id) => html! { <p class="mt-1 text-xs text-muted">{id.to_string()}</p> },
+                    VocabularySource::AcquiredSet(id) => html! {
+                        <p class="mt-1 text-xs text-muted">
+                            {id.to_string()}
+                        </p>
+                    },
                     VocabularySource::RecallReview => html! {
                         <p class="mt-1 text-xs text-muted">{"Current vocabulary with unresolved recall mistakes. The pool is checked when the session starts."}</p>
                     },

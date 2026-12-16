@@ -131,7 +131,17 @@ pub fn exercise_settings() -> Html {
                     {for ExerciseHanziSize::ALL.into_iter().map(|(value, label)| {
                         let choose = choose.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <Button pressed={(*size == value).to_string()} on_click={onclick} class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if *size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}><>{label}</></Button> }
+                        html! {
+                            <Button
+                                pressed={(*size == value).to_string()}
+                                on_click={onclick}
+                                class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if *size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}
+                            >
+                                <>
+                                    {label}
+                                </>
+                            </Button>
+                        }
                     })}
                 </div>
             </fieldset>
@@ -140,7 +150,17 @@ pub fn exercise_settings() -> Html {
                     {for ExerciseHanziSpacing::ALL.into_iter().map(|(value, label)| {
                         let choose = choose_spacing.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <Button pressed={(*spacing == value).to_string()} on_click={onclick} class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if *spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}><>{label}</></Button> }
+                        html! {
+                            <Button
+                                pressed={(*spacing == value).to_string()}
+                                on_click={onclick}
+                                class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if *spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}
+                            >
+                                <>
+                                    {label}
+                                </>
+                            </Button>
+                        }
                     })}
                 </div>
             </fieldset>
@@ -153,7 +173,15 @@ pub fn exercise_settings() -> Html {
                 <span>{"Ambient Hanzi during Practice"}</span>
                 <Checkbox state={CheckState::from(*ambient)} on_change={toggle_ambient} />
             </label>
-            <NumberPicker label="AI generation retries" description="Retry invalid generated content before showing an error. Zero disables retries." min={0} max={MAX_GENERATION_RETRIES} selected={*retries} on_change={choose_retries} marker={Some("data-ai-generation-retries")} />
+            <NumberPicker
+                label="AI generation retries"
+                description="Retry invalid generated content before showing an error. Zero disables retries."
+                min={0}
+                max={MAX_GENERATION_RETRIES}
+                selected={*retries}
+                on_change={choose_retries}
+                marker={Some("data-ai-generation-retries")}
+            />
             <fieldset class="space-y-3 border-t border-line pt-3" data-contextual-illustration-settings="">
                 <legend class="font-semibold">{"Contextual illustrations"}</legend>
                 <label class="flex items-center justify-between gap-3 text-sm">
@@ -162,7 +190,16 @@ pub fn exercise_settings() -> Html {
                 </label>
                 <p class={Typography::BodyMuted.class()}>{"Enable only if the image service has sufficient independent resources for concurrent AI and speech. Running image jobs cannot be preempted. Saved personal sentences are not sent for illustration."}</p>
                 if illustrations.enabled {
-                    <ConfigRangeField label="Illustration frequency (%)" icon={IconData::LUCIDE_IMAGE} min={0} max={100} step={5} value={usize::from(illustrations.frequency())} on_change={frequency} slider_id="contextual-illustration-frequency" />
+                    <ConfigRangeField
+                        label="Illustration frequency (%)"
+                        icon={IconData::LUCIDE_IMAGE}
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={usize::from(illustrations.frequency())}
+                        on_change={frequency}
+                        slider_id="contextual-illustration-frequency"
+                    />
                     <label class="flex items-center justify-between gap-3 text-sm">
                         <span>{"Prepare next illustration"}</span>
                         <Checkbox state={CheckState::from(illustrations.prefetch)} on_change={prefetch} />

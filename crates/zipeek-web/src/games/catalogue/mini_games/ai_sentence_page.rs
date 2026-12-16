@@ -96,13 +96,35 @@ fn sentence_play(props: &SentencePlayProps) -> Html {
                 <div class="flex min-h-16 flex-wrap gap-2 rounded-lg border border-line bg-raised p-3" aria-label="Your sentence">
                     {for state.0.selected.iter().map(|&index| {
                         let on_remove = on_action.reform(move |_: MouseEvent| GeneratedSentenceAction::Remove(index));
-                        html! { <Button key={index} on_click={on_remove} class="rounded-lg bg-brand-action px-4 py-2 text-white"><>{question.tokens[index].clone()}</></Button> }
+                        html! {
+                            <Button
+                                key={index}
+                                on_click={on_remove}
+                                class="rounded-lg bg-brand-action px-4 py-2 text-white"
+                            >
+                                <>
+                                    {question.tokens[index].clone()}
+                                </>
+                            </Button>
+                        }
                     })}
                 </div>
                 <div class={FlowStyle::WrappingRow.class()} aria-label="Available words">
                     {for question.tokens.iter().enumerate().map(|(index, token)| {
                         let onclick = on_action.reform(move |_: MouseEvent| GeneratedSentenceAction::Select(index));
-                        html! { <Button key={index} disabled={state.0.selected.contains(&index)} on_click={onclick} class="min-h-12 rounded-lg border border-line bg-raised px-4 text-lg disabled:opacity-30" data={DataAttributes::default().with("data-sentence-tile", index.to_string())}><>{token.clone()}</></Button> }
+                        html! {
+                            <Button
+                                key={index}
+                                disabled={state.0.selected.contains(&index)}
+                                on_click={onclick}
+                                class="min-h-12 rounded-lg border border-line bg-raised px-4 text-lg disabled:opacity-30"
+                                data={DataAttributes::default().with("data-sentence-tile", index.to_string())}
+                            >
+                                <>
+                                    {token.clone()}
+                                </>
+                            </Button>
+                        }
                     })}
                 </div>
                 if state.0.rejected { <p role="status" class="text-sm text-amber-400">{"Not quite. Edit your sentence and try again."}</p> }
@@ -192,9 +214,21 @@ pub fn sentence_page() -> Html {
     html! {
         <div class="mx-auto w-full max-w-3xl px-4 py-8">
             if let SentenceView::Playing(game) = &*view {
-                <SentencePlay key={source.clone()} initial={game.clone()} on_setup={on_setup} />
+                <SentencePlay
+                    key={source.clone()}
+                    initial={game.clone()}
+                    on_setup={on_setup}
+                />
             } else {
-                <GameSetup title="Sentence Relay" description="Generate new Chinese sentences with your configured AI model. Arrange each sentence in the correct order." path="/games/sentence-relay" sets={sets} source={source} available={if words.is_some() && !matches!(&*view, SentenceView::Generating) {4} else {0}} on_start={on_start} />
+                <GameSetup
+                    title="Sentence Relay"
+                    description="Generate new Chinese sentences with your configured AI model. Arrange each sentence in the correct order."
+                    path="/games/sentence-relay"
+                    sets={sets}
+                    source={source}
+                    available={if words.is_some() && !matches!(&*view, SentenceView::Generating) {4} else {0}}
+                    on_start={on_start}
+                />
                 if let SentenceView::Generating = &*view { <p role="status" class="mt-4 text-center">{"Generating four Mandarin sentences..."}</p> }
                 if let SentenceView::Failed(error) = &*view { <p role="alert" class="mt-4 rounded-lg border border-red-500 p-4">{error.clone()}</p> }
                 <VocabularyFallback state={vocabulary} />

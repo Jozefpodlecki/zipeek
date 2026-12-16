@@ -39,7 +39,22 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.tab.group() == tab;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Section(tab)));
-                    html! { <button type="button" data-stats-tab={tab.key()} aria-current={selected.then_some("page")} class={classes!("inline-flex", "items-center", "gap-2", "shrink-0", "whitespace-nowrap", "border-b-2", "px-3", "py-2", "text-sm", if selected { classes!("border-accent", "font-semibold", "text-ink") } else { classes!("border-transparent", "text-muted", "hover:text-ink") })} onclick={select}><Icon data={tab.icon()} width="17px" height="17px" />{tab.group_label()}</button> }
+                    html! {
+                        <button
+                            type="button"
+                            data-stats-tab={tab.key()}
+                            aria-current={selected.then_some("page")}
+                            class={classes!("inline-flex", "items-center", "gap-2", "shrink-0", "whitespace-nowrap", "border-b-2", "px-3", "py-2", "text-sm", if selected { classes!("border-accent", "font-semibold", "text-ink") } else { classes!("border-transparent", "text-muted", "hover:text-ink") })}
+                            onclick={select}
+                        >
+                            <Icon
+                                data={tab.icon()}
+                                width="17px"
+                                height="17px"
+                            />
+                            {tab.group_label()}
+                        </button>
+                    }
                 })}
             </nav>
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -48,7 +63,17 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         let selected = state.tab == tab;
                         let state = state.clone();
                         let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Section(tab)));
-                        html! { <Segment class={classes!("inline-flex", "items-center", "gap-1.5", "rounded-md", "px-2.5", "py-2", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("bg-raised", "text-ink", "font-semibold") } else { classes!("text-muted", "hover:text-ink") })} selected={selected} on_select={select}><>{tab.secondary_label()}</></Segment> }
+                        html! {
+                            <Segment
+                                class={classes!("inline-flex", "items-center", "gap-1.5", "rounded-md", "px-2.5", "py-2", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("bg-raised", "text-ink", "font-semibold") } else { classes!("text-muted", "hover:text-ink") })}
+                                selected={selected}
+                                on_select={select}
+                            >
+                                <>
+                                    {tab.secondary_label()}
+                                </>
+                            </Segment>
+                        }
                     })}
                 </div>
                 <label class="flex items-center text-sm text-muted"><SelectField label="Reporting period" class="text-sm" value={state.days.to_string()} on_change={{
@@ -66,7 +91,17 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         let selected = state.history_filter.category == category;
                         let state = state.clone();
                         let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::HistoryCategory(category)));
-                        html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{label}</></Segment> }
+                        html! {
+                            <Segment
+                                class={CONTROL}
+                                selected={selected}
+                                on_select={select}
+                            >
+                                <>
+                                    {label}
+                                </>
+                            </Segment>
+                        }
                     })}
                     <SelectField
                         label="History source"
@@ -100,7 +135,17 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         {for [(-1, "Previous week", IconData::LUCIDE_CHEVRON_LEFT), (1, "Next week", IconData::LUCIDE_CHEVRON_RIGHT)].map(|(direction, label, icon)| {
                             let state = state.clone();
                             let onclick = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::HistoryWeekShift(direction)));
-                            html! { <IconButton class={CONTROL} label={label} title={label} on_click={onclick} icon={icon} width="18px" height="18px" /> }
+                            html! {
+                                <IconButton
+                                    class={CONTROL}
+                                    label={label}
+                                    title={label}
+                                    on_click={onclick}
+                                    icon={icon}
+                                    width="18px"
+                                    height="18px"
+                                />
+                            }
                         })}
                         if let Some(week) = state.week() {
                             <span class="text-sm tabular-nums">{format!("{} – {}", week.start, week.end)}</span>
@@ -119,7 +164,17 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.character_kind == kind;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Characters(kind)));
-                    html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{label}</></Segment> }
+                    html! {
+                        <Segment
+                            class={CONTROL}
+                            selected={selected}
+                            on_select={select}
+                        >
+                            <>
+                                {label}
+                            </>
+                        </Segment>
+                    }
                 })}</div>
             }
             if state.tab == DashboardTab::Review {
@@ -127,7 +182,17 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.review_subject == subject;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::ReviewSubject(subject)));
-                    html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{label}</></Segment> }
+                    html! {
+                        <Segment
+                            class={CONTROL}
+                            selected={selected}
+                            on_select={select}
+                        >
+                            <>
+                                {label}
+                            </>
+                        </Segment>
+                    }
                 })}</div>
             }
             if state.supports_recognition() {
@@ -135,7 +200,17 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.view == view;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::View(view)));
-                    html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{label}</></Segment> }
+                    html! {
+                        <Segment
+                            class={CONTROL}
+                            selected={selected}
+                            on_select={select}
+                        >
+                            <>
+                                {label}
+                            </>
+                        </Segment>
+                    }
                 })}</div>
             }
         </header>
@@ -208,9 +283,36 @@ pub fn page_controls(props: &PageControlsProps) -> Html {
                     <SelectField label="History page size" class={CONTROL} value={state.history_page_size.limit().to_string()} on_change={on_page_size}
                         options={vec![SelectOption::new("25", "25 / page"), SelectOption::new("50", "50 / page"), SelectOption::new("100", "100 / page")]} />
                 }
-                <IconButton class={CONTROL} on_click={first} disabled={disabled || page == 0} label="First page" title="First page" icon={IconData::LUCIDE_CHEVRONS_LEFT} width="18px" height="18px" />
-                <IconButton class={CONTROL} on_click={previous} disabled={disabled || page == 0} label="Previous page" title="Previous page" icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
-                <IconButton class={CONTROL} on_click={next} disabled={disabled || !props.data.page.has_next} label="Next page" title="Next page" icon={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
+                <IconButton
+                    class={CONTROL}
+                    on_click={first}
+                    disabled={disabled || page == 0}
+                    label="First page"
+                    title="First page"
+                    icon={IconData::LUCIDE_CHEVRONS_LEFT}
+                    width="18px"
+                    height="18px"
+                />
+                <IconButton
+                    class={CONTROL}
+                    on_click={previous}
+                    disabled={disabled || page == 0}
+                    label="Previous page"
+                    title="Previous page"
+                    icon={IconData::LUCIDE_CHEVRON_LEFT}
+                    width="18px"
+                    height="18px"
+                />
+                <IconButton
+                    class={CONTROL}
+                    on_click={next}
+                    disabled={disabled || !props.data.page.has_next}
+                    label="Next page"
+                    title="Next page"
+                    icon={IconData::LUCIDE_CHEVRON_RIGHT}
+                    width="18px"
+                    height="18px"
+                />
             </ActionToolbar>
         </nav>
     }

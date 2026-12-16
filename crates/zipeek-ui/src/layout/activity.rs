@@ -52,7 +52,13 @@ pub fn activity_frame(props: &ActivityFrameProps) -> Html {
         .filter(|visual| visual.placement != VisualPlacement::Backdrop)
     {
         Some(visual) => {
-            html! { <AdaptiveStimulus visual={visual.clone()}><>{props.stimulus.clone()}</></AdaptiveStimulus> }
+            html! {
+                <AdaptiveStimulus visual={visual.clone()}>
+                    <>
+                        {props.stimulus.clone()}
+                    </>
+                </AdaptiveStimulus>
+            }
         }
         None => props.stimulus.clone(),
     };

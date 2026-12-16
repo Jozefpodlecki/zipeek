@@ -17,7 +17,13 @@ pub fn database_settings() -> Html {
         View::Failed(error) => html! {
             <div class="flex flex-wrap items-center gap-2" role="alert">
                 <p class="min-w-0 flex-1 break-words text-sm text-danger">{error}</p>
-                <IconButton icon={IconData::LUCIDE_ROTATE_CCW} variant={ButtonVariant::RaisedIcon} label="Retry database settings" title="Retry database settings" on_click={configuration.reload()} />
+                <IconButton
+                    icon={IconData::LUCIDE_ROTATE_CCW}
+                    variant={ButtonVariant::RaisedIcon}
+                    label="Retry database settings"
+                    title="Retry database settings"
+                    on_click={configuration.reload()}
+                />
             </div>
         },
         View::Ready(draft) => {
@@ -32,8 +38,24 @@ pub fn database_settings() -> Html {
             let combined = u64::from(settings.dictionary.memory_mib) + u64::from(settings.personal.memory_mib);
             html! {
                 <>
-                    <BudgetCard title="Dictionary" icon={IconData::LUCIDE_BOOK_OPEN} budget={settings.dictionary} startup={status.startup.dictionary} maximum={status.limits.dictionary} disabled={draft.saving()} on_change={configuration.budget(DatabaseKind::Dictionary)} />
-                    <BudgetCard title="Personal database" icon={IconData::LUCIDE_DATABASE} budget={settings.personal} startup={status.startup.personal} maximum={status.limits.personal} disabled={draft.saving()} on_change={configuration.budget(DatabaseKind::Personal)} />
+                    <BudgetCard
+                        title="Dictionary"
+                        icon={IconData::LUCIDE_BOOK_OPEN}
+                        budget={settings.dictionary}
+                        startup={status.startup.dictionary}
+                        maximum={status.limits.dictionary}
+                        disabled={draft.saving()}
+                        on_change={configuration.budget(DatabaseKind::Dictionary)}
+                    />
+                    <BudgetCard
+                        title="Personal database"
+                        icon={IconData::LUCIDE_DATABASE}
+                        budget={settings.personal}
+                        startup={status.startup.personal}
+                        maximum={status.limits.personal}
+                        disabled={draft.saving()}
+                        on_change={configuration.budget(DatabaseKind::Personal)}
+                    />
                     <p class="text-xs text-muted">{format!("Combined buffer memory budget: {} GiB. Other allocations may exceed these limits.", combined as f64 / 1024.0)}</p>
                     <section class="min-w-0 space-y-3 rounded-xl border border-line p-3 sm:p-4">
                         <h3 class={classes!(Typography::SmallHeading.class(), "flex", "items-center", "gap-2")}><Icon data={IconData::LUCIDE_ACTIVITY} width="20px" height="20px" />{"Diagnostics"}</h3>
@@ -66,8 +88,24 @@ pub fn database_settings() -> Html {
                             <p>{"Changes apply after restarting Zipeek."}</p>
                         </div>
                         <div class="flex gap-2">
-                            <IconButton icon={IconData::LUCIDE_ROTATE_CCW} label="Restore database defaults" title="Restore database defaults" variant={ButtonVariant::RaisedIcon} disabled={draft.saving() || settings == status.defaults} on_click={configuration.restore()} class="size-11" />
-                            <IconButton icon={IconData::LUCIDE_SAVE} label="Save database settings" title="Save database settings" variant={ButtonVariant::RaisedIcon} disabled={!draft.can_save()} on_click={configuration.save()} class="size-11" />
+                            <IconButton
+                                icon={IconData::LUCIDE_ROTATE_CCW}
+                                label="Restore database defaults"
+                                title="Restore database defaults"
+                                variant={ButtonVariant::RaisedIcon}
+                                disabled={draft.saving() || settings == status.defaults}
+                                on_click={configuration.restore()}
+                                class="size-11"
+                            />
+                            <IconButton
+                                icon={IconData::LUCIDE_SAVE}
+                                label="Save database settings"
+                                title="Save database settings"
+                                variant={ButtonVariant::RaisedIcon}
+                                disabled={!draft.can_save()}
+                                on_click={configuration.save()}
+                                class="size-11"
+                            />
                         </div>
                     </div>
                 </>

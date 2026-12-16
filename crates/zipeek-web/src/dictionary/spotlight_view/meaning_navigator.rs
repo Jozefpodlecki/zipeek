@@ -48,7 +48,17 @@ pub fn meaning_navigator(props: &MeaningNavigatorProps) -> Html {
         >
             <div class="flex max-w-full items-center justify-center gap-2">
                 if count > 1 {
-                    <IconButton label="Previous meaning" title="Previous meaning" disabled={selected == 0} on_click={previous} class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-previous-meaning", "").with("data-action", "previous-word-meaning")} icon={IconData::LUCIDE_CHEVRON_LEFT} width="16px" height="16px" />
+                    <IconButton
+                        label="Previous meaning"
+                        title="Previous meaning"
+                        disabled={selected == 0}
+                        on_click={previous}
+                        class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent"
+                        data={DataAttributes::default().with("data-previous-meaning", "").with("data-action", "previous-word-meaning")}
+                        icon={IconData::LUCIDE_CHEVRON_LEFT}
+                        width="16px"
+                        height="16px"
+                    />
                 }
                 <div
                     class="min-w-0 max-w-64"
@@ -63,7 +73,17 @@ pub fn meaning_navigator(props: &MeaningNavigatorProps) -> Html {
                     </p>
                 </div>
                 if count > 1 {
-                    <IconButton label="Next meaning" title="Next meaning" disabled={selected + 1 >= count} on_click={next} class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-next-meaning", "").with("data-action", "next-word-meaning")} icon={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" height="16px" />
+                    <IconButton
+                        label="Next meaning"
+                        title="Next meaning"
+                        disabled={selected + 1 >= count}
+                        on_click={next}
+                        class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent"
+                        data={DataAttributes::default().with("data-next-meaning", "").with("data-action", "next-word-meaning")}
+                        icon={IconData::LUCIDE_CHEVRON_RIGHT}
+                        width="16px"
+                        height="16px"
+                    />
                 }
             </div>
             if !meaning.categories.is_empty() || !meaning.qualifiers.is_empty() {

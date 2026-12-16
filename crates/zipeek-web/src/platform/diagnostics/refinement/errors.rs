@@ -82,7 +82,12 @@ pub fn errors_panel(props: &Props) -> Html {
                         {for props.issues.iter().map(|issue| {
                             html! {
                                 <div class="flex items-center gap-3 py-2">
-                                    <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16" height="16" class="shrink-0 text-danger" />
+                                    <Icon
+                                        data={IconData::LUCIDE_ALERT_TRIANGLE}
+                                        width="16"
+                                        height="16"
+                                        class="shrink-0 text-danger"
+                                    />
                                     <div class="min-w-0 flex-1 text-sm">
                                         <p class="font-medium">{issue.title}</p>
                                         <p class="break-words text-sm text-muted">{&issue.details}</p>
@@ -94,7 +99,12 @@ pub fn errors_panel(props: &Props) -> Html {
                     </div>
                 </section>
             }
-            <JobList view={HistoryView::Errors} active={props.active} live={props.live} on_error={props.on_error.clone()} />
+            <JobList
+                view={HistoryView::Errors}
+                active={props.active}
+                live={props.live}
+                on_error={props.on_error.clone()}
+            />
         </div>
     }
 }

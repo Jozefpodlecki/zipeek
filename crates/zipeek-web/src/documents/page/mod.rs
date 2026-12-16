@@ -93,8 +93,18 @@ pub fn docs_page() -> Html {
                 </Button>
             </header>
             <div class={layout_classes}>
-                <DocsExplorer index={(*index).clone()} current={current.clone()} state={explorer} />
-                <DocsArticle {entries} {current} heading_target={target} {on_browse} {on_toc} />
+                <DocsExplorer
+                    index={(*index).clone()}
+                    current={current.clone()}
+                    state={explorer}
+                />
+                <DocsArticle
+                    {entries}
+                    {current}
+                    heading_target={target}
+                    {on_browse}
+                    {on_toc}
+                />
                 <DocsTableOfContents toc={headings} />
             </div>
         </div>

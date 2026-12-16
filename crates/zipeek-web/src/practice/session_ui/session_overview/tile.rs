@@ -10,7 +10,12 @@ use super::status::StepStatus;
 fn metric(icon: IconData, label: &str, value: String) -> Html {
     html! {
         <span class="inline-flex items-center gap-1.5 text-sm tabular-nums" title={label.to_owned()}>
-            <Icon data={icon} width="16px" height="16px" class="text-muted" />
+            <Icon
+                data={icon}
+                width="16px"
+                height="16px"
+                class="text-muted"
+            />
             <span class="sr-only">{format!("{label}: ")}</span>
             {value}
         </span>
@@ -40,7 +45,12 @@ pub fn exercise_card(step: &PracticeStep, current: bool) -> Html {
             data-state={state} aria-current={current.then_some("step")}
             class={classes!("flex", "min-w-0", "min-h-24", "flex-col", "gap-2", "rounded-xl", "border", "p-3", current.then_some("border-brand-action"), current.then_some("ring-1"), current.then_some("ring-brand-action"), current.then_some("bg-accent-soft"), (!current).then_some("border-line"), (!current).then_some("bg-surface/95"))}>
             <div class="flex items-center gap-2">
-                <Icon data={exercise_icon} width="24px" height="24px" class="shrink-0 text-ink" />
+                <Icon
+                    data={exercise_icon}
+                    width="24px"
+                    height="24px"
+                    class="shrink-0 text-ink"
+                />
                 <h2 class="min-w-0 flex-1 break-words text-sm font-semibold text-ink">{name}</h2>
                 <span class={color} title={label}>
                     <Icon data={icon} width="17px" height="17px" />

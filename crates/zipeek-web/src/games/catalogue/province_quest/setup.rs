@@ -81,10 +81,19 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
     html! {
         <section class="m-auto w-full max-w-3xl space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-6" data-game-setup="China Map Challenge">
             <header class="flex items-center gap-3">
-                <Icon data={IconData::LUCIDE_MAP} width="26px" height="26px" class="text-accent" />
+                <Icon
+                    data={IconData::LUCIDE_MAP}
+                    width="26px"
+                    height="26px"
+                    class="text-accent"
+                />
                 <h1 class="flex-1 text-xl font-bold sm:text-2xl">{"China Map Challenge"}</h1>
                 <Link<Route> to={Route::Games} classes="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-ink focus-visible:outline-2 focus-visible:outline-accent">
-                    <Icon data={IconData::LUCIDE_LOG_OUT} width="19px" height="19px" />
+                    <Icon
+                        data={IconData::LUCIDE_LOG_OUT}
+                        width="19px"
+                        height="19px"
+                    />
                     <span class="sr-only">{"Exit"}</span>
                 </Link<Route>>
             </header>
@@ -104,17 +113,50 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
                     <span title="Number of locations" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_TARGET} width="22px" height="22px" /></span>
                     {for [RoundLimit::Five, RoundLimit::Ten, RoundLimit::Twenty, RoundLimit::Endless].into_iter().map(|limit| {
                         let label = limit.count().map_or_else(|| "Endless locations".into(), |count| format!("{count} locations"));
-                        html! { <Button label={label.clone()} title={label} pressed={(props.config.rounds == limit).to_string()} class={classes!(limit_classes(props.config.rounds == limit))} disabled={props.loading} on_click={props.on_rounds.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</Button> }
+                        html! {
+                            <Button
+                                label={label.clone()}
+                                title={label}
+                                pressed={(props.config.rounds == limit).to_string()}
+                                class={classes!(limit_classes(props.config.rounds == limit))}
+                                disabled={props.loading}
+                                on_click={props.on_rounds.reform(move |_: MouseEvent| limit)}
+                            >
+                                {limit_content(limit.count())}
+                            </Button>
+                        }
                     })}
                 </div>
                 <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Allowed mistakes" data-province-mistakes="">
                     <span title="Allowed mistakes" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_X} width="22px" height="22px" /></span>
                     {for [MistakeAllowance::Zero, MistakeAllowance::One, MistakeAllowance::Two, MistakeAllowance::Unlimited].into_iter().map(|limit| {
                         let label = limit.count().map_or_else(|| "Unlimited mistakes".into(), |count| format!("{count} allowed mistakes"));
-                        html! { <Button label={label.clone()} title={label} pressed={(props.config.mistakes == limit).to_string()} class={classes!(limit_classes(props.config.mistakes == limit))} disabled={props.loading} on_click={props.on_mistakes.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</Button> }
+                        html! {
+                            <Button
+                                label={label.clone()}
+                                title={label}
+                                pressed={(props.config.mistakes == limit).to_string()}
+                                class={classes!(limit_classes(props.config.mistakes == limit))}
+                                disabled={props.loading}
+                                on_click={props.on_mistakes.reform(move |_: MouseEvent| limit)}
+                            >
+                                {limit_content(limit.count())}
+                            </Button>
+                        }
                     })}
                 </div>
-                <IconButton label={if props.loading {"Loading geographic data"} else {"Start"}} title="Start" class="ml-auto grid h-10 w-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" disabled={props.loading} on_click={props.on_start.clone()} data={DataAttributes::default().with("data-province-start", "")} icon={if props.loading {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="21px" height="21px" icon_class={if props.loading {"animate-spin motion-reduce:animate-none"} else {""}} />
+                <IconButton
+                    label={if props.loading {"Loading geographic data"} else {"Start"}}
+                    title="Start"
+                    class="ml-auto grid h-10 w-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+                    disabled={props.loading}
+                    on_click={props.on_start.clone()}
+                    data={DataAttributes::default().with("data-province-start", "")}
+                    icon={if props.loading {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}}
+                    width="21px"
+                    height="21px"
+                    icon_class={if props.loading {"animate-spin motion-reduce:animate-none"} else {""}}
+                />
             </div>
         </section>
     }

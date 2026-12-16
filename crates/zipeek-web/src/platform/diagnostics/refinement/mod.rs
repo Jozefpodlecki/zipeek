@@ -283,17 +283,29 @@ pub fn refinement_diagnostics() -> Html {
                         data={DataAttributes::default().with("data-refinement-report-open", "")}
                     />
                     <Button class={BUTTON} on_click={start} disabled={!can_start} title={start_title} label="Start worker" data={DataAttributes::default().with("data-refinement-start", "")}>
-                        <Icon data={IconData::LUCIDE_PLAY} width="16" height="16" />
+                        <Icon
+                            data={IconData::LUCIDE_PLAY}
+                            width="16"
+                            height="16"
+                        />
                         {"Start"}
                     </Button>
                     <Button class={BUTTON} on_click={stop.clone()} disabled={!can_stop} title="Stop worker" label="Stop worker" data={DataAttributes::default().with("data-refinement-stop", "")}>
-                        <Icon data={IconData::LUCIDE_SQUARE} width="16" height="16" />
+                        <Icon
+                            data={IconData::LUCIDE_SQUARE}
+                            width="16"
+                            height="16"
+                        />
                         {"Stop"}
                     </Button>
                 </div>
             </div>
             <summary::QueueSummary queue={snapshot.cloned()} stale={queue_poll_error.is_some()} />
-            <RefinementTabs selected={*tab} onselect={select_tab.clone()} {has_errors} />
+            <RefinementTabs
+                selected={*tab}
+                onselect={select_tab.clone()}
+                {has_errors}
+            />
             if *tab == Tab::Activity {
                 if let Some(error) = &view.command_error {
                     <p role="alert" class="break-words text-sm text-danger">

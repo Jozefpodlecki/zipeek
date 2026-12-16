@@ -78,7 +78,13 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
         })
     };
     let actions = if audio_options && verdict.is_none() {
-        html! { <ExercisePrimaryAction label="Check" disabled={interaction.pending_choice().is_none() || !all_images_ready} on_activate={confirm} /> }
+        html! {
+            <ExercisePrimaryAction
+                label="Check"
+                disabled={interaction.pending_choice().is_none() || !all_images_ready}
+                on_activate={confirm}
+            />
+        }
     } else {
         Html::default()
     };
@@ -97,7 +103,12 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                     data-mcq-prompt="">{prompt}</p>
                 }
                 {if prompt_kind == QuizModality::Meaning {
-                    html! { <SenseBadges codes={question.answer().parts_of_speech.clone()} categories={question.answer().categories.clone()} /> }
+                    html! {
+                        <SenseBadges
+                            codes={question.answer().parts_of_speech.clone()}
+                            categories={question.answer().categories.clone()}
+                        />
+                    }
                 } else { Html::default() }}
             </div>
             <div role="group" aria-label="Choose the correct answer" class={grid.class()}>
@@ -128,7 +139,12 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                                 <span class={classes!("block", "text-center", if answer_kind == QuizModality::Hanzi { typography.tile() } else { Classes::new() })}>{question.option_for(word)}</span>
                             }
                             {if answer_kind == QuizModality::Meaning {
-                                html! { <SenseBadges codes={word.parts_of_speech.clone()} categories={word.categories.clone()} /> }
+                                html! {
+                                    <SenseBadges
+                                        codes={word.parts_of_speech.clone()}
+                                        categories={word.categories.clone()}
+                                    />
+                                }
                             } else { Html::default() }}
                         </Button>
                     }}

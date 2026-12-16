@@ -37,7 +37,11 @@ pub fn practice_sentence_material(props: &SentenceMaterialProps) -> Html {
     html! {
         <section class={PanelStyle::Surface.class()} data-practice-sentence-source="">
             <h3 class="flex items-center gap-2 font-semibold">
-                <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_BOOK_OPEN}
+                    width="18px"
+                    height="18px"
+                />
                 {"Sentence material"}
             </h3>
             <div class="flex flex-wrap gap-2" role="group" aria-label="Sentence material mode">
@@ -82,7 +86,11 @@ pub fn builder_sentence_material(props: &BuilderMaterialProps) -> Html {
     html! {
         <section class={PanelStyle::Surface.class()} data-practice-builder-material="" data-practice-authored-material={built_in.then_some("")}>
             <h3 class="flex items-center gap-2 font-semibold">
-                <Icon data={IconData::LUCIDE_LAYERS} width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_LAYERS}
+                    width="18px"
+                    height="18px"
+                />
                 {"Sentence Builder material"}
             </h3>
             <div class="flex flex-wrap gap-2" role="group" aria-label="Sentence Builder material mode">
@@ -153,7 +161,19 @@ fn saved_sentence_picker(props: &SavedSentencePickerProps) -> Html {
             <Button label="All saved sentences" class={CONFIG_CHOICE_CLASS} pressed={all_saved.to_string()} on_click={select_all} disabled={!props.has_saved && !all_saved}>
                 <span class="inline-flex items-center gap-2"><Icon data={IconData::LUCIDE_LAYERS} width="16px" height="16px" />{"All saved sentences"}</span>
             </Button>
-            <MaterialPicker id={props.id} label="Choose Sentence Sets" placeholder="Search sentence collections…" {rows} {selected} query={(*query).clone()} {on_query} {on_select} loading={props.loading} error={props.error.clone()} hint="Selected sets are combined; duplicate sentence identities are removed." />
+            <MaterialPicker
+                id={props.id}
+                label="Choose Sentence Sets"
+                placeholder="Search sentence collections…"
+                {rows}
+                {selected}
+                query={(*query).clone()}
+                {on_query}
+                {on_select}
+                loading={props.loading}
+                error={props.error.clone()}
+                hint="Selected sets are combined; duplicate sentence identities are removed."
+            />
             if !all_saved && selection_empty { <p class={Typography::Caption.class()}>{"Choose at least one Sentence Set or select All saved sentences."}</p> }
             if !props.loading && props.error.is_none() && !props.has_saved {
                 <p class={Typography::Caption.class()}>{"Save sentences in Profile to use a sentence set."}</p>

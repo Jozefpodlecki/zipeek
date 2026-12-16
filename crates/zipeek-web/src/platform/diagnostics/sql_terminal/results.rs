@@ -18,10 +18,36 @@ use crate::platform::diagnostics::TablePageSize;
 pub fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Html {
     match result {
         QueryResult::Running => {
-            html! { <p role="status" class="flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" class="animate-spin motion-reduce:animate-none" />{"Executing query"}</p> }
+            html! {
+                <p
+                    role="status"
+                    class="flex items-center gap-2 text-sm text-muted"
+                >
+                    <Icon
+                        data={IconData::LUCIDE_REFRESH_CW}
+                        width="16"
+                        height="16"
+                        class="animate-spin motion-reduce:animate-none"
+                    />
+                    {"Executing query"}
+                </p>
+            }
         }
         QueryResult::Failed(message) => {
-            html! { <p role="alert" data-debug-sql-error="" class="flex items-start gap-2 text-sm text-foreground"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="17" height="17" />{message}</p> }
+            html! {
+                <p
+                    role="alert"
+                    data-debug-sql-error=""
+                    class="flex items-start gap-2 text-sm text-foreground"
+                >
+                    <Icon
+                        data={IconData::LUCIDE_ALERT_TRIANGLE}
+                        width="17"
+                        height="17"
+                    />
+                    {message}
+                </p>
+            }
         }
         QueryResult::Ready(rows) if rows.is_empty() => {
             html! { <p role="status" class={Typography::BodyMuted.class()}>{"No rows returned"}</p> }
@@ -32,9 +58,18 @@ pub fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Ht
                 <div data-debug-sql-results="" class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
                     <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
                         <span role="status" class={Typography::Caption.class()}>{format!("{} rows (limit {MAX_ROWS})", rows.len())}</span>
-                        <ExportButtons statement={statement.to_owned()} name={format!("query-{query_id}")} columns={columns.clone()} source={ExportSource::QueryResults} />
+                        <ExportButtons
+                            statement={statement.to_owned()}
+                            name={format!("query-{query_id}")}
+                            columns={columns.clone()}
+                            source={ExportSource::QueryResults}
+                        />
                     </div>
-                    <QueryResultGrid key={format!("{query_id}-{statement}")} rows={rows.clone()} columns={columns} />
+                    <QueryResultGrid
+                        key={format!("{query_id}-{statement}")}
+                        rows={rows.clone()}
+                        columns={columns}
+                    />
                 </div>
             }
         }
@@ -74,12 +109,26 @@ fn query_result_grid(props: &QueryResultGridProps) -> Html {
         <>
             <div class="min-h-0 flex-1 overflow-auto border border-line">
                 <DataTable style={TableStyle::SqlGrid}>
-                    <thead class="sticky top-0 bg-raised"><tr>{for props.columns.iter().map(|column| html! { <th key={column.clone()} class="whitespace-nowrap border-b border-line p-2">{column}</th> })}</tr></thead>
+                    <thead class="sticky top-0 bg-raised"><tr>{for props.columns.iter().map(|column| html! {
+                        <th
+                            key={column.clone()}
+                            class="whitespace-nowrap border-b border-line p-2"
+                        >
+                            {column}
+                        </th>
+                    })}</tr></thead>
                     <tbody>{for props.rows.iter().skip(start).take(size.rows()).enumerate().map(|(index, row)| {
                         let row = Rc::new(row.clone());
                         html! {
                             <tr key={index} class="hover:bg-raised">{for props.columns.iter().map(|column| html! {
-                                <GridCell key={column.clone()} row_index={index} row={row.clone()} column={column.clone()} state={state.clone()} copy={copy.clone()} />
+                                <GridCell
+                                    key={column.clone()}
+                                    row_index={index}
+                                    row={row.clone()}
+                                    column={column.clone()}
+                                    state={state.clone()}
+                                    copy={copy.clone()}
+                                />
                             })}</tr>
                         }
                     })}</tbody>

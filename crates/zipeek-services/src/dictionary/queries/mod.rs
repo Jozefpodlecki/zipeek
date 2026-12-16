@@ -1,3 +1,5 @@
+mod catalogue;
+pub use catalogue::ExerciseCatalogueRepository;
 mod error;
 mod row;
 mod runtime;

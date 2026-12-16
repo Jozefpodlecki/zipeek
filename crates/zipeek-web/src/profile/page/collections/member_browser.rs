@@ -134,16 +134,36 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
                 </div>
                 {props.header_actions.clone()}
                 if can_review {
-                    <IconButton title={if *reviewing { "Close review" } else { "Review flashcards" }} label={if *reviewing { "Close review" } else { "Review flashcards" }} pressed={reviewing.to_string()} on_click={toggle_review.clone()} class={MATERIAL_ACTION_CLASSES} icon={if *reviewing { IconData::LUCIDE_X } else { IconData::LUCIDE_BOOK_OPEN }} width="18px" height="18px" />
+                    <IconButton
+                        title={if *reviewing { "Close review" } else { "Review flashcards" }}
+                        label={if *reviewing { "Close review" } else { "Review flashcards" }}
+                        pressed={reviewing.to_string()}
+                        on_click={toggle_review.clone()}
+                        class={MATERIAL_ACTION_CLASSES}
+                        icon={if *reviewing { IconData::LUCIDE_X } else { IconData::LUCIDE_BOOK_OPEN }}
+                        width="18px"
+                        height="18px"
+                    />
                 }
             </div>
             if *reviewing && can_review {
                 <CollectionReview set={props.set.clone()} on_close={toggle_review} />
             } else {
                 <form class="flex items-center gap-2 rounded-lg border border-line px-3" onsubmit={submit_search}>
-                    <SearchField maxlength="128" label="Search collection members" placeholder="Filter members" class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" value={(*search).clone()} on_input={on_search} />
+                    <SearchField
+                        maxlength="128"
+                        label="Search collection members"
+                        placeholder="Filter members"
+                        class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
+                        value={(*search).clone()}
+                        on_input={on_search}
+                    />
                     <Button kind={ButtonKind::Submit} class={MATERIAL_ACTION_CLASSES} title="Search members" label="Search members">
-                        <Icon data={IconData::LUCIDE_SEARCH} width="18px" height="18px" />
+                        <Icon
+                            data={IconData::LUCIDE_SEARCH}
+                            width="18px"
+                            height="18px"
+                        />
                     </Button>
                 </form>
                 {match resource {

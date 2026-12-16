@@ -93,9 +93,24 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
                     <h4 class={Typography::SmallHeading.class()}>{"Recent generated audio"}</h4>
                     <p class={Typography::Caption.class()}>{format!("{} of {} memory entries saved on disk · {} eligible for retry", saved, props.entries.len(), retryable)}</p>
                 </div>
-                <IconButton variant={ButtonVariant::CompactIconOutline} label="Retry unsaved disk writes" title="Retry unsaved disk writes without synthesizing again" icon={IconData::LUCIDE_SAVE} width="18px" height="18px" disabled={retryable == 0 || active.is_some()} on_click={props.on_retry.clone()}/>
+                <IconButton
+                    variant={ButtonVariant::CompactIconOutline}
+                    label="Retry unsaved disk writes"
+                    title="Retry unsaved disk writes without synthesizing again"
+                    icon={IconData::LUCIDE_SAVE}
+                    width="18px"
+                    height="18px"
+                    disabled={retryable == 0 || active.is_some()}
+                    on_click={props.on_retry.clone()}
+                />
             </div>
-            <SearchField class={classes!("w-full", "rounded-lg", "border", "border-line", "bg-raised", "px-3", "min-h-10")} label="Search cached audio" placeholder="Search Hanzi, backend or cache identity" value={(*search).clone()} on_input={on_search}/>
+            <SearchField
+                class={classes!("w-full", "rounded-lg", "border", "border-line", "bg-raised", "px-3", "min-h-10")}
+                label="Search cached audio"
+                placeholder="Search Hanzi, backend or cache identity"
+                value={(*search).clone()}
+                on_input={on_search}
+            />
             if let Some(message) = &*error { <p role="alert" class="break-words text-sm text-ink">{message}</p> }
             if active.is_some() { <div class="flex items-center justify-between gap-2"><p role="status" class={Typography::Caption.class()}>{"Accessing original cached audio"}</p><IconButton variant={ButtonVariant::CompactIconOutline} label="Stop cached audio" title="Stop cached audio" icon={IconData::LUCIDE_SQUARE} width="18px" height="18px" on_click={stop}/></div> }
             if matching.is_empty() { <p class={Typography::Caption.class()}>{"No matching memory entries."}</p> }
@@ -114,8 +129,26 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
                                 if entry.persistence == PersistenceState::Persisted { <p class="break-all text-xs text-muted" title={entry.filename.clone()}>{&entry.filename}</p> }
                             </div>
                             <div class="flex items-center gap-1">
-                                <IconButton variant={ButtonVariant::CompactIconOutline} label="Play cached WAV" title="Play the original cached recording" icon={IconData::LUCIDE_PLAY} width="18px" height="18px" disabled={active.is_some()} on_click={play}/>
-                                <IconButton variant={ButtonVariant::CompactIconOutline} label="Export cached WAV" title="Export the original cached recording" icon={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" disabled={active.is_some()} on_click={download}/>
+                                <IconButton
+                                    variant={ButtonVariant::CompactIconOutline}
+                                    label="Play cached WAV"
+                                    title="Play the original cached recording"
+                                    icon={IconData::LUCIDE_PLAY}
+                                    width="18px"
+                                    height="18px"
+                                    disabled={active.is_some()}
+                                    on_click={play}
+                                />
+                                <IconButton
+                                    variant={ButtonVariant::CompactIconOutline}
+                                    label="Export cached WAV"
+                                    title="Export the original cached recording"
+                                    icon={IconData::LUCIDE_DOWNLOAD}
+                                    width="18px"
+                                    height="18px"
+                                    disabled={active.is_some()}
+                                    on_click={download}
+                                />
                             </div>
                         </div>
                     }

@@ -107,7 +107,11 @@ pub fn live_events(props: &Props) -> Html {
             </div>
             if props.stale { <p role="status" class="text-sm text-warning">{"Live status unavailable; showing last received events."}</p> }
             if let Some(worker) = props.worker.as_ref().filter(|worker| !worker.events.is_empty()) {
-                {for worker.events.iter().rev().skip(current * size).take(size).map(|event| event_row(&event.stage, &event.detail, time_label(event.timestamp_ms), None, html! { <p class="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{&event.detail}</p> }))}
+                {for worker.events.iter().rev().skip(current * size).take(size).map(|event| event_row(&event.stage, &event.detail, time_label(event.timestamp_ms), None, html! {
+                    <p class="mt-2 whitespace-pre-wrap break-words text-sm text-muted">
+                        {&event.detail}
+                    </p>
+                }))}
             } else {
                 <p class={Typography::BodyMuted.class()}>{"No live events"}</p>
             }
@@ -229,7 +233,13 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <form class="flex flex-wrap items-center gap-2" onsubmit={submit}>
                     if props.target.is_none() {
-                        <TextField class={FIELD} label="Search event entries" placeholder="Headword or entry ID" value={(*query).clone()} on_input={field_change(query.clone())} />
+                        <TextField
+                            class={FIELD}
+                            label="Search event entries"
+                            placeholder="Headword or entry ID"
+                            value={(*query).clone()}
+                            on_input={field_change(query.clone())}
+                        />
                     }
                     if props.target.is_none() {
                         <CapabilitySelect value={search.capability} on_change={on_capability} />
@@ -274,7 +284,12 @@ fn event_row(stage: &str, preview: &str, time: String, context: Option<String>, 
         <DisclosurePanel class="border-b border-line py-2" summary_class="cursor-theme-pointer"
             summary={html! {
                 <span class="flex min-w-0 flex-1 items-center gap-2">
-                    <Icon data={event_icon(stage)} width="16" height="16" class="shrink-0 text-muted" />
+                    <Icon
+                        data={event_icon(stage)}
+                        width="16"
+                        height="16"
+                        class="shrink-0 text-muted"
+                    />
                     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span class="text-sm font-medium">{stage_label(stage)}</span>
                         <span class="truncate text-xs text-muted">{snippet(preview)}</span>
@@ -298,7 +313,11 @@ pub(super) fn recorded_event(event: &HistoryEvent, show_entry: bool) -> Html {
     }
     if let Some(count) = decoded.as_ref().and_then(|value| value.get("result_count")).and_then(Value::as_u64) { preview.push_str(&format!(" · {count} results")); }
     if let Some(ms) = decoded.as_ref().and_then(|value| value.get("elapsed_ms")).and_then(Value::as_u64) { preview.push_str(&format!(" · {}", duration_label(ms))); }
-    let body = if event.stage == "failure_context" { failure_context(&event.payload) } else { html! { <pre class="mt-2 whitespace-pre-wrap break-words text-xs">{format_payload(&event.payload)}</pre> } };
+    let body = if event.stage == "failure_context" { failure_context(&event.payload) } else { html! {
+        <pre class="mt-2 whitespace-pre-wrap break-words text-xs">
+            {format_payload(&event.payload)}
+        </pre>
+    } };
     let context = show_entry.then(|| format!("{} · Attempt {}", event.headword.as_deref().unwrap_or("Source record"), event.attempt));
     let date = Date::new(&JsValue::from_f64(event.timestamp_ms as f64));
     let time = format!("{:04}-{:02}-{:02} {}", date.get_full_year(), date.get_month() + 1, date.get_date(), time_label(event.timestamp_ms));

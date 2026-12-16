@@ -45,7 +45,16 @@ pub fn article_header(props: &ArticleHeaderProps) -> Html {
             <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <p class="font-mono text-xs text-muted break-all">{format!("docs/{path}")}</p>
                 <div class="flex items-center gap-2">
-                    <IconButton class={button_classes.clone()} title={label} label={label} on_click={props.on_toggle_raw.clone()} data={DataAttributes::default().with("data-docs-source-toggle", "")} icon={IconData::LUCIDE_CODE} width="17px" height="17px" />
+                    <IconButton
+                        class={button_classes.clone()}
+                        title={label}
+                        label={label}
+                        on_click={props.on_toggle_raw.clone()}
+                        data={DataAttributes::default().with("data-docs-source-toggle", "")}
+                        icon={IconData::LUCIDE_CODE}
+                        width="17px"
+                        height="17px"
+                    />
                     <a
                         class={button_classes}
                         title="View on GitHub"
@@ -54,7 +63,11 @@ pub fn article_header(props: &ArticleHeaderProps) -> Html {
                         rel="noopener noreferrer"
                         href={github_url}
                     >
-                        <Icon data={IconData::LUCIDE_EXTERNAL_LINK} width="17px" height="17px" />
+                        <Icon
+                            data={IconData::LUCIDE_EXTERNAL_LINK}
+                            width="17px"
+                            height="17px"
+                        />
                     </a>
                 </div>
             </div>

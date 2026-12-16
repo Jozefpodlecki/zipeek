@@ -1,3 +1,5 @@
+mod controls;
+pub use controls::{CatalogueControl, CatalogueControlOption};
 mod catalogue;
 mod edits;
 mod exercise;

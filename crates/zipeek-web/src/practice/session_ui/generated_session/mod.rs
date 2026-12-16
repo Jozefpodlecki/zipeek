@@ -55,7 +55,15 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
                 html! {
                     <div role="alert" class="mx-auto max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-5">
                         <p>{format!("The saved picture exercise is invalid: {error}")}</p>
-                        <IconButton class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white" title="Regenerate image" label="Regenerate image" on_click={props.on_regenerate.clone()} icon={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
+                        <IconButton
+                            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white"
+                            title="Regenerate image"
+                            label="Regenerate image"
+                            on_click={props.on_regenerate.clone()}
+                            icon={IconData::LUCIDE_REFRESH_CW}
+                            width="20px"
+                            height="20px"
+                        />
                     </div>
                 }
             } else {
@@ -144,7 +152,12 @@ fn generation_warnings(props: &GenerationWarningsProps) -> Html {
     }
     html! {
         <aside class="flex items-start gap-2 rounded-lg border border-line bg-raised p-3 text-xs text-ink" role="status" data-practice-generation-warning="">
-            <Icon data={IconData::LUCIDE_INFO} width="16px" height="16px" class="shrink-0 text-accent" />
+            <Icon
+                data={IconData::LUCIDE_INFO}
+                width="16px"
+                height="16px"
+                class="shrink-0 text-accent"
+            />
             <div class="min-w-0 flex-1 space-y-1">
                 <p class="font-medium">{"Generation warning"}</p>
                 {for props.warnings.iter().map(|warning| {
@@ -157,7 +170,15 @@ fn generation_warnings(props: &GenerationWarningsProps) -> Html {
                     html! { <p class="text-muted">{message}</p> }
                 })}
             </div>
-            <IconButton class="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent" title="Dismiss warning" label="Dismiss warning" on_click={dismiss} icon={IconData::LUCIDE_X} width="14px" height="14px" />
+            <IconButton
+                class="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+                title="Dismiss warning"
+                label="Dismiss warning"
+                on_click={dismiss}
+                icon={IconData::LUCIDE_X}
+                width="14px"
+                height="14px"
+            />
         </aside>
     }
 }

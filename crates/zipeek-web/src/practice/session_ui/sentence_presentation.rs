@@ -26,7 +26,15 @@ pub fn sentence_prompt(props: &SentencePromptProps) -> Html {
                 <p class={classes!("min-w-0", "font-semibold", "leading-relaxed", if props.source_is_chinese { typography.prompt() } else { classes!("text-xl") })}
                     data-generated-translation-source={props.translation.then_some("")} lang={if props.source_is_chinese { "zh-Hans" } else { "en" }}>{&props.source}</p>
                 if let Some(audio) = &props.audio {
-                    <IconButton class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line text-ui-secondary hover:bg-raised hover:text-ink" label="Play Chinese sentence audio" title="Play Chinese sentence audio" on_click={audio.clone()} icon={IconData::LUCIDE_VOLUME_2} width="18" height="18" />
+                    <IconButton
+                        class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line text-ui-secondary hover:bg-raised hover:text-ink"
+                        label="Play Chinese sentence audio"
+                        title="Play Chinese sentence audio"
+                        on_click={audio.clone()}
+                        icon={IconData::LUCIDE_VOLUME_2}
+                        width="18"
+                        height="18"
+                    />
                 }
             </div>
             if props.source_is_chinese && !props.pinyin.is_empty() {
@@ -74,13 +82,43 @@ pub fn sentence_actions(props: &SentenceActionsProps) -> Html {
     html! {
         <div class="flex flex-wrap justify-end gap-3" data-practice-action-row="" data-sentence-builder-actions={builder.then_some("")}>
             if let Some(undo) = &props.undo {
-                <IconButton class={secondary} disabled={!props.has_selection} on_click={undo.clone()} label="Undo" title="Undo" data={DataAttributes::default().with("data-transformation-undo", transformation.then_some(""))} icon={IconData::LUCIDE_UNDO_2} width="20" height="20" />
+                <IconButton
+                    class={secondary}
+                    disabled={!props.has_selection}
+                    on_click={undo.clone()}
+                    label="Undo"
+                    title="Undo"
+                    data={DataAttributes::default().with("data-transformation-undo", transformation.then_some(""))}
+                    icon={IconData::LUCIDE_UNDO_2}
+                    width="20"
+                    height="20"
+                />
             }
             if let Some(reset) = &props.reset {
-                <IconButton class={secondary} disabled={!translation && !props.has_selection && !props.evaluating} on_click={reset.clone()} label={reset_label} title={reset_label} data={DataAttributes::default().with("data-transformation-reset", transformation.then_some(""))} icon={if props.evaluating { IconData::LUCIDE_X } else { IconData::LUCIDE_ROTATE_CCW }} width="20" height="20" />
+                <IconButton
+                    class={secondary}
+                    disabled={!translation && !props.has_selection && !props.evaluating}
+                    on_click={reset.clone()}
+                    label={reset_label}
+                    title={reset_label}
+                    data={DataAttributes::default().with("data-transformation-reset", transformation.then_some(""))}
+                    icon={if props.evaluating { IconData::LUCIDE_X } else { IconData::LUCIDE_ROTATE_CCW }}
+                    width="20"
+                    height="20"
+                />
             }
             if let Some(check) = &props.check {
-                <IconButton class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white transition-colors hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none" disabled={!props.can_check || props.evaluating} on_click={check.clone()} label="Check answer" title="Check answer" data={DataAttributes::default().with("data-sentence-transformation-check", transformation.then_some("")).with("data-practice-primary-action", "").with("data-generated-translation-submit", translation.then_some("")).with("data-sentence-builder-check", builder.then_some(""))} icon={IconData::LUCIDE_CHECK} width="20" height="20" />
+                <IconButton
+                    class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white transition-colors hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+                    disabled={!props.can_check || props.evaluating}
+                    on_click={check.clone()}
+                    label="Check answer"
+                    title="Check answer"
+                    data={DataAttributes::default().with("data-sentence-transformation-check", transformation.then_some("")).with("data-practice-primary-action", "").with("data-generated-translation-submit", translation.then_some("")).with("data-sentence-builder-check", builder.then_some(""))}
+                    icon={IconData::LUCIDE_CHECK}
+                    width="20"
+                    height="20"
+                />
             }
         </div>
     }

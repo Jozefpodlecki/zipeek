@@ -8,6 +8,8 @@ use yew_icons::IconData;
 pub struct ChoiceCardProps {
     pub label: AttrValue,
     pub selected: bool,
+    #[prop_or_default]
+    pub disabled: bool,
     pub on_select: Callback<()>,
     #[prop_or_default]
     pub description: AttrValue,
@@ -33,7 +35,7 @@ pub fn choice_card(props: &ChoiceCardProps) -> Html {
     );
     let on_click = props.on_select.reform(|_: MouseEvent| ());
     html! {
-        <Button {class} pressed={props.selected.to_string()} data={props.data.clone()} {on_click}>
+        <Button {class} disabled={props.disabled} pressed={props.selected.to_string()} data={props.data.clone()} {on_click}>
             <ChoiceContent label={props.label.clone()} description={props.description.clone()}
                 icon={props.icon} selected={props.selected} show_check={props.show_check} />
         </Button>

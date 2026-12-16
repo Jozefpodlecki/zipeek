@@ -40,7 +40,11 @@ pub fn set_panel(props: &SetPanelProps) -> Html {
                 <MaterialSetSummary set={props.set.clone()} progress={props.progress.clone()} />
                 <div class="flex shrink-0 flex-col gap-1">
                     <BusyButton pending={pending} title={action_label} label={action_label} disabled={!props.acquisition.actionable()} on_click={acquire} class={ACTION_CLASSES}>
-                        <Icon data={action_icon} width="18px" height="18px" />
+                        <Icon
+                            data={action_icon}
+                            width="18px"
+                            height="18px"
+                        />
                     </BusyButton>
                     if acquired {
                         <MaterialPracticeAction set={props.set.clone()} />
@@ -48,7 +52,11 @@ pub fn set_panel(props: &SetPanelProps) -> Html {
                 </div>
             </div>
             if let SetAcquisition::Failed(error) = &props.acquisition {
-                <InlineError message="Acquisition failed" code="courses-acquisition" details={error.to_string()} />
+                <InlineError
+                    message="Acquisition failed"
+                    code="courses-acquisition"
+                    details={error.to_string()}
+                />
             }
         </article>
     }

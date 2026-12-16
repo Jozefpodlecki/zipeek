@@ -94,7 +94,12 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
             </div>
             {match &state.review {
                 Some(Review::Assessed(SentenceAssessment::Accepted(content))) => html! {
-                    <SentenceDetails hanzi={content.draft().hanzi().to_owned()} pinyin={content.pinyin().to_owned()} explanation={content.explanation().to_owned()} analysis={content.analysis().clone()} />
+                    <SentenceDetails
+                        hanzi={content.draft().hanzi().to_owned()}
+                        pinyin={content.pinyin().to_owned()}
+                        explanation={content.explanation().to_owned()}
+                        analysis={content.analysis().clone()}
+                    />
                 },
                 Some(Review::Assessed(SentenceAssessment::NeedsCorrection { explanation, suggested_revision })) => html! {
                     <div class="space-y-2 border-t border-line pt-3">
@@ -113,7 +118,12 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
                         if let Some(context) = &sentence.intended_meaning {
                             <p class={Typography::BodyMuted.class()}>{format!("Saved intended meaning: {context}")}</p>
                         }
-                        <SentenceDetails hanzi={sentence.hanzi.clone()} pinyin={sentence.pinyin.clone()} explanation={sentence.explanation.clone()} analysis={sentence.analysis.clone()} />
+                        <SentenceDetails
+                            hanzi={sentence.hanzi.clone()}
+                            pinyin={sentence.pinyin.clone()}
+                            explanation={sentence.explanation.clone()}
+                            analysis={sentence.analysis.clone()}
+                        />
                     </div>
                 },
                 None => Html::default(),

@@ -171,13 +171,34 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
                     {for MistakeLimit::ALL.into_iter().map(|value| {
                         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::MistakeLimit(value));
                         let label = value.count().map_or_else(|| "Unlimited".to_owned(), |count| count.to_string());
-                        html! { <Button class={choice_class(config.mistake_limit == value)} pressed={(config.mistake_limit == value).to_string()} on_click={onclick}><>{label}</></Button> }
+                        html! {
+                            <Button
+                                class={choice_class(config.mistake_limit == value)}
+                                pressed={(config.mistake_limit == value).to_string()}
+                                on_click={onclick}
+                            >
+                                <>
+                                    {label}
+                                </>
+                            </Button>
+                        }
                     })}
                 </div>
                 <div class={FlowStyle::ActionRow.class()} role="group" aria-label="Mistake behaviour">
                     {for [(Assistance::Hint, "Hint"), (Assistance::Fail, "Fail"), (Assistance::HintThenFail, "Hint then fail")].into_iter().map(|(value, label)| {
                         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Assistance(value));
-                        html! { <Button class={choice_class(config.assistance == value)} pressed={(config.assistance == value).to_string()} disabled={config.mistake_limit == MistakeLimit::Unlimited} on_click={onclick}><>{label}</></Button> }
+                        html! {
+                            <Button
+                                class={choice_class(config.assistance == value)}
+                                pressed={(config.assistance == value).to_string()}
+                                disabled={config.mistake_limit == MistakeLimit::Unlimited}
+                                on_click={onclick}
+                            >
+                                <>
+                                    {label}
+                                </>
+                            </Button>
+                        }
                     })}
                 </div>
             </div>

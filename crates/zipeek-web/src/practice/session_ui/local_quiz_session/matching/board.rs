@@ -109,14 +109,29 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                     let audio = prepared_audio.as_ref().and_then(|value| value.as_ref().ok()).and_then(|items| items.get(index)).cloned();
                                     if let Some(audio) = audio {
                                         let progress = if active_audio == Some(id) { playback_progress } else { 0.0 };
-                                        html! { <PlaybackWaveform peaks={audio.peaks().to_vec()} progress={progress} duration_seconds={audio.duration_seconds()} /> }
+                                        html! {
+                                            <PlaybackWaveform
+                                                peaks={audio.peaks().to_vec()}
+                                                progress={progress}
+                                                duration_seconds={audio.duration_seconds()}
+                                            />
+                                        }
                                     } else { Html::default() }
                                 } else {
                                     let text = if reverse { question.option_for(word) } else { question.prompt_for(word) };
                                     html! {<>
                                         <span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{text}</span>
-                                        {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", true) | ("eng-pinyin", false)) { html! { <SenseBadges codes={word.parts_of_speech.clone()} categories={word.categories.clone()} /> } } else { Html::default() }}
-                                        {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}
+                                        {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", true) | ("eng-pinyin", false)) { html! {
+                                            <SenseBadges
+                                                codes={word.parts_of_speech.clone()}
+                                                categories={word.categories.clone()}
+                                            />
+                                        } } else { Html::default() }}
+                                        {if is_hanzi && props.show_pinyin { html! {
+                                            <span class="mt-1 block text-center text-sm text-muted">
+                                                {&word.pinyin}
+                                            </span>
+                                        } } else { Html::default() }}
                                     </>}
                                 }}
                             </Button>
@@ -155,8 +170,17 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                         });
                         html! {
                             <Button key={id} class={matching_tile_classes(disabled, was_wrong, is_selected)} pressed={is_selected.to_string()} disabled={disabled && !play_hanzi_audio} on_click={on_pick} data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}>{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
-                                {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", false) | ("eng-pinyin", true) | ("audio-meaning", false)) { html! { <SenseBadges codes={word.parts_of_speech.clone()} categories={word.categories.clone()} /> } } else { Html::default() }}
-                                {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}</Button>
+                                {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", false) | ("eng-pinyin", true) | ("audio-meaning", false)) { html! {
+                                    <SenseBadges
+                                        codes={word.parts_of_speech.clone()}
+                                        categories={word.categories.clone()}
+                                    />
+                                } } else { Html::default() }}
+                                {if is_hanzi && props.show_pinyin { html! {
+                                    <span class="mt-1 block text-center text-sm text-muted">
+                                        {&word.pinyin}
+                                    </span>
+                                } } else { Html::default() }}</Button>
                         }
                     })}
                 </div>

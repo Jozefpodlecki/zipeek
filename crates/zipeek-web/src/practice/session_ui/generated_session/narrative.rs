@@ -117,7 +117,15 @@ pub fn story_practice(props: &StoryProps) -> Html {
                         disabled={already_used || answered} {onclick}>{word}</button> }
                 })}
             </div>
-            <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(reviewed.is_some())} actions={if reviewed.is_some() { Html::default() } else { html! { <div class="flex justify-end"><ExercisePrimaryAction label="Check answers" on_activate={on_check} disabled={!completed} /></div> } } }>
+            <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(reviewed.is_some())} actions={if reviewed.is_some() { Html::default() } else { html! {
+                <div class="flex justify-end">
+                    <ExercisePrimaryAction
+                        label="Check answers"
+                        on_activate={on_check}
+                        disabled={!completed}
+                    />
+                </div>
+            } } }>
             if let Some(correct) = *reviewed {
                 <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} theme_neutral=true {on_continue}>
                     <p class={Typography::BodyMuted.class()}>{if correct { "All gaps are correct." } else { "Review the completed passage and continue." }}</p>
@@ -170,7 +178,11 @@ pub fn reading_practice(props: &ReadingProps) -> Html {
                 })}
             </div>
             <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={selected.is_none()}>
-                <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px"/>
+                <Icon
+                    data={IconData::LUCIDE_CHECK}
+                    width="18px"
+                    height="18px"
+                />
             </ExercisePrimaryAction>
             </ExerciseSurface>
         </div>
@@ -247,7 +259,11 @@ pub fn conversation_practice(props: &ConversationProps) -> Html {
                 })}
             </div>
             <ExercisePrimaryAction label={if state.turn_index + 1 == props.content.turns.len() { "Finish" } else { "Reply" }} on_activate={on_next} disabled={state.selection.is_none()}>
-                <Icon data={IconData::LUCIDE_ARROW_RIGHT} width="18px" height="18px"/>
+                <Icon
+                    data={IconData::LUCIDE_ARROW_RIGHT}
+                    width="18px"
+                    height="18px"
+                />
             </ExercisePrimaryAction>
             </ExerciseSurface>
         </div>

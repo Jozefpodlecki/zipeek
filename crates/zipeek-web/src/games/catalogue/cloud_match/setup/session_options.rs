@@ -24,7 +24,17 @@ pub fn session_options(props: &SessionOptionsProps) -> Html {
                             Callback::from(move |_| setup.dispatch(SetupAction::Length(length)))
                         };
                         let length_classes = classes!("rounded-lg", "border", "px-2", "py-3", "text-sm", if selected {"border-brand-action"} else {"border-line"}, if selected {"bg-brand-action"} else {""}, if selected {"text-white"} else {""});
-                        html! {<Segment selected={selected} class={length_classes} on_select={on_select}><>{label}</></Segment>}
+                        html! {
+                            <Segment
+                                selected={selected}
+                                class={length_classes}
+                                on_select={on_select}
+                            >
+                                <>
+                                    {label}
+                                </>
+                            </Segment>
+                        }
                     })}
                 </div>
             </div>
@@ -38,7 +48,17 @@ pub fn session_options(props: &SessionOptionsProps) -> Html {
                             Callback::from(move |_| setup.dispatch(SetupAction::Lives(lives)))
                         };
                         let lives_classes = classes!("rounded-lg", "border", "px-2", "py-3", "text-sm", if selected {"border-brand-action"} else {"border-line"}, if selected {"bg-brand-action"} else {""}, if selected {"text-white"} else {""});
-                        html! {<Segment selected={selected} class={lives_classes} on_select={on_select}><>{label}</></Segment>}
+                        html! {
+                            <Segment
+                                selected={selected}
+                                class={lives_classes}
+                                on_select={on_select}
+                            >
+                                <>
+                                    {label}
+                                </>
+                            </Segment>
+                        }
                     })}
                 </div>
             </div>

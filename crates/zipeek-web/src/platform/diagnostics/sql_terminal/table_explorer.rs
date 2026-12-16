@@ -36,10 +36,23 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
         <aside aria-label="Database tables" class={classes!("flex", "min-h-0", "shrink-0", "flex-col", "gap-2", "border-b", "border-line", "p-2", "lg:border-b-0", "lg:border-r", if *collapsed { "lg:w-12" } else { "max-h-[30%] lg:max-h-none lg:w-64" })}>
             <div class="flex shrink-0 items-center gap-2 text-sm font-semibold">
                 if !*collapsed {
-                    <Icon data={IconData::LUCIDE_DATABASE} width="18" height="18" />
+                    <Icon
+                        data={IconData::LUCIDE_DATABASE}
+                        width="18"
+                        height="18"
+                    />
                     <span class="flex-1">{"Tables"}</span>
                 }
-                <IconButton on_click={toggle} expanded={(!*collapsed).to_string()} label={if *collapsed { "Expand tables" } else { "Collapse tables" }} title={if *collapsed { "Expand tables" } else { "Collapse tables" }} class="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent" icon={if *collapsed { IconData::LUCIDE_CHEVRON_RIGHT } else { IconData::LUCIDE_CHEVRON_LEFT }} width="16" height="16" />
+                <IconButton
+                    on_click={toggle}
+                    expanded={(!*collapsed).to_string()}
+                    label={if *collapsed { "Expand tables" } else { "Collapse tables" }}
+                    title={if *collapsed { "Expand tables" } else { "Collapse tables" }}
+                    class="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+                    icon={if *collapsed { IconData::LUCIDE_CHEVRON_RIGHT } else { IconData::LUCIDE_CHEVRON_LEFT }}
+                    width="16"
+                    height="16"
+                />
             </div>
             <div class={if *collapsed { "hidden" } else { "flex min-h-0 flex-1 flex-col gap-2" }}>
             <TextField
@@ -66,7 +79,11 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
                                 "focus-visible:outline-2", "focus-visible:outline-accent",
                                 if active { "bg-brand-action text-white" } else { "hover:bg-accent-soft" },
                             )}>
-                            <Icon data={IconData::LUCIDE_TABLE} width="16" height="16" />
+                            <Icon
+                                data={IconData::LUCIDE_TABLE}
+                                width="16"
+                                height="16"
+                            />
                             <span class="min-w-0 truncate">{name}</span>
                         </button>
                     }

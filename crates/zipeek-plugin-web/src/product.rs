@@ -1,5 +1,5 @@
 use zipeek_application::dictionary::LexicalEntryDescriptor;
-use zipeek_application::preferences::LexicalFieldSetting;
+use zipeek_application::preferences::{LexicalFieldSetting, PresentationLayout};
 
 use crate::{ReservedRoute, WebPlugin, WebPluginRegistry, WebRegistrationError};
 
@@ -7,6 +7,7 @@ pub struct ProductComposition {
     pub plugins: &'static [WebPlugin],
     pub drawer_order: &'static [&'static str],
     pub browse_defaults: &'static [LexicalFieldSetting],
+    pub browse_layout: PresentationLayout,
     pub browse_example: fn() -> LexicalEntryDescriptor,
 }
 

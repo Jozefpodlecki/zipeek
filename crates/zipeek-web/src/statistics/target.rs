@@ -165,11 +165,41 @@ pub fn target_selector() -> Html {
                 options={once(SelectOption::new("", "No target")).chain(HskSystem::ALL.into_iter().flat_map(|system| system.levels().iter().copied()).map(|level| SelectOption::new(format!("{}:{}", level.system().number(), level.as_i32()), level.badge_label()))).collect::<Vec<_>>()} /></label>
             {match context.state {
                 TargetState::Unselected => Html::default(),
-                TargetState::Loading => html! {<p class={Typography::Caption.class()} role="status">{"Loading target progress…"}</p>},
-                TargetState::Failed(error) => html! {<p class={Typography::Caption.class()} role="alert">{error}</p>},
+                TargetState::Loading => html! {
+                    <p
+                        class={Typography::Caption.class()}
+                        role="status"
+                    >
+                        {"Loading target progress…"}
+                    </p>
+                },
+                TargetState::Failed(error) => html! {
+                    <p
+                        class={Typography::Caption.class()}
+                        role="alert"
+                    >
+                        {error}
+                    </p>
+                },
                 TargetState::Ready(value) => match value.percentage() {
-                    Some(percent) => html! {<><p class="text-sm tabular-nums">{format!("{} / {} recognized · {:.0}%", value.recognized, value.total, percent)}</p><div class="h-2 overflow-hidden rounded-full bg-raised"><div class="h-full rounded-full bg-accent" style={format!("width:{percent}%")}/></div></>},
-                    None => html! {<p class={Typography::Caption.class()}>{"No dictionary entries for this target."}</p>},
+                    Some(percent) => html! {
+                        <>
+                            <p class="text-sm tabular-nums">
+                                {format!("{} / {} recognized · {:.0}%", value.recognized, value.total, percent)}
+                            </p>
+                            <div class="h-2 overflow-hidden rounded-full bg-raised">
+                                <div
+                                    class="h-full rounded-full bg-accent"
+                                    style={format!("width:{percent}%")}
+                                />
+                            </div>
+                        </>
+                    },
+                    None => html! {
+                        <p class={Typography::Caption.class()}>
+                            {"No dictionary entries for this target."}
+                        </p>
+                    },
                 }
             }}
             <p class={Typography::Caption.class()}>{"Recognition of dictionary entries in this HSK band, not overall proficiency."}</p>

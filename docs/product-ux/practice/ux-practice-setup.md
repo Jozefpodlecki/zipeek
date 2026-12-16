@@ -1,5 +1,7 @@
 # Ux Practice Setup
 
+Fixed supplied WASM E0382 ownership errors in preset and translation component properties by cloning owned strings at both use sites. Writing character policy, mode, prefill, guidance and assistance now consume catalogue options and validate typed candidates. Matching column-order visibility uses catalogue relations and selected format codes. Build Hanzi assembly mode, distractors and complexity, Word Mosaics length and pairs, and narrative counts and story pinyin choices consume catalogue options through shared controls. Existing typed numeric bounds and story gap constraint remain. Boolean switches, remaining authored/phrase controls, global option admission, exact material suitability, presentation metadata, live recovery admission and aliases remain pending. No schema, dependency or storage changes. Cargo/rustc unavailable; compiler and runtime acceptance deferred.
+
 > **Current approved target behavior:** [Vocabulary selection and exclusions](../../dictionary-data/vocabulary/vocabulary-selection.md), [profile portability](../../learning-practice/practice/practice-profile-portability.md). Older implementation descriptions below record prior contracts and may not match the latest approved behavior or verified source.
 
 

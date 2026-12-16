@@ -10,14 +10,15 @@ use zipeek_db::{
 };
 
 use super::DbError;
-use zipeek_db::practice::{ExerciseDefinitionRecord, decode_exercise_catalogue, exercise_catalogue_sql};
+use zipeek_db::practice::ExerciseDefinitionRecord;
+use super::ExerciseCatalogueRepository;
 
 pub use zipeek_db::contracts::DatabaseInfo;
 
 #[derive(Clone)]
 pub struct Database {
     session: Rc<()>,
-    exercise_catalogue: Rc<Vec<ExerciseDefinitionRecord>>,
+    exercise_catalogue: ExerciseCatalogueRepository,
     handle: DatabaseHandle,
     scope: Option<DictionaryRequestIdentity>,
     pub info: DatabaseInfo,
@@ -36,7 +37,7 @@ impl Database {
             let info = native.open().await?;
             let mut database = Self {
                 session: Rc::new(()),
-                exercise_catalogue: Rc::new(Vec::new()),
+                exercise_catalogue: ExerciseCatalogueRepository::default(),
                 handle: DatabaseHandle::Native(native),
                 scope: None,
                 info,
@@ -50,7 +51,7 @@ impl Database {
         let db_info = handle.info()?;
         let mut database = Self {
             session: Rc::new(()),
-            exercise_catalogue: Rc::new(Vec::new()),
+            exercise_catalogue: ExerciseCatalogueRepository::default(),
             handle: DatabaseHandle::Browser(handle),
             scope: None,
             info: DatabaseInfo {
@@ -74,19 +75,16 @@ impl Database {
     }
 
     async fn load_exercise_catalogue(&mut self) -> Result<(), DbError> {
-        let rows = self.query(&exercise_catalogue_sql(), vec![]).await?;
-        let records = decode_exercise_catalogue(rows)
-            .map_err(|error| DbError::Decode(error.to_string()))?;
-        self.exercise_catalogue = Rc::new(records);
+        self.exercise_catalogue = ExerciseCatalogueRepository::load(self).await?;
         Ok(())
     }
 
-    pub fn exercise_definitions(&self) -> &[ExerciseDefinitionRecord] {
-        self.exercise_catalogue.as_slice()
+    pub fn exercise_catalogue(&self) -> &ExerciseCatalogueRepository {
+        &self.exercise_catalogue
     }
 
-    pub fn exercise_definition(&self, code: &str) -> Option<&ExerciseDefinitionRecord> {
-        self.exercise_catalogue.iter().find(|record| record.exercise_code == code)
+    pub fn exercise_definitions(&self) -> &[ExerciseDefinitionRecord] {
+        self.exercise_catalogue.definitions()
     }
 
     async fn validate_contract(&self) -> Result<(), DbError> {

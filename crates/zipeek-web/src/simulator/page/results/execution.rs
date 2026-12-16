@@ -36,7 +36,20 @@ pub fn report_state_icon(task: &SimulatorTaskState) -> Html {
         TaskPhase::Running => (IconData::LUCIDE_ACTIVITY, "text-accent", "Running"),
         TaskPhase::Idle => (IconData::LUCIDE_FILE_TEXT, "text-muted", "Ready"),
     };
-    html! {<span class={color} title={label} role="img" aria-label={label}><Icon data={icon} width="17px" height="17px" /></span>}
+    html! {
+        <span
+            class={color}
+            title={label}
+            role="img"
+            aria-label={label}
+        >
+            <Icon
+                data={icon}
+                width="17px"
+                height="17px"
+            />
+        </span>
+    }
 }
 
 pub fn report_stop_action(task: &SimulatorTaskState, onclick: Callback<MouseEvent>) -> Html {
@@ -44,7 +57,16 @@ pub fn report_stop_action(task: &SimulatorTaskState, onclick: Callback<MouseEven
         return Html::default();
     }
     html! {
-        <IconButton on_click={onclick} disabled={task.phase == TaskPhase::Stopping} title="Stop simulation" label="Stop simulation" class="grid size-10 place-items-center rounded-md text-danger cursor-theme-pointer hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_SQUARE} width="17px" height="17px" />
+        <IconButton
+            on_click={onclick}
+            disabled={task.phase == TaskPhase::Stopping}
+            title="Stop simulation"
+            label="Stop simulation"
+            class="grid size-10 place-items-center rounded-md text-danger cursor-theme-pointer hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+            icon={IconData::LUCIDE_SQUARE}
+            width="17px"
+            height="17px"
+        />
     }
 }
 
@@ -82,9 +104,19 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
             {match tab {
                 ReportTab::Overview => html! {<Overview task={task.clone()} />},
                 ReportTab::Learning => html! {<HistoryReport scenario={task.scenario.clone()} />},
-                ReportTab::Exercises | ReportTab::Games => html! {<ActivityBreakdown task={task.clone()} games={tab == ReportTab::Games} />},
+                ReportTab::Exercises | ReportTab::Games => html! {
+                    <ActivityBreakdown
+                        task={task.clone()}
+                        games={tab == ReportTab::Games}
+                    />
+                },
                 ReportTab::Performance => html! {<Performance task={task.clone()} />},
-                ReportTab::Diagnostics => html! {<ExecutionDetails task={task.clone()} configuration={props.configuration} />},
+                ReportTab::Diagnostics => html! {
+                    <ExecutionDetails
+                        task={task.clone()}
+                        configuration={props.configuration}
+                    />
+                },
             }}
             </div>
         </div>
@@ -199,7 +231,11 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
             if let Some(error) = &task.error {
                 <section data-simulator-error="" class="space-y-2 rounded-lg border border-line bg-raised p-3" role="alert">
                     <div class="flex items-center gap-2 text-sm font-semibold">
-                        <Icon data={IconData::LUCIDE_INFO} width="18px" height="18px" />
+                        <Icon
+                            data={IconData::LUCIDE_INFO}
+                            width="18px"
+                            height="18px"
+                        />
                         {"Execution failed"}
                     </div>
                     <p class="break-all text-xs tabular-nums text-muted">{error.code()}</p>
@@ -208,7 +244,15 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
                         <summary class="cursor-theme-pointer text-sm font-medium">{"Technical details"}</summary>
                         <p class="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-xs">{error.to_string()}</p>
                     </details>
-                    <IconButton on_click={on_copy} label="Copy report" title="Copy report" class="grid size-9 place-items-center rounded-md border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_COPY} width="16px" height="16px" />
+                    <IconButton
+                        on_click={on_copy}
+                        label="Copy report"
+                        title="Copy report"
+                        class="grid size-9 place-items-center rounded-md border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                        icon={IconData::LUCIDE_COPY}
+                        width="16px"
+                        height="16px"
+                    />
                 </section>
             }
             if task.phase != TaskPhase::Idle {

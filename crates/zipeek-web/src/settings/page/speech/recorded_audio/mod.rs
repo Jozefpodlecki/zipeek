@@ -52,8 +52,31 @@ pub fn recorded_audio() -> Html {
             </SearchFrame>
             if !text.trim().is_empty() {
                 {match result.as_ref() {
-                    None => html! {<LoadingState label="Searching recordings" class="flex justify-center" />},
-                    Some(Err(error)) => html! {<div role="alert" class="flex items-center gap-2 text-sm"><span class="flex-1">{error}</span><IconButton variant={ButtonVariant::CompactIconOutline} title="Retry lookup" label="Retry lookup" on_click={retry} icon={IconData::LUCIDE_ROTATE_CCW} width="18px" height="18px" /></div>},
+                    None => html! {
+                        <LoadingState
+                            label="Searching recordings"
+                            class="flex justify-center"
+                        />
+                    },
+                    Some(Err(error)) => html! {
+                        <div
+                            role="alert"
+                            class="flex items-center gap-2 text-sm"
+                        >
+                            <span class="flex-1">
+                                {error}
+                            </span>
+                            <IconButton
+                                variant={ButtonVariant::CompactIconOutline}
+                                title="Retry lookup"
+                                label="Retry lookup"
+                                on_click={retry}
+                                icon={IconData::LUCIDE_ROTATE_CCW}
+                                width="18px"
+                                height="18px"
+                            />
+                        </div>
+                    },
                     Some(Ok(result)) => {
                         let page = &result.page;
                         let glosses = &result.glosses;
@@ -61,7 +84,13 @@ pub fn recorded_audio() -> Html {
                         html! {
                             <div class="space-y-2">
                                 if page.total == 0 { <p class={Typography::BodyMuted.class()}>{"No matching recordings"}</p> }
-                                {for page.assets.iter().map(|asset| html! { <RecordingRow key={format!("{}-{}-{}", asset.revision(), asset.key(), asset.is_syllable())} asset={asset.clone()} gloss={glosses.get(asset.key()).cloned()} /> })}
+                                {for page.assets.iter().map(|asset| html! {
+                                    <RecordingRow
+                                        key={format!("{}-{}-{}", asset.revision(), asset.key(), asset.is_syllable())}
+                                        asset={asset.clone()}
+                                        gloss={glosses.get(asset.key()).cloned()}
+                                    />
+                                })}
                                 if pages > 1 {
                                     <div class="flex items-center justify-center gap-3 text-sm" aria-label="Recording pages">
                                         <PageStepper button_class={style} previous_disabled={page_index == 0} next_disabled={page_index + 1 >= pages} previous_label="Previous page" next_label="Next page" on_previous={previous} on_next={next}>

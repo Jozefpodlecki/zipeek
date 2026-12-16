@@ -33,11 +33,19 @@ fn cloud_match_navigation() -> Html {
                 class="grid size-10 shrink-0 scroll-mt-24 place-items-center rounded-lg border border-line text-accent hover:bg-raised"
                 aria-label="All games"
             >
-                <Icon data={IconData::LUCIDE_ARROW_LEFT} width="20" height="20" />
+                <Icon
+                    data={IconData::LUCIDE_ARROW_LEFT}
+                    width="20"
+                    height="20"
+                />
             </a>
             <div>
                 <h1 class="flex items-center gap-2 text-2xl font-bold">
-                    <Icon data={IconData::LUCIDE_CLOUD} width="25" height="25" />
+                    <Icon
+                        data={IconData::LUCIDE_CLOUD}
+                        width="25"
+                        height="25"
+                    />
                     {"Cloud Match"}
                 </h1>
                 <p class={Typography::BodyMuted.class()}>

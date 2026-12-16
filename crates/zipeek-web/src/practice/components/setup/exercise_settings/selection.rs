@@ -21,8 +21,9 @@ pub struct SelectionSettingsProps {
 #[function_component(SelectionSettings)]
 pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
     let database = use_dictionary().database().expect("Ready dictionary required");
-    let Some(definition) = database.exercise_definition("multiple-choice") else {
-        return html! { <p role="alert">{"Exercise configuration is unavailable."}</p> };
+    let definition = match database.exercise_catalogue().require("multiple-choice") {
+        Ok(definition) => definition,
+        Err(error) => return html! { <p role="alert">{error.to_string()}</p> },
     };
     let configuration = &definition.configuration;
     let formats = configuration.options_for("formats");

@@ -61,7 +61,11 @@ pub fn grammar_material(props: &GrammarMaterialProps) -> Html {
     html! {
         <section class={PanelStyle::Surface.class()} data-practice-grammar-material="" aria-label="Grammar material">
             <h3 class="flex items-center gap-2 font-semibold">
-                <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_BOOK_OPEN}
+                    width="18px"
+                    height="18px"
+                />
                 {"Grammar patterns"}
             </h3>
             if props.transformation && props.narrative {
@@ -69,12 +73,28 @@ pub fn grammar_material(props: &GrammarMaterialProps) -> Html {
                     {for [(GrammarGroup::Transformation, "Sentence Transformation", "transformation"), (GrammarGroup::Narrative, "Stories, reading and conversations", "narrative")].into_iter().map(|(candidate, title, id)| {
                         let active = active.clone();
                         let on_click = Callback::from(move |_| active.set(candidate));
-                        html! { <Button class={CONFIG_CHOICE_CLASS} label={title} pressed={(group == candidate).to_string()} {on_click} data={DataAttributes::default().with("data-grammar-material-group", id)}><span>{title}</span></Button> }
+                        html! {
+                            <Button
+                                class={CONFIG_CHOICE_CLASS}
+                                label={title}
+                                pressed={(group == candidate).to_string()}
+                                {on_click}
+                                data={DataAttributes::default().with("data-grammar-material-group", id)}
+                            >
+                                <span>
+                                    {title}
+                                </span>
+                            </Button>
+                        }
                     })}
                 </div>
             }
             <p class={Typography::Caption.class()}>{format!("Choose patterns for {label}. Use all patterns or select a focused subset.")}</p>
-            <GrammarPatternPicker key={key} selected={selection} {on_change} />
+            <GrammarPatternPicker
+                key={key}
+                selected={selection}
+                {on_change}
+            />
         </section>
     }
 }

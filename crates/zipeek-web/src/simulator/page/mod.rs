@@ -214,11 +214,56 @@ pub fn learning_simulator() -> Html {
             if *active_tab == SimulatorTab::Targets {
             <Button on_click={on_small_preset} class="rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised">{"Small scenario"}</Button>
             <div class={GridStyle::WideCatalogue.class()}>
-                <RangeField label="Months of history" icon={RangeFieldIcon::History} field_id="months" min={1} max={6} step={1} value={usize::from(configuration.months)} on_change={on_months} />
-                <RangeField label="Vocabulary" icon={RangeFieldIcon::Vocabulary} field_id="vocabulary" min={0} max={4000} step={25} value={configuration.vocabulary_items} on_change={on_vocabulary} />
-                <RangeField label="Hanzi" icon={RangeFieldIcon::Hanzi} field_id="hanzi" min={0} max={4000} step={25} value={configuration.hanzi_items} on_change={on_hanzi} />
-                <RangeField label="Radicals" icon={RangeFieldIcon::Radical} field_id="radicals" min={0} max={214} step={1} value={configuration.radical_items} on_change={on_radicals} />
-                <RangeField label="Grammar" icon={RangeFieldIcon::Grammar} field_id="grammar" min={0} max={1000} step={5} value={configuration.grammar_items} on_change={on_grammar} />
+                <RangeField
+                    label="Months of history"
+                    icon={RangeFieldIcon::History}
+                    field_id="months"
+                    min={1}
+                    max={6}
+                    step={1}
+                    value={usize::from(configuration.months)}
+                    on_change={on_months}
+                />
+                <RangeField
+                    label="Vocabulary"
+                    icon={RangeFieldIcon::Vocabulary}
+                    field_id="vocabulary"
+                    min={0}
+                    max={4000}
+                    step={25}
+                    value={configuration.vocabulary_items}
+                    on_change={on_vocabulary}
+                />
+                <RangeField
+                    label="Hanzi"
+                    icon={RangeFieldIcon::Hanzi}
+                    field_id="hanzi"
+                    min={0}
+                    max={4000}
+                    step={25}
+                    value={configuration.hanzi_items}
+                    on_change={on_hanzi}
+                />
+                <RangeField
+                    label="Radicals"
+                    icon={RangeFieldIcon::Radical}
+                    field_id="radicals"
+                    min={0}
+                    max={214}
+                    step={1}
+                    value={configuration.radical_items}
+                    on_change={on_radicals}
+                />
+                <RangeField
+                    label="Grammar"
+                    icon={RangeFieldIcon::Grammar}
+                    field_id="grammar"
+                    min={0}
+                    max={1000}
+                    step={5}
+                    value={configuration.grammar_items}
+                    on_change={on_grammar}
+                />
                 <label class="block space-y-1 p-2">
                     <span class="inline-flex items-center gap-2 text-sm font-medium text-ink"><Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="16px" height="16px" />{"Reproducibility seed"}</span>
                     <TextField
@@ -249,15 +294,51 @@ pub fn learning_simulator() -> Html {
                     <div class="rounded-lg border border-line p-3 space-y-2">
                         <h4 class="text-sm font-semibold text-ink">{"Virtual daily schedule"}</h4>
                         <p class={Typography::Caption.class()}>{"Controls the nominal gap between the three recognition practice slots. The first slot is anchored at 08:00 UTC, with the existing completion-time minute offsets. These are historical timestamps, not real waits."}</p>
-                        <RangeField label="Session spacing (hours)" icon={RangeFieldIcon::History} field_id="session-spacing" min={2} max={6} step={1} value={usize::from(configuration.session_spacing_hours)} on_change={on_session_spacing} />
-                        <RangeField label="Practice duration (minutes)" icon={RangeFieldIcon::History} field_id="practice-duration" min={0} max={60} step={5} value={usize::from(configuration.practice_duration_minutes)} on_change={on_practice_duration} />
+                        <RangeField
+                            label="Session spacing (hours)"
+                            icon={RangeFieldIcon::History}
+                            field_id="session-spacing"
+                            min={2}
+                            max={6}
+                            step={1}
+                            value={usize::from(configuration.session_spacing_hours)}
+                            on_change={on_session_spacing}
+                        />
+                        <RangeField
+                            label="Practice duration (minutes)"
+                            icon={RangeFieldIcon::History}
+                            field_id="practice-duration"
+                            min={0}
+                            max={60}
+                            step={5}
+                            value={usize::from(configuration.practice_duration_minutes)}
+                            on_change={on_practice_duration}
+                        />
                     </div>
                     <div class="rounded-lg border border-line p-3 space-y-2">
                         <h4 class="text-sm font-semibold text-ink">{"Repeated-practice revision"}</h4>
                         <p class={Typography::Caption.class()}>{"These bounds control when an individual item returns in the repeated-practice schedule. Changing one bound adjusts the other if necessary."}</p>
                         <div class={GridStyle::CompactTwoColumns.class()}>
-                            <RangeField label="Minimum interval (days)" icon={RangeFieldIcon::History} field_id="revisit-min" min={1} max={14} step={1} value={usize::from(configuration.revisit_min_days)} on_change={on_revisit_min} />
-                            <RangeField label="Maximum interval (days)" icon={RangeFieldIcon::History} field_id="revisit-max" min={1} max={14} step={1} value={usize::from(configuration.revisit_max_days)} on_change={on_revisit_max} />
+                            <RangeField
+                                label="Minimum interval (days)"
+                                icon={RangeFieldIcon::History}
+                                field_id="revisit-min"
+                                min={1}
+                                max={14}
+                                step={1}
+                                value={usize::from(configuration.revisit_min_days)}
+                                on_change={on_revisit_min}
+                            />
+                            <RangeField
+                                label="Maximum interval (days)"
+                                icon={RangeFieldIcon::History}
+                                field_id="revisit-max"
+                                min={1}
+                                max={14}
+                                step={1}
+                                value={usize::from(configuration.revisit_max_days)}
+                                on_change={on_revisit_max}
+                            />
                         </div>
                     </div>
                     <div class="rounded-lg border border-line p-3 space-y-1 text-sm">
@@ -343,7 +424,12 @@ pub fn learning_simulator() -> Html {
                             })}
                         </div>
                         <p class="flex items-start gap-2 border-t border-line pt-3 text-sm text-muted">
-                            <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="18px" height="18px" class="mt-0.5 shrink-0 text-accent" />
+                            <Icon
+                                data={IconData::LUCIDE_ALERT_TRIANGLE}
+                                width="18px"
+                                height="18px"
+                                class="mt-0.5 shrink-0 text-accent"
+                            />
                             {"Stopping or failure after replacement begins may leave partial data."}
                         </p>
                     </ConfirmationDialog>

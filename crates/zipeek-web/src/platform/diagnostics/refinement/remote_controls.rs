@@ -85,7 +85,11 @@ pub fn remote_controls(props: &Props) -> Html {
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex min-w-0 items-center gap-3">
                     <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-muted">
-                        <Icon data={IconData::LUCIDE_GLOBE} width="20" height="20" />
+                        <Icon
+                            data={IconData::LUCIDE_GLOBE}
+                            width="20"
+                            height="20"
+                        />
                     </span>
                     <div class="min-w-0 break-words">
                         <h4 class="font-medium">{label}</h4>
@@ -102,7 +106,12 @@ pub fn remote_controls(props: &Props) -> Html {
                         label={format!("Enable {label}")} />
                     {"Enabled"}
                     if *state != SaveState::Idle {
-                        <Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" class="motion-safe:animate-spin text-muted" />
+                        <Icon
+                            data={IconData::LUCIDE_REFRESH_CW}
+                            width="16"
+                            height="16"
+                            class="motion-safe:animate-spin text-muted"
+                        />
                     }
                 </label>
             </div>

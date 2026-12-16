@@ -104,7 +104,17 @@ fn hsk_selector(props: &HskSelectorProps) -> Html {
                         Callback::from(move |_| setup.dispatch(SetupAction::Standard(standard)))
                     };
                     let standard_classes = classes!("rounded-lg", "px-4", "py-2", if selected {"bg-brand-action"} else {"border"}, if selected {"text-white"} else {"border-line"});
-                    html! {<Segment selected={selected} class={standard_classes} on_select={on_select}><>{format!("HSK {standard}.0")}</></Segment>}
+                    html! {
+                        <Segment
+                            selected={selected}
+                            class={standard_classes}
+                            on_select={on_select}
+                        >
+                            <>
+                                {format!("HSK {standard}.0")}
+                            </>
+                        </Segment>
+                    }
                 })}
             </div>
             <p class={Typography::Heading.class()}>{"Level"}</p>
@@ -116,7 +126,17 @@ fn hsk_selector(props: &HskSelectorProps) -> Html {
                         Callback::from(move |_| setup.dispatch(SetupAction::Level(level)))
                     };
                     let level_classes = classes!("min-w-10", "rounded-lg", "border", "px-3", "py-2", if selected {"border-blue-500"} else {"border-line"}, if selected {"bg-brand-action"} else {""}, if selected {"text-white"} else {""});
-                    html! {<Segment selected={selected} class={level_classes} on_select={on_select}><>{if level == 7 {"7–9".to_owned()} else {level.to_string()}}</></Segment>}
+                    html! {
+                        <Segment
+                            selected={selected}
+                            class={level_classes}
+                            on_select={on_select}
+                        >
+                            <>
+                                {if level == 7 {"7–9".to_owned()} else {level.to_string()}}
+                            </>
+                        </Segment>
+                    }
                 })}
             </div>
         </div>

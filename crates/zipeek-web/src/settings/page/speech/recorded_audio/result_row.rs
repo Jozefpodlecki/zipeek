@@ -88,15 +88,63 @@ fn recording_actions(asset: &RecordingAsset, controller: &RecordingController) -
     let busy = controller.busy();
     html! { <>
                 if controller.playing() {
-                    <IconButton title="Stop playback" label="Stop playback" variant={ButtonVariant::CompactIconOutline} on_click={stop} icon={IconData::LUCIDE_X} width="18px" height="18px" />
+                    <IconButton
+                        title="Stop playback"
+                        label="Stop playback"
+                        variant={ButtonVariant::CompactIconOutline}
+                        on_click={stop}
+                        icon={IconData::LUCIDE_X}
+                        width="18px"
+                        height="18px"
+                    />
                 } else {
-                <IconButton title="Play exact recording" label="Play exact recording" variant={ButtonVariant::CompactIconOutline} disabled={busy} on_click={raw} data={DataAttributes::default().with("data-recording-raw", "")} icon={IconData::LUCIDE_PLAY} width="18px" height="18px" />
+                <IconButton
+                    title="Play exact recording"
+                    label="Play exact recording"
+                    variant={ButtonVariant::CompactIconOutline}
+                    disabled={busy}
+                    on_click={raw}
+                    data={DataAttributes::default().with("data-recording-raw", "")}
+                    icon={IconData::LUCIDE_PLAY}
+                    width="18px"
+                    height="18px"
+                />
                 }
                 if !asset.is_syllable() {
-                    <IconButton title="Play using pronunciation settings" label="Play using pronunciation settings" variant={ButtonVariant::CompactIconOutline} disabled={busy} on_click={normal} data={DataAttributes::default().with("data-recording-normal", "")} icon={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />
+                    <IconButton
+                        title="Play using pronunciation settings"
+                        label="Play using pronunciation settings"
+                        variant={ButtonVariant::CompactIconOutline}
+                        disabled={busy}
+                        on_click={normal}
+                        data={DataAttributes::default().with("data-recording-normal", "")}
+                        icon={IconData::LUCIDE_VOLUME_2}
+                        width="18px"
+                        height="18px"
+                    />
                 }
-                <IconButton title="Export original MP3" label="Export original MP3" variant={ButtonVariant::CompactIconOutline} disabled={busy} on_click={download} data={DataAttributes::default().with("data-recording-export", "")} icon={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" />
-                <IconButton title="Recording details" label="Recording details" expanded={controller.expanded().to_string()} variant={ButtonVariant::CompactIconOutline} on_click={toggle_details} data={DataAttributes::default().with("data-recording-details", "")} icon={if controller.expanded() { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_INFO }} width="18px" height="18px" />
+                <IconButton
+                    title="Export original MP3"
+                    label="Export original MP3"
+                    variant={ButtonVariant::CompactIconOutline}
+                    disabled={busy}
+                    on_click={download}
+                    data={DataAttributes::default().with("data-recording-export", "")}
+                    icon={IconData::LUCIDE_DOWNLOAD}
+                    width="18px"
+                    height="18px"
+                />
+                <IconButton
+                    title="Recording details"
+                    label="Recording details"
+                    expanded={controller.expanded().to_string()}
+                    variant={ButtonVariant::CompactIconOutline}
+                    on_click={toggle_details}
+                    data={DataAttributes::default().with("data-recording-details", "")}
+                    icon={if controller.expanded() { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_INFO }}
+                    width="18px"
+                    height="18px"
+                />
                 <div class="grid size-9 shrink-0 place-items-center">
                     if busy && !controller.decoding() { <LoadingState label="Recording operation pending" inline={true} size={SpinnerSize::Compact} /> }
                 </div>
@@ -133,7 +181,14 @@ fn recording_details(asset: &RecordingAsset, controller: &RecordingController) -
                 if let MetadataState::Loaded(Err(error)) = controller.metadata() {
                     <div class="flex items-center gap-2">
                         <p role="alert" class="flex-1 text-xs text-danger">{error}</p>
-                        <IconButton title="Retry metadata decoding" label="Retry metadata decoding" variant={ButtonVariant::CompactIconOutline} disabled={busy} on_click={decode} icon={IconData::LUCIDE_ROTATE_CCW} />
+                        <IconButton
+                            title="Retry metadata decoding"
+                            label="Retry metadata decoding"
+                            variant={ButtonVariant::CompactIconOutline}
+                            disabled={busy}
+                            on_click={decode}
+                            icon={IconData::LUCIDE_ROTATE_CCW}
+                        />
                     </div>
                 }
             }

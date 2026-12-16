@@ -24,7 +24,9 @@ All user presentation settings are personal data. The generated dictionary remai
 | `part_of_speech` | Existing grammatical classifications | On |
 | `proficiency` | Available framework-specific level labels | Off |
 
-This order is the product default, not hardcoded render order. Missing optional values produce no empty field, separator, placeholder definition or invented classification. The Settings preview is an explicitly illustrative product sample with the same renderer; it demonstrates available fields without asserting that a sample is an installed dictionary record.
+This order is the product default, not hardcoded render order. Missing optional values produce no empty field, separator, placeholder definition or invented classification. The Settings preview is a product sample with the same renderer; it demonstrates available fields without asserting that a sample is an installed dictionary record.
+
+Browse supports a persistent horizontal or vertical layout, with vertical as the Mandarin product default. The layout override is independent of field order and visibility; reset clears both overrides. The existing serialized field array is preserved. Settings and Browse share the same Tailwind flex renderer; horizontal fields wrap in available width. The editor places the preview alongside the controls on wide screens and stacks them on smaller screens.
 
 ## Future profile capabilities
 

@@ -333,6 +333,26 @@ mod tests {
                     });
                 }
             }
+            let controls = typed.catalogue_controls(&definition).unwrap();
+            for control in &controls {
+                for option in &control.options {
+                    if let Some(candidate) = &option.candidate {
+                        candidate.validate_catalogue(&definition).unwrap();
+                    }
+                }
+            }
+            if id == "sentence-translation" {
+                let alternatives = options.iter().filter_map(|option| {
+                    let value = option.boolean_value?;
+                    let mut alternative = option.clone();
+                    alternative.option_code = "alternative".into();
+                    alternative.ordinal = 1;
+                    alternative.boolean_value = Some(!value);
+                    alternative.is_default = false;
+                    Some(alternative)
+                }).collect::<Vec<_>>();
+                options.extend(alternatives);
+            }
             let definition = ExerciseDefinitionRecord {
                 exercise_code: id.into(), implementation_code: id.into(), implementation_version: compiled.version,
                 implementation_plugin: None, category: String::new(), category_title: String::new(), category_order: 0,
@@ -351,6 +371,20 @@ mod tests {
             let overrides = typed.catalogue_overrides(&definition).unwrap();
             assert_eq!(typed, ExerciseConfiguration::from_catalogue(&definition, None, &overrides).unwrap(), "{id}");
             typed.validate_catalogue(&definition).unwrap();
+            if id == "sentence-translation" {
+                let controls = typed.catalogue_controls(&definition).unwrap();
+                assert_eq!(controls.len(), 5);
+                let slots = controls.iter().find(|control| control.binding.code == "show_slots").unwrap();
+                let candidate = slots.options.iter().find(|option| {
+                    option.value == ExerciseParameterValue::Boolean(true)
+                }).unwrap().candidate.as_ref().unwrap();
+                let ExerciseConfiguration::SentenceTranslation(settings) = candidate else {
+                    panic!("expected translation configuration");
+                };
+                assert!(settings.show_slots);
+                candidate.validate_catalogue(&definition).unwrap();
+            }
+
             if let ExerciseConfiguration::Matching(mut settings) = typed {
                 settings.pair_count = if settings.pair_count == 2 { 3 } else { 2 };
                 assert!(ExerciseConfiguration::Matching(settings).validate_catalogue(&definition).is_err());

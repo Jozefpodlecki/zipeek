@@ -68,13 +68,23 @@ pub fn control_examples() -> Html {
                 <Button variant={ButtonVariant::CompactPrimary} on_click={on_click.clone()}>{"Primary"}</Button>
                 <Button variant={ButtonVariant::CompactSecondary} on_click={on_click.clone()}>{"Secondary"}</Button>
                 <Button variant={ButtonVariant::CompactSecondary} disabled=true>{"Disabled"}</Button>
-                <IconButton icon={IconData::LUCIDE_PLUS} label="Increment example counter" variant={ButtonVariant::CompactIconOutline} on_click={on_click} />
+                <IconButton
+                    icon={IconData::LUCIDE_PLUS}
+                    label="Increment example counter"
+                    variant={ButtonVariant::CompactIconOutline}
+                    on_click={on_click}
+                />
                 <BusyButton pending={*busy} on_click={toggle_busy.clone()} class="min-h-9 rounded-lg border border-line px-3" label="Toggle example busy state">{"Start busy example"}</BusyButton>
                 if *busy { <Button variant={ButtonVariant::CompactSecondary} on_click={toggle_busy}>{"Reset busy example"}</Button> }
                 <span class={Typography::BodyMuted.class()} role="status">{format!("Actions: {}", *count)}</span>
             </ActionToolbar>
             <FormField label="Example text" description="Local gallery input" error={if text.len() > 24 { "Use 24 characters or fewer" } else { "" }}>
-                <TextField style={FieldStyle::RaisedBlockInk} value={(*text).clone()} {on_input} invalid={(text.len() > 24).then_some("true")} />
+                <TextField
+                    style={FieldStyle::RaisedBlockInk}
+                    value={(*text).clone()}
+                    {on_input}
+                    invalid={(text.len() > 24).then_some("true")}
+                />
             </FormField>
             <div data-gallery-toggle-examples="" class="grid min-w-0 gap-2">
                 <label class="flex items-center gap-2 text-sm"><Checkbox state={CheckState::from(*enabled)} {on_change}
@@ -91,7 +101,12 @@ pub fn control_examples() -> Html {
                     data={DataAttributes::default().with("data-gallery-switch", "disabled")} />
             </div>
             <FormField label="Example notes">
-                <TextArea value={(*notes).clone()} on_input={on_notes} rows="2" style={FieldStyle::RaisedBlock} />
+                <TextArea
+                    value={(*notes).clone()}
+                    on_input={on_notes}
+                    rows="2"
+                    style={FieldStyle::RaisedBlock}
+                />
             </FormField>
             <FormField label="Example selection">
                 <SelectField value={(*selected).clone()} label="Example selection" on_change={on_select} style={FieldStyle::RaisedBlock}
@@ -124,7 +139,13 @@ pub fn control_examples() -> Html {
                     html! { <ChoiceCard key={number} label={format!("Option {number}")} selected={*choice == number} show_check=true {on_select} /> }
                 })}
             </ConfigOptionGroup>
-            <NumberPicker label="Bounded choice" min={1u8} max={3u8} selected={*choice} on_change={on_number} />
+            <NumberPicker
+                label="Bounded choice"
+                min={1u8}
+                max={3u8}
+                selected={*choice}
+                on_change={on_number}
+            />
         </Panel>
     }
 }

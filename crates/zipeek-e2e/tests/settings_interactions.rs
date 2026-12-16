@@ -177,7 +177,10 @@ async fn lexical_presentation_applies_to_browse_and_persists(ctx: ScenarioContex
     settings::select_section(driver, Section::Presentation).await?;
     driver.click("[data-presentation-reset]").await?;
     driver.query_single("[data-presentation-preview] [data-presentation-field='meaning']").await?;
-    driver.query_single("[data-presentation-visibility='primary_form']:disabled").await?;
+    driver.query_single("[data-presentation-required='primary_form']").await?;
+    driver.query_single("[data-presentation-preview] [data-presentation-layout='vertical']").await?;
+    driver.click("[data-presentation-layout-control] button[aria-label='Horizontal']").await?;
+    driver.query_single("[data-presentation-preview] [data-presentation-layout='horizontal']").await?;
     driver.click("[data-presentation-visibility='meaning']").await?;
     driver.query_single("[data-presentation-visibility='meaning'][aria-checked='false']").await?;
     zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-presentation-preview] [data-presentation-field='meaning']").await?.is_empty());
@@ -188,12 +191,14 @@ async fn lexical_presentation_applies_to_browse_and_persists(ctx: ScenarioContex
     settings::select_section(driver, Section::Presentation).await?;
     driver.query_single("[data-presentation-visibility='meaning'][aria-checked='false']").await?;
     driver.query_single("[data-presentation-preview] [data-presentation-field='entry_type'] + [data-presentation-field='pronunciation']").await?;
+    driver.query_single("[data-presentation-preview] [data-presentation-layout='horizontal']").await?;
     ctx.checkpoint("presentation-customized-preview").await?;
 
     ctx.open_route("/browse?query=%E5%94%B1K").await?;
     let card = browse::word_card(driver, "唱K").await?;
     zipeek_e2e::e2e_ensure!(card.find_all_css("[data-presentation-field='meaning']").await?.is_empty());
     card.query_single("[data-presentation-field='entry_type'] + [data-presentation-field='pronunciation']").await?;
+    card.query_single("[data-presentation-layout='horizontal']").await?;
     card.query_single(browse::LISTEN).await?;
     card.query_single(browse::ENTRY_LINK).await?;
 
@@ -203,6 +208,7 @@ async fn lexical_presentation_applies_to_browse_and_persists(ctx: ScenarioContex
     driver.query_single("[data-presentation-visibility='meaning'][aria-checked='true']").await?;
     ctx.open_route("/browse?query=%E5%94%B1K").await?;
     let card = browse::word_card(driver, "唱K").await?;
+    card.query_single("[data-presentation-layout='vertical']").await?;
     let meaning = card.query_single("[data-presentation-field='meaning']").await?;
     zipeek_e2e::e2e_ensure!(meaning.text().await?.contains("to sing karaoke"));
     card.query_single("[data-presentation-field='pronunciation'] + [data-presentation-field='meaning']").await?;

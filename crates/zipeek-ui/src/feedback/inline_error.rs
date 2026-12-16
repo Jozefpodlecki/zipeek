@@ -17,7 +17,12 @@ pub fn inline_error_view(props: &InlineErrorViewProps) -> Html {
     html! {
         <div class="min-w-0 space-y-2 rounded-lg border border-danger-border bg-danger-surface p-3 text-sm" data-component="inline-error" data-error-code={props.code}>
             <div class="flex items-start gap-2" role="alert">
-                <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} class="shrink-0 text-danger" width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_ALERT_TRIANGLE}
+                    class="shrink-0 text-danger"
+                    width="18px"
+                    height="18px"
+                />
                 <div class="min-w-0 space-y-1">
                     <p class="font-medium text-ink">{props.message.clone()}</p>
                     if let Some(description) = &props.description {
@@ -30,7 +35,11 @@ pub fn inline_error_view(props: &InlineErrorViewProps) -> Html {
                     on_click={on_retry}
                     class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
                 >
-                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" />
+                    <Icon
+                        data={IconData::LUCIDE_REFRESH_CW}
+                        width="16px"
+                        height="16px"
+                    />
                     {"Try again"}
                 </Button>
             }

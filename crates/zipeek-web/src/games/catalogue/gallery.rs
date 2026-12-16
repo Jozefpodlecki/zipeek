@@ -185,7 +185,11 @@ pub fn games_page() -> Html {
             } else { CARD_CLASS.to_owned() };
             html! {
                 <Link<Route> key={game.title} to={game.route} classes={Classes::from(classes)}>
-                    <GameCardContent title={game.title} description={game.description} icon={game.icon.clone()} />
+                    <GameCardContent
+                        title={game.title}
+                        description={game.description}
+                        icon={game.icon.clone()}
+                    />
                     if featured {
                         <div data-game-featured={game.title} class="flex flex-1 items-center justify-center rounded-xl border border-line/60 bg-raised/40" aria-hidden="true">
                             <Icon data={game.icon} width="88px" height="88px" />
@@ -206,11 +210,27 @@ pub fn games_page() -> Html {
                 {visible_games}
             </section>
             <nav aria-label="Games pages" class="flex items-center justify-center gap-4 py-1">
-                <IconButton label="Previous games page" class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40" disabled={page_index == 0} on_click={previous_page} icon={IconData::LUCIDE_CHEVRON_LEFT} width="20px" height="20px" />
+                <IconButton
+                    label="Previous games page"
+                    class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40"
+                    disabled={page_index == 0}
+                    on_click={previous_page}
+                    icon={IconData::LUCIDE_CHEVRON_LEFT}
+                    width="20px"
+                    height="20px"
+                />
                 <span class="min-w-24 text-center text-sm text-muted" aria-live="polite">
                     {format!("Page {} of {}", page_index + 1, page_count)}
                 </span>
-                <IconButton label="Next games page" class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40" disabled={page_index + 1 == page_count} on_click={next_page} icon={IconData::LUCIDE_CHEVRON_RIGHT} width="20px" height="20px" />
+                <IconButton
+                    label="Next games page"
+                    class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40"
+                    disabled={page_index + 1 == page_count}
+                    on_click={next_page}
+                    icon={IconData::LUCIDE_CHEVRON_RIGHT}
+                    width="20px"
+                    height="20px"
+                />
             </nav>
         </main>
     }

@@ -235,11 +235,19 @@ pub fn job_list(props: &Props) -> Html {
                     <CapabilitySelect value={search.capability} on_change={on_capability} />
                     <Button class={ICON_BUTTON} kind={ButtonKind::Submit} label="Search or refresh jobs" title="Search or refresh jobs"
                         disabled={*busy || query.trim().len() > 120}>
-                        <Icon data={IconData::LUCIDE_SEARCH} width="16" height="16" />
+                        <Icon
+                            data={IconData::LUCIDE_SEARCH}
+                            width="16"
+                            height="16"
+                        />
                     </Button>
                 </form>
                 <nav class="flex items-center gap-1.5" aria-label="Job pagination">
-                    <PageSize value={search.page_size} on_change={on_page_size} disabled={*busy} />
+                    <PageSize
+                        value={search.page_size}
+                        on_change={on_page_size}
+                        disabled={*busy}
+                    />
                     <IconButton class={ICON_BUTTON} icon={IconData::LUCIDE_CHEVRONS_LEFT} label="First page" title="First page"
                         disabled={*busy || search.offset == 0} on_click={first_page} />
                     <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={page(false)} on_next={page(true)}
@@ -262,7 +270,11 @@ pub fn job_list(props: &Props) -> Html {
             }
             if !*busy {
                 if let Some(history) = &*data {
-                    <JobTable history={history.clone()} view={props.view} on_select={show} />
+                    <JobTable
+                        history={history.clone()}
+                        view={props.view}
+                        on_select={show}
+                    />
                 }
             }
             </div>

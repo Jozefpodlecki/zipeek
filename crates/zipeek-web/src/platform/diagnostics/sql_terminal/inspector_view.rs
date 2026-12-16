@@ -104,7 +104,15 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                         (CatalogStatus::Failed(message), _, _) => html! {
                             <div role="alert" class="flex items-center gap-3 text-sm">
                                 <span>{message}</span>
-                                <IconButton on_click={on_refresh.clone()} label="Retry table discovery" title="Retry" class="inline-flex size-9 items-center justify-center rounded-lg border border-line" icon={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />
+                                <IconButton
+                                    on_click={on_refresh.clone()}
+                                    label="Retry table discovery"
+                                    title="Retry"
+                                    class="inline-flex size-9 items-center justify-center rounded-lg border border-line"
+                                    icon={IconData::LUCIDE_REFRESH_CW}
+                                    width="16"
+                                    height="16"
+                                />
                             </div>
                         },
                         (CatalogStatus::Ready(tables), _, _) if tables.is_empty() => html! {
@@ -120,7 +128,15 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                         (_, _, InspectorResult::Failed(message)) => html! {
                             <div role="alert" class="flex items-center gap-3 text-sm text-muted">
                                 <span>{message}</span>
-                                <IconButton on_click={on_refresh.clone()} label="Retry table preview" title="Retry" class="inline-flex size-9 items-center justify-center rounded-lg border border-line" icon={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />
+                                <IconButton
+                                    on_click={on_refresh.clone()}
+                                    label="Retry table preview"
+                                    title="Retry"
+                                    class="inline-flex size-9 items-center justify-center rounded-lg border border-line"
+                                    icon={IconData::LUCIDE_REFRESH_CW}
+                                    width="16"
+                                    height="16"
+                                />
                             </div>
                         },
                         (_, InspectorMode::Data, InspectorResult::Preview(preview)) => html! {

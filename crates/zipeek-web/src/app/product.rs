@@ -1,7 +1,7 @@
 use std::cell::OnceCell;
 use thiserror::Error;
 use zipeek_application::dictionary::LexicalEntryDescriptor;
-use zipeek_application::preferences::LexicalFieldSetting;
+use zipeek_application::preferences::{LexicalFieldSetting, PresentationLayout};
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_exercises::definition::definition;
 use zipeek_services::dictionary::Database;
@@ -70,6 +70,10 @@ pub fn browse_presentation_defaults() -> &'static [LexicalFieldSetting] {
     with_product(|product| product.composition.browse_defaults)
 }
 
+pub fn browse_presentation_layout() -> PresentationLayout {
+    with_product(|product| product.composition.browse_layout)
+}
+
 pub fn browse_presentation_example() -> LexicalEntryDescriptor {
     with_product(|product| (product.composition.browse_example)())
 }
@@ -88,7 +92,7 @@ impl Product {
                 .then_some(RegisteredExercise::Core);
         }
 
-        let record = database.exercise_definition(code)?;
+        let record = database.exercise_catalogue().find(code)?;
         let compiled = definition(&record.implementation_code)?;
         if !record.enabled || !compiled.accepts_catalogue_contract(
             &record.exercise_code,
@@ -125,7 +129,7 @@ pub fn plugin_exercise_renderer(database: &Database, code: &str) -> Option<Exerc
 }
 
 pub fn exercise_is_quick(database: &Database, code: &str) -> bool {
-    database.exercise_definition(code).is_some_and(|record| record.quick)
+    database.exercise_catalogue().find(code).is_some_and(|record| record.quick)
 }
 
 pub fn exercise_is_selectable(database: &Database, code: &str, advanced: bool) -> bool {

@@ -84,7 +84,20 @@ pub fn drawer_preferences() -> Html {
                                 Err(message) => error.set(Some(message)),
                             }
                         });
-                        html! { <Button on_click={onclick} disabled={disabled} title={label.clone()} label={label} class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-accent"><Icon data={match movement { Movement::Up => IconData::LUCIDE_ARROW_UP, Movement::Down => IconData::LUCIDE_ARROW_DOWN }} width="17px" /></Button> }
+                        html! {
+                            <Button
+                                on_click={onclick}
+                                disabled={disabled}
+                                title={label.clone()}
+                                label={label}
+                                class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-accent"
+                            >
+                                <Icon
+                                    data={match movement { Movement::Up => IconData::LUCIDE_ARROW_UP, Movement::Down => IconData::LUCIDE_ARROW_DOWN }}
+                                    width="17px"
+                                />
+                            </Button>
+                        }
                     };
                     html! {
                         <li key={item.destination.as_str().to_owned()} class="flex items-center gap-2 py-1.5 text-sm">

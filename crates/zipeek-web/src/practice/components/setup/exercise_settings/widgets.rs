@@ -3,7 +3,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::config::{CONFIG_INPUT_CLASS, ChoiceCard, NumberPicker, RadioGroup, RadioOption, Switch};
+use zipeek_ui::config::{CONFIG_INPUT_CLASS, ChoiceCard, RadioGroup, RadioOption, Switch};
 pub use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection};
 use zipeek_ui::input::{Combobox, FormField, IntegerRange, NumberField, NumberUpdate, SelectField, SelectOption};
 
@@ -146,6 +146,8 @@ pub struct ConfigButtonProps {
     pub id: AttrValue,
     pub label: AttrValue,
     pub selected: bool,
+    #[prop_or_default]
+    pub disabled: bool,
     pub on_select: Callback<()>,
     #[prop_or_default]
     pub marker: ButtonMarker,
@@ -167,30 +169,8 @@ pub fn config_button(props: &ConfigButtonProps) -> Html {
     }
     html! {
         <ChoiceCard label={props.label.clone()} description={props.description.clone()}
-            icon={props.icon} selected={props.selected} show_check={props.show_check}
+            icon={props.icon} disabled={props.disabled} selected={props.selected} show_check={props.show_check}
             compact={props.compact} on_select={props.on_select.clone()} {data} />
-    }
-}
-
-#[derive(Properties, PartialEq)]
-pub struct ConfigNumberPickerProps {
-    pub label: AttrValue,
-    #[prop_or_default]
-    pub description: AttrValue,
-    pub min: u8,
-    pub max: u8,
-    pub selected: u8,
-    pub on_change: Callback<u8>,
-    #[prop_or_default]
-    pub marker: ButtonMarker,
-}
-
-#[function_component(ConfigNumberPicker)]
-pub fn config_number_picker(props: &ConfigNumberPickerProps) -> Html {
-    let marker = props.marker.attribute();
-    html! {
-        <NumberPicker label={props.label.clone()} description={props.description.clone()}
-            min={props.min} max={props.max} selected={props.selected} on_change={props.on_change.clone()} {marker} />
     }
 }
 
@@ -209,26 +189,29 @@ pub enum RadioMarker {
 
 /// Adapt feature-domain enum choices into the shared controlled radio group.
 /// The option IDs remain stable diagnostic selectors, not domain state.
-pub fn config_radio_group<T, I>(
+pub fn config_radio_group<T, I, L, D>(
     name: impl Into<AttrValue>,
     label: impl Into<AttrValue>,
     layout: ConfigLayout,
     marker: RadioMarker,
-    choices: impl IntoIterator<Item = (I, T, &'static str, &'static str)>,
+    choices: impl IntoIterator<Item = (I, T, L, D)>,
     selected: T,
     on_change: Callback<T>,
 ) -> Html
 where
     T: Copy + PartialEq + 'static,
     I: ToString,
+    L: ToString,
+    D: Into<AttrValue>,
 {
     let mut values = Vec::new();
     let mut value = None;
     let options = choices.into_iter().map(|(id, choice, label, description)| {
         let mut option = RadioOption::new(id, label);
         let id = option.option.value.clone();
+        let description: AttrValue = description.into();
         if !description.is_empty() {
-            option.option.description = Some(description.into());
+            option.option.description = Some(description);
         }
         let attribute = match marker {
             RadioMarker::None => None,
@@ -400,7 +383,15 @@ pub fn config_autocomplete(props: &ConfigAutocompleteProps) -> Html {
                 active_id={if props.open { props.active_id.clone() } else { None }} expanded={props.open}
                 controls={if props.open { Some(props.controls.clone()) } else { None }} autocomplete="off" search=true
                 value={props.value.clone()} on_input={oninput} on_keydown={props.on_key.clone()} placeholder={props.placeholder.clone()}  data={DataAttributes::default().with("data-transformation-pattern-search", props.grammar_search.then_some(""))} />
-            <IconButton label="Toggle search results" expanded={props.open.to_string()} on_click={props.on_toggle.clone()} class="min-h-9 px-2" icon={IconData::LUCIDE_CHEVRON_DOWN} width="18px" height="18px" />
+            <IconButton
+                label="Toggle search results"
+                expanded={props.open.to_string()}
+                on_click={props.on_toggle.clone()}
+                class="min-h-9 px-2"
+                icon={IconData::LUCIDE_CHEVRON_DOWN}
+                width="18px"
+                height="18px"
+            />
         </div>
     }
 }
@@ -429,8 +420,34 @@ pub fn config_multi_select(props: &ConfigMultiSelectProps) -> Html {
         <ConfigSection label={props.label.clone()}>
             <ConfigOptionGroup layout={ConfigLayout::Cards}>
                 {for props.choices.iter().map(|choice| html! {
-                    <ConfigButton key={choice.id.clone()} id={choice.id.clone()} label={choice.label.clone()} selected={choice.selected}
+                    <ConfigButton key={choice.id.to_string()} id={choice.id.clone()} label={choice.label.clone()} selected={choice.selected}
                         marker={props.marker} icon={props.icon} show_check={false} on_select={choice.on_toggle.clone()} />
+                })}
+            </ConfigOptionGroup>
+        </ConfigSection>
+    }
+}
+
+
+pub fn catalogue_integer_choices(
+    configuration: &zipeek_db::practice::ExerciseConfigurationRecord,
+    parameter: &str,
+    label: &str,
+    selected: u8,
+    on_change: Callback<u8>,
+    allowed: impl Fn(u8) -> bool,
+) -> Html {
+    let description = configuration.bindings.iter().find(|binding| binding.code == parameter)
+        .and_then(|binding| binding.description.clone()).unwrap_or_default();
+    html! {
+        <ConfigSection label={label.to_owned()} {description}>
+            <ConfigOptionGroup layout={ConfigLayout::Segments}>
+                {for configuration.options_for(parameter).into_iter().filter_map(|option| {
+                    let value = u8::try_from(option.integer_value?).ok()?;
+                    if !allowed(value) { return None; }
+                    Some(html! { <ConfigButton key={option.option_code.clone()} id={value.to_string()}
+                        label={option.title.clone()} compact={true} selected={selected == value}
+                        on_select={on_change.reform(move |()| value)} /> })
                 })}
             </ConfigOptionGroup>
         </ConfigSection>

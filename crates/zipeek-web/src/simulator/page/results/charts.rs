@@ -27,7 +27,11 @@ pub fn stage_chart(props: &StageChartProps) -> Html {
         <section class="rounded-xl border border-line bg-surface p-4" data-simulator-stage-chart={props.label.clone()}>
             <div class="flex items-center justify-between gap-2">
                 <h5 class="inline-flex items-center gap-2 text-sm font-semibold text-ink">
-                    <Icon data={IconData::LUCIDE_GRADUATION_CAP} width="16px" height="16px" />
+                    <Icon
+                        data={IconData::LUCIDE_GRADUATION_CAP}
+                        width="16px"
+                        height="16px"
+                    />
                     {&props.label}
                 </h5>
                 <span class="text-xs tabular-nums text-muted">{format!("{total} items")}</span>
@@ -76,7 +80,11 @@ pub fn activity_timeline(props: &ActivityTimelineProps) -> Html {
     html! {
         <section class="rounded-xl border border-line bg-surface p-4" data-simulator-activity-timeline="">
             <h4 class="inline-flex items-center gap-2 text-sm font-semibold text-ink">
-                <Icon data={IconData::LUCIDE_ACTIVITY} width="16px" height="16px" />
+                <Icon
+                    data={IconData::LUCIDE_ACTIVITY}
+                    width="16px"
+                    height="16px"
+                />
                 {"Activity over time"}
             </h4>
             <div class="mt-3 grid gap-2" style={format!("grid-template-columns: repeat({}, minmax(0, 1fr))", months.len().max(1))}>

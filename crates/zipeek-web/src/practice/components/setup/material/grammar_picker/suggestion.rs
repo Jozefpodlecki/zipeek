@@ -57,7 +57,12 @@ pub fn grammar_suggestion(props: &GrammarSuggestionProps) -> Html {
             selected={props.selected} pressed={props.selected.to_string()}
             disabled={props.disabled} on_select={onclick} {class}>
             {suggestion_content(entry, props.active)}
-            <Icon data={icon} width="18px" height="18px" class="shrink-0 text-muted" />
+            <Icon
+                data={icon}
+                width="18px"
+                height="18px"
+                class="shrink-0 text-muted"
+            />
         </ListOption>
     }
 }
@@ -66,7 +71,11 @@ fn suggestion_content(entry: &GrammarPatternRow, active: bool) -> Html {
     html! {
         <>
             <span class="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-accent" title={entry.function.map(|function| function.key().replace('_', " ")).unwrap_or_else(|| "Grammar pattern".to_owned())}>
-                <Icon data={grammar_function_icon(entry.function)} width="22px" height="22px" />
+                <Icon
+                    data={grammar_function_icon(entry.function)}
+                    width="22px"
+                    height="22px"
+                />
             </span>
             <span class="min-w-0 flex-1 space-y-1">
                 <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

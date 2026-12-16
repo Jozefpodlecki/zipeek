@@ -43,16 +43,51 @@ pub fn recording_panel(props: &RecordingPanelProps) -> Html {
                 if state.stage == RecordingStage::Recording {
                     <Waveform peaks={props.microphone_waveform.clone()} label="Live microphone waveform" />
                 } else {
-                    <Waveform peaks={props.recorded_waveform.clone()} label="Your recorded audio waveform" progress={progress} {on_seek} on_activate={if props.has_recording && state.stage == RecordingStage::Idle && state.playback == Playback::None {Some(props.on_replay.clone())} else {None}} />
+                    <Waveform
+                        peaks={props.recorded_waveform.clone()}
+                        label="Your recorded audio waveform"
+                        progress={progress}
+                        {on_seek}
+                        on_activate={if props.has_recording && state.stage == RecordingStage::Idle && state.playback == Playback::None {Some(props.on_replay.clone())} else {None}}
+                    />
                 }
             </div>
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <IconButton disabled={state.target().is_none() || state.playback != Playback::None || state.stage == RecordingStage::Recognizing} on_click={props.on_record.clone()} label={if state.stage == RecordingStage::Recording {"Stop recording and recognize"} else {"Start recording"}} title={if state.stage == RecordingStage::Recording {"Stop and recognize"} else {"Record"}} class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-brand-action text-white disabled:opacity-40" data={DataAttributes::default().with("data-record-microphone", "")} icon={if state.stage == RecordingStage::Recording {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_MIC}} width="20px" height="20px" />
+                <IconButton
+                    disabled={state.target().is_none() || state.playback != Playback::None || state.stage == RecordingStage::Recognizing}
+                    on_click={props.on_record.clone()}
+                    label={if state.stage == RecordingStage::Recording {"Stop recording and recognize"} else {"Start recording"}}
+                    title={if state.stage == RecordingStage::Recording {"Stop and recognize"} else {"Record"}}
+                    class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-brand-action text-white disabled:opacity-40"
+                    data={DataAttributes::default().with("data-record-microphone", "")}
+                    icon={if state.stage == RecordingStage::Recording {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_MIC}}
+                    width="20px"
+                    height="20px"
+                />
                 if props.has_recording {
-                    <IconButton on_click={props.on_replay.clone()} disabled={state.stage != RecordingStage::Idle || state.playback.is_reference()} label={if state.playback.is_recording() {"Stop your recording"} else {"Play your recording"}} title={if state.playback.is_recording() {"Stop your recording"} else {"Play your recording"}} class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-line disabled:opacity-40" data={DataAttributes::default().with("data-record-replay", "")} icon={if state.playback.is_recording() {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_PLAY}} width="16px" height="16px" />
+                    <IconButton
+                        on_click={props.on_replay.clone()}
+                        disabled={state.stage != RecordingStage::Idle || state.playback.is_reference()}
+                        label={if state.playback.is_recording() {"Stop your recording"} else {"Play your recording"}}
+                        title={if state.playback.is_recording() {"Stop your recording"} else {"Play your recording"}}
+                        class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-line disabled:opacity-40"
+                        data={DataAttributes::default().with("data-record-replay", "")}
+                        icon={if state.playback.is_recording() {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_PLAY}}
+                        width="16px"
+                        height="16px"
+                    />
                 }
                 if props.has_recording {
-                    <IconButton on_click={props.on_download.clone()} disabled={state.stage != RecordingStage::Idle} label="Download your recording as WAV" title="Download your recording (WAV)" class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-line disabled:opacity-40" icon={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" />
+                    <IconButton
+                        on_click={props.on_download.clone()}
+                        disabled={state.stage != RecordingStage::Idle}
+                        label="Download your recording as WAV"
+                        title="Download your recording (WAV)"
+                        class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-line disabled:opacity-40"
+                        icon={IconData::LUCIDE_DOWNLOAD}
+                        width="18px"
+                        height="18px"
+                    />
                 }
                 if state.playback != Playback::None || state.stage != RecordingStage::Idle {
                     <Button on_click={props.on_cancel.clone()} class="min-h-10 rounded-lg border border-line px-4 text-sm font-semibold">{"Cancel"}</Button>

@@ -31,7 +31,17 @@ pub fn spawn_selector(props: &SpawnSelectorProps) -> Html {
                             Callback::from(move |_| setup.dispatch(SetupAction::Spawn(spawn)))
                         };
                         let spawn_classes = classes!("rounded-lg", "border", "px-3", "py-3", if selected {"border-brand-action"} else {"border-line"}, if selected {"bg-brand-action"} else {""}, if selected {"text-white"} else {""});
-                        html! {<Segment selected={selected} class={spawn_classes} on_select={on_select}><>{label}</></Segment>}
+                        html! {
+                            <Segment
+                                selected={selected}
+                                class={spawn_classes}
+                                on_select={on_select}
+                            >
+                                <>
+                                    {label}
+                                </>
+                            </Segment>
+                        }
                     })}
                 </div>
                 <p class={Typography::Caption.class()}>

@@ -134,7 +134,11 @@ pub fn database_diagnostics() -> Html {
     let storage_details = match &metadata.statistics {
         None => html! { <p role="status">{"Reading database metadata..."}</p> },
         Some(Err(error)) => html! {
-            <InlineError message="DuckDB storage metadata unavailable" code="DUCKDB_STATISTICS" details={error.clone()} />
+            <InlineError
+                message="DuckDB storage metadata unavailable"
+                code="DUCKDB_STATISTICS"
+                details={error.clone()}
+            />
         },
         Some(Ok(info)) => html! {
             <dl data-duckdb-statistics="" class="mt-3 grid grid-cols-2 gap-2 text-sm">
@@ -153,7 +157,13 @@ pub fn database_diagnostics() -> Html {
         DatabaseStatus::Ready(info) if cap_is_desktop => match &info.native_fts {
             Some(extension) => html! { <fts::FtsDiagnostics extension={extension.clone()} /> },
             None => {
-                html! { <InlineError message="Search diagnostics unavailable" code="FTS_DIAGNOSTICS" details={"Native FTS metadata missing from database initialization".to_owned()} /> }
+                html! {
+                    <InlineError
+                        message="Search diagnostics unavailable"
+                        code="FTS_DIAGNOSTICS"
+                        details={"Native FTS metadata missing from database initialization".to_owned()}
+                    />
+                }
             }
         },
         _ => Html::default(),
@@ -167,10 +177,18 @@ pub fn database_diagnostics() -> Html {
             {manifest_details}
             {storage_details}
             {if let Some(Err(error)) = &metadata.storage_tags { html! {
-                <InlineError message="Storage format unavailable" code="DUCKDB_STORAGE_FORMAT" details={error.clone()} />
+                <InlineError
+                    message="Storage format unavailable"
+                    code="DUCKDB_STORAGE_FORMAT"
+                    details={error.clone()}
+                />
             }} else { Html::default() }}
             {if let Some(Err(error)) = &*probe { html! {
-                <InlineError message="Storage compatibility check failed" code="DUCKDB_COMPATIBILITY" details={error.clone()} />
+                <InlineError
+                    message="Storage compatibility check failed"
+                    code="DUCKDB_COMPATIBILITY"
+                    details={error.clone()}
+                />
             }} else { Html::default() }}
             {fts_diagnostics}
             if !native_storage { <PersistenceSimulator /> }

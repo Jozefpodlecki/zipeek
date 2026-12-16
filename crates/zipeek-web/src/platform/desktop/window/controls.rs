@@ -80,9 +80,27 @@ pub fn window_controls() -> Html {
                     <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16px" height="16px" />
                 </span>
             }
-            <WindowButton label="Minimize window" icon={IconData::LUCIDE_MINUS} action={WindowAction::Minimize} {disabled} on_action={on_action.clone()} />
-            <WindowButton label={label} {icon} action={WindowAction::ToggleMaximize} {disabled} on_action={on_action.clone()} />
-            <WindowButton label="Close window" icon={IconData::LUCIDE_X} action={WindowAction::Close} {disabled} {on_action} />
+            <WindowButton
+                label="Minimize window"
+                icon={IconData::LUCIDE_MINUS}
+                action={WindowAction::Minimize}
+                {disabled}
+                on_action={on_action.clone()}
+            />
+            <WindowButton
+                label={label}
+                {icon}
+                action={WindowAction::ToggleMaximize}
+                {disabled}
+                on_action={on_action.clone()}
+            />
+            <WindowButton
+                label="Close window"
+                icon={IconData::LUCIDE_X}
+                action={WindowAction::Close}
+                {disabled}
+                {on_action}
+            />
         </>
     }
 }

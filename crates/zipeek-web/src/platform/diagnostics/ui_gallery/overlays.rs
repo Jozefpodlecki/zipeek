@@ -78,7 +78,11 @@ pub fn overlay_examples() -> Html {
                 >
                     {"Context menu (right-click)"}
                 </Button>
-                <ContextMenu anchor={menu_anchor} label="Example actions" items={menu_items} />
+                <ContextMenu
+                    anchor={menu_anchor}
+                    label="Example actions"
+                    items={menu_items}
+                />
                 <InfoPopover title="Example information" label="Open example information">
                     <DescriptionList items={vec![
                         DescriptionItem::new("Status", "Ready"),
@@ -97,7 +101,13 @@ pub fn overlay_examples() -> Html {
             <p class={Typography::BodyMuted.class()} role="status">{*result}</p>
             {match *active {
                 Some(Overlay::Confirmation) => html! {
-                    <ConfirmationDialog title="Example confirmation" description="This only updates local gallery state." confirm_label="Confirm example" {on_cancel} {on_confirm} />
+                    <ConfirmationDialog
+                        title="Example confirmation"
+                        description="This only updates local gallery state."
+                        confirm_label="Confirm example"
+                        {on_cancel}
+                        {on_confirm}
+                    />
                 },
                 Some(Overlay::Drawer) => html! {
                     <Drawer title="Example drawer" {on_close}>

@@ -36,7 +36,18 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
             "Add to Word Set"
         };
         html! {
-            <IconButton label={label} title={label} pressed={included.to_string()} class="grid size-10 shrink-0 place-items-center rounded-lg text-accent hover:text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" disabled={props.busy} on_click={on_toggle_saved_word} data={DataAttributes::default().with("data-toggle-saved-word", "")} icon={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
+            <IconButton
+                label={label}
+                title={label}
+                pressed={included.to_string()}
+                class="grid size-10 shrink-0 place-items-center rounded-lg text-accent hover:text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                disabled={props.busy}
+                on_click={on_toggle_saved_word}
+                data={DataAttributes::default().with("data-toggle-saved-word", "")}
+                icon={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }}
+                width="18px"
+                height="18px"
+            />
         }
     } else {
         html! {
@@ -64,7 +75,11 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
                 <LexicalEntryFields {descriptor} profile={props.profile.clone()} />
             </Link<Route>>
             <div class="flex shrink-0 items-center gap-1">
-                <ListenButton hanzi={word.simplified.clone()} pinyin={Some(AttrValue::from(word.pinyin_numeric.clone().unwrap_or_else(|| word.pinyin.clone())))} compact={true} />
+                <ListenButton
+                    hanzi={word.simplified.clone()}
+                    pinyin={Some(AttrValue::from(word.pinyin_numeric.clone().unwrap_or_else(|| word.pinyin.clone())))}
+                    compact={true}
+                />
                 {toggle_button}
                 <Link<Route> to={Route::BrowseEntry { id }} classes="grid size-8 place-items-center text-muted" >
                     <span data-browse-open-entry="" class="sr-only">{"Open entry"}</span><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />

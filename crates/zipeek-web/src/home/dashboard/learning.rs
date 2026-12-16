@@ -53,12 +53,26 @@ pub fn learning_dashboard() -> Html {
         HomeLearningState::Disabled => html! {
             <section class={CARD} data-home-learning-state="disabled">
                 <div class="flex items-center gap-3">
-                    <Icon data={IconData::LUCIDE_ACTIVITY} width="24px" height="24px" class="shrink-0 text-accent"/>
+                    <Icon
+                        data={IconData::LUCIDE_ACTIVITY}
+                        width="24px"
+                        height="24px"
+                        class="shrink-0 text-accent"
+                    />
                     <div class="min-w-0 flex-1 space-y-1">
                         <h2 class={Typography::SectionTitle.class()}>{"Your learning"}</h2>
                         <p class={Typography::BodyMuted.class()}>{"Enable learning history to track progress and review mistakes."}</p>
                     </div>
-                    <IconButton class={ACTION} on_click={open_settings} label="Enable learning" title="Enable learning" data={DataAttributes::default().with("data-home-enable-learning", "")} icon={IconData::LUCIDE_ARROW_RIGHT} width="20px" height="20px" />
+                    <IconButton
+                        class={ACTION}
+                        on_click={open_settings}
+                        label="Enable learning"
+                        title="Enable learning"
+                        data={DataAttributes::default().with("data-home-enable-learning", "")}
+                        icon={IconData::LUCIDE_ARROW_RIGHT}
+                        width="20px"
+                        height="20px"
+                    />
                 </div>
             </section>
         },

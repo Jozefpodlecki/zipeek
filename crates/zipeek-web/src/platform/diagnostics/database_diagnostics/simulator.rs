@@ -152,11 +152,29 @@ pub fn persistence_simulator() -> Html {
                 SimulationPhase::Failed => "Failed",
             }, state.completed)}</p>
             <ul class="mt-2 space-y-1 text-xs" aria-label="Persistence simulation results">
-                {for state.logs.iter().map(|entry| html! { <li class="break-words">{entry}</li> })}
+                {for state.logs.iter().map(|entry| html! {
+                    <li class="break-words">
+                        {entry}
+                    </li>
+                })}
             </ul>
             {match &state.verification {
-                Some(Ok(message)) => html! { <p class="mt-2 text-sm" role="status">{message}</p> },
-                Some(Err(message)) => html! { <p class="mt-2 text-sm text-danger" role="alert">{format!("Persistence verification failed: {message}")}</p> },
+                Some(Ok(message)) => html! {
+                    <p
+                        class="mt-2 text-sm"
+                        role="status"
+                    >
+                        {message}
+                    </p>
+                },
+                Some(Err(message)) => html! {
+                    <p
+                        class="mt-2 text-sm text-danger"
+                        role="alert"
+                    >
+                        {format!("Persistence verification failed: {message}")}
+                    </p>
+                },
                 None => Html::default(),
             }}
         </div>

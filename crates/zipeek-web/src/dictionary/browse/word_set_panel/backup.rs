@@ -43,7 +43,11 @@ pub fn word_sets_backup_page() -> Html {
     html! {
         <section data-component="word-set-backup" data-word-set-backup="" class="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
             <div class="flex items-center gap-3">
-                <Icon data={IconData::LUCIDE_DATABASE} width="23px" height="23px" />
+                <Icon
+                    data={IconData::LUCIDE_DATABASE}
+                    width="23px"
+                    height="23px"
+                />
                 <div>
                     <h2 class={Typography::Subheading.class()}>{"Word Set backup & restore"}</h2>
                     <p class="mt-1 text-sm text-muted">{"Export your personal Word Sets or restore them from a saved JSON backup."}</p>
@@ -51,11 +55,19 @@ pub fn word_sets_backup_page() -> Html {
             </div>
             <div class="mt-6 flex flex-wrap gap-3">
                 <Button class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={sets.snapshot().is_err()} on_click={on_export} data={DataAttributes::default().with("data-export-word-sets", "")}>
-                    <Icon data={IconData::LUCIDE_DOWNLOAD} width="17px" height="17px" />
+                    <Icon
+                        data={IconData::LUCIDE_DOWNLOAD}
+                        width="17px"
+                        height="17px"
+                    />
                     {"Generate backup"}
                 </Button>
                 <Button class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold disabled:opacity-50" disabled={sets.snapshot().is_err() || backup_text.trim().is_empty()} on_click={on_import} data={DataAttributes::default().with("data-import-word-sets", "")}>
-                    <Icon data={IconData::LUCIDE_UPLOAD} width="17px" height="17px" />
+                    <Icon
+                        data={IconData::LUCIDE_UPLOAD}
+                        width="17px"
+                        height="17px"
+                    />
                     {"Merge backup"}
                 </Button>
             </div>
@@ -72,8 +84,22 @@ pub fn word_sets_backup_page() -> Html {
             </label>
             <p class="mt-3 text-xs leading-relaxed text-muted">{"Restoring merges sets with matching names. Word IDs belong to the dictionary version that created them."}</p>
             {match sets.feedback().as_ref() {
-                Some(WordSetsFeedback::Error(message)) => html! { <p role="alert" class="mt-3 text-sm text-danger">{message}</p> },
-                Some(WordSetsFeedback::Success(message)) => html! { <p role="status" class="mt-3 text-sm text-muted">{message}</p> },
+                Some(WordSetsFeedback::Error(message)) => html! {
+                    <p
+                        role="alert"
+                        class="mt-3 text-sm text-danger"
+                    >
+                        {message}
+                    </p>
+                },
+                Some(WordSetsFeedback::Success(message)) => html! {
+                    <p
+                        role="status"
+                        class="mt-3 text-sm text-muted"
+                    >
+                        {message}
+                    </p>
+                },
                 None => Html::default(),
             }}
         </section>

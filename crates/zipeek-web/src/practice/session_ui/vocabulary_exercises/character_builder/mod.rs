@@ -99,21 +99,55 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
                 on_drop={on_drop_bank}
             />
             {if props.options.audio == AudioPreference::Manual {
-                html! { <div class="flex justify-center" data-practice-audio=""><ListenButton hanzi={props.word.simplified.clone()} /></div> }
+                html! {
+                    <div
+                        class="flex justify-center"
+                        data-practice-audio=""
+                    >
+                        <ListenButton hanzi={props.word.simplified.clone()} />
+                    </div>
+                }
             } else { Html::default() }}
             <div class="w-full" data-practice-answer-feedback="">
                 <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(reviewed)}
                     notice={if auto_error {
-                        Some(html! { <span role="status" class="text-sm font-semibold text-ink">{"Not quite, try another arrangement"}</span> })
+                        Some(html! {
+                            <span
+                                role="status"
+                                class="text-sm font-semibold text-ink"
+                            >
+                                {"Not quite, try another arrangement"}
+                            </span>
+                        })
                     } else if state.retry_notice && !props.options.automatic_check {
-                        Some(html! { <p role="status" data-practice-retry-notice="">{"Try again"}</p> })
+                        Some(html! {
+                            <p
+                                role="status"
+                                data-practice-retry-notice=""
+                            >
+                                {"Try again"}
+                            </p>
+                        })
                     } else { None }}
                     actions={if !reviewed && !props.options.automatic_check {
-                        html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={auto_error || state.selection.len() != capacity} vocabulary=true >{"Check answer"}</ExercisePrimaryAction> }
+                        html! {
+                            <ExercisePrimaryAction
+                                label="Check answer"
+                                on_activate={on_check}
+                                disabled={auto_error || state.selection.len() != capacity}
+                                vocabulary=true
+                            >
+                                {"Check answer"}
+                            </ExercisePrimaryAction>
+                        }
                     } else { Html::default() }}>
                     if let BuilderPhase::Reviewed { correct } | BuilderPhase::Leaving { correct } = state.phase {
                         <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} disabled={leaving} kind={ContinueExerciseKind::CharacterBuilder}>
-                            {if correct { Html::default() } else { html! { <p>{format!("Correct answer: {}", props.word.simplified)}</p> } }}
+                            {if correct { Html::default() } else { html! {
+                                <p>
+                                    {format!("Correct answer: {}", props.word.simplified)}
+                                </p>
+                            } }}
                         </ExerciseReview>
                     }
                 </ExerciseReviewSlot>

@@ -9,8 +9,9 @@ impl DuckDb {
         decode_exercise_catalogue(rows).map_err(|error| DbError::Decode(error.to_string()))
     }
 
-    pub async fn exercise_definition(
-        &self, code: &str,
+    pub async fn find_exercise_definition(
+        &self,
+        code: &str,
     ) -> Result<Option<ExerciseDefinitionRecord>, DbError> {
         let rows = self.query(&exercise_definition_sql(), vec![json!(code)]).await?;
         let mut decoded = decode_exercise_catalogue(rows).map_err(|error| DbError::Decode(error.to_string()))?;
@@ -18,5 +19,10 @@ impl DuckDb {
             return Err(DbError::Decode("duplicate exercise definition".into()));
         }
         Ok(decoded.pop())
+    }
+
+    pub async fn exercise_definition(&self, code: &str) -> Result<ExerciseDefinitionRecord, DbError> {
+        self.find_exercise_definition(code).await?
+            .ok_or_else(|| DbError::MissingExerciseDefinition(code.to_owned()))
     }
 }

@@ -149,7 +149,17 @@ pub fn speech_cache() -> Html {
         <div class="space-y-3" data-speech-cache="">
             <div class="flex items-center justify-between gap-2">
                 <h3 class={Typography::Heading.class()}>{"Generated audio"}</h3>
-                <IconButton variant={ButtonVariant::CompactIconOutline} label="Refresh cache" title="Refresh cache" icon={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" disabled={!allowed || busy || checking || service.busy} on_click={refresh} data={DataAttributes::default().with("data-speech-cache-refresh", "")}/>
+                <IconButton
+                    variant={ButtonVariant::CompactIconOutline}
+                    label="Refresh cache"
+                    title="Refresh cache"
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    width="18px"
+                    height="18px"
+                    disabled={!allowed || busy || checking || service.busy}
+                    on_click={refresh}
+                    data={DataAttributes::default().with("data-speech-cache-refresh", "")}
+                />
             </div>
             <div aria-live="polite" class="text-sm">
                 if !allowed {
@@ -168,21 +178,53 @@ pub fn speech_cache() -> Html {
                     </div>
                 } else {
                     {match &*view {
-                        CacheView::Unchecked => html! { <LoadingState label="Checking cache" inline={true}/> },
-                        CacheView::Working(action) => html! { <LoadingState label={match action { CacheAction::Status => "Checking cache", CacheAction::RetryPersistence => "Retrying disk writes", _ => "Clearing cache" }} inline={true}/> },
-                        CacheView::Failed(failure) => html! { <p role="status" data-speech-cache-failure="">{failure_message(*failure)}</p> },
+                        CacheView::Unchecked => html! {
+                            <LoadingState
+                                label="Checking cache"
+                                inline={true}
+                            />
+                        },
+                        CacheView::Working(action) => html! {
+                            <LoadingState
+                                label={match action { CacheAction::Status => "Checking cache", CacheAction::RetryPersistence => "Retrying disk writes", _ => "Clearing cache" }}
+                                inline={true}
+                            />
+                        },
+                        CacheView::Failed(failure) => html! {
+                            <p
+                                role="status"
+                                data-speech-cache-failure=""
+                            >
+                                {failure_message(*failure)}
+                            </p>
+                        },
                         CacheView::Ready(status) => html! {
                             <div class="space-y-2 rounded-lg border border-line p-3" data-speech-cache-ready="">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <Icon data={IconData::LUCIDE_CPU} width="18px" height="18px" class="text-muted"/>
                                     <span class="flex-1 font-medium">{"Memory"}</span>
                                     <span class="text-muted">{format!("{} entries · {}", status.memory_entries, mib(status.memory_bytes))}</span>
-                                    <IconButton variant={ButtonVariant::CompactIconOutline} label="Clear memory cache" title="Clear memory cache" icon={IconData::LUCIDE_ERASER} width="18px" height="18px" disabled={status.memory_entries == 0} on_click={clear_memory} data={DataAttributes::default().with("data-speech-cache-clear-memory", "")}/>
+                                    <IconButton
+                                        variant={ButtonVariant::CompactIconOutline}
+                                        label="Clear memory cache"
+                                        title="Clear memory cache"
+                                        icon={IconData::LUCIDE_ERASER}
+                                        width="18px"
+                                        height="18px"
+                                        disabled={status.memory_entries == 0}
+                                        on_click={clear_memory}
+                                        data={DataAttributes::default().with("data-speech-cache-clear-memory", "")}
+                                    />
                                 </div>
                                 <div class="border-t border-line pt-2">
                                     if let Some(disk) = &status.disk {
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <Icon data={IconData::LUCIDE_HARD_DRIVE} width="18px" height="18px" class="text-muted"/>
+                                            <Icon
+                                                data={IconData::LUCIDE_HARD_DRIVE}
+                                                width="18px"
+                                                height="18px"
+                                                class="text-muted"
+                                            />
                                             <span class="flex-1 font-medium">{"Disk"}</span>
                                             <span class="text-muted">{format!("{} files · {} / {}", disk.entries, mib(disk.bytes), mib(disk.max_bytes))}</span>
                                             <IconButton variant={ButtonVariant::CompactIconOutline} label="Copy cache folder path" title="Copy cache folder path" icon={IconData::LUCIDE_COPY} width="18px" height="18px" on_click={{
@@ -199,7 +241,16 @@ pub fn speech_cache() -> Html {
                                                     });
                                                 })
                                             }}/>
-                                            <IconButton variant={ButtonVariant::CompactIconOutline} label="Clear all generated audio" title="Clear all generated audio" icon={IconData::LUCIDE_TRASH_2} width="18px" height="18px" on_click={open} data={DataAttributes::default().with("data-speech-cache-clear-all", "")}/>
+                                            <IconButton
+                                                variant={ButtonVariant::CompactIconOutline}
+                                                label="Clear all generated audio"
+                                                title="Clear all generated audio"
+                                                icon={IconData::LUCIDE_TRASH_2}
+                                                width="18px"
+                                                height="18px"
+                                                on_click={open}
+                                                data={DataAttributes::default().with("data-speech-cache-clear-all", "")}
+                                            />
                                         </div>
                                         <LinearProgress class="mt-2 h-1.5 overflow-hidden rounded-full bg-raised" label="Disk cache usage" value={disk.bytes.min(disk.max_bytes).to_string()} maximum={disk.max_bytes.to_string()}>
                                             <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent" fraction={(disk.bytes as f64 / disk.max_bytes as f64).clamp(0.0, 1.0)}/>
@@ -214,7 +265,16 @@ pub fn speech_cache() -> Html {
                 }
             </div>
             if *confirm && available {
-                <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Clear generated audio?" description="Delete generated FLAC files and clear memory? Future requests regenerate audio. Recorded assets, models and microphone recordings are kept. This cannot be undone." confirm_label="Clear all" on_cancel={cancel} on_confirm={clear_all} busy={busy} confirm_test_id={Some(AttrValue::from("speech-cache-clear-all"))}/>
+                <ConfirmationDialog
+                    intent={ConfirmationIntent::Destructive}
+                    title="Clear generated audio?"
+                    description="Delete generated FLAC files and clear memory? Future requests regenerate audio. Recorded assets, models and microphone recordings are kept. This cannot be undone."
+                    confirm_label="Clear all"
+                    on_cancel={cancel}
+                    on_confirm={clear_all}
+                    busy={busy}
+                    confirm_test_id={Some(AttrValue::from("speech-cache-clear-all"))}
+                />
             }
         </div>
     }

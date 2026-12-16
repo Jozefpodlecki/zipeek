@@ -73,7 +73,12 @@ fn provider_tile(
                 <span class="block text-xs text-muted">{detail}</span>
             </span>
             if selected {
-                <Icon data={IconData::LUCIDE_CHECK_CIRCLE} width="18px" height="18px" class="shrink-0 text-accent" />
+                <Icon
+                    data={IconData::LUCIDE_CHECK_CIRCLE}
+                    width="18px"
+                    height="18px"
+                    class="shrink-0 text-accent"
+                />
             }
         </Segment>
     }
@@ -123,7 +128,11 @@ pub fn ai_translation_settings() -> Html {
                     html! {
                         <Segment selected={active} on_select={onclick} {class}
                             data={DataAttributes::default().with("data-ai-settings-subtab", value.key())}>
-                            <Icon data={icon} width="16px" height="16px" />
+                            <Icon
+                                data={icon}
+                                width="16px"
+                                height="16px"
+                            />
                             {label}
                         </Segment>
                     }
@@ -151,7 +160,11 @@ pub fn ai_translation_settings() -> Html {
                 }
                 {status(state)}
             } else if *tab == AiSettingsTab::Models {
-                <ModelDownloads slots={vec![ModelSlot::Ai]} embedded={true} ai_status={service.status.clone()} />
+                <ModelDownloads
+                    slots={vec![ModelSlot::Ai]}
+                    embedded={true}
+                    ai_status={service.status.clone()}
+                />
             } else {
                 <div class="flex flex-wrap items-end justify-between gap-3 text-sm">
                     <div class="min-w-0 space-y-1">

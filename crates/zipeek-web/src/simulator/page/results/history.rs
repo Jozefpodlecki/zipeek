@@ -74,7 +74,11 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                     })}
                 </dl>
                 <div class="mt-3 flex items-center gap-2 text-xs text-muted" data-simulator-history-period="">
-                    <Icon data={IconData::LUCIDE_CLOCK} width="16px" height="16px" />
+                    <Icon
+                        data={IconData::LUCIDE_CLOCK}
+                        width="16px"
+                        height="16px"
+                    />
                     <span>{format!("{} to {}", value.earliest.format("%d %b %Y"), value.latest.format("%d %b %Y"))}</span>
                     <span>{"· UTC"}</span>
                 </div>
@@ -125,7 +129,11 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
             </div>
             <section class="border-t border-line pt-3">
                 <h4 class="inline-flex items-center gap-2 text-sm font-semibold text-ink">
-                    <Icon data={IconData::LUCIDE_HISTORY} width="16px" height="16px" />
+                    <Icon
+                        data={IconData::LUCIDE_HISTORY}
+                        width="16px"
+                        height="16px"
+                    />
                     {"Generated sessions"}
                 </h4>
                 <ul class="mt-2 divide-y divide-line text-sm">
@@ -156,9 +164,27 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                     })}
                 </ul>
                 <div class="mt-3 flex items-center justify-end gap-2">
-                    <IconButton label="Previous generated page" title="Previous page" on_click={previous} disabled={current == 0} class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40" icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
+                    <IconButton
+                        label="Previous generated page"
+                        title="Previous page"
+                        on_click={previous}
+                        disabled={current == 0}
+                        class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40"
+                        icon={IconData::LUCIDE_CHEVRON_LEFT}
+                        width="18px"
+                        height="18px"
+                    />
                     <span class="text-xs tabular-nums text-muted">{format!("{} / {}", current + 1, page_count)}</span>
-                    <IconButton label="Next generated page" title="Next page" on_click={next} disabled={current + 1 >= page_count} class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40" icon={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
+                    <IconButton
+                        label="Next generated page"
+                        title="Next page"
+                        on_click={next}
+                        disabled={current + 1 >= page_count}
+                        class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40"
+                        icon={IconData::LUCIDE_CHEVRON_RIGHT}
+                        width="18px"
+                        height="18px"
+                    />
                 </div>
             </section>
         </div>

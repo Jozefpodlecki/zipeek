@@ -57,6 +57,8 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
                                 return Err(PracticeSessionError::UnregisteredExercise(code.to_owned()));
                             }
                             saved.validate_catalogue_configurations(catalogue.exercise_definitions())?;
+                            zipeek_application::practice::session::SessionRequirements::for_saved_session(&saved, catalogue.exercise_definitions())
+                                .map_err(|error| PracticeSessionError::CatalogueRequirements(error.to_string()))?;
                         }
                         Ok(saved)
                     });

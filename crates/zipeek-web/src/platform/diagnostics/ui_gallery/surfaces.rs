@@ -53,12 +53,24 @@ pub fn surface_examples() -> Html {
             <ResponsiveGrid style={GridStyle::TwoColumns}>
                 <ConfigSection label="Search surface">
                     <SearchFrame class="flex items-center gap-2 rounded-lg border border-line p-2" show_icon=true>
-                        <SearchField label="Gallery search" value={(*query).clone()} class="min-w-0 flex-1 bg-transparent" {on_input} placeholder="Enter local text" />
+                        <SearchField
+                            label="Gallery search"
+                            value={(*query).clone()}
+                            class="min-w-0 flex-1 bg-transparent"
+                            {on_input}
+                            placeholder="Enter local text"
+                        />
                     </SearchFrame>
                     <BadgeGroup label="Example metadata"><Badge>{"Vocabulary"}</Badge><Badge>{"HSK"}</Badge></BadgeGroup>
                 </ConfigSection>
                 <ConfigSection label="Selection surface">
-                    <SwitchCard label="Example option" description="Changes local state only." checked={*checked} on_change={on_checked} data={DataAttributes::default().with("data-gallery-switch", "card")} />
+                    <SwitchCard
+                        label="Example option"
+                        description="Changes local state only."
+                        checked={*checked}
+                        on_change={on_checked}
+                        data={DataAttributes::default().with("data-gallery-switch", "card")}
+                    />
                     <div class={FlowStyle::ActionRow.class()}>
                         <PageStepper button_class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50" previous_disabled={*page == 0} next_disabled={*page == 4} {on_previous} {on_next}>
                             <span class={Typography::Caption.class()}>{format!("{} / 5", *page + 1)}</span>

@@ -18,7 +18,11 @@ pub fn practice_summary_mode(props: &ModeProps) -> Html {
     html! {
         <section class="rounded-xl border border-line bg-raised p-3 space-y-2 sm:p-4" data-mode-picker="">
             <h3 class="flex items-center gap-2 font-semibold">
-                <Icon data={IconData::LUCIDE_CLOCK} width="19px" height="19px" />
+                <Icon
+                    data={IconData::LUCIDE_CLOCK}
+                    width="19px"
+                    height="19px"
+                />
                 {"Session length"}
             </h3>
             if available {
@@ -78,7 +82,11 @@ fn session_length_button(
         <Button class={button_classes} pressed={selected.to_string()} label={name.clone()} title={name} on_click={on_select} data={DataAttributes::default().with("data-setup-choice", value)}>
             {match length {
                 SessionLength::Endless => html! {
-                    <Icon data={IconData::LUCIDE_INFINITY} width="29px" height="29px" />
+                    <Icon
+                        data={IconData::LUCIDE_INFINITY}
+                        width="29px"
+                        height="29px"
+                    />
                 },
                 SessionLength::Fixed(count) => html! { <span class="text-base">{count}</span> },
             }}

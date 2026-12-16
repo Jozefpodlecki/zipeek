@@ -202,7 +202,19 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
     let active = !selected.is_empty();
     html! {
         <div ref={root} onkeydown={escape} class="relative flex min-w-0 flex-wrap items-center gap-2" data-lexical-filter-picker="">
-            <IconButton node_ref={toggle_ref} label="Vocabulary filters" title="Vocabulary filters" expanded={picker.open.to_string()} disabled={props.disabled} on_click={toggle} class={classes!("grid", "size-9", "shrink-0", "place-items-center", "rounded-lg", "border", "disabled:opacity-40", if active { classes!("border-accent", "bg-accent-soft", "text-accent") } else { classes!("border-line", "text-muted", "hover:text-ink") })} data={DataAttributes::default().with("data-lexical-filter-toggle", "")} icon={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="18px" height="18px" />
+            <IconButton
+                node_ref={toggle_ref}
+                label="Vocabulary filters"
+                title="Vocabulary filters"
+                expanded={picker.open.to_string()}
+                disabled={props.disabled}
+                on_click={toggle}
+                class={classes!("grid", "size-9", "shrink-0", "place-items-center", "rounded-lg", "border", "disabled:opacity-40", if active { classes!("border-accent", "bg-accent-soft", "text-accent") } else { classes!("border-line", "text-muted", "hover:text-ink") })}
+                data={DataAttributes::default().with("data-lexical-filter-toggle", "")}
+                icon={IconData::LUCIDE_SLIDERS_HORIZONTAL}
+                width="18px"
+                height="18px"
+            />
             {for selected.iter().map(|filter| {
                 let label = catalogue.as_ref().and_then(|catalogue| catalogue.label(&BrowseFilter::Lexical(filter.clone()))).map(str::to_owned).unwrap_or_else(|| filter.fallback_label());
                 let remove = {
@@ -220,15 +232,34 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
             })}
             if picker.open && !props.disabled {
                 <div data-lexical-filter-panel="" class={classes!("absolute", "top-full", "z-30", "mt-2", "w-[min(24rem,80vw)]", "rounded-xl", "border", "border-line", "bg-canvas", "p-3", "shadow-lg", if props.children.is_empty() { "left-0" } else { "right-0" })}>
-                    <SearchField node_ref={input} label="Search vocabulary filters" placeholder="Idioms, HSK, categories…" value={picker.query.clone()} on_input={search} on_keydown={key} class="min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm" data={DataAttributes::default().with("data-lexical-filter-search", "")} />
+                    <SearchField
+                        node_ref={input}
+                        label="Search vocabulary filters"
+                        placeholder="Idioms, HSK, categories…"
+                        value={picker.query.clone()}
+                        on_input={search}
+                        on_keydown={key}
+                        class="min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm"
+                        data={DataAttributes::default().with("data-lexical-filter-search", "")}
+                    />
                     {match &metadata {
                         None => html! {
                             <div class="grid place-items-center p-3" role="status" aria-label="Loading vocabulary filters">
-                                <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" class="animate-spin motion-reduce:animate-none" />
+                                <Icon
+                                    data={IconData::LUCIDE_REFRESH_CW}
+                                    width="18px"
+                                    height="18px"
+                                    class="animate-spin motion-reduce:animate-none"
+                                />
                             </div>
                         },
                         Some(Err(error)) => html! {
-                            <InlineError message="Dictionary filters unavailable" code="DICTIONARY_FILTERS" details={error.to_string()} on_retry={Some(retry.clone())} />
+                            <InlineError
+                                message="Dictionary filters unavailable"
+                                code="DICTIONARY_FILTERS"
+                                details={error.to_string()}
+                                on_retry={Some(retry.clone())}
+                            />
                         },
                         Some(Ok(_)) if choices.is_empty() => html! { <p role="status" class="p-2 text-xs text-muted">{"No matching filters"}</p> },
                         Some(Ok(_)) => html! {

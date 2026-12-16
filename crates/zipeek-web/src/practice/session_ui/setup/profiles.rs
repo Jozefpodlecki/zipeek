@@ -1,4 +1,5 @@
 use zipeek_application::practice::{ExerciseConfiguration, PracticeProfile};
+use zipeek_application::practice::session::SessionRequirements;
 use crate::app::exercise_is_selectable;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use crate::practice::session_hooks::use_practice_profiles_store;
@@ -136,12 +137,16 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
                 return;
             }
             for code in &flow.draft.exercise_ids {
-                if let Some(definition) = database.exercise_definition(code) {
+                if let Some(definition) = database.exercise_catalogue().find(code) {
                     if let Err(error) = ExerciseConfiguration::for_draft(code, &flow.draft, flow.exercise_options, flow.test_duration_ms()).validate_catalogue(definition) {
                         state.dispatch(ProfileAction::Failed(error.to_string()));
                         return;
                     }
                 }
+            }
+            if let Err(error) = SessionRequirements::for_draft(&flow.draft, database.exercise_definitions()) {
+                state.dispatch(ProfileAction::Failed(error.to_string()));
+                return;
             }
             let result = PracticeProfile::capture(
                 &state.name,
@@ -184,11 +189,13 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
                             ));
                         }
                         for code in &restored.0.exercise_ids {
-                            if let Some(definition) = database.exercise_definition(code) {
+                            if let Some(definition) = database.exercise_catalogue().find(code) {
                                 ExerciseConfiguration::for_draft(code, &restored.0, restored.1, 5_000)
                                     .validate_catalogue(definition).map_err(|error| error.to_string())?;
                             }
                         }
+                        SessionRequirements::for_draft(&restored.0, database.exercise_definitions())
+                            .map_err(|error| error.to_string())?;
                         Ok((restored, profile.clone()))
                     }),
                 Err(message) => Err(message.clone()),

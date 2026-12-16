@@ -24,7 +24,11 @@ pub fn navigator_round(props: &NavigatorRoundProps) -> Html {
         >
             <p class="text-muted">{"Listen to the Mandarin direction, then move through the city."}</p>
             <Button on_click={props.on_listen.clone()} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white" data={DataAttributes::default().with("data-navigator-listen", "")}>
-                <Icon data={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
+                <Icon
+                    data={IconData::LUCIDE_VOLUME_2}
+                    width="20"
+                    height="20"
+                />
                 {"Listen to direction"}
             </Button>
             if let Some(error) = &props.audio_error {
@@ -41,7 +45,11 @@ pub fn navigator_round(props: &NavigatorRoundProps) -> Html {
                             class={if occupied { "grid aspect-square place-items-center rounded-lg border border-line bg-brand-action text-white" } else { "grid aspect-square place-items-center rounded-lg border border-line bg-surface" }}
                         >
                             if occupied {
-                                <Icon data={IconData::LUCIDE_MAP_PIN} width="24" height="24" />
+                                <Icon
+                                    data={IconData::LUCIDE_MAP_PIN}
+                                    width="24"
+                                    height="24"
+                                />
                             }
                         </div>
                     }

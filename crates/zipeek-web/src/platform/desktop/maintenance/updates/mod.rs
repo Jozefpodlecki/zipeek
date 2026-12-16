@@ -71,7 +71,17 @@ pub fn app_update_settings() -> Html {
         <section class="space-y-4 rounded-2xl border border-line bg-surface p-5 sm:p-6" aria-labelledby="app-updates-heading" data-app-updates="">
             <div class="flex items-center justify-between gap-3">
                 <h2 id="app-updates-heading" class={Typography::Subheading.class()}>{"App updates"}</h2>
-                <IconButton class="grid size-9 place-items-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" title="Check for updates" label="Check for updates" on_click={on_check.clone()} disabled={busy || state.update.as_ref().is_some_and(|update| update.phase == UpdatePhase::Unconfigured)} data={DataAttributes::default().with("data-update-check", "")} icon={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
+                <IconButton
+                    class="grid size-9 place-items-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                    title="Check for updates"
+                    label="Check for updates"
+                    on_click={on_check.clone()}
+                    disabled={busy || state.update.as_ref().is_some_and(|update| update.phase == UpdatePhase::Unconfigured)}
+                    data={DataAttributes::default().with("data-update-check", "")}
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    width="18px"
+                    height="18px"
+                />
             </div>
             if let Some(update) = &state.update {
                 <div class={GridStyle::TwoColumns.class()}><div class="rounded-lg border border-line p-3"><p class={Typography::Caption.class()}>{"Installed version"}</p><p class={Typography::SmallMetric.class()}>{&update.current}</p></div>
@@ -96,7 +106,12 @@ pub fn app_update_settings() -> Html {
                     <p class="max-h-48 overflow-y-auto whitespace-pre-wrap text-sm text-muted">{notes}</p>
                 }
                 if matches!(update.phase, UpdatePhase::Downloading | UpdatePhase::Verifying) {
-                    <TransferProgress received={update.received} total={update.total} label={"App update download progress".to_owned()} verifying={update.phase == UpdatePhase::Verifying} />
+                    <TransferProgress
+                        received={update.received}
+                        total={update.total}
+                        label={"App update download progress".to_owned()}
+                        verifying={update.phase == UpdatePhase::Verifying}
+                    />
                 }
                 if let Some(error) = &update.error { <div role="alert" class="space-y-1 border-t border-line pt-3"><div class="flex items-center justify-between gap-2"><p class="text-xs font-semibold">{"Technical details"}</p><Button title="Copy diagnostics" label="Copy diagnostics" on_click={on_copy.clone()} class="grid size-8 place-items-center rounded-md border border-line hover:bg-surface"><Icon data={IconData::LUCIDE_COPY} width="16px"/></Button></div><p class="break-words text-xs text-muted">{error}</p> if let Some(server) = &update.server_origin { <p class="break-all text-xs text-muted">{format!("Server: {server}")}</p> } if let Some(code) = update.http_status { <p class={Typography::Caption.class()}>{format!("HTTP status: {code}")}</p> }</div> }
                 <div class={FlowStyle::WrappingRow.class()}>

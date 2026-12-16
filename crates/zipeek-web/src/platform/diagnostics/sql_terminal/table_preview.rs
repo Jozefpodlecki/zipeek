@@ -71,7 +71,12 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
                                         class="whitespace-nowrap border-b border-line p-0">
                                         <Button on_click={onclick} disabled={props.busy} label={format!("Sort by {column}")} title={format!("Sort by {column}")} class="flex min-h-8 w-full items-center justify-between gap-3 px-3 text-left font-semibold hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
                                             <span>{column}</span>
-                                            <Icon data={sort_icon} width="13" height="13" class={if active.is_some() { "text-foreground" } else { "text-muted" }} />
+                                            <Icon
+                                                data={sort_icon}
+                                                width="13"
+                                                height="13"
+                                                class={if active.is_some() { "text-foreground" } else { "text-muted" }}
+                                            />
                                         </Button>
                                     </th>
                                 }
@@ -84,7 +89,14 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
                             html! {
                                 <tr key={index} class="border-b border-line/60 even:bg-surface/40 hover:bg-accent-soft/40">
                                     {for props.preview.columns.iter().map(|column| html! {
-                                        <GridCell key={column.clone()} row_index={index} row={row.clone()} column={column.clone()} state={cell_state.clone()} copy={copy.clone()} />
+                                        <GridCell
+                                            key={column.clone()}
+                                            row_index={index}
+                                            row={row.clone()}
+                                            column={column.clone()}
+                                            state={cell_state.clone()}
+                                            copy={copy.clone()}
+                                        />
                                     })}
                                 </tr>
                             }
@@ -99,7 +111,12 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
             </div>
             <Pagination page={props.page} size={props.page_size} total={props.preview.total_rows}
                 busy={props.busy} on_page={props.on_page.clone()} on_size={props.on_page_size.clone()}>
-                <ExportButtons statement={format!("SELECT * FROM \"{}\"", props.table)} name={props.table.clone()} columns={props.preview.columns.clone()} source={ExportSource::TablePreview} />
+                <ExportButtons
+                    statement={format!("SELECT * FROM \"{}\"", props.table)}
+                    name={props.table.clone()}
+                    columns={props.preview.columns.clone()}
+                    source={ExportSource::TablePreview}
+                />
             </Pagination>
             <CellOverlay state={cell_state} {copy} />
         </div>

@@ -69,7 +69,12 @@ pub fn provider_panel(props: &Props) -> Html {
                     </div>
                     if can_prepare || *index_busy {
                         <Button class={BUTTON} disabled={*index_busy || !can_prepare} on_click={prepare}>
-                            <Icon data={if *index_busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_DATABASE }} width="16" height="16" class={classes!((*index_busy).then_some("motion-safe:animate-spin"))} />
+                            <Icon
+                                data={if *index_busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_DATABASE }}
+                                width="16"
+                                height="16"
+                                class={classes!((*index_busy).then_some("motion-safe:animate-spin"))}
+                            />
                             {if *index_busy { "Preparing" } else { "Prepare index" }}
                         </Button>
                     }
@@ -77,10 +82,25 @@ pub fn provider_panel(props: &Props) -> Html {
                 if let Some(SourceStatus { kaikki: KaikkiStatus::Failed { error }, .. }) = status {
                     <p role="status" class="break-words text-sm text-danger">{error}</p>
                 }
-                <LookupTest provider={EvidenceProvider::Kaikki} enabled={can_lookup} on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
+                <LookupTest
+                    provider={EvidenceProvider::Kaikki}
+                    enabled={can_lookup}
+                    on_error={props.on_error.clone()}
+                    on_clear_issue={props.on_clear_issue.clone()}
+                />
             </section>
-            <RemoteControls provider={EvidenceProvider::TaiwanMandarin} enabled={status.map(|value| value.taiwan_mandarin_enabled)} on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
-            <RemoteControls provider={EvidenceProvider::Shufa} enabled={status.map(|value| value.shufa_enabled)} on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
+            <RemoteControls
+                provider={EvidenceProvider::TaiwanMandarin}
+                enabled={status.map(|value| value.taiwan_mandarin_enabled)}
+                on_error={props.on_error.clone()}
+                on_clear_issue={props.on_clear_issue.clone()}
+            />
+            <RemoteControls
+                provider={EvidenceProvider::Shufa}
+                enabled={status.map(|value| value.shufa_enabled)}
+                on_error={props.on_error.clone()}
+                on_clear_issue={props.on_clear_issue.clone()}
+            />
         </div>
     }
 }

@@ -76,7 +76,11 @@ pub fn learning_settings() -> Html {
     html! {
         <section data-settings-learning="" class="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
             <h2 class="flex items-center gap-2 text-lg font-semibold">
-                <Icon data={IconData::LUCIDE_GRADUATION_CAP} width="20px" height="20px" />
+                <Icon
+                    data={IconData::LUCIDE_GRADUATION_CAP}
+                    width="20px"
+                    height="20px"
+                />
                 {"Learning"}
             </h2>
             <nav aria-label="Learning settings sections" class="flex flex-wrap gap-1 border-b border-line pb-3" data-learning-settings-tabs="">
@@ -91,7 +95,11 @@ pub fn learning_settings() -> Html {
                             aria-selected={selected.to_string()} disabled={locked}
                             title={if locked { "Enable learning first" } else { target.label() }}
                             {onclick} class={classes!(CONFIG_NAV_ITEM_CLASS, "sm:w-auto", "disabled:opacity-40", "disabled:cursor-theme-disabled")}>
-                            <Icon data={target.icon()} width="16px" height="16px" />
+                            <Icon
+                                data={target.icon()}
+                                width="16px"
+                                height="16px"
+                            />
                             {target.label()}
                         </button>
                     }

@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn catalogue_codes_and_prompt_match_the_source() {
-        assert_eq!(category_definitions().len(), 573);
+        assert_eq!(category_definitions().len(), 603);
         assert_eq!(
             category_definitions()
                 .iter()
@@ -283,7 +283,7 @@ mod tests {
         assert_eq!(
             summary,
             ReferenceDataSummary {
-                categories: 573,
+                categories: 603,
                 root_categories: 64,
                 parts_of_speech: 16
             }
@@ -316,7 +316,7 @@ mod tests {
         assert_eq!(entries[0].exercise_code, "matching");
         assert_eq!(entries[0].category_title, "Vocabulary");
         assert_eq!(entries[0].category_order, 0);
-        let translation = session.exercise_definition("sentence-translation").unwrap().unwrap();
+        let translation = session.exercise_definition("sentence-translation").unwrap();
         assert_eq!(translation.verdict_authority, "translation_evaluator");
         assert_eq!(translation.implementation_code, "sentence-translation");
         assert_eq!(translation.implementation_version, 2);
@@ -325,13 +325,13 @@ mod tests {
         assert_eq!(translation.preparations[0].required_services, ["ai_text"]);
         assert_eq!(translation.preparations[1].kind, "saved_translation");
         assert!(translation.preparations[1].required_services.is_empty());
-        let mixed = session.exercise_definition("spot-mistake").unwrap().unwrap();
+        let mixed = session.exercise_definition("spot-mistake").unwrap();
         assert_eq!(mixed.mechanics, ["span_selection", "text_input"]);
         assert_eq!(mixed.interactions[0].response_role, "error_span");
         assert_eq!(mixed.interactions[1].response_role, "replacement_text");
         assert_eq!(translation.assessment_services, ["ai_text"]);
         assert_eq!(mixed.verdict_authority, "practice_only");
-        let picture = session.exercise_definition("image-vocabulary").unwrap().unwrap();
+        let picture = session.exercise_definition("image-vocabulary").unwrap();
         assert_eq!(picture.responses.len(), 1);
         assert_eq!(picture.responses[0].role, "selected_ids");
         assert!(!picture.responses[0].optional);
@@ -339,7 +339,7 @@ mod tests {
             interaction.response_role == "selected_ids" &&
             interaction.alternative_group.as_deref() == Some("selection_mode")));
         assert_eq!(entries[0].variants.len(), 5);
-        let multiple_choice = session.exercise_definition("multiple-choice").unwrap().unwrap();
+        let multiple_choice = session.exercise_definition("multiple-choice").unwrap();
         assert_eq!(multiple_choice.variants.len(), 20);
         let media_variant = multiple_choice.variants.iter().find(|variant|
             variant.code == "audio-to-image").unwrap();
@@ -369,7 +369,7 @@ mod tests {
         assert_eq!(counts["counts.audio"].selected_options, ["2", "3"]);
         let empty_counts = BTreeMap::from([("counts.audio".to_owned(), Vec::new())]);
         assert!(multiple_choice.configuration.resolve(None, &empty_counts).is_err());
-        let typed = session.exercise_definition("type").unwrap().unwrap();
+        let typed = session.exercise_definition("type").unwrap();
         let invalid_typing = BTreeMap::from([("answer_kind".to_owned(), vec!["hanzi".to_owned()])]);
         assert!(matches!(typed.configuration.resolve(None, &invalid_typing), Err(ExerciseParameterError::ExcludedCombination(_, _))));
         let typed_preset = typed.configuration.resolve(Some("hanzi-from-pinyin"), &BTreeMap::new()).unwrap();
@@ -377,13 +377,14 @@ mod tests {
         assert_eq!(typed_preset["answer_kind"].selected_options, ["hanzi"]);
         let invalid_grid = BTreeMap::from([("grid_size".to_owned(), vec!["2".to_owned()])]);
         assert!(matches!(picture.configuration.resolve(None, &invalid_grid), Err(ExerciseParameterError::ExcludedCombination(_, _))));
-        let writing = session.exercise_definition("write-hanzi").unwrap().unwrap();
+        let writing = session.exercise_definition("write-hanzi").unwrap();
         let default_writing = writing.configuration.resolve(None, &BTreeMap::new()).unwrap();
         assert!(!writing.configuration.is_visible("prefill", &default_writing));
         let remaining = BTreeMap::from([("writing_mode".to_owned(), vec!["remaining".to_owned()])]);
         let resolved_writing = writing.configuration.resolve(None, &remaining).unwrap();
         assert!(writing.configuration.is_visible("prefill", &resolved_writing));
-        assert!(session.exercise_definition("test-exercise").unwrap().is_none());
+        assert!(session.find_exercise_definition("test-exercise").unwrap().is_none());
+        assert!(session.exercise_definition("test-exercise").is_err());
     }
 
     #[test]

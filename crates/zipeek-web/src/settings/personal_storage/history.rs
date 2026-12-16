@@ -130,14 +130,34 @@ pub fn personal_learning_history_panel() -> Html {
                     <h3 class={Typography::SmallHeading.class()}>{"Export learning database"}</h3>
                     <p class={Typography::Caption.class()}>{"Download a checkpointed DuckDB file (up to 64 MiB). Browser-local course checkpoints are not included."}</p>
                 </div>
-                <IconButton label="Export learning database" title="Export learning database" on_click={on_export} disabled={disabled} class={ACTION_CLASS} data={DataAttributes::default().with("data-learning-database-export", "")} icon={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" />
+                <IconButton
+                    label="Export learning database"
+                    title="Export learning database"
+                    on_click={on_export}
+                    disabled={disabled}
+                    class={ACTION_CLASS}
+                    data={DataAttributes::default().with("data-learning-database-export", "")}
+                    icon={IconData::LUCIDE_DOWNLOAD}
+                    width="18px"
+                    height="18px"
+                />
             </div>
             <div class="flex items-center justify-between gap-3 px-3 py-3">
                 <div class="min-w-0 space-y-1">
                     <h3 class={Typography::SmallHeading.class()}>{"Wipe learning progress"}</h3>
                     <p class={Typography::Caption.class()}>{"Clear recorded activity and course progress, keeping your collections and settings."}</p>
                 </div>
-                <IconButton label="Wipe learning progress" title="Wipe learning progress" on_click={on_wipe} disabled={disabled} class={ACTION_CLASS} data={DataAttributes::default().with("data-personal-history-delete", "")} icon={IconData::LUCIDE_TRASH_2} width="18px" height="18px" />
+                <IconButton
+                    label="Wipe learning progress"
+                    title="Wipe learning progress"
+                    on_click={on_wipe}
+                    disabled={disabled}
+                    class={ACTION_CLASS}
+                    data={DataAttributes::default().with("data-personal-history-delete", "")}
+                    icon={IconData::LUCIDE_TRASH_2}
+                    width="18px"
+                    height="18px"
+                />
             </div>
             if *confirm_wipe { <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Wipe learning progress?" description="Permanently clear recorded activity and course progress. Word Sets, character collections, preferences and dictionary data are kept." confirm_label="Wipe progress" on_cancel={on_cancel_wipe} on_confirm={on_confirm_wipe} /> }
             if simulator_busy { <p role="status" class="p-3 text-xs text-muted">{"Stop the Learning Simulator before managing learning data."}</p> }

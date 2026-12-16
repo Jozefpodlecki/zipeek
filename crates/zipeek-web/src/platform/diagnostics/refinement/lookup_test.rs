@@ -145,7 +145,12 @@ pub fn lookup_test(props: &Props) -> Html {
                     disabled={busy || !props.enabled}
                 />
                 <Button class={classes!(BUTTON, "w-full", "sm:w-auto", "max-lg:min-h-12")} on_click={lookup.clone()} disabled={!props.enabled || !valid || busy}>
-                    <Icon data={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_SEARCH }} width="16" height="16" class={classes!(busy.then_some("motion-safe:animate-spin"))} />
+                    <Icon
+                        data={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_SEARCH }}
+                        width="16"
+                        height="16"
+                        class={classes!(busy.then_some("motion-safe:animate-spin"))}
+                    />
                     {if busy { "Checking" } else { "Test lookup" }}
                 </Button>
             </div>
@@ -164,7 +169,11 @@ pub fn lookup_test(props: &Props) -> Html {
                     html! {
                         <div class="space-y-2 rounded-lg bg-raised p-3 text-sm">
                             <p role="status" class="flex items-center gap-2">
-                                <Icon data={if evidence.entries.is_empty() { IconData::LUCIDE_ALERT_TRIANGLE } else { IconData::LUCIDE_CHECK_CIRCLE }} width="16" height="16" />
+                                <Icon
+                                    data={if evidence.entries.is_empty() { IconData::LUCIDE_ALERT_TRIANGLE } else { IconData::LUCIDE_CHECK_CIRCLE }}
+                                    width="16"
+                                    height="16"
+                                />
                                 {format!("{} · {} records · {}", evidence.query, evidence.entries.len(), duration_label(*elapsed_ms))}
                             </p>
                             <p class={Typography::Caption.class()}>{origin}{if evidence.truncated { " · Truncated" } else { "" }}</p>

@@ -43,13 +43,28 @@ pub fn query_tabs(props: &QueryTabsProps) -> Html {
                         </TabButton>
                         {if props.tabs.len() > 1 {
                             html! {
-                                <IconButton label={format!("Close Query {id}")} on_click={close} class="flex size-8 items-center justify-center rounded-md text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_X} width="14" height="14" />
+                                <IconButton
+                                    label={format!("Close Query {id}")}
+                                    on_click={close}
+                                    class="flex size-8 items-center justify-center rounded-md text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+                                    icon={IconData::LUCIDE_X}
+                                    width="14"
+                                    height="14"
+                                />
                             }
                         } else { Html::default() }}
                     </div>
                 }
             })}
-            <IconButton on_click={on_new} label="New SQL query tab" title="New query" class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_PLUS} width="17" height="17" />
+            <IconButton
+                on_click={on_new}
+                label="New SQL query tab"
+                title="New query"
+                class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+                icon={IconData::LUCIDE_PLUS}
+                width="17"
+                height="17"
+            />
         </div>
     }
 }

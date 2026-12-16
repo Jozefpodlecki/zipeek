@@ -72,7 +72,12 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
                     {match &state.vocabulary {
                         VocabularyTarget::Pending { .. } => html! {
                             <div role="status" aria-label="Loading vocabulary" class="grid place-items-center py-5 text-muted">
-                                <Icon data={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" class="animate-spin motion-reduce:animate-none" />
+                                <Icon
+                                    data={IconData::LUCIDE_REFRESH_CW}
+                                    width="20px"
+                                    height="20px"
+                                    class="animate-spin motion-reduce:animate-none"
+                                />
                             </div>
                         },
                         VocabularyTarget::Ready(word) => html! {
@@ -91,11 +96,25 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
             if state.target().is_some() {
             <div class="relative rounded-xl border border-line bg-raised px-3 py-2">
                 if active {
-                    <IconButton label="Stop reference audio" title="Stop audio" on_click={props.on_play.clone()} class="absolute right-2 top-1/2 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg bg-brand-action text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300" data={DataAttributes::default().with("data-record-play", "")} icon={IconData::LUCIDE_SQUARE} width="16px" height="16px" />
+                    <IconButton
+                        label="Stop reference audio"
+                        title="Stop audio"
+                        on_click={props.on_play.clone()}
+                        class="absolute right-2 top-1/2 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg bg-brand-action text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300"
+                        data={DataAttributes::default().with("data-record-play", "")}
+                        icon={IconData::LUCIDE_SQUARE}
+                        width="16px"
+                        height="16px"
+                    />
                 }
                 if props.status == ReferenceStatus::Loading {
                     <div class="flex h-10 items-center justify-center gap-2 text-xs text-muted" role="status">
-                        <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" class="animate-spin motion-reduce:animate-none" />
+                        <Icon
+                            data={IconData::LUCIDE_REFRESH_CW}
+                            width="16px"
+                            height="16px"
+                            class="animate-spin motion-reduce:animate-none"
+                        />
                         {"Preparing audio"}
                     </div>
                 } else if matches!(props.status, ReferenceStatus::Failed | ReferenceStatus::PlaybackOnly) {
@@ -103,10 +122,25 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
                         <Button on_click={props.on_play.clone()} disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None} title="Play pronunciation (waveform unavailable)" label="Play pronunciation" class="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-surface disabled:opacity-40" data={DataAttributes::default().with("data-record-play-direct", "")}>
                             <Icon data={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />{"Play pronunciation"}
                         </Button>
-                        <IconButton on_click={props.on_retry.clone()} disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None} label="Retry reference waveform" title="Retry reference waveform" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface disabled:opacity-40" icon={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" />
+                        <IconButton
+                            on_click={props.on_retry.clone()}
+                            disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None}
+                            label="Retry reference waveform"
+                            title="Retry reference waveform"
+                            class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface disabled:opacity-40"
+                            icon={IconData::LUCIDE_REFRESH_CW}
+                            width="16px"
+                            height="16px"
+                        />
                     </div>
                 } else {
-                    <Waveform peaks={props.waveform.clone()} label="reference audio" progress={progress} {on_seek} on_activate={if props.status == ReferenceStatus::Ready && !active && state.target().is_some() && state.stage == RecordingStage::Idle && state.playback == Playback::None {Some(props.on_play.clone())} else {None}} />
+                    <Waveform
+                        peaks={props.waveform.clone()}
+                        label="reference audio"
+                        progress={progress}
+                        {on_seek}
+                        on_activate={if props.status == ReferenceStatus::Ready && !active && state.target().is_some() && state.stage == RecordingStage::Idle && state.playback == Playback::None {Some(props.on_play.clone())} else {None}}
+                    />
                 }
             </div>
             }

@@ -255,7 +255,11 @@ pub fn activity_panel(props: &Props) -> Html {
                 <p class="font-medium" data-refinement-stage="">{description}</p>
                 if let Some(progress) = index_progress {
                     <p class="mt-1 flex items-center gap-2 text-xs text-muted">
-                        <Icon data={IconData::LUCIDE_DATABASE} width="14" height="14" />
+                        <Icon
+                            data={IconData::LUCIDE_DATABASE}
+                            width="14"
+                            height="14"
+                        />
                         {progress}
                     </p>
                 }
@@ -337,7 +341,12 @@ pub fn activity_panel(props: &Props) -> Html {
                     }
                     if let Some(model) = &worker.model {
                         <p class="mt-1 flex min-w-0 items-start gap-2 text-xs text-muted">
-                            <Icon data={IconData::LUCIDE_CPU} width="14" height="14" class="shrink-0" />
+                            <Icon
+                                data={IconData::LUCIDE_CPU}
+                                width="14"
+                                height="14"
+                                class="shrink-0"
+                            />
                             <span class="min-w-0 break-words">
                                 {model}
                                 if let Some(tokens) = worker.context_tokens {
@@ -351,13 +360,21 @@ pub fn activity_panel(props: &Props) -> Html {
                             <span>{format!("Estimated remaining: {remaining} at this run's rate")}</span>
                         }
                         <span class="inline-flex items-center gap-1.5">
-                            <Icon data={IconData::LUCIDE_WRENCH} width="14" height="14" />
+                            <Icon
+                                data={IconData::LUCIDE_WRENCH}
+                                width="14"
+                                height="14"
+                            />
                             {format!("{} tool calls this run", worker.tool_calls)}
                         </span>
                     </div>
                     if let Some(started) = worker.started_at_ms {
                         <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                            <Icon data={IconData::LUCIDE_CLOCK} width="14" height="14" />
+                            <Icon
+                                data={IconData::LUCIDE_CLOCK}
+                                width="14"
+                                height="14"
+                            />
                             {format!("Run accepted {}", time_label(started))}
                             if let Some(ended) = worker.ended_at_ms {
                                 {format!(" · Ended {}", time_label(ended))}

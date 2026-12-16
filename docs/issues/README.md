@@ -4,7 +4,7 @@ The issue pages are the authoritative location for user-reported UI, gameplay an
 
 ## Workflow
 
-Status progression: Open -> In Progress -> Implemented -> Verified -> Resolved. An implemented code change does not close an issue until the reported behavior is verified. Keep stable IDs and do not reuse them.
+Status progression: Open -> In Progress -> Implemented -> Verified -> Resolved. An implemented code change does not close an issue until the reported behavior is verified. Keep stable IDs and do not reuse them. Explicitly superseded requirements may be closed as obsolete without claiming defect verification.
 
 Issues are grouped by feature. Screenshot assets are under `assets/screenshots/`. Images are evidence of what was visible at capture time, not proof of the exact cause. Some reports share one screenshot. Images cannot establish hidden state or console errors on their own.
 
@@ -12,7 +12,7 @@ Issues are grouped by feature. Screenshot assets are under `assets/screenshots/`
 
 | ID | Priority | Area | Issue | Status |
 | --- | --- | --- | --- | --- |
-| [ISS-001](onboarding/ISS-001-dragon-indicator-in-the-top-bar.md) | P0 | Onboarding | Dragon indicator in the top bar | Open |
+| [ISS-001](onboarding/ISS-001-dragon-indicator-in-the-top-bar.md) | P0 | Onboarding | Dragon indicator in the top bar | Closed — obsolete |
 | [ISS-002](practice/ISS-002-practice-path-layout-and-empty-guidance.md) | P1 | Practice | Practice path layout and empty guidance | Open |
 | [ISS-003](practice/ISS-003-saved-practice-profiles-empty-state.md) | P1 | Practice | Saved Practice profiles empty state | Open |
 | [ISS-004](practice/ISS-004-disable-unavailable-ai-exercises.md) | P1 | Practice | Disable unavailable AI exercises | Open |

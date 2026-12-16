@@ -28,7 +28,17 @@ pub fn matching_options(props: &MatchingOptionsProps) -> Html {
                         Callback::from(move |_| setup.dispatch(SetupAction::Mode(mode)))
                     };
                     let mode_classes = classes!("rounded-lg", "border", "px-3", "py-3", "text-sm", if selected {"border-brand-action"} else {"border-line"}, if selected {"bg-brand-action"} else {""}, if selected {"text-white"} else {""});
-                    html! {<Segment selected={selected} class={mode_classes} on_select={on_select}><>{label}</></Segment>}
+                    html! {
+                        <Segment
+                            selected={selected}
+                            class={mode_classes}
+                            on_select={on_select}
+                        >
+                            <>
+                                {label}
+                            </>
+                        </Segment>
+                    }
                 })}
             </div>
         </div>

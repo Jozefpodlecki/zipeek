@@ -59,7 +59,12 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                     <div class="grid grid-cols-3 gap-2 text-sm" aria-label="Verdict counts">
                         {for [("Correct", totals.correct, IconData::LUCIDE_CHECK, "correct", "text-practice-correct"), ("Partially correct", totals.partial, IconData::LUCIDE_MINUS, "partial", "text-practice-partial"), ("Incorrect", totals.incorrect, IconData::LUCIDE_X, "incorrect", "text-practice-incorrect")].into_iter().map(|(label, count, icon, key, color)| html! {
                             <div class="flex items-center justify-center gap-2" title={label}>
-                                <Icon data={icon} width="18" height="18" class={color} />
+                                <Icon
+                                    data={icon}
+                                    width="18"
+                                    height="18"
+                                    class={color}
+                                />
                                 <span class="sr-only">{label}</span>
                                 <strong class="tabular-nums" data-practice-verdict-correct={(key == "correct").then_some("")} data-practice-verdict-partial={(key == "partial").then_some("")} data-practice-verdict-incorrect={(key == "incorrect").then_some("")}>{count}</strong>
                             </div>
@@ -111,18 +116,30 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                     if replay.state() == ReplayState::Launching {
                         <span class="loading-spinner" aria-hidden="true" />
                     } else {
-                        <Icon data={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
+                        <Icon
+                            data={IconData::LUCIDE_ROTATE_CCW}
+                            width="20"
+                            height="20"
+                        />
                     }
                 </Button>
                 <span title="Explore vocabulary">
                     <Link<Route> to={Route::Browse} classes="grid size-12 place-items-center rounded-xl border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
-                        <Icon data={IconData::LUCIDE_BOOK_OPEN} width="20" height="20" />
+                        <Icon
+                            data={IconData::LUCIDE_BOOK_OPEN}
+                            width="20"
+                            height="20"
+                        />
                         <span class="sr-only">{"Explore vocabulary"}</span>
                     </Link<Route>>
                 </span>
                 <span title="Home">
                     <Link<Route> to={Route::Home} classes="grid size-12 place-items-center rounded-xl border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
-                        <Icon data={IconData::LUCIDE_HOME} width="20" height="20" />
+                        <Icon
+                            data={IconData::LUCIDE_HOME}
+                            width="20"
+                            height="20"
+                        />
                         <span class="sr-only">{"Home"}</span>
                     </Link<Route>>
                 </span>

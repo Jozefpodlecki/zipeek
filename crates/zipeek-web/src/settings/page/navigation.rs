@@ -141,10 +141,19 @@ pub fn settings_navigation(props: &SettingsNavigationProps) -> Html {
                         onclick={on_select}
                         {class}
                     >
-                        <Icon data={section.icon()} width="18px" height="18px" class="shrink-0" />
+                        <Icon
+                            data={section.icon()}
+                            width="18px"
+                            height="18px"
+                            class="shrink-0"
+                        />
                         <span class="min-w-0 flex-1 break-words">{section.label()}</span>
                         <span data-settings-nav-chevron="" aria-hidden="true" class="shrink-0">
-                            <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" height="16px" />
+                            <Icon
+                                data={IconData::LUCIDE_CHEVRON_RIGHT}
+                                width="16px"
+                                height="16px"
+                            />
                         </span>
                     </button>
                 }

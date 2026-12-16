@@ -225,10 +225,25 @@ pub fn live_panel() -> Html {
             }
             <div class="flex flex-wrap items-center gap-3">
                 if matches!(*phase, LivePhase::Idle | LivePhase::Completed | LivePhase::Failed(_)) {
-                    <IconButton on_click={on_start} label="Start live recognition" class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-action text-white" icon={IconData::LUCIDE_MIC} width="20px" height="20px" />
+                    <IconButton
+                        on_click={on_start}
+                        label="Start live recognition"
+                        class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-action text-white"
+                        icon={IconData::LUCIDE_MIC}
+                        width="20px"
+                        height="20px"
+                    />
                 }
                 if *phase == LivePhase::Listening {
-                    <IconButton on_click={on_finish} label="Finish live recognition" title="Finish" class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-action text-white" icon={IconData::LUCIDE_SQUARE} width="18px" height="18px" />
+                    <IconButton
+                        on_click={on_finish}
+                        label="Finish live recognition"
+                        title="Finish"
+                        class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-action text-white"
+                        icon={IconData::LUCIDE_SQUARE}
+                        width="18px"
+                        height="18px"
+                    />
                 }
                 if matches!(*phase, LivePhase::Connecting | LivePhase::Listening | LivePhase::Finishing) {
                     <Button on_click={on_cancel} variant={ButtonVariant::SmallOutline}>{"Cancel"}</Button>

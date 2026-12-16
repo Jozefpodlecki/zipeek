@@ -44,7 +44,7 @@ impl SessionLaunchSpec {
             if cfg!(debug_assertions) && code == "test-exercise" {
                 continue;
             }
-            let definition = database.exercise_definition(code)
+            let definition = database.exercise_catalogue().find(code)
                 .ok_or_else(|| SessionLaunchError::UnregisteredExercise(code.clone()))?;
             zipeek_application::practice::ExerciseConfiguration::for_launch(code, &self.request)
                 .validate_catalogue(definition)?;

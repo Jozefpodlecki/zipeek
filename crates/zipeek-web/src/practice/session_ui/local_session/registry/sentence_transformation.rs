@@ -18,20 +18,36 @@ pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
             _ => None,
         })
     else {
-        return html! { <p role="alert">{"Sentence Transformation configuration is missing or invalid."}</p> };
+        return html! {
+            <p role="alert">
+                {"Sentence Transformation configuration is missing or invalid."}
+            </p>
+        };
     };
     let Some(raw) = step.generated_instance.as_deref() else {
-        return html! { <p role="alert">{"Validated generated transformation content is missing."}</p> };
+        return html! {
+            <p role="alert">
+                {"Validated generated transformation content is missing."}
+            </p>
+        };
     };
     let content = match GeneratedInstance::decode(raw, &step.exercise_id) {
         Ok(GeneratedInstance::SentenceTransformation { content }) => content,
         Ok(_) => {
             log::warn!("Generated transformation has an unexpected exercise type");
-            return html! { <p role="alert">{"Validated generated transformation content is missing."}</p> };
+            return html! {
+                <p role="alert">
+                    {"Validated generated transformation content is missing."}
+                </p>
+            };
         }
         Err(error) => {
             log::warn!("Could not decode generated transformation: {error}");
-            return html! { <p role="alert">{"Validated generated transformation content is missing."}</p> };
+            return html! {
+                <p role="alert">
+                    {"Validated generated transformation content is missing."}
+                </p>
+            };
         }
     };
     html! {

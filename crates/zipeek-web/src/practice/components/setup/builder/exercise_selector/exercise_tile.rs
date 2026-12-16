@@ -97,7 +97,19 @@ pub fn exercise_tile(props: &ExerciseTileProps) -> Html {
                 <span class="flex-1">
                     {props.title}
                 </span>
-                {if selected { html! { <span data-exercise-selected="" aria-hidden="true" class="flex size-6 items-center justify-center rounded-full bg-brand-action text-white"><Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /></span> } } else { Html::default() }}
+                {if selected { html! {
+                    <span
+                        data-exercise-selected=""
+                        aria-hidden="true"
+                        class="flex size-6 items-center justify-center rounded-full bg-brand-action text-white"
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_CHECK}
+                            width="16px"
+                            height="16px"
+                        />
+                    </span>
+                } } else { Html::default() }}
             </span>
             <span
                 id={format!("practice-exercise-description-{id}")}

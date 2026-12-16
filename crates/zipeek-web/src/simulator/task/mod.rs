@@ -356,11 +356,36 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                             </div>
                             <p class="mt-0.5 truncate text-xs text-muted">{state.stage.label()}</p>
                         </div>
-                        <IconButton on_click={open_report} label="View execution report" title="View execution report" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised" icon={IconData::LUCIDE_FILE_TEXT} width="17px" height="17px" />
+                        <IconButton
+                            on_click={open_report}
+                            label="View execution report"
+                            title="View execution report"
+                            class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised"
+                            icon={IconData::LUCIDE_FILE_TEXT}
+                            width="17px"
+                            height="17px"
+                        />
                         if state.running() {
-                        <IconButton on_click={onstop.clone()} disabled={state.phase == TaskPhase::Stopping} label="Stop learning simulator" title="Stop" class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_SQUARE} width="16px" height="16px" />
+                        <IconButton
+                            on_click={onstop.clone()}
+                            disabled={state.phase == TaskPhase::Stopping}
+                            label="Stop learning simulator"
+                            title="Stop"
+                            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                            icon={IconData::LUCIDE_SQUARE}
+                            width="16px"
+                            height="16px"
+                        />
                         } else {
-                            <IconButton on_click={dismiss} label="Dismiss simulation" title="Dismiss" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised" icon={IconData::LUCIDE_X} width="17px" height="17px" />
+                            <IconButton
+                                on_click={dismiss}
+                                label="Dismiss simulation"
+                                title="Dismiss"
+                                class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised"
+                                icon={IconData::LUCIDE_X}
+                                width="17px"
+                                height="17px"
+                            />
                         }
                     </div>
                     <LinearProgress key={state.run_id().to_string()} class="mt-3 h-2 overflow-hidden rounded-full bg-raised" label="Simulation progress" maximum="100" value={state.progress.to_string()}>

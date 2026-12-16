@@ -26,7 +26,11 @@ pub fn error_state_view(props: &ErrorStateViewProps) -> Html {
                 class="flex size-12 items-center justify-center rounded-full bg-danger-surface text-danger"
                 aria-hidden="true"
             >
-                <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="26px" height="26px" />
+                <Icon
+                    data={IconData::LUCIDE_ALERT_TRIANGLE}
+                    width="26px"
+                    height="26px"
+                />
             </div>
             <div role="alert" class="max-w-md space-y-2">
                 <h2 class="text-xl font-semibold text-ink">{props.title.clone()}</h2>
@@ -45,7 +49,11 @@ pub fn error_state_view(props: &ErrorStateViewProps) -> Html {
                                 "inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-accent"
                             }}
                         >
-                            <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
+                            <Icon
+                                data={IconData::LUCIDE_REFRESH_CW}
+                                width="18px"
+                                height="18px"
+                            />
                             if !props.retry_icon_only { {"Try again"} }
                         </Button>
                     }

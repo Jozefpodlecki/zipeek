@@ -31,7 +31,11 @@ pub fn world_map(props: &WorldMapProps) -> Html {
     };
     let content = match resource.state() {
         ArtworkState::Loading => html! {
-            <LoadingState class="absolute inset-0 grid place-items-center" label="Loading map" busy="true" />
+            <LoadingState
+                class="absolute inset-0 grid place-items-center"
+                label="Loading map"
+                busy="true"
+            />
         },
         ArtworkState::Failed(error) => html! {
             <div class="absolute inset-0 grid place-items-center overflow-auto">
@@ -42,7 +46,11 @@ pub fn world_map(props: &WorldMapProps) -> Html {
             </div>
         },
         ArtworkState::Ready(artwork) => html! {
-            <WorldMapCanvas map={props.clone()} artwork={artwork.clone()} on_failure={failure} />
+            <WorldMapCanvas
+                map={props.clone()}
+                artwork={artwork.clone()}
+                on_failure={failure}
+            />
         },
     };
     html! {

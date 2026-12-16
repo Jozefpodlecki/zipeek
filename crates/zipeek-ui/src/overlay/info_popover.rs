@@ -78,7 +78,11 @@ pub fn info_popover(props: &InfoPopoverProps) -> Html {
                     autofocus={true}
                     class={close_class}
                 >
-                    <Icon data={IconData::LUCIDE_X} width="18px" height="18px" />
+                    <Icon
+                        data={IconData::LUCIDE_X}
+                        width="18px"
+                        height="18px"
+                    />
                 </button>
             </header>
             <div class={classes!("min-w-0", content_spacing)}>
@@ -98,7 +102,11 @@ pub fn info_popover(props: &InfoPopoverProps) -> Html {
                 title={props.label.clone()}
                 class={trigger_class}
             >
-                <Icon data={IconData::LUCIDE_INFO} width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_INFO}
+                    width="18px"
+                    height="18px"
+                />
             </button>
             {body}
         </>

@@ -367,9 +367,35 @@ pub fn region_map(props: &RegionMapProps) -> Html {
             <div class="pointer-events-none absolute bottom-4 left-4 z-10">
                 <span class="sr-only">{"Use the mouse wheel to zoom and drag to pan the map."}</span>
                 <div class="pointer-events-auto flex flex-col gap-1" aria-label="Map navigation controls" data-province-map-controls="">
-                    <IconButton label="Zoom in" title="Zoom in" disabled={limits.0} on_click={on_zoom_in} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40" icon={IconData::LUCIDE_PLUS} width="17px" height="17px" />
-                    <IconButton label="Zoom out" title="Zoom out" disabled={limits.1} on_click={on_zoom_out} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40" icon={IconData::LUCIDE_MINUS} width="17px" height="17px" />
-                    <IconButton label="Reset map view" title="Reset map view" on_click={on_reset} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink" icon={IconData::LUCIDE_MAXIMIZE} width="17px" height="17px" />
+                    <IconButton
+                        label="Zoom in"
+                        title="Zoom in"
+                        disabled={limits.0}
+                        on_click={on_zoom_in}
+                        class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40"
+                        icon={IconData::LUCIDE_PLUS}
+                        width="17px"
+                        height="17px"
+                    />
+                    <IconButton
+                        label="Zoom out"
+                        title="Zoom out"
+                        disabled={limits.1}
+                        on_click={on_zoom_out}
+                        class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40"
+                        icon={IconData::LUCIDE_MINUS}
+                        width="17px"
+                        height="17px"
+                    />
+                    <IconButton
+                        label="Reset map view"
+                        title="Reset map view"
+                        on_click={on_reset}
+                        class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink"
+                        icon={IconData::LUCIDE_MAXIMIZE}
+                        width="17px"
+                        height="17px"
+                    />
                 </div>
             </div>
             <svg ref={svg} viewBox={MapViewport::new(base).view_box()} role="group"

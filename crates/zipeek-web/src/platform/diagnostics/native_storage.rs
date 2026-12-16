@@ -119,16 +119,45 @@ pub fn native_storage_inspector(props: &NativeStorageProps) -> Html {
         <section data-debug-native-storage={personal.then_some("")} data-debug-dictionary-storage={(!personal).then_some("")} class="space-y-3 rounded-xl border border-line bg-raised p-4">
             <div class="flex items-center justify-between gap-3">
                 <h3 class={Typography::Heading.class()}>{kind.title()}</h3>
-                <IconButton on_click={refresh} label={refresh_label.clone()} title={refresh_label} disabled={loading} class="inline-flex size-10 items-center justify-center rounded-lg border border-line" icon={IconData::LUCIDE_REFRESH_CW} width="18" height="18" icon_class={if loading { "animate-spin motion-reduce:animate-none" } else { "" }} />
+                <IconButton
+                    on_click={refresh}
+                    label={refresh_label.clone()}
+                    title={refresh_label}
+                    disabled={loading}
+                    class="inline-flex size-10 items-center justify-center rounded-lg border border-line"
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    width="18"
+                    height="18"
+                    icon_class={if loading { "animate-spin motion-reduce:animate-none" } else { "" }}
+                />
             </div>
             {match &*state {
-                NativeStorageState::Loading => html! { <p role="status" class={Typography::BodyMuted.class()}>{"Reading database location…"}</p> },
-                NativeStorageState::Failed(error) => html! { <p role="alert" class="text-sm text-danger">{error}</p> },
+                NativeStorageState::Loading => html! {
+                    <p
+                        role="status"
+                        class={Typography::BodyMuted.class()}
+                    >
+                        {"Reading database location…"}
+                    </p>
+                },
+                NativeStorageState::Failed(error) => html! {
+                    <p
+                        role="alert"
+                        class="text-sm text-danger"
+                    >
+                        {error}
+                    </p>
+                },
                 NativeStorageState::Ready(info) => html! {
                     <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-sm">
                         <dt class="text-muted">{"Path"}</dt>
                         <dd class="min-w-0" data-personal-db-path={personal.then_some("")} data-dictionary-db-path={(!personal).then_some("")}>
-                            <StoragePath path={info.path.clone()} action={reveal} icon={IconData::LUCIDE_FOLDER_OPEN} label={format!("Show {} in file manager", kind.title().to_lowercase())} />
+                            <StoragePath
+                                path={info.path.clone()}
+                                action={reveal}
+                                icon={IconData::LUCIDE_FOLDER_OPEN}
+                                label={format!("Show {} in file manager", kind.title().to_lowercase())}
+                            />
                         </dd>
                         <dt class="text-muted">{"Status"}</dt>
                         <dd>{if info.exists { "Present" } else if personal { "Not created yet" } else { "Missing" }}</dd>

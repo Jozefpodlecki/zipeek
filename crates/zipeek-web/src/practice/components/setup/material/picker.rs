@@ -177,7 +177,25 @@ pub fn material_picker(props: &MaterialPickerProps) -> Html {
                                 <Icon data={row.icon} width="15px" class="shrink-0" /><span class="truncate">{&row.label}</span><Icon data={IconData::LUCIDE_X} width="14px" class="shrink-0 text-muted" />
                             </Button> }
                         } else {
-                            html! { <span key={row.id.clone()} class="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-accent-soft px-3 py-2 text-sm" data-material-selected={row.id.clone()}><Icon data={row.icon} width="16px" /><span class="truncate">{&row.label}</span><Icon data={IconData::LUCIDE_CHECK} width="14px" /></span> }
+                            html! {
+                                <span
+                                    key={row.id.clone()}
+                                    class="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-accent-soft px-3 py-2 text-sm"
+                                    data-material-selected={row.id.clone()}
+                                >
+                                    <Icon
+                                        data={row.icon}
+                                        width="16px"
+                                    />
+                                    <span class="truncate">
+                                        {&row.label}
+                                    </span>
+                                    <Icon
+                                        data={IconData::LUCIDE_CHECK}
+                                        width="14px"
+                                    />
+                                </span>
+                            }
                         }
                     })}
                 </div>
@@ -186,7 +204,15 @@ pub fn material_picker(props: &MaterialPickerProps) -> Html {
                 <Icon data={IconData::LUCIDE_SEARCH} width="17px" class="text-muted" />
                 <Combobox id={props.id.clone()} label={props.label.clone()} controls={results_id.clone()} active_id={if *open { active_id } else { None }} expanded={*open}
                     class="min-h-11 min-w-0 flex-1 bg-transparent text-sm" value={props.query.clone()} placeholder={props.placeholder.clone()} search=true autocomplete="off" maxlength="128" node_ref={field} {on_input} on_keydown={on_key} on_focus={show} />
-                <IconButton class="min-h-11 min-w-10 text-muted" icon={if *open {IconData::LUCIDE_CHEVRON_UP} else {IconData::LUCIDE_CHEVRON_DOWN}} label="Toggle search results" title="Toggle search results" expanded={(*open).to_string()} controls={results_id.clone()} on_click={toggle} />
+                <IconButton
+                    class="min-h-11 min-w-10 text-muted"
+                    icon={if *open {IconData::LUCIDE_CHEVRON_UP} else {IconData::LUCIDE_CHEVRON_DOWN}}
+                    label="Toggle search results"
+                    title="Toggle search results"
+                    expanded={(*open).to_string()}
+                    controls={results_id.clone()}
+                    on_click={toggle}
+                />
             </div>
             if let Some(error) = &props.error {
                 <p role="alert" class="text-sm text-danger">{error}</p>
@@ -201,15 +227,33 @@ pub fn material_picker(props: &MaterialPickerProps) -> Html {
                             html! { <ListOption key={row.id.clone()} id={format!("{}-option-{index}", props.id)} class={classes!("flex", "w-full", "min-h-12", "items-center", "gap-3", "rounded-lg", "px-3", "py-2", "text-left", "hover:bg-raised", "disabled:opacity-50", row.selected.then_some("bg-accent-soft"), ((*active).as_ref() == Some(&row.id)).then_some("ring-1 ring-accent"))} selected={row.selected} disabled={row.disabled} preserve_focus=true on_select={onclick} data={DataAttributes::default().with("data-material-option", row.id.clone())}>
                                 <Icon data={row.icon} width="19px" class="shrink-0 text-muted" />
                                 <span class="min-w-0 flex-1"><span class="block break-words text-sm font-medium">{&row.label}</span><span class="block break-words text-xs text-muted">{[row.group.as_str(), row.detail.as_str()].into_iter().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" · ")}</span></span>
-                                <Icon data={if row.selected {IconData::LUCIDE_CHECK} else {IconData::LUCIDE_PLUS}} width="17px" class="shrink-0 text-muted" />
+                                <Icon
+                                    data={if row.selected {IconData::LUCIDE_CHECK} else {IconData::LUCIDE_PLUS}}
+                                    width="17px"
+                                    class="shrink-0 text-muted"
+                                />
                             </ListOption> }
                         })}
                     </OptionList>
                     if total > PAGE_SIZE {
                         <div class="flex items-center justify-between gap-2 border-t border-line pt-1 text-xs text-muted">
-                            <IconButton class="min-h-10 min-w-10" label="Previous results" title="Previous results" icon={IconData::LUCIDE_CHEVRON_LEFT} disabled={current_page == 0} on_click={previous} />
+                            <IconButton
+                                class="min-h-10 min-w-10"
+                                label="Previous results"
+                                title="Previous results"
+                                icon={IconData::LUCIDE_CHEVRON_LEFT}
+                                disabled={current_page == 0}
+                                on_click={previous}
+                            />
                             <span>{format!("{}–{} / {total}", current_page * PAGE_SIZE + 1, ((current_page + 1) * PAGE_SIZE).min(total))}</span>
-                            <IconButton class="min-h-10 min-w-10" label="Next results" title="Next results" icon={IconData::LUCIDE_CHEVRON_RIGHT} disabled={(current_page + 1) * PAGE_SIZE >= total} on_click={next} />
+                            <IconButton
+                                class="min-h-10 min-w-10"
+                                label="Next results"
+                                title="Next results"
+                                icon={IconData::LUCIDE_CHEVRON_RIGHT}
+                                disabled={(current_page + 1) * PAGE_SIZE >= total}
+                                on_click={next}
+                            />
                         </div>
                     }
                 </div>

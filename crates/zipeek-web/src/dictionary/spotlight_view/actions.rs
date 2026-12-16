@@ -43,13 +43,29 @@ fn spotlight_word_set_action(props: &WordSetActionProps) -> Html {
             sets.set_membership(set_id.clone(), word, !included)
         });
         html! {
-            <IconButton title={title.clone()} label={title} pressed={included.to_string()} disabled={busy} on_click={toggle} variant={ButtonVariant::CompactIconOutline} class="text-accent" data={DataAttributes::default().with("data-discover-bookmark", "")} icon={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
+            <IconButton
+                title={title.clone()}
+                label={title}
+                pressed={included.to_string()}
+                disabled={busy}
+                on_click={toggle}
+                variant={ButtonVariant::CompactIconOutline}
+                class="text-accent"
+                data={DataAttributes::default().with("data-discover-bookmark", "")}
+                icon={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }}
+                width="18px"
+                height="18px"
+            />
         }
     } else {
         html! {
             <Link<Route> to={Route::Profile} classes="grid size-9 place-items-center rounded-lg border border-line text-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
                 <span class="sr-only">{"Choose a Word Set"}</span>
-                <Icon data={IconData::LUCIDE_BOOKMARK_PLUS} width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_BOOKMARK_PLUS}
+                    width="18px"
+                    height="18px"
+                />
             </Link<Route>>
         }
     }
@@ -88,7 +104,11 @@ pub fn spotlight_actions(props: &ActionsProps) -> Html {
                 <SpotlightWordSetAction word_id={props.word_id} />
             }
             <a class={action_classes.clone()} href={props.dictionary_link.clone()} aria-label="Open dictionary entry" title="Dictionary">
-                <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_BOOK_OPEN}
+                    width="18px"
+                    height="18px"
+                />
                 if labels { {"Dictionary"} }
             </a>
             {for lexical_actions.into_iter().map(|action| html! {
@@ -99,12 +119,20 @@ pub fn spotlight_actions(props: &ActionsProps) -> Html {
             })}
             if props.ai_configured {
                 <a data-example-sentence="" href={props.sentences_link.clone()} aria-label="Generate sentences" title="Generate sentences" class={action_classes.clone()}>
-                    <Icon data={IconData::LUCIDE_WAND_2} width="18px" height="18px" />
+                    <Icon
+                        data={IconData::LUCIDE_WAND_2}
+                        width="18px"
+                        height="18px"
+                    />
                     if labels { {"Sentences"} }
                 </a>
             } else if props.daily {
                 <span data-sentences-unavailable="" title="Choose an AI model in Settings to generate sentences" role="note" aria-label="Sentences unavailable until an AI model is configured" class="grid size-10 place-items-center rounded-lg border border-line text-muted opacity-50">
-                    <Icon data={IconData::LUCIDE_WAND_2} width="18px" height="18px" />
+                    <Icon
+                        data={IconData::LUCIDE_WAND_2}
+                        width="18px"
+                        height="18px"
+                    />
                 </span>
             }
         </div>

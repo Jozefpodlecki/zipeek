@@ -1,6 +1,6 @@
 # ISS-001 - Dragon indicator in the top bar
 
-**Status:** Open  
+**Status:** Closed — obsolete  
 **Priority:** P0  
 **Area:** Onboarding  
 **Reported:** 2026-11-17  
@@ -12,7 +12,7 @@
 
 ## Expected behavior
 
-Top bar renders the intended compact dragon progress, with meaningful accessible labeling and space reserved.
+Historical expectation, superseded by the intentional removal of the Dragon indicator from the top bar.
 
 ## Visual evidence
 
@@ -20,14 +20,6 @@ Top bar renders the intended compact dragon progress, with meaningful accessible
 
 [Open screenshot](../assets/screenshots/ISS-001-dragon-indicator-in-the-top-bar.png)
 
-## Acceptance
-
-- [ ] Reproduce against the current build or record why it cannot be reproduced.
-- [ ] Implement a focused change with appropriate unit and browser checks.
-- [ ] Verify behavior in Chrome with relevant service and data conditions.
-- [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
-- [ ] Record release, verification command and observed result before marking this issue resolved.
-
 ## Resolution
 
-Unresolved. No passing browser evidence recorded.
+Closed as obsolete on 2026-12-15 by explicit user confirmation: the Dragon indicator was intentionally removed. The historical screenshot is retained for reference. No restoration or browser defect acceptance is required.

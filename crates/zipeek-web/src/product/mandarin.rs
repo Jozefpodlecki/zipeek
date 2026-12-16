@@ -1,5 +1,5 @@
 use zipeek_application::dictionary::{LexicalEntryDescriptor, ProficiencyDescriptor, WrittenFormDescriptor};
-use zipeek_application::preferences::{LexicalFieldSetting, LexicalPresentationField};
+use zipeek_application::preferences::{LexicalFieldSetting, LexicalPresentationField, PresentationLayout};
 use zipeek_plugin_web::{ProductComposition, WebPlugin};
 
 const PLUGINS: &[WebPlugin] = &[
@@ -45,5 +45,6 @@ pub const MANDARIN: ProductComposition = ProductComposition {
     plugins: PLUGINS,
     drawer_order: DEFAULT_DRAWER_ORDER,
     browse_defaults: BROWSE_PRESENTATION_DEFAULTS,
+    browse_layout: PresentationLayout::Vertical,
     browse_example: browse_presentation_example,
 };

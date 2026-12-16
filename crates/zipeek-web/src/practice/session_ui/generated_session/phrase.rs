@@ -181,9 +181,24 @@ pub fn phrase_practice(props: &PhrasePracticeProps) -> Html {
                     notice={state.state.hint().map(|hint| html! { <p role="status" class="text-sm text-accent" data-phrase-hint="">{format!("Tile {}: {}", hint.position + 1, hint.text)}</p> })}
                     actions={html! { <div class="flex flex-wrap items-center justify-end gap-3">
                         if challenge.options.enable_hint {
-                            <IconButton class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" label="Reveal next tile" title="Reveal next tile" disabled={state.state.hint().is_some()} on_click={hint} icon={IconData::LUCIDE_LIGHTBULB} width="20" height="20" />
+                            <IconButton
+                                class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                                label="Reveal next tile"
+                                title="Reveal next tile"
+                                disabled={state.state.hint().is_some()}
+                                on_click={hint}
+                                icon={IconData::LUCIDE_LIGHTBULB}
+                                width="20"
+                                height="20"
+                            />
                         }
-                        <SentenceActions kind={SentenceActionKind::Builder} reset={Some(clear)} check={Some(check)} has_selection={!selected.is_empty()} can_check={state.can_check()} />
+                        <SentenceActions
+                            kind={SentenceActionKind::Builder}
+                            reset={Some(clear)}
+                            check={Some(check)}
+                            has_selection={!selected.is_empty()}
+                            can_check={state.can_check()}
+                        />
                     </div> }}>
                     if let Some(correct) = verdict {
                         <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>

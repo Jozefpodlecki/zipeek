@@ -78,7 +78,16 @@ pub fn foundation_examples() -> Html {
                 </div>
             </ResponsiveGrid>
             <div class="grid min-w-0 gap-2" data-gallery-numeric-controls="" data-gallery-numeric-value={(*value).to_string()}>
-                <ConfigRangeField label="Example range" icon={IconData::LUCIDE_PLUS} min={0usize} max={100usize} step={10usize} value={*value} on_change={on_range} slider_id="gallery-range" />
+                <ConfigRangeField
+                    label="Example range"
+                    icon={IconData::LUCIDE_PLUS}
+                    min={0usize}
+                    max={100usize}
+                    step={10usize}
+                    value={*value}
+                    on_change={on_range}
+                    slider_id="gallery-range"
+                />
                 <FormField label="Example number (commit)">
                     <NumberField style={FieldStyle::RaisedSmall} label="Example number" range={IntegerRange::new(0, 100, 10)} value={Some(*value as u64)}
                         update={NumberUpdate::Commit(on_number)} data={DataAttributes::default().with("data-gallery-number", "commit")} />
@@ -98,9 +107,27 @@ pub fn foundation_examples() -> Html {
                     on_input={Callback::from(|_: u64| ())} data={DataAttributes::default().with("data-gallery-slider", "disabled")} />
             </div>
             <ActionToolbar><SearchActionControls has_value=true on_paste={on_copy.clone()} {on_clear} /></ActionToolbar>
-            <StrokeProgress segments={vec![StrokeSegment { state: StrokeState::Clean, mistakes: 0, assisted: false }, StrokeSegment { state: StrokeState::Active, mistakes: 0, assisted: false }]} completed={1usize} mistakes={0usize} />
-            <InlineErrorView message="Example inline failure" description={Some(AttrValue::from("No external operation was performed."))} code="GALLERY" details={Html::default()} on_retry={Some(on_retry.clone())} />
-            <ErrorStateView title="Example error" message="Local gallery demonstration" code="GALLERY" on_retry={Some(on_retry)} retry_icon_only=false diagnostics={None::<Html>} details={Some(html! { <TechnicalDetailsView code="GALLERY" details={"Example details".to_owned()} {on_copy} /> })} />
+            <StrokeProgress
+                segments={vec![StrokeSegment { state: StrokeState::Clean, mistakes: 0, assisted: false }, StrokeSegment { state: StrokeState::Active, mistakes: 0, assisted: false }]}
+                completed={1usize}
+                mistakes={0usize}
+            />
+            <InlineErrorView
+                message="Example inline failure"
+                description={Some(AttrValue::from("No external operation was performed."))}
+                code="GALLERY"
+                details={Html::default()}
+                on_retry={Some(on_retry.clone())}
+            />
+            <ErrorStateView
+                title="Example error"
+                message="Local gallery demonstration"
+                code="GALLERY"
+                on_retry={Some(on_retry)}
+                retry_icon_only=false
+                diagnostics={None::<Html>}
+                details={Some(html! { <TechnicalDetailsView code="GALLERY" details={"Example details".to_owned()} {on_copy} /> })}
+            />
             <p role="status" class={Typography::BodyMuted.class()}>{*result}</p>
         </Panel>
     }

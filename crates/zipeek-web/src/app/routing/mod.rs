@@ -96,9 +96,20 @@ pub fn switch(routes: Route) -> Html {
             </WordSetsProvider>
         },
         Route::Record => html! { <RecordPage /> },
-        Route::PracticeSetup => html! { <WordSetsProvider><PracticeSetup /></WordSetsProvider> },
+        Route::PracticeSetup => html! {
+            <WordSetsProvider>
+                <PracticeSetup />
+            </WordSetsProvider>
+        },
         Route::LocalPracticeSession { id } => {
-            html! { <StageEntrance animation={StageAnimation::FadeEntrance}><LocalPracticeSession key={id.clone()} id={id.clone()} /></StageEntrance> }
+            html! {
+                <StageEntrance animation={StageAnimation::FadeEntrance}>
+                    <LocalPracticeSession
+                        key={id.clone()}
+                        id={id.clone()}
+                    />
+                </StageEntrance>
+            }
         }
         route @ Route::PluginPath { .. } => route
             .plugin_route()
@@ -120,22 +131,42 @@ pub fn switch(routes: Route) -> Html {
             Some(GameId::TimeWeaver) => html! { <TimeWeaverPage /> },
             Some(GameId::ToneDetective) => html! { <ToneDetectivePage /> },
             Some(GameId::CloudMatch) => {
-                html! { <WordSetsProvider><CloudMatchPage /></WordSetsProvider> }
+                html! {
+                    <WordSetsProvider>
+                        <CloudMatchPage />
+                    </WordSetsProvider>
+                }
             }
             Some(GameId::Crosswords) => html! { <CrosswordPage /> },
             Some(GameId::ClassifierMarket) => {
-                html! { <WordSetsProvider><ClassifierMarketPage /></WordSetsProvider> }
+                html! {
+                    <WordSetsProvider>
+                        <ClassifierMarketPage />
+                    </WordSetsProvider>
+                }
             }
             Some(GameId::ListeningNavigator) => {
-                html! { <WordSetsProvider><ListeningNavigatorPage /></WordSetsProvider> }
+                html! {
+                    <WordSetsProvider>
+                        <ListeningNavigatorPage />
+                    </WordSetsProvider>
+                }
             }
             Some(GameId::SentenceRelay) => {
-                html! { <WordSetsProvider><SentenceRelayPage /></WordSetsProvider> }
+                html! {
+                    <WordSetsProvider>
+                        <SentenceRelayPage />
+                    </WordSetsProvider>
+                }
             }
             Some(GameId::MarketBargain) => html! { <MarketBargainPage /> },
             Some(GameId::RadicalForge) => html! { <RadicalForgePage /> },
             Some(GameId::DialogueQuest) => {
-                html! { <WordSetsProvider><DialogueQuestPage /></WordSetsProvider> }
+                html! {
+                    <WordSetsProvider>
+                        <DialogueQuestPage />
+                    </WordSetsProvider>
+                }
             }
             None => html! { <NotFound /> },
         },

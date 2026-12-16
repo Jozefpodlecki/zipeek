@@ -85,7 +85,15 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
                     <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-raised border border-line"><Icon data={IconData::LUCIDE_USER} width="24" height="24" /></span>
                     <div class="min-w-0 rounded-2xl rounded-tl-sm border border-line bg-surface p-3 space-y-1">
                         <div class="flex items-start gap-2">
-                            <IconButton title="Play utterance" label="Play utterance" class="shrink-0 text-accent" on_click={on_play} icon={IconData::LUCIDE_VOLUME_2} width="24" height="24" />
+                            <IconButton
+                                title="Play utterance"
+                                label="Play utterance"
+                                class="shrink-0 text-accent"
+                                on_click={on_play}
+                                icon={IconData::LUCIDE_VOLUME_2}
+                                width="24"
+                                height="24"
+                            />
                             <p class={classes!(typography.tile(), "break-words")} lang="zh-Hans">{&props.content.speaker_text}</p>
                         </div>
                         if props.show_pinyin && !props.content.speaker_pinyin.is_empty() {
@@ -120,7 +128,15 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
                 if let Some(result) = *verdict {
                     <ExerciseReview reserved=true verdict={if result { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} {on_continue}>
                         <div class="flex items-center gap-2">
-                            <IconButton title="Play correct reply" label="Play correct reply" on_click={on_play_reply} class="text-accent" icon={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
+                            <IconButton
+                                title="Play correct reply"
+                                label="Play correct reply"
+                                on_click={on_play_reply}
+                                class="text-accent"
+                                icon={IconData::LUCIDE_VOLUME_2}
+                                width="20"
+                                height="20"
+                            />
                             <p lang="zh-Hans">{&props.content.choices[correct]}</p>
                         </div>
                         <p>{&props.content.correct_translation}</p>

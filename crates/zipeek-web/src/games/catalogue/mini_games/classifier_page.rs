@@ -72,15 +72,39 @@ pub fn classifier_page() -> Html {
         <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-8">
             if let Some(rounds) = rounds {
                 if rounds.is_empty() {
-                    <GameSetup title="Classifier Market" description="Choose the correct Chinese measure word for each item." path="/games/classifier-market" sets={sets} source={source_label} available={0} on_start={on_start} />
+                    <GameSetup
+                        title="Classifier Market"
+                        description="Choose the correct Chinese measure word for each item."
+                        path="/games/classifier-market"
+                        sets={sets}
+                        source={source_label}
+                        available={0}
+                        on_start={on_start}
+                    />
                 } else if flow.phase == GamePhase::Setup {
-                    <GameSetup title="Classifier Market" description="Choose the correct Chinese measure word for each item." path="/games/classifier-market" sets={sets} source={source_label} available={rounds.len()} on_start={on_start} />
+                    <GameSetup
+                        title="Classifier Market"
+                        description="Choose the correct Chinese measure word for each item."
+                        path="/games/classifier-market"
+                        sets={sets}
+                        source={source_label}
+                        available={rounds.len()}
+                        on_start={on_start}
+                    />
                 } else {
                     <Button class="self-start rounded-lg border border-line px-4 py-2 text-sm hover:border-accent" on_click={on_change_setup} data={DataAttributes::default().with("data-game-change-setup", "")}>{"Change setup"}</Button>
                     <GameSession key={session_key} rounds={rounds} source={source_label} />
                 }
             } else {
-                <GameSetup title="Classifier Market" description="Choose the correct Chinese measure word for each item." path="/games/classifier-market" sets={sets} source={source_label} available={0} on_start={on_start} />
+                <GameSetup
+                    title="Classifier Market"
+                    description="Choose the correct Chinese measure word for each item."
+                    path="/games/classifier-market"
+                    sets={sets}
+                    source={source_label}
+                    available={0}
+                    on_start={on_start}
+                />
                 <VocabularyFallback state={vocabulary} />
             }
         </div>

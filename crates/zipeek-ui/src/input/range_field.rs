@@ -85,14 +85,24 @@ pub fn config_range_field(props: &ConfigRangeFieldProps) -> Html {
         <div data-ui="config-range" data-variant={if props.compact { "compact" } else { "standard" }}>
             <div data-part="header">
                 <label for={props.slider_id.clone()} data-part="label">
-                    <Icon data={props.icon} width="16px" height="16px" />
+                    <Icon
+                        data={props.icon}
+                        width="16px"
+                        height="16px"
+                    />
                     <span>{&props.label}</span>
                 </label>
                 <NumberField value={Some(value)} {range} normalize=true
                     update={NumberUpdate::Commit(on_change.clone())}
                     label={format!("{} exact value", props.label)} class="config-range-exact" />
             </div>
-            <Slider id={props.slider_id.clone()} label={props.label.clone()} {range} {value} on_input={on_change} />
+            <Slider
+                id={props.slider_id.clone()}
+                label={props.label.clone()}
+                {range}
+                {value}
+                on_input={on_change}
+            />
         </div>
     }
 }

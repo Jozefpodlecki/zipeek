@@ -15,6 +15,8 @@ pub enum PracticeSessionError {
     UnregisteredExercise(String),
     #[error("Saved exercise configuration is not admitted by the dictionary: {0}")]
     CatalogueConfiguration(#[source] CatalogueConfigurationFailure),
+    #[error("Saved exercise requirements are not admitted by the dictionary: {0}")]
+    CatalogueRequirements(String),
     #[error("Practice session not found")]
     NotFound,
     #[error(transparent)]

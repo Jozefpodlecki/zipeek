@@ -30,7 +30,14 @@ pub fn time_weaver_bank_tile(props: &TimeWeaverBankTileProps) -> Html {
         >
             <span class={props.font_class.clone()}>{props.text.clone()}</span>
             {if props.show_pinyin {
-                html! { <span lang="en" class="text-xs font-normal text-muted">{props.reading.clone()}</span> }
+                html! {
+                    <span
+                        lang="en"
+                        class="text-xs font-normal text-muted"
+                    >
+                        {props.reading.clone()}
+                    </span>
+                }
             } else {
                 Html::default()
             }}
@@ -74,7 +81,14 @@ pub fn time_weaver_answer_tile(props: &TimeWeaverAnswerTileProps) -> Html {
         >
             <span class={props.font_class.clone()}>{props.text.clone()}</span>
             {if props.show_pinyin {
-                html! { <span lang="en" class="text-xs font-normal text-muted">{props.reading.clone()}</span> }
+                html! {
+                    <span
+                        lang="en"
+                        class="text-xs font-normal text-muted"
+                    >
+                        {props.reading.clone()}
+                    </span>
+                }
             } else {
                 Html::default()
             }}

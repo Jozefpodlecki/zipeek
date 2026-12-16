@@ -83,7 +83,11 @@ pub fn confirmation_surface(props: &ConfirmationSurfaceProps) -> Html {
             <div ref={props.motion.clone()} data-stage-motion="" class="w-full">
                 <section ref={panel} tabindex="-1" data-part="panel" class="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-2xl focus:outline-none sm:p-6">
                     <div class="flex items-center gap-3">
-                        <Icon data={props.icon.unwrap_or(IconData::LUCIDE_ALERT_TRIANGLE)} width="22px" height="22px" />
+                        <Icon
+                            data={props.icon.unwrap_or(IconData::LUCIDE_ALERT_TRIANGLE)}
+                            width="22px"
+                            height="22px"
+                        />
                         <h2 id={title_id} class={Typography::SectionTitle.class()}>{props.title.clone()}</h2>
                     </div>
                     <div id={description_id} class="space-y-4 text-sm leading-relaxed text-muted">
@@ -95,7 +99,11 @@ pub fn confirmation_surface(props: &ConfirmationSurfaceProps) -> Html {
                             if icon_actions { <Icon data={IconData::LUCIDE_X} width="19px" height="19px"/> } else { {"Cancel"} }
                         </Button>
                         <Button on_click={props.on_confirm.reform(|_: MouseEvent| ())} disabled={blocked} data={DataAttributes::default().with("data-confirm-action", props.confirm_test_id.clone())} class={classes!(confirm_class, "max-sm:min-h-12")} title={props.confirm_label.clone()} label={props.confirm_label.clone()}>
-                            <Icon data={confirm_icon} width="19px" height="19px"/>
+                            <Icon
+                                data={confirm_icon}
+                                width="19px"
+                                height="19px"
+                            />
                             if !icon_actions { {props.confirm_label.clone()} }
                         </Button>
                     </div>

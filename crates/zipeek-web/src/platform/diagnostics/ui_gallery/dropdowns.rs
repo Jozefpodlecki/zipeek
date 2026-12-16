@@ -22,12 +22,45 @@ pub fn dropdown_examples() -> Html {
     html! {
         <section class="space-y-3 min-w-0" data-gallery-dropdowns="true" data-gallery-local-query={local.0.clone()}>
             <h4 class={Typography::Heading.class()}> {"Custom dropdowns"} </h4>
-            <SelectField label="Device placement" options={options.clone()} value={Some((*value).clone())} on_change={on_change.clone()} data={DataAttributes::default().with("data-gallery-select", "standard")} />
-            <SelectField label="Disabled select" options={options.clone()} value={Some(AttrValue::from("auto"))} disabled=true on_change={Callback::noop()} />
-            <SelectField label="Required select" options={options} invalid=true placeholder="Choose a provider…" on_change={Callback::noop()} data={DataAttributes::default().with("data-gallery-select", "required")} />
+            <SelectField
+                label="Device placement"
+                options={options.clone()}
+                value={Some((*value).clone())}
+                on_change={on_change.clone()}
+                data={DataAttributes::default().with("data-gallery-select", "standard")}
+            />
+            <SelectField
+                label="Disabled select"
+                options={options.clone()}
+                value={Some(AttrValue::from("auto"))}
+                disabled=true
+                on_change={Callback::noop()}
+            />
+            <SelectField
+                label="Required select"
+                options={options}
+                invalid=true
+                placeholder="Choose a provider…"
+                on_change={Callback::noop()}
+                data={DataAttributes::default().with("data-gallery-select", "required")}
+            />
             <SelectField label="Empty select" options={Vec::<SelectOption>::new()} on_change={Callback::noop()} />
-            <SelectField label="Long option list" options={(1..=40).map(|n| SelectOption::new(n, format!("Option {n}"))).collect::<Vec<_>>()} on_change={on_change} />
-            <Autocomplete label="Language" placeholder="Search languages…" suggestions={AutocompleteOptions::Local(vec![SelectOption::new("zh", "Mandarin"), SelectOption::new("ja", "Japanese"), SelectOption::new("ko", "Korean")])} query={local.0.clone()} value={local.1.clone()} {on_query_change} {on_select} min_chars={1} data={DataAttributes::default().with("data-gallery-autocomplete", "local")} />
+            <SelectField
+                label="Long option list"
+                options={(1..=40).map(|n| SelectOption::new(n, format!("Option {n}"))).collect::<Vec<_>>()}
+                on_change={on_change}
+            />
+            <Autocomplete
+                label="Language"
+                placeholder="Search languages…"
+                suggestions={AutocompleteOptions::Local(vec![SelectOption::new("zh", "Mandarin"), SelectOption::new("ja", "Japanese"), SelectOption::new("ko", "Korean")])}
+                query={local.0.clone()}
+                value={local.1.clone()}
+                {on_query_change}
+                {on_select}
+                min_chars={1}
+                data={DataAttributes::default().with("data-gallery-autocomplete", "local")}
+            />
             <RemoteAutocompleteExample />
             <GroupedAutocompleteExample />
         </section>

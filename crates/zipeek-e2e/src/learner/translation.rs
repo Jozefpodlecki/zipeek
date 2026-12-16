@@ -153,17 +153,17 @@ impl<'a> TranslationPage<'a> {
             .await?;
         driver
             .query_single(format!(
-                "[name='practice-translation-direction'][value='{direction}']"
+                "[data-translation-direction-setup] [data-translation-direction='{direction}']"
             ))
             .await?
             .click()
             .await?;
         let selected = driver
             .query_single(format!(
-                "[name='practice-translation-direction'][value='{direction}']:checked"
+                "[data-translation-direction-setup] [data-translation-direction='{direction}'][aria-pressed='true']"
             ))
             .await?;
-        if !selected.is_selected().await? {
+        if selected.attr("aria-pressed").await?.as_deref() != Some("true") {
             return Err("Practice did not select the requested translation direction".into());
         }
         driver

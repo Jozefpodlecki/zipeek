@@ -74,13 +74,48 @@ pub fn vocabulary_catalogue(props: &VocabularyCatalogueProps) -> Html {
     };
     let results = match &state.result {
         SearchResult::Idle => {
-            html! { <p class="p-3 text-sm text-muted">{"Search the dictionary to select target vocabulary."}</p> }
+            html! {
+                <p class="p-3 text-sm text-muted">
+                    {"Search the dictionary to select target vocabulary."}
+                </p>
+            }
         }
         SearchResult::Pending => {
-            html! { <span role="status" aria-label="Searching vocabulary" class="inline-flex p-3"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" class="animate-spin motion-reduce:animate-none" /></span> }
+            html! {
+                <span
+                    role="status"
+                    aria-label="Searching vocabulary"
+                    class="inline-flex p-3"
+                >
+                    <Icon
+                        data={IconData::LUCIDE_REFRESH_CW}
+                        width="18px"
+                        class="animate-spin motion-reduce:animate-none"
+                    />
+                </span>
+            }
         }
         SearchResult::Failed(error) => {
-            html! { <div role="alert" class="flex items-center gap-2 p-3 text-sm"><span class="flex-1">{error}</span><Button on_click={retry} label="Retry vocabulary search" title="Retry vocabulary search"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></Button></div> }
+            html! {
+                <div
+                    role="alert"
+                    class="flex items-center gap-2 p-3 text-sm"
+                >
+                    <span class="flex-1">
+                        {error}
+                    </span>
+                    <Button
+                        on_click={retry}
+                        label="Retry vocabulary search"
+                        title="Retry vocabulary search"
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_REFRESH_CW}
+                            width="18px"
+                        />
+                    </Button>
+                </div>
+            }
         }
         SearchResult::Ready(items) if items.is_empty() => {
             html! { <p class="p-3 text-sm text-muted">{"No matching vocabulary"}</p> }

@@ -42,7 +42,16 @@ pub fn hunt_controls() -> Html {
             }
         } else if completed && !last_round {
             html! {
-                <IconButton label="Continue" title="Continue" on_click={on_next} class="grid size-11 place-items-center rounded-lg bg-brand-action text-white" data={DataAttributes::default().with("data-hunt-next", "")} icon={IconData::LUCIDE_ARROW_RIGHT} width="20px" height="20px" />
+                <IconButton
+                    label="Continue"
+                    title="Continue"
+                    on_click={on_next}
+                    class="grid size-11 place-items-center rounded-lg bg-brand-action text-white"
+                    data={DataAttributes::default().with("data-hunt-next", "")}
+                    icon={IconData::LUCIDE_ARROW_RIGHT}
+                    width="20px"
+                    height="20px"
+                />
             }
         } else if completed && last_round {
             html! {
@@ -61,7 +70,16 @@ pub fn hunt_controls() -> Html {
     let reveal_control = {
         if context.consecutive_misses() >= 7 && !completed {
             html! {
-                <IconButton label="Reveal word" title="Reveal word" on_click={on_reveal} class="grid size-11 place-items-center rounded-lg border border-line hover:border-accent" data={DataAttributes::default().with("data-hunt-reveal", "")} icon={IconData::LUCIDE_EYE} width="20px" height="20px" />
+                <IconButton
+                    label="Reveal word"
+                    title="Reveal word"
+                    on_click={on_reveal}
+                    class="grid size-11 place-items-center rounded-lg border border-line hover:border-accent"
+                    data={DataAttributes::default().with("data-hunt-reveal", "")}
+                    icon={IconData::LUCIDE_EYE}
+                    width="20px"
+                    height="20px"
+                />
             }
         } else {
             Html::default()
@@ -76,7 +94,17 @@ pub fn hunt_controls() -> Html {
             <div
                 class={FlowStyle::ActionRow.class()}
             >
-                <IconButton label="Hint" title="Hint" on_click={on_hint} disabled={completed || has_selection} class="grid size-11 place-items-center rounded-lg border border-line hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-hunt-hint", "")} icon={IconData::LUCIDE_HELP_CIRCLE} width="20px" height="20px" />
+                <IconButton
+                    label="Hint"
+                    title="Hint"
+                    on_click={on_hint}
+                    disabled={completed || has_selection}
+                    class="grid size-11 place-items-center rounded-lg border border-line hover:border-accent disabled:opacity-40"
+                    data={DataAttributes::default().with("data-hunt-hint", "")}
+                    icon={IconData::LUCIDE_HELP_CIRCLE}
+                    width="20px"
+                    height="20px"
+                />
                 {reveal_control}
             </div>
             <div

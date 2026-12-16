@@ -186,9 +186,27 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
                         <h3 class="text-sm font-medium text-ink">{if *formatted { "Parsed JSON" } else { "Model response" }}</h3>
                         <div class="flex gap-1">
                             if pretty.is_some() {
-                                <IconButton class={ACTION_CLASSES} title={if *formatted { "Show original response" } else { "Show formatted JSON" }} label={if *formatted { "Show original response" } else { "Show formatted JSON" }} pressed={(*formatted).to_string()} on_click={toggle_format} icon={IconData::LUCIDE_CODE} width="16px" height="16px" />
+                                <IconButton
+                                    class={ACTION_CLASSES}
+                                    title={if *formatted { "Show original response" } else { "Show formatted JSON" }}
+                                    label={if *formatted { "Show original response" } else { "Show formatted JSON" }}
+                                    pressed={(*formatted).to_string()}
+                                    on_click={toggle_format}
+                                    icon={IconData::LUCIDE_CODE}
+                                    width="16px"
+                                    height="16px"
+                                />
                             }
-                            <IconButton class={ACTION_CLASSES} title="Copy original response" label="Copy original response" on_click={on_copy_response} disabled={failure.response.as_ref().is_none_or(|response| response.trim().is_empty())} icon={IconData::LUCIDE_COPY} width="16px" height="16px" />
+                            <IconButton
+                                class={ACTION_CLASSES}
+                                title="Copy original response"
+                                label="Copy original response"
+                                on_click={on_copy_response}
+                                disabled={failure.response.as_ref().is_none_or(|response| response.trim().is_empty())}
+                                icon={IconData::LUCIDE_COPY}
+                                width="16px"
+                                height="16px"
+                            />
                         </div>
                     </div>
                     if failure.response_truncated { <p class={Typography::Caption.class()}>{"Response truncated to the diagnostic size limit."}</p> }
@@ -199,9 +217,36 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
             }
             <div class="flex flex-wrap items-center justify-end gap-2">
                 if let Some(message) = *status { <span class="mr-auto text-xs text-muted" role="status">{message}</span> }
-                <IconButton class={ACTION_CLASSES} title="Inspect model response" label="Inspect model response" expanded={(*inspector_open).to_string()} on_click={toggle_inspector} disabled={failure.response.is_none()} icon={IconData::LUCIDE_CODE} width="18px" height="18px" />
-                <IconButton class={ACTION_CLASSES} title="Copy diagnostics" label="Copy diagnostics" on_click={on_copy_diagnostics} icon={IconData::LUCIDE_COPY} width="18px" height="18px" />
-                <IconButton class="flex size-9 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" on_click={props.on_retry.clone()} title="Retry generation" label="Retry generation" data={DataAttributes::default().with("data-action", "retry-practice-generation")} icon={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
+                <IconButton
+                    class={ACTION_CLASSES}
+                    title="Inspect model response"
+                    label="Inspect model response"
+                    expanded={(*inspector_open).to_string()}
+                    on_click={toggle_inspector}
+                    disabled={failure.response.is_none()}
+                    icon={IconData::LUCIDE_CODE}
+                    width="18px"
+                    height="18px"
+                />
+                <IconButton
+                    class={ACTION_CLASSES}
+                    title="Copy diagnostics"
+                    label="Copy diagnostics"
+                    on_click={on_copy_diagnostics}
+                    icon={IconData::LUCIDE_COPY}
+                    width="18px"
+                    height="18px"
+                />
+                <IconButton
+                    class="flex size-9 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    on_click={props.on_retry.clone()}
+                    title="Retry generation"
+                    label="Retry generation"
+                    data={DataAttributes::default().with("data-action", "retry-practice-generation")}
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    width="18px"
+                    height="18px"
+                />
             </div>
         </section>
     }

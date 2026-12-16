@@ -91,7 +91,19 @@ fn dialogue_play(props: &DialoguePlayProps) -> Html {
                 <div class="grid gap-3">
                     {for round.choices.iter().enumerate().map(|(index, choice)| {
                         let onclick = on_answer.reform(move |_: MouseEvent| index);
-                        html! { <Button key={index} disabled={state.0.rejected == Some(index)} on_click={onclick} class="min-h-14 rounded-xl border border-line bg-raised px-5 py-3 text-left text-lg hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-dialogue-choice", index.to_string())}><>{choice.clone()}</></Button> }
+                        html! {
+                            <Button
+                                key={index}
+                                disabled={state.0.rejected == Some(index)}
+                                on_click={onclick}
+                                class="min-h-14 rounded-xl border border-line bg-raised px-5 py-3 text-left text-lg hover:border-accent disabled:opacity-40"
+                                data={DataAttributes::default().with("data-dialogue-choice", index.to_string())}
+                            >
+                                <>
+                                    {choice.clone()}
+                                </>
+                            </Button>
+                        }
                     })}
                 </div>
                 if state.0.rejected.is_some() { <p role="status" class="text-amber-400">{"Try another response."}</p> }
@@ -176,9 +188,21 @@ pub fn dialogue_page() -> Html {
     html! {
         <div class="mx-auto w-full max-w-3xl px-4 py-8">
             if let DialogueView::Playing(game) = &*view {
-                <DialoguePlay key={source.clone()} initial={game.clone()} on_setup={on_setup} />
+                <DialoguePlay
+                    key={source.clone()}
+                    initial={game.clone()}
+                    on_setup={on_setup}
+                />
             } else {
-                <GameSetup title="Dialogue Quest" description="Generate Mandarin conversations with your configured AI model and choose appropriate responses." path="/games/dialogue-quest" sets={sets} source={source} available={if words.is_some() && !matches!(&*view, DialogueView::Generating) {4} else {0}} on_start={on_start} />
+                <GameSetup
+                    title="Dialogue Quest"
+                    description="Generate Mandarin conversations with your configured AI model and choose appropriate responses."
+                    path="/games/dialogue-quest"
+                    sets={sets}
+                    source={source}
+                    available={if words.is_some() && !matches!(&*view, DialogueView::Generating) {4} else {0}}
+                    on_start={on_start}
+                />
                 if let DialogueView::Generating = &*view { <p role="status" class="mt-4 text-center">{"Generating Mandarin conversations..."}</p> }
                 if let DialogueView::Failed(error) = &*view { <p role="alert" class="mt-4 rounded-lg border border-red-500 p-4">{error.clone()}</p> }
                 <VocabularyFallback state={vocabulary} />

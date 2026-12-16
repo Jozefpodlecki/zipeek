@@ -57,7 +57,7 @@ impl SessionRequirements {
         Ok(requirements)
     }
 
-    pub(super) fn for_replay(saved: &PracticeSession, catalogue: &[ExerciseDefinitionRecord]) -> Result<Self, CatalogueRequirementsError> {
+    pub fn for_saved_session(saved: &PracticeSession, catalogue: &[ExerciseDefinitionRecord]) -> Result<Self, CatalogueRequirementsError> {
         let mut requirements = Self::default();
         let host = if saved.session_mode.is_endless() { "endless" } else { "fixed" };
         for (id, configuration) in &saved.exercise_configurations {

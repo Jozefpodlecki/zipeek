@@ -8,5 +8,3 @@ pub mod material;
 pub mod path_selector;
 pub mod summary;
 
-mod answer_settings;
-mod character_hunt_settings;

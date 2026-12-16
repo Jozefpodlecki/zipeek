@@ -218,7 +218,16 @@ pub fn fts_diagnostics(props: &FtsDiagnosticsProps) -> Html {
                     <p class="break-all py-2">{&props.extension.path}</p>
                     <p class="pb-2">{format!("Extension version: {}", props.extension.version.as_deref().unwrap_or("Unknown"))}</p>
                     <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-                        {for data.settings.iter().map(|setting| html! { <><dt class="break-all">{&setting.name}</dt><dd class="break-all">{&setting.value}</dd></> })}
+                        {for data.settings.iter().map(|setting| html! {
+                            <>
+                                <dt class="break-all">
+                                    {&setting.name}
+                                </dt>
+                                <dd class="break-all">
+                                    {&setting.value}
+                                </dd>
+                            </>
+                        })}
                     </dl>
                 </DisclosurePanel>
                 <div class="flex flex-wrap items-center gap-2">

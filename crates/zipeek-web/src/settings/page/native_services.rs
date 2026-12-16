@@ -231,7 +231,11 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
                 <div class="flex min-w-0 flex-1 items-center gap-3">
                     if !props.compact {
                         <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-raised text-accent" aria-hidden="true">
-                            <Icon data={props.icon()} width="19px" height="19px" />
+                            <Icon
+                                data={props.icon()}
+                                width="19px"
+                                height="19px"
+                            />
                         </span>
                     }
                     <div class="min-w-0 space-y-1">
@@ -243,7 +247,12 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
                                 data-tone={phase.tone()}
                                 class="inline-flex items-center gap-1.5 text-xs font-medium text-muted data-[tone=accent]:text-accent data-[tone=danger]:text-danger"
                             >
-                                <Icon data={phase.icon()} width="14px" height="14px" class={phase_icon_class} />
+                                <Icon
+                                    data={phase.icon()}
+                                    width="14px"
+                                    height="14px"
+                                    class={phase_icon_class}
+                                />
                                 {phase.label()}
                             </span>
                         </div>

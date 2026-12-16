@@ -114,15 +114,34 @@ fn entry_content(props: &EntryContentProps) -> Html {
                     if has_traditional {
                         <div class="flex flex-wrap items-center gap-3 text-muted">
                             <span lang={alternate_language} class="text-2xl">{alternate}</span>
-                            <IconButton on_click={toggle_script} pressed={traditional.to_string()} label="Show traditional Chinese" title="Switch simplified / traditional" class="grid size-10 place-items-center rounded-lg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-browse-script", "")} icon={IconData::LUCIDE_LANGUAGES} width="20" height="20" />
+                            <IconButton
+                                on_click={toggle_script}
+                                pressed={traditional.to_string()}
+                                label="Show traditional Chinese"
+                                title="Switch simplified / traditional"
+                                class="grid size-10 place-items-center rounded-lg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                                data={DataAttributes::default().with("data-browse-script", "")}
+                                icon={IconData::LUCIDE_LANGUAGES}
+                                width="20"
+                                height="20"
+                            />
                         </div>
                     }
                     <p class="break-words text-xl text-muted">{&head.pinyin}</p>
                     <p class="text-sm capitalize text-muted">{head.kind.replace('_', " ")}{head.expression_subtype.as_deref().map(|value| format!(" · {}", value.replace('_', " "))).unwrap_or_default()}</p>
                 </div>
-                <ListenButton hanzi={written.clone()} pinyin={Some(AttrValue::from(head.pinyin_numeric.clone()))} compact={true} />
+                <ListenButton
+                    hanzi={written.clone()}
+                    pinyin={Some(AttrValue::from(head.pinyin_numeric.clone()))}
+                    compact={true}
+                />
             </header>
-            <HanziStrokePreview key={written.clone()} text={written.clone()} namespace={format!("browse-{}", props.id)} language={language} />
+            <HanziStrokePreview
+                key={written.clone()}
+                text={written.clone()}
+                namespace={format!("browse-{}", props.id)}
+                language={language}
+            />
             <section data-browse-sense-panel="" class="space-y-3 border-t border-line pt-4">
                 <h2 class={Typography::Heading.class()}>{"Meanings"}</h2>
                 if entry.senses.is_empty() {
@@ -136,17 +155,32 @@ fn entry_content(props: &EntryContentProps) -> Html {
                             <span class="text-sm tabular-nums text-muted">{sense.sense_order}</span>
                             <div class="min-w-0 flex-1 space-y-2">
                                 <div class="flex flex-wrap gap-2 text-xs text-muted">
-                                    {for items.clone().filter(|item| item.kind != SenseItemKind::Gloss && item.kind != SenseItemKind::Classifier).map(|item| html!{<span>{&item.label}</span>})}
+                                    {for items.clone().filter(|item| item.kind != SenseItemKind::Gloss && item.kind != SenseItemKind::Classifier).map(|item| html!{
+                                        <span>
+                                            {&item.label}
+                                        </span>
+                                    })}
                                 </div>
                                 if let Some(definition) = &sense.definition { <p>{definition}</p> }
                                 if let Some(definition) = &sense.definition_zh { <p lang="zh-Hans">{definition}</p> }
                                 if !glosses.is_empty() {
                                     <ul class="list-disc space-y-1 pl-5">
-                                        {for glosses.iter().map(|item| html!{<li>{&item.label}</li>})}
+                                        {for glosses.iter().map(|item| html!{
+                                            <li>
+                                                {&item.label}
+                                            </li>
+                                        })}
                                     </ul>
                                 }
                                 if let Some(note) = &sense.usage_note { <p class={Typography::BodyMuted.class()}>{"Usage: "}{note}</p> }
-                                {for items.filter(|item| item.kind == SenseItemKind::Classifier).map(|item| html!{<p class="text-sm">{"Classifier: "}<span lang="zh-Hans">{&item.label}</span></p>})}
+                                {for items.filter(|item| item.kind == SenseItemKind::Classifier).map(|item| html!{
+                                    <p class="text-sm">
+                                        {"Classifier: "}
+                                        <span lang="zh-Hans">
+                                            {&item.label}
+                                        </span>
+                                    </p>
+                                })}
                                 {for entry.grammar.iter().filter(|link| link.sense_order == sense.sense_order).map(|link| html! {
                                     <div data-dictionary-grammar="" class="text-sm">
                                         <Link<Route> to={Route::Courses} classes="text-accent underline">{&link.label}</Link<Route>>
@@ -179,7 +213,11 @@ fn entry_content(props: &EntryContentProps) -> Html {
                             if let Some(english) = &example.english { <p>{english}</p> }
                             if let Some(context) = &example.sense_context { <p class={Typography::Caption.class()}>{format!("Meaning {context}")}</p> }
                         </div>
-                        <ListenButton hanzi={text.clone()} pinyin={example.pinyin.clone().map(AttrValue::from)} compact={true} />
+                        <ListenButton
+                            hanzi={text.clone()}
+                            pinyin={example.pinyin.clone().map(AttrValue::from)}
+                            compact={true}
+                        />
                     </div>
                 }})}
                 <a data-more-sentences="" class="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" href={sentences_href}>
@@ -193,7 +231,20 @@ fn entry_content(props: &EntryContentProps) -> Html {
             if !entry.forms.is_empty() {
                 <section class="space-y-2 border-t border-line pt-3">
                     <h2 class={Typography::Heading.class()}>{"Alternative forms"}</h2>
-                    {for entry.forms.iter().map(|form| html!{<p><span lang={language}>{if *traditional && !form.traditional.is_empty() { &form.traditional } else { &form.simplified }}</span>{" "}<span lang="zh-Latn-pinyin" class={Typography::BodyMuted.class()}>{display_pinyin(&form.pinyin)}</span></p>})}
+                    {for entry.forms.iter().map(|form| html!{
+                        <p>
+                            <span lang={language}>
+                                {if *traditional && !form.traditional.is_empty() { &form.traditional } else { &form.simplified }}
+                            </span>
+                            {" "}
+                            <span
+                                lang="zh-Latn-pinyin"
+                                class={Typography::BodyMuted.class()}
+                            >
+                                {display_pinyin(&form.pinyin)}
+                            </span>
+                        </p>
+                    })}
                 </section>
             }
         </article>

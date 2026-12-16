@@ -56,8 +56,26 @@ pub fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Html {
             </Button>
             {if props.selected == ExerciseStage::Choose {
                 html! { <div class="practice-category-actions ml-auto flex shrink-0 items-center gap-1">
-                    <IconButton class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Select all in this category" label="Select all in this category" disabled={!props.can_select_all} on_click={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(true))}} icon={IconData::LUCIDE_CHECK_CIRCLE} width="18px" height="18px" />
-                    <IconButton class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Clear selection in this category" label="Clear selection in this category" disabled={!props.can_clear} on_click={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(false))}} icon={IconData::LUCIDE_X} width="18px" height="18px" />
+                    <IconButton
+                        class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40"
+                        title="Select all in this category"
+                        label="Select all in this category"
+                        disabled={!props.can_select_all}
+                        on_click={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(true))}}
+                        icon={IconData::LUCIDE_CHECK_CIRCLE}
+                        width="18px"
+                        height="18px"
+                    />
+                    <IconButton
+                        class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40"
+                        title="Clear selection in this category"
+                        label="Clear selection in this category"
+                        disabled={!props.can_clear}
+                        on_click={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(false))}}
+                        icon={IconData::LUCIDE_X}
+                        width="18px"
+                        height="18px"
+                    />
                 </div> }
             } else { Html::default() }}
             <span class="practice-category-current hidden text-sm font-semibold" aria-hidden="true">

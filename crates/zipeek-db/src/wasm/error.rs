@@ -33,6 +33,8 @@ pub enum DuckDbError {
 
 #[derive(Debug, Error)]
 pub enum DbError {
+    #[error("Required exercise definition is missing: {0}")]
+    MissingExerciseDefinition(String),
     #[error(transparent)]
     SentenceBank(#[from] SentenceBankError),
     #[error(transparent)]

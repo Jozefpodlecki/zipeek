@@ -102,7 +102,12 @@ pub fn custom_set_content() -> Html {
                 if let Some(error) = &rows.error {
                     <div role="alert" class="flex min-w-0 items-center gap-2 py-2 text-sm text-danger">
                         <span class="min-w-0 flex-1 break-words">{error}</span>
-                        <IconButton class={action_class.clone()} icon={IconData::LUCIDE_REFRESH_CW} label="Reload saved vocabulary" on_click={rows.retry.clone()} />
+                        <IconButton
+                            class={action_class.clone()}
+                            icon={IconData::LUCIDE_REFRESH_CW}
+                            label="Reload saved vocabulary"
+                            on_click={rows.retry.clone()}
+                        />
                     </div>
                 }
                 if rows.loading {
@@ -131,7 +136,12 @@ pub fn custom_set_content() -> Html {
                                     <p class="min-w-0 flex-1 break-words text-sm leading-relaxed text-muted">{word.english.as_deref().unwrap_or("Meaning unavailable").replace('|', " · ")}</p>
                                 </div>
                                 <div class="flex shrink-0 items-center gap-1">
-                                    <ListenButton hanzi={word.simplified.clone()} pinyin={Some(AttrValue::from(word.pinyin.clone()))} compact=true class="max-lg:size-12" />
+                                    <ListenButton
+                                        hanzi={word.simplified.clone()}
+                                        pinyin={Some(AttrValue::from(word.pinyin.clone()))}
+                                        compact=true
+                                        class="max-lg:size-12"
+                                    />
                                     <IconButton class="grid size-9 max-lg:size-12 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:bg-raised disabled:opacity-40"
                                         label={format!("Remove {} from this Word Set", word.simplified)} title="Remove word" disabled={sets.busy()} busy={pending.then_some(AttrValue::from("true"))} on_click={on_remove_word}
                                         data={DataAttributes::default().with("data-remove-word-id", id.to_string())} icon={IconData::LUCIDE_TRASH_2} width="17px" height="17px" />
@@ -147,20 +157,67 @@ pub fn custom_set_content() -> Html {
         <section class="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3 sm:p-4" data-word-set-vocabulary="" aria-label="Selected Word Set vocabulary">
             if let Some(set) = selected.as_ref() {
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2" data-target-word-set="" data-selected-word-set-id={set.id.to_string()}>
-                    <InlineTitle key={set.id.to_string()} title={set.name.clone()} disabled={sets.busy()} on_save={rename} edit_data={DataAttributes::default().with("data-open-rename-word-set", "")} field_data={DataAttributes::default().with("data-rename-word-set", "")} save_data={DataAttributes::default().with("data-confirm-rename-word-set", "")} />
+                    <InlineTitle
+                        key={set.id.to_string()}
+                        title={set.name.clone()}
+                        disabled={sets.busy()}
+                        on_save={rename}
+                        edit_data={DataAttributes::default().with("data-open-rename-word-set", "")}
+                        field_data={DataAttributes::default().with("data-rename-word-set", "")}
+                        save_data={DataAttributes::default().with("data-confirm-rename-word-set", "")}
+                    />
                     <div class="flex items-center gap-1">
                         <span data-word-set-count={set.word_ids.len().to_string()} class="text-xs text-muted tabular-nums">{format!("{} words", set.word_ids.len())}</span>
-                        <IconButton class={action_class.clone()} icon={IconData::LUCIDE_PLAY} label="Practice this set" title="Practice this set" disabled={set.word_ids.len() < super::MIN_PRACTICE_WORDS} on_click={practice} data={DataAttributes::default().with("data-practice-selected-set", "")} />
-                        <IconButton class={action_class.clone()} icon={IconData::LUCIDE_PLUS} label="Find or add words" title="Find or add words" disabled={sets.busy()} on_click={focus_add} data={DataAttributes::default().with("data-word-set-add-words", "")} />
-                        <IconButton class={action_class.clone()} icon={IconData::LUCIDE_TRASH_2} label="Delete Word Set" title="Delete Word Set" disabled={sets.busy()} on_click={request_delete} data={DataAttributes::default().with("data-delete-word-set", "")} />
+                        <IconButton
+                            class={action_class.clone()}
+                            icon={IconData::LUCIDE_PLAY}
+                            label="Practice this set"
+                            title="Practice this set"
+                            disabled={set.word_ids.len() < super::MIN_PRACTICE_WORDS}
+                            on_click={practice}
+                            data={DataAttributes::default().with("data-practice-selected-set", "")}
+                        />
+                        <IconButton
+                            class={action_class.clone()}
+                            icon={IconData::LUCIDE_PLUS}
+                            label="Find or add words"
+                            title="Find or add words"
+                            disabled={sets.busy()}
+                            on_click={focus_add}
+                            data={DataAttributes::default().with("data-word-set-add-words", "")}
+                        />
+                        <IconButton
+                            class={action_class.clone()}
+                            icon={IconData::LUCIDE_TRASH_2}
+                            label="Delete Word Set"
+                            title="Delete Word Set"
+                            disabled={sets.busy()}
+                            on_click={request_delete}
+                            data={DataAttributes::default().with("data-delete-word-set", "")}
+                        />
                     </div>
                 </div>
-                <WordSetLookup key={set.id.to_string()} set={set.clone()} request={request.clone()} input={input.clone()} members={rows.words.clone()} />
+                <WordSetLookup
+                    key={set.id.to_string()}
+                    set={set.clone()}
+                    request={request.clone()}
+                    input={input.clone()}
+                    members={rows.words.clone()}
+                />
                 if let Some(WordSetsFeedback::Error(message)) = sets.feedback() {
                     <p role="alert" class="mb-2 text-xs text-danger lg:hidden">{message}</p>
                 }
                 if *deleting {
-                    <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Delete Word Set?" description={format!("Delete '{}' from your Word Sets? This cannot be undone.", set.name)} confirm_label="Delete Word Set" on_cancel={cancel_delete} on_confirm={confirm_delete} confirm_test_id={Some(AttrValue::from("delete-word-set"))} cancel_test_id={Some(AttrValue::from("delete-word-set"))} />
+                    <ConfirmationDialog
+                        intent={ConfirmationIntent::Destructive}
+                        title="Delete Word Set?"
+                        description={format!("Delete '{}' from your Word Sets? This cannot be undone.", set.name)}
+                        confirm_label="Delete Word Set"
+                        on_cancel={cancel_delete}
+                        on_confirm={confirm_delete}
+                        confirm_test_id={Some(AttrValue::from("delete-word-set"))}
+                        cancel_test_id={Some(AttrValue::from("delete-word-set"))}
+                    />
                 }
             }
             <div data-word-set-scroll="" tabindex="0" role="region" aria-label="Words in selected set" class="min-h-0 min-w-0 lg:max-h-[65vh] lg:overflow-y-auto lg:overscroll-contain lg:pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{word_set_content}</div>

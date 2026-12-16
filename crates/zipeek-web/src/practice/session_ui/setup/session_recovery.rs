@@ -62,7 +62,11 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                                     classes="inline-flex size-11 items-center justify-center rounded-xl bg-brand-action text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
                                 >
                                     <span title={if session.is_completed() { "Recover results" } else { "Resume practice" }} class="grid size-full place-items-center">
-                                        <Icon data={IconData::LUCIDE_PLAY} width="22" height="22" />
+                                        <Icon
+                                            data={IconData::LUCIDE_PLAY}
+                                            width="22"
+                                            height="22"
+                                        />
                                         <span class="sr-only">{if session.is_completed() { "Recover results" } else { "Resume practice" }}</span>
                                     </span>
                                 </Link<Route>>
@@ -73,7 +77,16 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                         {if props.session.is_some() { html! { <IconButton label="Delete saved session" title="Delete saved session" on_click={ask_discard} class="inline-flex size-11 items-center justify-center rounded-xl border border-line text-muted transition hover:bg-raised hover:text-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" disabled={props.session.is_none()} data={DataAttributes::default().with("data-action", "discard-practice-session")} icon={IconData::LUCIDE_TRASH_2} width="18" height="18" /> } } else { Html::default() }}
                         {if props.has_invalid_records {
                             html! {
-                                <IconButton label="Discard invalid saved sessions" title="Discard invalid saved sessions" on_click={props.on_clear_invalid_records.clone()} class="inline-flex size-11 items-center justify-center rounded-lg border border-line transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-action", "clear-invalid-practice-sessions")} icon={IconData::LUCIDE_TRASH_2} width="16" height="16" />
+                                <IconButton
+                                    label="Discard invalid saved sessions"
+                                    title="Discard invalid saved sessions"
+                                    on_click={props.on_clear_invalid_records.clone()}
+                                    class="inline-flex size-11 items-center justify-center rounded-lg border border-line transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                                    data={DataAttributes::default().with("data-action", "clear-invalid-practice-sessions")}
+                                    icon={IconData::LUCIDE_TRASH_2}
+                                    width="16"
+                                    height="16"
+                                />
                             }
                         } else {
                             Html::default()
@@ -88,7 +101,15 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                 {session_overview(session)}
             }
             if *pending_discard {
-                <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Discard practice?" description="This saved session and its recorded progress will be removed." confirm_label="Discard saved session" action_presentation={ConfirmationActionPresentation::Icons} on_cancel={cancel} on_confirm={confirm} />
+                <ConfirmationDialog
+                    intent={ConfirmationIntent::Destructive}
+                    title="Discard practice?"
+                    description="This saved session and its recorded progress will be removed."
+                    confirm_label="Discard saved session"
+                    action_presentation={ConfirmationActionPresentation::Icons}
+                    on_cancel={cancel}
+                    on_confirm={confirm}
+                />
             }
         </section>
     }

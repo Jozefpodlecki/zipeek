@@ -177,7 +177,11 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
                                 <div class="flex gap-2">
                                     <Button on_click={props.on_confirm_delete.clone()} class="rounded-lg border border-red-500 px-3 py-2">
                                         <span class="inline-flex items-center gap-2">
-                                            <Icon data={IconData::LUCIDE_X} width="16px" height="16px" />
+                                            <Icon
+                                                data={IconData::LUCIDE_X}
+                                                width="16px"
+                                                height="16px"
+                                            />
                                             {"Confirm removal"}
                                         </span>
                                     </Button>
@@ -193,7 +197,11 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
                             <div class="flex gap-2">
                                 <Button on_click={load} class="rounded-lg bg-brand-action px-4 py-2 font-semibold text-white" data={DataAttributes::default().with("data-practice-profile-load", "")}>
                                     <span class="inline-flex items-center gap-2">
-                                        <Icon data={IconData::LUCIDE_ARROW_RIGHT} width="16px" height="16px" />
+                                        <Icon
+                                            data={IconData::LUCIDE_ARROW_RIGHT}
+                                            width="16px"
+                                            height="16px"
+                                        />
                                         {"Use profile"}
                                     </span>
                                 </Button>

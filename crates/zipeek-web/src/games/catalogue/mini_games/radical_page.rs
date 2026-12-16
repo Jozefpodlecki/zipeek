@@ -85,7 +85,19 @@ pub fn radical_page() -> Html {
                         <div class={GridStyle::ThreeColumns.class()}>
                             {for question.choices.iter().enumerate().map(|(index, choice)| {
                                 let onclick = on_answer.reform(move |_: MouseEvent| index);
-                                html! { <Button key={index} disabled={state.0.rejected == Some(index)} on_click={onclick} class="min-h-20 rounded-xl border border-line bg-raised text-2xl hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-radical-choice", index.to_string())}><>{*choice}</></Button> }
+                                html! {
+                                    <Button
+                                        key={index}
+                                        disabled={state.0.rejected == Some(index)}
+                                        on_click={onclick}
+                                        class="min-h-20 rounded-xl border border-line bg-raised text-2xl hover:border-accent disabled:opacity-40"
+                                        data={DataAttributes::default().with("data-radical-choice", index.to_string())}
+                                    >
+                                        <>
+                                            {*choice}
+                                        </>
+                                    </Button>
+                                }
                             })}
                         </div>
                         if state.0.rejected.is_some() { <p role="status" class="text-amber-400">{"Try another decomposition."}</p> }

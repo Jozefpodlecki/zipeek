@@ -32,7 +32,11 @@ pub fn record_view(props: &RecordViewProps) -> Html {
             class="mx-auto w-full max-w-6xl space-y-3 px-1 py-3 sm:py-4"
         >
             <header class="flex items-center gap-2">
-                <Icon data={IconData::LUCIDE_MIC} width="26px" height="26px" />
+                <Icon
+                    data={IconData::LUCIDE_MIC}
+                    width="26px"
+                    height="26px"
+                />
                 <h1 class="text-2xl font-bold tracking-tight">{"Record"}</h1>
             </header>
             <TargetSelector
@@ -48,7 +52,11 @@ pub fn record_view(props: &RecordViewProps) -> Html {
             } else {
             if let Some(message) = state.error.as_ref().filter(|message| !message.starts_with("No speech was recognized")) {
                 <p class="flex items-center gap-2 text-sm text-amber-300" role="alert">
-                    <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16px" height="16px" />
+                    <Icon
+                        data={IconData::LUCIDE_ALERT_TRIANGLE}
+                        width="16px"
+                        height="16px"
+                    />
                     {message}
                 </p>
             }

@@ -38,7 +38,17 @@ pub fn refinement_tabs(props: &Props) -> Html {
         (Tab::Errors, IconData::LUCIDE_ALERT_TRIANGLE, "Errors"),
     ];
     let options = tabs.iter().map(|(tab, icon, label)| NavigationOption {
-        content: Some(html! { <><Icon data={*icon} width="18px" height="18px" class={classes!((*tab == Tab::Errors && props.has_errors).then_some("text-danger"))} />{*label}</> }),
+        content: Some(html! {
+            <>
+                <Icon
+                    data={*icon}
+                    width="18px"
+                    height="18px"
+                    class={classes!((*tab == Tab::Errors && props.has_errors).then_some("text-danger"))}
+                />
+                {*label}
+            </>
+        }),
         ..NavigationOption::new((*tab as u8).to_string(), *label)
     }).collect::<Vec<_>>();
     let on_change = { let onselect = props.onselect.clone(); Callback::from(move |value: yew::AttrValue| {

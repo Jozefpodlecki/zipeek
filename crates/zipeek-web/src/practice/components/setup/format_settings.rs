@@ -55,12 +55,23 @@ fn matching_column_order_settings(props: &MatchingColumnOrderProps) -> Html {
 #[function_component(PracticeFormatSettings)]
 pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
     let database = use_dictionary().database().expect("Ready dictionary required");
-    let Some(definition) = database.exercise_definition(&props.family) else {
-        return html! { <p role="alert">{"Exercise configuration is unavailable."}</p> };
+    let definition = match database.exercise_catalogue().require(&props.family) {
+        Ok(definition) => definition,
+        Err(error) => return html! { <p role="alert">{error.to_string()}</p> },
     };
     let configuration = &definition.configuration;
     let mcq = props.family == "multiple-choice";
     let selected_formats = props.draft.selected_formats();
+    let show_column_order = if mcq {
+        false
+    } else {
+        let mut overrides = zipeek_db::practice::ExerciseParameterOverrides::new();
+        overrides.insert("formats".to_owned(), props.draft.matching_formats.iter()
+            .map(|format| format.seed_token().to_owned()).collect());
+        configuration.resolve(None, &overrides).is_ok_and(|resolved| {
+            configuration.is_visible("reverse_matching", &resolved)
+        })
+    };
     let format_settings_content = if mcq {
         Html::default()
     } else {
@@ -78,7 +89,7 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
                         </ConfigOptionGroup>
                     </ConfigSection>
                 </div>
-                {if props.draft.matching_formats.iter().any(|format| !matches!(format, ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning)) {
+                {if show_column_order {
                     html! { <MatchingColumnOrderSettings
                         formats={props.draft.matching_formats.clone()}
                         order={props.draft.matching_column_order}

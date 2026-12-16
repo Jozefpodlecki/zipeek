@@ -70,15 +70,39 @@ pub fn sentence_page() -> Html {
         <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-8">
             if let Some(rounds) = rounds {
                 if rounds.is_empty() {
-                    <GameSetup title="Sentence Relay" description="Reorder words into meaningful Mandarin sentences." path="/games/sentence-relay" sets={sets} source={source_label} available={0} on_start={on_start} />
+                    <GameSetup
+                        title="Sentence Relay"
+                        description="Reorder words into meaningful Mandarin sentences."
+                        path="/games/sentence-relay"
+                        sets={sets}
+                        source={source_label}
+                        available={0}
+                        on_start={on_start}
+                    />
                 } else if flow.phase == GamePhase::Setup {
-                    <GameSetup title="Sentence Relay" description="Reorder words into meaningful Mandarin sentences." path="/games/sentence-relay" sets={sets} source={source_label} available={rounds.len()} on_start={on_start} />
+                    <GameSetup
+                        title="Sentence Relay"
+                        description="Reorder words into meaningful Mandarin sentences."
+                        path="/games/sentence-relay"
+                        sets={sets}
+                        source={source_label}
+                        available={rounds.len()}
+                        on_start={on_start}
+                    />
                 } else {
                     <Button class="self-start rounded-lg border border-line px-4 py-2 text-sm hover:border-accent" on_click={on_change_setup} data={DataAttributes::default().with("data-game-change-setup", "")}>{"Change setup"}</Button>
                     <GameSession key={session_key} rounds={rounds} source={source_label} />
                 }
             } else {
-                <GameSetup title="Sentence Relay" description="Reorder words into meaningful Mandarin sentences." path="/games/sentence-relay" sets={sets} source={source_label} available={0} on_start={on_start} />
+                <GameSetup
+                    title="Sentence Relay"
+                    description="Reorder words into meaningful Mandarin sentences."
+                    path="/games/sentence-relay"
+                    sets={sets}
+                    source={source_label}
+                    available={0}
+                    on_start={on_start}
+                />
                 <VocabularyFallback state={vocabulary} />
             }
         </div>
@@ -119,7 +143,14 @@ fn game_session(props: &GameSessionProps) -> Html {
             if game.complete() {
                 <GameSummary rounds={game.total()} mistakes={game.mistakes} on_restart={on_restart} />
             } else {
-                <SentenceRound game={game.clone()} on_select={on_select} on_remove={on_remove} on_undo={on_undo} on_clear={on_clear} on_check={on_check} />
+                <SentenceRound
+                    game={game.clone()}
+                    on_select={on_select}
+                    on_remove={on_remove}
+                    on_undo={on_undo}
+                    on_clear={on_clear}
+                    on_check={on_check}
+                />
             }
         </GameShell>
     }

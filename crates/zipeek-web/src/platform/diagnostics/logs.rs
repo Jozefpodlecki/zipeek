@@ -61,7 +61,26 @@ pub fn application_logs() -> Html {
                         (severity.is_empty() || record.level == *severity) && (needle.is_empty() || [&record.message, &record.target, &record.fields].iter().any(|value| value.to_lowercase().contains(&needle)))
                     }).map(|record| html! {
                         <DisclosurePanel class="rounded-lg border border-line p-3" summary_class="cursor-theme-pointer"
-                            summary={html! { <div class="space-y-1"><div class="flex flex-wrap items-center gap-2"><span class={if record.level == "ERROR" { "text-danger font-medium" } else if record.level == "WARN" { "text-warning font-medium" } else { "text-muted" }}>{&record.level}</span><span class="text-xs text-muted">{&record.timestamp}</span></div><p class="break-words text-sm">{&record.message}</p><p class="break-all text-xs text-muted">{&record.target}</p></div> }}>
+                            summary={html! {
+                                <div class="space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span
+                                            class={if record.level == "ERROR" { "text-danger font-medium" } else if record.level == "WARN" { "text-warning font-medium" } else { "text-muted" }}
+                                        >
+                                            {&record.level}
+                                        </span>
+                                        <span class="text-xs text-muted">
+                                            {&record.timestamp}
+                                        </span>
+                                    </div>
+                                    <p class="break-words text-sm">
+                                        {&record.message}
+                                    </p>
+                                    <p class="break-all text-xs text-muted">
+                                        {&record.target}
+                                    </p>
+                                </div>
+                            }}>
                             <TechnicalDetails code="APP_LOG" details={format!("{} {} {}\n{}\n{}", record.timestamp, record.level, record.target, record.message, record.fields)} />
                         </DisclosurePanel>
                     })}

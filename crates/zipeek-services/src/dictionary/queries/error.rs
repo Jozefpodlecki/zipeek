@@ -7,6 +7,8 @@ use zipeek_db::word_sets::MemberCheckError;
 
 #[derive(Debug, Error)]
 pub enum DbError {
+    #[error("Required exercise definition is missing: {0}")]
+    MissingExerciseDefinition(String),
     #[error(transparent)]
     Schema(#[from] DictionarySchemaError),
     #[error(transparent)]

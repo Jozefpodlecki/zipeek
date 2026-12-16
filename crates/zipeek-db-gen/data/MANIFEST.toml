@@ -119,9 +119,9 @@ sha256 = "0290385aa3c762bd2788c57c7419338c5f73a080dea5d8752c37af4d12dd60c2"
 [[inputs]]
 name = "vocabulary-categories"
 path = "categories.csv"
-size_bytes = 90473
-sha256 = "4b260a561ffe041e1cdc9193694df3e769dcc480819c0ffcc44a0a6999f4475f"
-source_release = "Zipeek authored vocabulary taxonomy v4; R735 numeric identities and expanded domains"
+size_bytes = 95588
+sha256 = "976b30e307d677e71cc0c2b3eee18a51892a3ff564e78ddac9f9251ec27d5f92"
+source_release = "Zipeek authored vocabulary taxonomy v4; R845 everyday semantic domains (603 categories)"
 notices = []
 
 [[inputs]]

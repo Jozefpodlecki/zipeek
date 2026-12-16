@@ -64,7 +64,11 @@ fn document_category(props: &DocumentCategoryProps) -> Html {
         <section class="space-y-1">
             <Button expanded={props.open.to_string()} class="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm font-semibold hover:bg-raised" on_click={on_toggle}>
                 <span>{&props.name}</span>
-                <Icon data={chevron(props.open)} width="16px" height="16px" />
+                <Icon
+                    data={chevron(props.open)}
+                    width="16px"
+                    height="16px"
+                />
             </Button>
             if props.open {
                 <div class="ml-3 space-y-2 border-l border-line pl-3">
@@ -109,7 +113,11 @@ fn document_topic(props: &DocumentTopicProps) -> Html {
             if !props.topic_key.1.is_empty() {
                 <Button expanded={props.open.to_string()} on_click={on_toggle} class="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-semibold text-muted hover:bg-raised hover:text-ink">
                     <span>{&props.topic_key.1}</span>
-                    <Icon data={chevron(props.open)} width="14px" height="14px" />
+                    <Icon
+                        data={chevron(props.open)}
+                        width="14px"
+                        height="14px"
+                    />
                 </Button>
             }
             if props.open {

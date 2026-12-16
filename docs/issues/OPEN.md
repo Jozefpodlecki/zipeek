@@ -4,7 +4,6 @@ All entries below are **Open** and need verification in the current application.
 
 | ID | Priority | Issue |
 | --- | --- | --- |
-| [ISS-001](onboarding/ISS-001-dragon-indicator-in-the-top-bar.md) | P0 | Dragon indicator in the top bar |
 | [ISS-002](practice/ISS-002-practice-path-layout-and-empty-guidance.md) | P1 | Practice path layout and empty guidance |
 | [ISS-003](practice/ISS-003-saved-practice-profiles-empty-state.md) | P1 | Saved Practice profiles empty state |
 | [ISS-004](practice/ISS-004-disable-unavailable-ai-exercises.md) | P1 | Disable unavailable AI exercises |

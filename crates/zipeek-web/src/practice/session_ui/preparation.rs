@@ -147,7 +147,7 @@ impl PreparationRequest {
         if !configuration.valid_for_exercise(&step.exercise_id) {
             return Err(PreparationError::Configuration);
         }
-        if let Some(definition) = database.exercise_definition(&step.exercise_id) {
+        if let Some(definition) = database.exercise_catalogue().find(&step.exercise_id) {
             configuration.validate_catalogue(definition)?;
         }
         if plugin_exercise_renderer(database, &step.exercise_id).is_some() {

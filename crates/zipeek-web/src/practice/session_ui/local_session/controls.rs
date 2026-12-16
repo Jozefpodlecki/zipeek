@@ -61,9 +61,27 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
         <>
             <div class="absolute left-3 right-3 top-3 z-40 flex items-center justify-end gap-2" data-practice-session-controls="">
                 if let Some(error) = &props.history_error {
-                    <IconButton title={format!("Retry saving learning evidence: {error}")} label="Retry saving learning evidence" on_click={props.on_retry_history.clone()} class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-danger hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-practice-history-retry", "")} icon={IconData::LUCIDE_REFRESH_CW} width="19px" height="19px" />
+                    <IconButton
+                        title={format!("Retry saving learning evidence: {error}")}
+                        label="Retry saving learning evidence"
+                        on_click={props.on_retry_history.clone()}
+                        class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-danger hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+                        data={DataAttributes::default().with("data-practice-history-retry", "")}
+                        icon={IconData::LUCIDE_REFRESH_CW}
+                        width="19px"
+                        height="19px"
+                    />
                 }
-                <IconButton title="Leave practice" label="Leave practice" on_click={on_exit} class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-practice-exit", "")} icon={IconData::LUCIDE_LOG_OUT} width="19px" height="19px" />
+                <IconButton
+                    title="Leave practice"
+                    label="Leave practice"
+                    on_click={on_exit}
+                    class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+                    data={DataAttributes::default().with("data-practice-exit", "")}
+                    icon={IconData::LUCIDE_LOG_OUT}
+                    width="19px"
+                    height="19px"
+                />
             </div>
             if let Some(error) = &props.error {
                 <p role="alert" class="mb-3 text-sm text-danger">{error.clone()}</p>
@@ -71,7 +89,11 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
             {match *prompt {
                 ExitPrompt::Hidden => Html::default(),
                 ExitPrompt::Choose => html! {
-                    <SessionExitDialog can_finish={props.can_finish} {on_choose} on_cancel={on_cancel.clone()} />
+                    <SessionExitDialog
+                        can_finish={props.can_finish}
+                        {on_choose}
+                        on_cancel={on_cancel.clone()}
+                    />
                 },
             }}
         </>

@@ -55,9 +55,30 @@ pub fn opfs_inspector() -> Html {
                 <IconButton label="Refresh OPFS files" title="Refresh" on_click={refresh} disabled={loading} class="inline-flex size-10 items-center justify-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" icon={IconData::LUCIDE_REFRESH_CW} width="18" height="18" icon_class={if loading {"animate-spin motion-reduce:animate-none"} else {""}} />
             </div>
             {match &*listing {
-                Listing::Loading => html! { <p role="status" class={Typography::BodyMuted.class()}>{"Reading files…"}</p> },
-                Listing::Failed(message) => html! { <p role="alert" class="text-sm text-danger">{message}</p> },
-                Listing::Ready(entries, _) if entries.is_empty() => html! { <p role="status" class={Typography::BodyMuted.class()}>{"No files or folders in the OPFS root."}</p> },
+                Listing::Loading => html! {
+                    <p
+                        role="status"
+                        class={Typography::BodyMuted.class()}
+                    >
+                        {"Reading files…"}
+                    </p>
+                },
+                Listing::Failed(message) => html! {
+                    <p
+                        role="alert"
+                        class="text-sm text-danger"
+                    >
+                        {message}
+                    </p>
+                },
+                Listing::Ready(entries, _) if entries.is_empty() => html! {
+                    <p
+                        role="status"
+                        class={Typography::BodyMuted.class()}
+                    >
+                        {"No files or folders in the OPFS root."}
+                    </p>
+                },
                 Listing::Ready(entries, truncated) => html! {
                     <div class="space-y-2">
                         <p role="status" class={Typography::Caption.class()}>{format!("{} entries{}", entries.len(), if *truncated {" (first 500)"} else {""})}</p>
