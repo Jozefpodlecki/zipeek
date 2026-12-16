@@ -33,8 +33,12 @@ pub fn practice_launch_notice(props: &LaunchProps) -> Html {
         >
             if let Some(message) = &props.gate_message {
                 <div id="practice-start-gate" role="status" data-practice-start-gate="" class="grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border border-line bg-raised px-3 py-3 text-sm text-ink">
-                    <span class="mt-0.5" aria-hidden="true"><Icon data={IconData::LUCIDE_INFO} width="18px" height="18px" /></span>
-                    <span class="min-w-0">{message.clone()}</span>
+                    <span class="mt-0.5" aria-hidden="true">
+                        <Icon data={IconData::LUCIDE_INFO} width="18px" height="18px" />
+                    </span>
+                    <span class="min-w-0">
+                        {message.clone()}
+                    </span>
                     if let Some((href, label)) = settings {
                         <div class="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
                         <a {href} class="inline-flex min-h-9 items-center rounded-lg border border-line bg-surface px-3 font-semibold text-ink no-underline hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
@@ -50,7 +54,9 @@ pub fn practice_launch_notice(props: &LaunchProps) -> Html {
                 </div>
             }
             if let Some(error) = &props.start_error {
-                <p role="alert" class="text-sm text-danger">{format!("Could not start practice: {error}")}</p>
+                <p role="alert" class="text-sm text-danger">
+                    {format!("Could not start practice: {error}")}
+                </p>
             }
         </div>
     }

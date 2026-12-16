@@ -1,5 +1,5 @@
 use web_sys::Element;
-use yew::prelude::{Callback, Html, MouseEvent, Properties, classes, function_component, html};
+use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_application::onboarding::DESKTOP_RELEASES_URL;
 use crate::platform::browser::use_landing_download_available;

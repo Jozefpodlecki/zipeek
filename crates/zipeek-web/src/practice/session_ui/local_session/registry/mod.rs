@@ -21,11 +21,19 @@ pub struct ExerciseRenderContext<'a> {
 impl ExerciseRenderContext<'_> {
     fn render_plugin(&self) -> Html {
         let Some(render) = plugin_exercise_renderer(self.database, &self.step.exercise_id) else {
-            return html! { <p role="alert">{"Exercise implementation is unavailable in this product."}</p> };
+            return html! {
+                <p role="alert">
+                    {"Exercise implementation is unavailable in this product."}
+                </p>
+            };
         };
         let Some(configuration) = self.saved.exercise_configurations.get(&self.step.configuration_id)
             .filter(|configuration| configuration.valid_for_exercise(&self.step.exercise_id)) else {
-            return html! { <p role="alert">{"Exercise configuration is missing or invalid."}</p> };
+            return html! {
+                <p role="alert">
+                    {"Exercise configuration is missing or invalid."}
+                </p>
+            };
         };
         render(&zipeek_plugin_web::practice::ExerciseRenderRequest {
             configuration,

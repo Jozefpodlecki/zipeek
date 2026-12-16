@@ -43,7 +43,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                                     let matched = props.verified.as_ref()
                                         .and_then(|result| result.as_ref().ok())
                                         .and_then(|items| items.get(index))
-                                        .filter(|item| item.observation.hanzi == word.hanzi)
+                                        .filter(|item| item.observation == *word)
                                         .and_then(|item| item.dictionary.as_ref());
                                                             let matched_dictionary_entry = {if let Some(entry) = matched {
                                                 html! {
@@ -64,6 +64,8 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
             html! {
                                         <div
                                             data-vocabulary-observation={word.hanzi.clone()}
+                                            data-span-start={word.span.start().to_string()}
+                                            data-span-end={word.span.end().to_string()}
                                             class="rounded-xl border border-line bg-raised p-3"
                                         >
                                             <div
@@ -235,11 +237,6 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                 <div
                     class={FlowStyle::WrappingRow.class()}
                 >
-                    <span
-                        class="rounded-lg bg-raised px-3 py-2 text-sm font-semibold capitalize"
-                    >
-                        {format!("{} difficulty", analysis.difficulty)}
-                    </span>
                     {for analysis.features.iter().map(|feature| html! {
                         <span
                             key={feature.clone()}

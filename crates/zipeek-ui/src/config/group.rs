@@ -23,5 +23,9 @@ pub fn config_option_group(props: &ConfigOptionGroupProps) -> Html {
         ConfigLayout::Cards => "grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2",
         ConfigLayout::List => "grid min-w-0 gap-2",
     };
-    html! { <div {class}>{for props.children.iter()}</div> }
+    html! {
+        <div {class}>
+            {for props.children.iter()}
+        </div>
+    }
 }

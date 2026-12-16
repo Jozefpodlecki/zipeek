@@ -28,5 +28,10 @@ pub struct SpinnerProps {
 
 #[function_component(Spinner)]
 pub fn spinner(props: &SpinnerProps) -> Html {
-    html! { <span class={classes!("loading-spinner", props.size.class())} aria-hidden="true" /> }
+    html! {
+        <span
+            class={classes!("loading-spinner", props.size.class())}
+            aria-hidden="true"
+        />
+    }
 }

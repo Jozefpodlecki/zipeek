@@ -34,6 +34,9 @@ tar = "0.4.46"
 
 zipeek-local-tls = { path = "../zipeek-local-tls", features = ["native"] }
 
+[target.'cfg(windows)'.dependencies]
+xmltree = "=0.10.3"
+
 [target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.101.0"
-features = ["Win32_Foundation", "Win32_Security_Cryptography"]
+features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_System_ApplicationInstallationAndServicing"]

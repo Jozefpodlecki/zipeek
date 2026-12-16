@@ -5,14 +5,16 @@ use thiserror::Error;
 use zipeek_browser::storage::{
     BrowserLockError, BrowserLockService, LockManager, PrivateStorage, PrivateStorageError,
 };
+use zipeek_core::material::DictionaryWritingProfile;
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
-use zipeek_db::resource_settings::{DatabaseResourceSettings, DatabaseResourceStatus};
-use zipeek_db::contracts::{DictionaryRequestIdentity, DatabaseInfo, HistoryRow};
+use zipeek_db::contracts::{DatabaseInfo, DictionaryRequestIdentity, HistoryRow};
+use zipeek_db::dictionary::{DICTIONARY_WRITING_PROFILE, DictionaryWritingProfileRow};
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::{
     analysis::AnalysisCheckpoint, queries::LearningQuery, simulation::SimulationWorkerEvent,
 };
+use zipeek_db::resource_settings::{DatabaseResourceSettings, DatabaseResourceStatus};
 use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 #[cfg(target_arch = "wasm32")]
 use zipeek_db::wasm::{PersonalDatabase, PersonalLearningHistory};
@@ -93,11 +95,24 @@ impl DatabaseService {
     }
 
     pub async fn resource_settings(&self) -> Result<DatabaseResourceStatus, ServiceError> {
-        Ok(self.0.native()?.execute::<commands::ReadDatabaseResources>(&()).await?)
+        Ok(self
+            .0
+            .native()?
+            .execute::<commands::ReadDatabaseResources>(&())
+            .await?)
     }
 
-    pub async fn save_resource_settings(&self, settings: DatabaseResourceSettings) -> Result<DatabaseResourceStatus, ServiceError> {
-        Ok(self.0.native()?.execute::<commands::WriteDatabaseResources>(&commands::SaveDatabaseResources { settings }).await?)
+    pub async fn save_resource_settings(
+        &self,
+        settings: DatabaseResourceSettings,
+    ) -> Result<DatabaseResourceStatus, ServiceError> {
+        Ok(self
+            .0
+            .native()?
+            .execute::<commands::WriteDatabaseResources>(&commands::SaveDatabaseResources {
+                settings,
+            })
+            .await?)
     }
 
     pub async fn open(&self) -> Result<DatabaseInfo, ServiceError> {
@@ -109,15 +124,22 @@ impl DatabaseService {
     }
 
     pub async fn remove_dictionary_wal(&self) -> Result<String, ServiceError> {
-        self.0.desktop_native()?
-            .execute::<commands::RemoveDictionaryWal>(&commands::ResetConfirmation { confirmed: true })
+        self.0
+            .desktop_native()?
+            .execute::<commands::RemoveDictionaryWal>(&commands::ResetConfirmation {
+                confirmed: true,
+            })
             .await
             .map_err(ServiceError::from)
     }
 
     #[cfg(debug_assertions)]
     pub async fn rebuild_fts(&self) -> Result<(), ServiceError> {
-        Ok(self.0.desktop_native()?.invoke("database_rebuild_fts", &()).await?)
+        Ok(self
+            .0
+            .desktop_native()?
+            .invoke("database_rebuild_fts", &())
+            .await?)
     }
 
     pub async fn query<T: DeserializeOwned>(
@@ -149,9 +171,16 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
-    pub async fn cancel_dictionary_query(&self, scope: DictionaryRequestIdentity) -> Result<(), ServiceError> {
-        Ok(self.0.native()?
-            .execute::<commands::CancelDictionaryQueryCommand>(&commands::CancelDictionaryQuery { scope })
+    pub async fn cancel_dictionary_query(
+        &self,
+        scope: DictionaryRequestIdentity,
+    ) -> Result<(), ServiceError> {
+        Ok(self
+            .0
+            .native()?
+            .execute::<commands::CancelDictionaryQueryCommand>(&commands::CancelDictionaryQuery {
+                scope,
+            })
             .await?)
     }
 
@@ -322,6 +351,22 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
+    pub async fn dictionary_writing_profile(
+        &self,
+    ) -> Result<DictionaryWritingProfile, ServiceError> {
+        let rows: Vec<DictionaryWritingProfileRow> =
+            self.query(DICTIONARY_WRITING_PROFILE, Vec::new()).await?;
+        let mut rows = rows.into_iter();
+        let row = rows
+            .next()
+            .ok_or(ServiceError::InvalidResponse("dictionary writing registry"))?;
+        if rows.next().is_some() {
+            return Err(ServiceError::InvalidResponse("dictionary writing registry"));
+        }
+        row.profile()
+            .map_err(|_| ServiceError::InvalidResponse("dictionary writing registry"))
+    }
+
     pub async fn sentence_bank_query(
         &self,
         query: SentenceBankQuery,
@@ -344,7 +389,7 @@ impl DatabaseService {
     pub async fn sentence_bank_mutate(
         &self,
         change: SentenceBankMutation,
-    ) -> Result<(), ServiceError> {
+    ) -> Result<SentenceBankResponse, ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if !self.runtime().uses_native_database() {
             return Ok(PersonalSentenceBank::new(self.personal_database()?)

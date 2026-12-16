@@ -20,11 +20,26 @@ pub struct SpeechPlaybackProps {
 pub fn speech_playback(props: &SpeechPlaybackProps) -> Html {
     html! {
         <div class="flex min-w-0 flex-col gap-4 rounded-xl border border-line p-4 sm:p-5">
-            <p class={Typography::BodyMuted.class()}>{"Pronunciation uses your preferred provider when it is available."}</p>
-            <h3 class={Typography::Heading.class()}>{"Listen to a phrase"}</h3>
-            <p class="text-lg font-medium" lang="zh-CN">{VOICE_SAMPLE}</p>
+            <p class={Typography::BodyMuted.class()}>
+                {"Pronunciation uses your preferred provider when it is available."}
+            </p>
+            <h3 class={Typography::Heading.class()}>
+                {"Listen to a phrase"}
+            </h3>
+            <p class="text-lg font-medium" lang="zh-CN">
+                {VOICE_SAMPLE}
+            </p>
             <div class="mt-auto flex items-center gap-3">
-                <IconButton title={if props.playing {"Stop"} else {"Play sample"}} label={if props.playing {"Stop"} else {"Play sample"}} on_click={if props.playing {props.on_cancel.clone()} else {props.on_tts_test.clone()}} class="inline-flex size-10 items-center justify-center gap-2 rounded-lg bg-brand-action font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none" data={DataAttributes::default().with("data-speech-test-tts", "")} icon={if props.playing {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_VOLUME_2}} width="18px" height="18px" />
+                <IconButton
+                    title={if props.playing {"Stop"} else {"Play sample"}}
+                    label={if props.playing {"Stop"} else {"Play sample"}}
+                    on_click={if props.playing {props.on_cancel.clone()} else {props.on_tts_test.clone()}}
+                    class="inline-flex size-10 items-center justify-center gap-2 rounded-lg bg-brand-action font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                    data={DataAttributes::default().with("data-speech-test-tts", "")}
+                    icon={if props.playing {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_VOLUME_2}}
+                    width="18px"
+                    height="18px"
+                />
                 if props.playing { {speech_activity()} }
             </div>
             <div data-speech-tts-status="" class="min-h-5" aria-live="polite">

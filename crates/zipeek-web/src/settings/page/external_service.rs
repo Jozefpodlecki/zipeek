@@ -155,16 +155,24 @@ pub fn external_ai_service_panel(props: &ExternalAiServicePanelProps) -> Html {
     html! {
         <section class={PanelStyle::Surface.class()} data-external-service="lmstudio">
             <div class="flex flex-wrap items-center gap-3">
-                <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-raised text-accent"><Icon data={IconData::LUCIDE_SERVER} width="20px" height="20px" /></span>
+                <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-raised text-accent">
+                    <Icon data={IconData::LUCIDE_SERVER} width="20px" height="20px" />
+                </span>
                 <div class="min-w-0 flex-1">
-                    <h3 class={Typography::SmallHeading.class()}>{"OpenAI-compatible server"}</h3>
-                    <p role="status" class={Typography::Caption.class()}>{state.label()}</p>
+                    <h3 class={Typography::SmallHeading.class()}>
+                        {"OpenAI-compatible server"}
+                    </h3>
+                    <p role="status" class={Typography::Caption.class()}>
+                        {state.label()}
+                    </p>
                 </div>
                 <InfoPopover title="External server connection" label="Information about external server">
                     <p class={Typography::BodyMuted.class()}>
                         {"Loopback ports are configurable; LM Studio defaults to 1234. Changing the endpoint clears its model and session key. Configure authentication in Language AI."}
                     </p>
-                    <p class={Typography::Caption.class()}>{"This endpoint is not managed by Zipeek. Health checks do not start or stop its process."}</p>
+                    <p class={Typography::Caption.class()}>
+                        {"This endpoint is not managed by Zipeek. Health checks do not start or stop its process."}
+                    </p>
                 </InfoPopover>
                 <IconButton
                     icon={IconData::LUCIDE_REFRESH_CW}
@@ -179,7 +187,9 @@ pub fn external_ai_service_panel(props: &ExternalAiServicePanelProps) -> Html {
             </div>
             <div class="flex flex-wrap items-end gap-2 border-t border-line pt-3">
                 <label class="min-w-0 flex-1 space-y-1 text-xs font-medium">
-                    <span>{"Connection endpoint"}</span>
+                    <span>
+                        {"Connection endpoint"}
+                    </span>
                     <TextField
                         value={(*draft).clone()}
                         on_input={on_input}
@@ -192,17 +202,25 @@ pub fn external_ai_service_panel(props: &ExternalAiServicePanelProps) -> Html {
                 </label>
             </div>
             if let Err(failure) = &parsed {
-                <p role="alert" class={Typography::Caption.class()}>{failure.to_string()}</p>
+                <p role="alert" class={Typography::Caption.class()}>
+                    {failure.to_string()}
+                </p>
             }
             if let Some(message) = error.as_ref() {
-                <p role="alert" class={Typography::Caption.class()}>{message}</p>
+                <p role="alert" class={Typography::Caption.class()}>
+                    {message}
+                </p>
             }
             if let Some(message) = state.message() {
-                <p class="break-words text-xs text-muted">{message}</p>
+                <p class="break-words text-xs text-muted">
+                    {message}
+                </p>
             }
             if let HealthState::Report(AiHealthReport::Reachable { models }) = &*state {
                 <div class="space-y-1 rounded-lg border border-line bg-raised p-3 text-xs">
-                    <p class="font-medium">{format!("Available models ({})", models.len())}</p>
+                    <p class="font-medium">
+                        {format!("Available models ({})", models.len())}
+                    </p>
                     <ul class="max-h-32 space-y-1 overflow-y-auto text-muted">
                         {for models.iter().map(|model| html! { <li class="break-all">{model}</li> })}
                     </ul>

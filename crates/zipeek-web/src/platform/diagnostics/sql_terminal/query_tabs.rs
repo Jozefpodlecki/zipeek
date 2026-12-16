@@ -38,7 +38,14 @@ pub fn query_tabs(props: &QueryTabsProps) -> Html {
                             <Icon data={IconData::LUCIDE_FILE_CODE} width="16" height="16" />
                             {format!("Query {id}")}
                             {if matches!(&tab.result, Some(QueryResult::Running)) {
-                                html! { <Icon data={IconData::LUCIDE_REFRESH_CW} width="13" height="13" class="animate-spin motion-reduce:animate-none" /> }
+                                html! {
+                                    <Icon
+                                        data={IconData::LUCIDE_REFRESH_CW}
+                                        width="13"
+                                        height="13"
+                                        class="animate-spin motion-reduce:animate-none"
+                                    />
+                                }
                             } else { Html::default() }}
                         </TabButton>
                         {if props.tabs.len() > 1 {

@@ -74,7 +74,11 @@ pub fn activity_frame(props: &ActivityFrameProps) -> Html {
             if let Some(visual) = backdrop {
                 <div class="activity-backdrop-layer" aria-hidden="true">
                     if let Some(asset) = &visual.asset {
-                        <VisualMedia key={asset.url.to_string()} asset={asset.clone()} backdrop=true />
+                        <VisualMedia
+                            key={asset.url.to_string()}
+                            asset={asset.clone()}
+                            backdrop=true
+                        />
                     }
                 </div>
             }

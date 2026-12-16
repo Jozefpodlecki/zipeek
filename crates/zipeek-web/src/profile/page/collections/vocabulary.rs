@@ -18,7 +18,7 @@ use crate::word_sets::{CustomSetContent, WordSetsCommand, WordSetsFeedback, use_
 use web_sys::{HtmlElement, HtmlInputElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_core::material::{MaterialSet, MaterialSetId};
 use zipeek_ui::{
     attributes::DataAttributes,

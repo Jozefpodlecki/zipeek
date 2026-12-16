@@ -266,9 +266,13 @@ pub fn refinement_diagnostics() -> Html {
         <section data-component="dictionary-refinement" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-accent"><Icon data={IconData::LUCIDE_BOOK_OPEN} width="22" height="22" /></span>
+                    <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-accent">
+                        <Icon data={IconData::LUCIDE_BOOK_OPEN} width="22" height="22" />
+                    </span>
                     <div>
-                        <h3 class={Typography::Heading.class()}>{"Dictionary refinement"}</h3>
+                        <h3 class={Typography::Heading.class()}>
+                            {"Dictionary refinement"}
+                        </h3>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -350,7 +354,11 @@ pub fn refinement_diagnostics() -> Html {
             }
             if *visited & Tab::Providers.bit() != 0 {
                 <div hidden={*tab != Tab::Providers}>
-                    <providers::ProviderPanel source={live_source.cloned()} on_error={report_error.clone()} on_clear_issue={clear_issue} />
+                    <providers::ProviderPanel
+                        source={live_source.cloned()}
+                        on_error={report_error.clone()}
+                        on_clear_issue={clear_issue}
+                    />
                 </div>
             }
             if *visited & Tab::Queue.bit() != 0 {
@@ -361,12 +369,22 @@ pub fn refinement_diagnostics() -> Html {
             }
             if *visited & Tab::History.bit() != 0 {
                 <div hidden={*tab != Tab::History}>
-                    <history::JobList view={HistoryView::Attempted} active={*tab == Tab::History} live={active} on_error={report_error.clone()} />
+                    <history::JobList
+                        view={HistoryView::Attempted}
+                        active={*tab == Tab::History}
+                        live={active}
+                        on_error={report_error.clone()}
+                    />
                 </div>
             }
             if *visited & Tab::Errors.bit() != 0 {
                 <div hidden={*tab != Tab::Errors}>
-                    <errors::ErrorsPanel {issues} active={*tab == Tab::Errors} live={active} on_error={report_error.clone()} />
+                    <errors::ErrorsPanel
+                        {issues}
+                        active={*tab == Tab::Errors}
+                        live={active}
+                        on_error={report_error.clone()}
+                    />
                 </div>
             }
         </section>

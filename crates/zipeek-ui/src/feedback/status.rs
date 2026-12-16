@@ -38,7 +38,10 @@ pub struct StatusNoticeProps {
 #[function_component(StatusNotice)]
 pub fn status_notice(props: &StatusNoticeProps) -> Html {
     html! {
-        <div role={props.kind.role()} class="flex min-w-0 items-start gap-2 rounded-lg border border-line bg-raised p-3 text-ink">
+        <div
+            role={props.kind.role()}
+            class="flex min-w-0 items-start gap-2 rounded-lg border border-line bg-raised p-3 text-ink"
+        >
             <span class="mt-0.5 shrink-0"><Icon data={props.kind.icon()} width="16px" height="16px"/></span>
             <div class="min-w-0 space-y-1">
                 if !props.title.is_empty() { <p class={Typography::SmallHeading.class()}>{props.title.clone()}</p> }

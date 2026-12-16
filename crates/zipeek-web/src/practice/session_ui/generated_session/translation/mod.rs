@@ -171,8 +171,23 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
             />
             <ExerciseReviewSlot mode={ReviewMode::Ai}
                 phase={if checked { ReviewPhase::Reviewed } else if evaluating { ReviewPhase::Reviewing } else { ReviewPhase::Awaiting }}
-                notice={evaluation.as_ref().and_then(|result| result.as_ref().err()).map(|message| html! { <p role="alert" class="text-sm break-words" data-generated-translation-error="">{format!("Could not evaluate: {message}. Try again.")}</p> })}
-                actions={html! { <AnswerActions evaluating={evaluating} complete={complete} on_reset={actions.reset.clone()} on_check={actions.check.clone()} /> }}>
+                notice={evaluation.as_ref().and_then(|result| result.as_ref().err()).map(|message| html! {
+                    <p
+                        role="alert"
+                        class="text-sm break-words"
+                        data-generated-translation-error=""
+                    >
+                        {format!("Could not evaluate: {message}. Try again.")}
+                    </p>
+                })}
+                actions={html! {
+                    <AnswerActions
+                        evaluating={evaluating}
+                        complete={complete}
+                        on_reset={actions.reset.clone()}
+                        on_check={actions.check.clone()}
+                    />
+                }}>
                 if let Some(Ok(verdict)) = evaluation.as_ref() {
                     <div class="h-full min-h-0" data-generated-translation-next="">
                         <ExerciseReview reserved=true verdict={if verdict.accurate { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue_translation.clone()}>

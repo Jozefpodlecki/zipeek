@@ -31,21 +31,29 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
     html! {
         <ConfigPanel family={Some(AttrValue::from("multiple-choice"))}>
             <fieldset class="space-y-2">
-                <legend class="font-semibold">{"Question → answer"}</legend>
+                <legend class="font-semibold">
+                    {"Question → answer"}
+                </legend>
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-80 table-fixed text-center text-xs" data-selection-format-matrix="">
                         <thead>
                             <tr>
-                                <th scope="col" class="text-left">{"Question"}</th>
+                                <th scope="col" class="text-left">
+                                    {"Question"}
+                                </th>
                                 {for QuizModality::ALL.into_iter().map(|kind| html! {
-                                    <th scope="col" class="py-2 font-medium">{kind.label()}</th>
+                                    <th scope="col" class="py-2 font-medium">
+                                        {kind.label()}
+                                    </th>
                                 })}
                             </tr>
                         </thead>
                         <tbody>
                         {for QuizModality::ALL.into_iter().map(|prompt| html! {
                             <tr>
-                                <th scope="row" class="py-2 text-left font-medium">{prompt.label()}</th>
+                                <th scope="row" class="py-2 text-left font-medium">
+                                    {prompt.label()}
+                                </th>
                                 {for QuizModality::ALL.into_iter().map(|answer| {
                                     let variant = formats.iter().find_map(|option| {
                                         let variant = ExerciseVariant::from_seed_token(option.variant_code.as_deref()?)?;
@@ -61,7 +69,9 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                                                     data={DataAttributes::default().with("data-setup-choice", variant.seed_token())}
                                                 />
                                             } else {
-                                                <span class="text-muted" aria-label="Unavailable">{"—"}</span>
+                                                <span class="text-muted" aria-label="Unavailable">
+                                                    {"—"}
+                                                </span>
                                             }
                                         </td>
                                     }
@@ -71,13 +81,19 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                         </tbody>
                     </table>
                 </div>
-                <p class="text-xs text-muted">{"Formats vary between rounds. Images require eligible concrete vocabulary and a ready image service."}</p>
+                <p class="text-xs text-muted">
+                    {"Formats vary between rounds. Images require eligible concrete vocabulary and a ready image service."}
+                </p>
                 if props.draft.multiple_choice_formats.is_empty() {
-                    <p role="status" class="text-xs text-muted">{"Choose at least one format."}</p>
+                    <p role="status" class="text-xs text-muted">
+                        {"Choose at least one format."}
+                    </p>
                 }
             </fieldset>
             <div class="space-y-3 border-t border-line pt-3">
-                <p class="font-semibold">{"Answer counts"}</p>
+                <p class="font-semibold">
+                    {"Answer counts"}
+                </p>
                 {for [(QuizModality::Hanzi, "Text", "counts.text"), (QuizModality::Image, "Image", "counts.image"), (QuizModality::Audio, "Audio", "counts.audio")].into_iter().map(|(kind,label,parameter)| {
                     let selected = props.counts.for_answer(kind);
                     let choices = configuration.options_for(parameter).into_iter()

@@ -48,8 +48,7 @@ pub fn use_bank_commands(
                 .and_then(|snapshot| snapshot.selected_set())
                 .cloned();
             let set_name = state.set_name.clone();
-            let hanzi = state.hanzi.clone();
-            let context = state.context.clone();
+            let draft = state.draft();
             let Some(ticket) = requests.try_begin() else {
                 return;
             };
@@ -76,14 +75,16 @@ pub fn use_bank_commands(
                         }
                         Err(error) => Err(error),
                     },
-                    Command::Assess => controller
-                        .assess(&hanzi, &context)
-                        .await
-                        .map(Action::Assessed),
+                    Command::Assess => match draft {
+                        Some(draft) => controller.assess(draft).await.map(Action::Assessed),
+                        None => Err(BankError::InvalidDraft(
+                            "Choose valid registered written forms".into(),
+                        )),
+                    },
                     Command::Save => match (save_content, save_target) {
                         (Some(content), Some(target)) => {
                             let id = target.id.clone();
-                            let saved_hanzi = content.hanzi().to_owned();
+                            let saved_hanzi = content.text().to_owned();
                             match controller.save(content, target, origin).await {
                                 Ok(()) => {
                                     refreshing = true;

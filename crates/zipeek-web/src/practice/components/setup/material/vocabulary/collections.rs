@@ -82,5 +82,19 @@ pub fn collection_material(props: &CollectionMaterialProps) -> Html {
     let on_query = { let query = query.clone(); Callback::from(move |value| query.set(value)) };
     let error = props.personal_sets.as_ref().err().map(|error| format!("Personal Word Sets: {error}"))
         .or_else(|| acquired.as_ref().and_then(|result| result.as_ref().err()).map(|error| format!("Acquired collections: {error}")));
-    html! { <MaterialPicker embedded_heading=true id="practice-collections" label="Vocabulary collections" placeholder="Find personal or acquired collections…" {rows} {selected} query={(*query).clone()} {on_query} {on_select} loading={acquired.is_none()} {error} /> }
+    html! {
+        <MaterialPicker
+            embedded_heading=true
+            id="practice-collections"
+            label="Vocabulary collections"
+            placeholder="Find personal or acquired collections…"
+            {rows}
+            {selected}
+            query={(*query).clone()}
+            {on_query}
+            {on_select}
+            loading={acquired.is_none()}
+            {error}
+        />
+    }
 }

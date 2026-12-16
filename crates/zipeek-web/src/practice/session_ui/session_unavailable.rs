@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_application::practice::session::SessionStateError;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, ButtonVariant};

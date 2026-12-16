@@ -10,5 +10,12 @@ pub struct ActionToolbarProps {
 
 #[function_component(ActionToolbar)]
 pub fn action_toolbar(props: &ActionToolbarProps) -> Html {
-    html! { <div class={FlowStyle::ActionRow.class()} aria-label={props.label.clone()}>{for props.children.iter()}</div> }
+    html! {
+        <div
+            class={FlowStyle::ActionRow.class()}
+            aria-label={props.label.clone()}
+        >
+            {for props.children.iter()}
+        </div>
+    }
 }

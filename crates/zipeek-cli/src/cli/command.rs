@@ -11,6 +11,7 @@ use crate::{
 };
 use clap::{Parser, Subcommand};
 use desktop::frontend::FrontendMode;
+use desktop::msi::{self, MsiProfile};
 use std::path::PathBuf;
 
 #[derive(Debug, Parser)]
@@ -66,6 +67,13 @@ pub enum Command {
         release: bool,
         #[arg(long)]
         resources_only: bool,
+    },
+
+    VerifyMsi {
+        #[arg(long)]
+        path: PathBuf,
+        #[arg(long, value_enum, default_value = "standard")]
+        profile: MsiProfile,
     },
 
     ServicePackage {
@@ -169,6 +177,8 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             resources_only,
         } => desktop::sidecars::stage(root, release, resources_only)
             .map_err(|error| CliError::command("desktop-sidecars", error.into())),
+        Command::VerifyMsi { path, profile } => msi::verify(root, &path, profile)
+            .map_err(|error| CliError::command("verify-msi", error)),
         Command::ServicePackage {
             service,
             version,

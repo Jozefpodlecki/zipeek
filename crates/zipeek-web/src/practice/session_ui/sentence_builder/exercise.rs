@@ -179,7 +179,16 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
                 order={prompt.bank_order().to_vec()} selected={selected.clone()} answer_slots={props.options.show_slots.then_some(prompt.tiles().len())} disabled={locked}
                 on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={move_to_end} />
             <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(state.verdict().is_some())}
-                actions={if !locked { html! { <SentenceActions kind={SentenceActionKind::Builder} undo={Some(undo)} reset={Some(clear)} check={(!props.options.automatic_check).then_some(check)} has_selection={!selected.is_empty()} can_check={state.complete_order()} /> } } else { Html::default() }}>
+                actions={if !locked { html! {
+                    <SentenceActions
+                        kind={SentenceActionKind::Builder}
+                        undo={Some(undo)}
+                        reset={Some(clear)}
+                        check={(!props.options.automatic_check).then_some(check)}
+                        has_selection={!selected.is_empty()}
+                        can_check={state.complete_order()}
+                    />
+                } } else { Html::default() }}>
                 if let Some(verdict) = state.verdict() {
                     if verdict == Verdict::Incorrect && props.options.retry_incorrect {
                         <ExerciseFeedback reserved=true verdict={FeedbackVerdict::Incorrect}>

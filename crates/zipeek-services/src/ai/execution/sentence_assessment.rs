@@ -9,6 +9,12 @@ impl AiRuntime {
         &self,
         draft: &SentenceDraft,
     ) -> Result<SentenceAssessment, AiFailure> {
+        sentence_assessment::validate_request(draft).map_err(|error| {
+            AiFailure::new(
+                AiFailureClass::RequestRejected,
+                format!("Unsupported sentence assessment: {error:?}"),
+            )
+        })?;
         let configured = self.configuration();
         let raw = self
             .complete_exercise_json(
@@ -20,7 +26,11 @@ impl AiRuntime {
                 4096,
             )
             .await?;
-        sentence_assessment::parse(&raw, draft)
-            .map_err(|error| AiFailure::new(AiFailureClass::InvalidResponse, format!("Invalid sentence assessment: {error:?}")))
+        sentence_assessment::parse(&raw, draft).map_err(|error| {
+            AiFailure::new(
+                AiFailureClass::InvalidResponse,
+                format!("Invalid sentence assessment: {error:?}"),
+            )
+        })
     }
 }

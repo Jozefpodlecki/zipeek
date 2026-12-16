@@ -80,14 +80,22 @@ pub fn build_hanzi_exercise(props: &BuildHanziExerciseProps) -> Html {
     }
     let on_retry = Callback::from(move |_: MouseEvent| retry.set((*retry).wrapping_add(1)));
     match &*loaded {
-        None => html! { <p role="status">{"Loading Hanzi components..."}</p> },
+        None => html! {
+            <p role="status">
+                {"Loading Hanzi components..."}
+            </p>
+        },
         Some(Err(error)) => html! {
             <div role="alert" class="space-y-3"><p>{error}</p>
                 <Button on_click={on_retry} class="min-h-11 rounded-lg border border-line px-4">{"Retry loading vocabulary"}</Button>
             </div>
         },
         Some(Ok(None)) => {
-            html! { <p role="status">{"No words with supported Hanzi decompositions in this vocabulary source. Skip this exercise or choose another source."}</p> }
+            html! {
+                <p role="status">
+                    {"No words with supported Hanzi decompositions in this vocabulary source. Skip this exercise or choose another source."}
+                </p>
+            }
         }
         Some(Ok(Some(puzzle))) => html! {
             <AssemblyBoard options={props.options} puzzle={puzzle.clone()} on_assessed={props.on_assessed.clone()} />
@@ -246,7 +254,11 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
 
 pub fn render(request: &zipeek_plugin_web::practice::ExerciseRenderRequest<'_>) -> Html {
     let zipeek_application::practice::ExerciseConfiguration::BuildHanzi(options) = request.configuration else {
-        return html! { <p role="alert">{"Build Hanzi configuration missing"}</p> };
+        return html! {
+            <p role="alert">
+                {"Build Hanzi configuration missing"}
+            </p>
+        };
     };
     html! {
         <BuildHanziExercise key={request.step_id.to_owned()}

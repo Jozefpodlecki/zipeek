@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use yew::Reducible;
 use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
-use zipeek_core::material::SentenceDraft;
+use zipeek_core::material::*;
 use zipeek_db::sentence_bank::SentenceRecord;
 
 use super::controller::{BankSnapshot, Review, SaveContent};
@@ -19,7 +19,10 @@ pub struct BankState {
     pub snapshot: Option<BankSnapshot>,
     pub operation: Option<Operation>,
     pub set_name: String,
-    pub hanzi: String,
+    pub text: String,
+    pub orthography: Option<OrthographyCode>,
+    pub alternate_text: String,
+    pub alternate_orthography: Option<OrthographyCode>,
     pub context: String,
     pub review: Option<Review>,
     pub inspected: Option<String>,
@@ -40,7 +43,29 @@ impl BankState {
     }
 
     pub fn draft(&self) -> Option<SentenceDraft> {
-        SentenceDraft::new(&self.hanzi, Some(&self.context)).ok()
+        let profile = &self.snapshot.as_ref()?.writing_profile;
+        let primary_code = self.orthography.as_ref()?;
+        let primary = WrittenForm::new(
+            profile.language_code.clone(),
+            primary_code.clone(),
+            self.text.clone(),
+        )
+        .ok()?;
+        let mut forms = vec![primary];
+        if !self.alternate_text.is_empty() {
+            forms.push(
+                WrittenForm::new(
+                    profile.language_code.clone(),
+                    self.alternate_orthography.as_ref()?.clone(),
+                    self.alternate_text.clone(),
+                )
+                .ok()?,
+            );
+        }
+        if forms.iter().any(|form| !profile.admits(form)) {
+            return None;
+        }
+        SentenceDraft::new(forms, Some(&self.context)).ok()
     }
 
     pub fn save_content(&self) -> Option<SaveContent> {
@@ -53,6 +78,9 @@ impl BankState {
             Review::Assessed(SentenceAssessment::Accepted(content))
                 if content.draft() == &draft =>
             {
+                Some(SaveContent::New(content.clone()))
+            }
+            Review::Unassessed(content) if content.draft() == &draft => {
                 Some(SaveContent::New(content.clone()))
             }
             Review::Existing {
@@ -74,7 +102,10 @@ pub enum Action {
     Begin(Operation),
     Loaded(BankSnapshot),
     SetName(String),
-    Hanzi(String),
+    Text(String),
+    Orthography(OrthographyCode),
+    AlternateText(String),
+    AlternateOrthography(OrthographyCode),
     Context(String),
     Assessed(Review),
     UseRevision,
@@ -97,6 +128,33 @@ impl Reducible for BankState {
                 }
             }
             Action::Loaded(snapshot) => {
+                if next.orthography.as_ref().is_none_or(|code| {
+                    !snapshot
+                        .writing_profile
+                        .orthographies
+                        .iter()
+                        .any(|item| &item.code == code)
+                }) {
+                    next.orthography = snapshot
+                        .writing_profile
+                        .orthographies
+                        .first()
+                        .map(|item| item.code.clone());
+                }
+                if next.alternate_orthography.as_ref().is_none_or(|code| {
+                    !snapshot
+                        .writing_profile
+                        .orthographies
+                        .iter()
+                        .any(|item| &item.code == code)
+                }) {
+                    next.alternate_orthography = snapshot
+                        .writing_profile
+                        .orthographies
+                        .iter()
+                        .find(|item| Some(&item.code) != next.orthography.as_ref())
+                        .map(|item| item.code.clone());
+                }
                 let previous = next.inspected.take();
                 next.inspected = previous
                     .filter(|id| snapshot.sentences.iter().any(|sentence| &sentence.id == id))
@@ -111,8 +169,20 @@ impl Reducible for BankState {
                 next.load_error = false;
             }
             Action::SetName(value) if !next.busy() => next.set_name = value,
-            Action::Hanzi(value) if !next.busy() => {
-                next.hanzi = value;
+            Action::Text(value) if !next.busy() => {
+                next.text = value;
+                next.review = None;
+            }
+            Action::Orthography(value) if !next.busy() => {
+                next.orthography = Some(value);
+                next.review = None;
+            }
+            Action::AlternateText(value) if !next.busy() => {
+                next.alternate_text = value;
+                next.review = None;
+            }
+            Action::AlternateOrthography(value) if !next.busy() => {
+                next.alternate_orthography = Some(value);
                 next.review = None;
             }
             Action::Context(value) if !next.busy() => {
@@ -129,13 +199,15 @@ impl Reducible for BankState {
                     ..
                 })) = &next.review
                 {
-                    next.hanzi = suggested_revision.hanzi().to_owned();
+                    next.text = suggested_revision.text().to_owned();
+                    next.alternate_text.clear();
                     next.review = None;
                 }
             }
             Action::Created => next.set_name.clear(),
             Action::Saved => {
-                next.hanzi.clear();
+                next.text.clear();
+                next.alternate_text.clear();
                 next.context.clear();
                 next.review = None;
             }

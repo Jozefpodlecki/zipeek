@@ -84,12 +84,22 @@ struct SelectionGroupProps {
 
 #[function_component(TabList)]
 pub fn tab_list(props: &NavigationGroupProps) -> Html {
-    html! { <SelectionGroup group={(*props).clone()} kind={GroupKind::Tabs} /> }
+    html! {
+        <SelectionGroup
+            group={(*props).clone()}
+            kind={GroupKind::Tabs}
+        />
+    }
 }
 
 #[function_component(SegmentedControl)]
 pub fn segmented_control(props: &NavigationGroupProps) -> Html {
-    html! { <SelectionGroup group={(*props).clone()} kind={GroupKind::Segments} /> }
+    html! {
+        <SelectionGroup
+            group={(*props).clone()}
+            kind={GroupKind::Segments}
+        />
+    }
 }
 
 pub fn destination(count: usize, index: usize, key: &str, enabled: impl Fn(usize) -> bool) -> Option<usize> {

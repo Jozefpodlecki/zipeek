@@ -2,16 +2,18 @@ use crate::file_export::ExportRequest;
 use crate::file_export::QueryFileRequest;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
-use zipeek_local_tls::service::ServiceStatus;
 use zipeek_db::acquisition::AcquisitionOperation;
-use zipeek_db::resource_settings::{DatabaseResourceSettings, DatabaseResourceStatus};
-use zipeek_db::contracts::{DictionaryRequestIdentity, DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_db::contracts::{
+    DatabaseInfo, DatabaseStorageInfo, DictionaryRequestIdentity, HistoryRow,
+};
 use zipeek_db::learning::analysis::AnalysisCheckpoint;
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::queries::LearningQuery;
-use zipeek_db::sentence_bank::SentenceBankMutation;
+use zipeek_db::resource_settings::{DatabaseResourceSettings, DatabaseResourceStatus};
 use zipeek_db::sentence_bank::SentenceBankQuery;
+use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankResponse};
 use zipeek_db::word_sets::ReplaceWordSets;
+use zipeek_local_tls::service::ServiceStatus;
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
@@ -177,11 +179,31 @@ pub struct SaveDatabaseResources {
     pub settings: DatabaseResourceSettings,
 }
 
-command!(ReadDatabaseResources, "database_resource_settings", (), DatabaseResourceStatus);
-command!(WriteDatabaseResources, "save_database_resource_settings", SaveDatabaseResources, DatabaseResourceStatus);
-command!(RemoveDictionaryWal, "dictionary_wal_remove", ResetConfirmation, String);
+command!(
+    ReadDatabaseResources,
+    "database_resource_settings",
+    (),
+    DatabaseResourceStatus
+);
+command!(
+    WriteDatabaseResources,
+    "save_database_resource_settings",
+    SaveDatabaseResources,
+    DatabaseResourceStatus
+);
+command!(
+    RemoveDictionaryWal,
+    "dictionary_wal_remove",
+    ResetConfirmation,
+    String
+);
 command!(DatabaseQueryCommand, "database_query", DatabaseQuery, Value);
-command!(CancelDictionaryQueryCommand, "database_cancel_dictionary_query", CancelDictionaryQuery, ());
+command!(
+    CancelDictionaryQueryCommand,
+    "database_cancel_dictionary_query",
+    CancelDictionaryQuery,
+    ()
+);
 command!(HistoryCommitCommand, "history_commit", HistoryCommit, ());
 #[derive(Serialize)]
 pub struct ImportSimulationBatch {
@@ -250,13 +272,13 @@ command!(
     SentenceBankQueryCommand,
     "sentence_bank_query",
     SentenceBankQueryArguments,
-    zipeek_db::sentence_bank::SentenceBankResponse
+    SentenceBankResponse
 );
 command!(
     SentenceBankMutationCommand,
     "sentence_bank_mutate",
     SentenceBankMutationArguments,
-    ()
+    SentenceBankResponse
 );
 command!(
     LearningDatabaseExport,
@@ -354,13 +376,20 @@ mod tests {
             scope: "00000000-0000-0000-0000-000000000001".into(),
             generation: 9,
         };
-        let query = DatabaseQuery { sql: "SELECT 1".into(), parameters: vec![], scope: Some(scope.clone()) };
+        let query = DatabaseQuery {
+            sql: "SELECT 1".into(),
+            parameters: vec![],
+            scope: Some(scope.clone()),
+        };
         let cancel = CancelDictionaryQuery { scope };
         let query = serde_json::to_value(query).unwrap();
         let cancel = serde_json::to_value(cancel).unwrap();
         assert_eq!(query["scope"], cancel["scope"]);
         assert_eq!(cancel["scope"]["generation"], 9);
-        assert_eq!(CancelDictionaryQueryCommand::NAME, "database_cancel_dictionary_query");
+        assert_eq!(
+            CancelDictionaryQueryCommand::NAME,
+            "database_cancel_dictionary_query"
+        );
     }
 
     #[test]

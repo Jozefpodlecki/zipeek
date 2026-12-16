@@ -1,5 +1,5 @@
 use super::GrammarFamily;
-use std::ops::Range;
+use zipeek_core::material::TextSpan;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EvidenceSource {
@@ -22,7 +22,7 @@ pub struct GrammarEvidenceMatch {
     pub family: GrammarFamily,
     pub pattern: String,
     pub fragment: String,
-    pub span: Range<usize>,
+    pub span: TextSpan,
     pub source: EvidenceSource,
 }
 

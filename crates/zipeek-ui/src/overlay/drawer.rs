@@ -50,15 +50,46 @@ pub fn drawer_surface(props: &DrawerSurfaceProps) -> Html {
             data-context-drawer="" data-ui="drawer" data-state={props.state.name()}
             data-variant={match props.width { DrawerWidth::Standard => "standard", DrawerWidth::Wide => "wide" }}
             data-scroll={match props.scroll { DrawerScroll::Surface => "surface", DrawerScroll::Content => "content" }}>
-            <div ref={props.motion.clone()} data-stage-motion="" class="flex h-full min-h-0 flex-col">
-                <header data-part="header" class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
-                    <h3 class="flex min-w-0 items-center gap-2 font-semibold">{props.title.clone()}{props.title_suffix.clone()}</h3>
+            <div
+                ref={props.motion.clone()}
+                data-stage-motion=""
+                class="flex h-full min-h-0 flex-col"
+            >
+                <header
+                    data-part="header"
+                    class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3"
+                >
+                    <h3
+                        class="flex min-w-0 items-center gap-2 font-semibold"
+                    >
+                        {props.title.clone()}{props.title_suffix.clone()}
+                    </h3>
                     <div class="flex shrink-0 items-center gap-1">
-                    <div class="flex items-center gap-1" inert={blocked}>{props.header_actions.clone()}</div>
-                    <IconButton node_ref={close} on_click={on_close.reform(|_: MouseEvent| ())} disabled={blocked} label="Close" title="Close" class="grid size-10 max-sm:size-12 place-items-center rounded-md cursor-theme-pointer hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_X} width="20px" height="20px" />
+                    <div
+                        class="flex items-center gap-1"
+                        inert={blocked}
+                    >
+                        {props.header_actions.clone()}
+                    </div>
+                    <IconButton
+                        node_ref={close}
+                        on_click={on_close.reform(|_: MouseEvent| ())}
+                        disabled={blocked}
+                        label="Close"
+                        title="Close"
+                        class="grid size-10 max-sm:size-12 place-items-center rounded-md cursor-theme-pointer hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                        icon={IconData::LUCIDE_X}
+                        width="20px"
+                        height="20px"
+                    />
                     </div>
                 </header>
-                <div inert={blocked} data-part="content" data-scroll={match props.scroll { DrawerScroll::Surface => "surface", DrawerScroll::Content => "content" }} class="min-h-0 flex-1 overscroll-contain data-[scroll=content]:overflow-hidden data-[scroll=content]:flex data-[scroll=content]:flex-col data-[scroll=surface]:overflow-y-auto data-[scroll=surface]:p-4">
+                <div
+                    inert={blocked}
+                    data-part="content"
+                    data-scroll={match props.scroll { DrawerScroll::Surface => "surface", DrawerScroll::Content => "content" }}
+                    class="min-h-0 flex-1 overscroll-contain data-[scroll=content]:overflow-hidden data-[scroll=content]:flex data-[scroll=content]:flex-col data-[scroll=surface]:overflow-y-auto data-[scroll=surface]:p-4"
+                >
                     {for props.children.iter()}
                 </div>
             </div>

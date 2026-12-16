@@ -17,7 +17,7 @@ use std::{cell::Cell, rc::Rc};
 use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_router::prelude::use_route;
+use yew_router::prelude::*;
 use zipeek_services::maintenance::{MaintenanceAction, UpdatePhase};
 
 use crate::app::Route;

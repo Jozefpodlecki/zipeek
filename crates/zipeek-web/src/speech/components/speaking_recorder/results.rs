@@ -81,8 +81,20 @@ pub(super) fn recording_results(props: &RecordingResultsProps) -> Html {
             }
             if let CheckState::Finished(result) = acoustic {
                 {match result {
-                    Ok(comparison) => html! { <AcousticView comparison={comparison.clone()} suspended={props.suspended} /> },
-                    Err(error) => html! { <p role="alert" class="text-sm text-danger">{error}</p> },
+                    Ok(comparison) => html! {
+                        <AcousticView
+                            comparison={comparison.clone()}
+                            suspended={props.suspended}
+                        />
+                    },
+                    Err(error) => html! {
+                        <p
+                            role="alert"
+                            class="text-sm text-danger"
+                        >
+                            {error}
+                        </p>
+                    },
                 }}
             }
         </>

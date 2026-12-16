@@ -172,12 +172,21 @@ pub fn select_field(props: &SelectFieldProps) -> Html {
             if let Some(icon) = selected.and_then(|option| option.icon) {
                 <Icon data={icon} width="18px" height="18px" class="shrink-0" />
             }
-            <span data-part="value">{selected.map_or_else(|| props.placeholder.clone(), |option| option.label.clone())}</span>
+            <span
+                data-part="value"
+            >
+                {selected.map_or_else(|| props.placeholder.clone(), |option| option.label.clone())}
+            </span>
             <span data-part="indicator"><Icon data={IconData::LUCIDE_CHEVRON_DOWN} width="16px" height="16px" /></span>
         </button>
     });
     html! {
-        <div data-ui="select" data-state={dropdown.state()} data-disabled={props.disabled.to_string()} data-invalid={props.invalid.to_string()}>
+        <div
+            data-ui="select"
+            data-state={dropdown.state()}
+            data-disabled={props.disabled.to_string()}
+            data-invalid={props.invalid.to_string()}
+        >
             {trigger}
             <DropdownPopup dropdown={dropdown} contents={DropdownContents::Options(props.options.clone())} label={props.label.clone()}
                 selected={props.value.clone()} indicator={props.indicator} on_select={commit} />

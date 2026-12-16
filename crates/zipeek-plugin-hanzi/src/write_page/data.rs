@@ -3,7 +3,7 @@ use std::{cell::Cell, rc::Rc};
 use gloo::timers::callback::Timeout;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_router::prelude::use_location;
+use yew_router::prelude::*;
 
 use zipeek_plugin_web::contexts::dictionary::{use_dictionary_search_scope, use_word_query_service};
 use zipeek_plugin_web::contexts::word_sets::use_word_sets;

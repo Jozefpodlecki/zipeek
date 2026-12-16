@@ -133,7 +133,14 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                             <p>{"Listen and type the Mandarin sentence in Chinese characters. No transcript is shown until you check."}</p>
                             <IconButton class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" title="Play Mandarin audio" label="Play Mandarin audio" on_click={on_play} disabled={!playback_allowed || answer.checked} icon={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
                             {if !answer.audio_error.is_empty() {
-                                html! { <p role="alert" class="text-sm text-danger">{answer.audio_error.clone()}</p> }
+                                html! {
+                                    <p
+                                        role="alert"
+                                        class="text-sm text-danger"
+                                    >
+                                        {answer.audio_error.clone()}
+                                    </p>
+                                }
                             } else { Html::default() }}
                         </div>
                     }
@@ -153,7 +160,19 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                     <div class={FlowStyle::WrappingRow.class()} role="group" aria-label="Missing word choices">
                     {for fill_blank::choices(cloze, props.seed).into_iter().map(|word| {
                         let choose = on_input.reform(move |_: MouseEvent| word.to_owned());
-                        html! { <button key={word} type="button" onclick={choose} disabled={answer.checked} aria-pressed={(answer.input == word).to_string()} class={classes!("rounded-lg", "border", "border-line", "bg-raised", "px-4", "py-2", "aria-pressed:border-accent", "aria-pressed:bg-accent-soft", "disabled:opacity-60", typography.tile())} lang="zh-Hans">{word}</button> }
+                        html! {
+                            <button
+                                key={word}
+                                type="button"
+                                onclick={choose}
+                                disabled={answer.checked}
+                                aria-pressed={(answer.input == word).to_string()}
+                                class={classes!("rounded-lg", "border", "border-line", "bg-raised", "px-4", "py-2", "aria-pressed:border-accent", "aria-pressed:bg-accent-soft", "disabled:opacity-60", typography.tile())}
+                                lang="zh-Hans"
+                            >
+                                {word}
+                            </button>
+                        }
                     })}
                     </div>
                 } else {

@@ -38,10 +38,24 @@ fn execution_timings(props: &ReportTaskProps) -> Html {
             if task.phase != TaskPhase::Idle {
                 <section class={PanelStyle::Compact.class()} aria-label="Execution timings">
                     {for task.timings.iter().map(|timing| timing.stage).filter(|stage| *stage != SimulatorStage::Complete && *stage != task.stage).map(|stage| html! {
-                        <div class="flex items-center justify-between gap-2 text-sm"><span>{stage.label()}</span><span class="tabular-nums text-muted">{format!("{:.1}s", stage_elapsed(stage) as f64 / 1000.0)}</span></div>
+                        <div class="flex items-center justify-between gap-2 text-sm">
+                            <span>
+                                {stage.label()}
+                            </span>
+                            <span class="tabular-nums text-muted">
+                                {format!("{:.1}s", stage_elapsed(stage) as f64 / 1000.0)}
+                            </span>
+                        </div>
                     })}
                     if task.stage != SimulatorStage::Complete {
-                        <div class="flex items-center justify-between gap-2 text-sm"><span>{task.stage.label()}</span><span class="tabular-nums text-muted">{format!("{:.1}s", stage_elapsed(task.stage) as f64 / 1000.0)}</span></div>
+                        <div class="flex items-center justify-between gap-2 text-sm">
+                            <span>
+                                {task.stage.label()}
+                            </span>
+                            <span class="tabular-nums text-muted">
+                                {format!("{:.1}s", stage_elapsed(task.stage) as f64 / 1000.0)}
+                            </span>
+                        </div>
                     }
                 </section>
             }
@@ -71,7 +85,14 @@ pub fn performance(props: &ReportTaskProps) -> Html {
                             ("Fallbacks", metrics.arrow_fallbacks.to_string()),
                             ("Errors", metrics.arrow_failures.to_string()),
                         ].into_iter().map(|(label,value)| html! {
-                            <div><dt class="text-xs text-muted">{label}</dt><dd class="font-medium tabular-nums">{value}</dd></div>
+                            <div>
+                                <dt class="text-xs text-muted">
+                                    {label}
+                                </dt>
+                                <dd class="font-medium tabular-nums">
+                                    {value}
+                                </dd>
+                            </div>
                         })}
                     </dl>
                 </section>
@@ -79,13 +100,31 @@ pub fn performance(props: &ReportTaskProps) -> Html {
             <section class="rounded-lg border border-line p-3">
                 <h4 class="mb-3 text-sm font-semibold">{"Responsiveness"}</h4>
                 <dl class="grid grid-cols-2 gap-2 text-sm">
-                    <div><dt class="text-xs text-muted">{"Longest heartbeat delay"}</dt><dd class="font-medium tabular-nums">{format!("{} ms", responsiveness.longest_delay_ms)}</dd></div>
-                    <div><dt class="text-xs text-muted">{"Longest measured operation"}</dt><dd class="font-medium tabular-nums">{format!("{} ms", responsiveness.longest_operation_ms)}</dd></div>
+                    <div>
+                        <dt class="text-xs text-muted">
+                            {"Longest heartbeat delay"}
+                        </dt>
+                        <dd class="font-medium tabular-nums">
+                            {format!("{} ms", responsiveness.longest_delay_ms)}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-muted">
+                            {"Longest measured operation"}
+                        </dt>
+                        <dd class="font-medium tabular-nums">
+                            {format!("{} ms", responsiveness.longest_operation_ms)}
+                        </dd>
+                    </div>
                 </dl>
             </section>
             <section class="space-y-3 rounded-lg border border-line p-3">
                 <Button on_click={toggle} expanded={(*expanded).to_string()} controls="simulator-performance-details" class="flex w-full items-center gap-2 text-left text-sm font-medium cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-simulator-performance-toggle", "")}>
-                    <Icon data={if *expanded { IconData::LUCIDE_CHEVRON_DOWN } else { IconData::LUCIDE_CHEVRON_RIGHT }} width="16px" height="16px" />
+                    <Icon
+                        data={if *expanded { IconData::LUCIDE_CHEVRON_DOWN } else { IconData::LUCIDE_CHEVRON_RIGHT }}
+                        width="16px"
+                        height="16px"
+                    />
                     {"Technical details"}
                 </Button>
                 <div id="simulator-performance-details" hidden={!*expanded} class="space-y-3">
@@ -129,10 +168,14 @@ fn worker_metrics(props: &WorkerMetricsProps) -> Html {
     };
     html! {
         <section class={PanelStyle::Compact.class()} data-simulator-worker-metrics="">
-            <h4 class={Typography::SmallHeading.class()}>{if props.ingestion { "Ingestion transport" } else { "DuckDB workers" }}</h4>
+            <h4 class={Typography::SmallHeading.class()}>
+                {if props.ingestion { "Ingestion transport" } else { "DuckDB workers" }}
+            </h4>
             if props.ingestion {
                 if let Some(reason) = fallback_reason {
-                    <p class={Typography::BodyMuted.class()}>{format!("Latest encoder fallback: {reason}")}</p>
+                    <p class={Typography::BodyMuted.class()}>
+                        {format!("Latest encoder fallback: {reason}")}
+                    </p>
                 }
             }
             <dl class="grid grid-cols-2 gap-2 text-sm">
@@ -150,7 +193,14 @@ fn worker_metrics(props: &WorkerMetricsProps) -> Html {
                     ("Cleanup errors / aborts", metrics.cleanup_failures.to_string()),
                     ("Measured cleanup time", cleanup_time),
                 ] }).into_iter().map(|(label, value)| html! {
-                    <><dt class="text-muted">{label}</dt><dd class="tabular-nums">{value}</dd></>
+                    <>
+                        <dt class="text-muted">
+                            {label}
+                        </dt>
+                        <dd class="tabular-nums">
+                            {value}
+                        </dd>
+                    </>
                 })}
             </dl>
             if props.ingestion { <p class={Typography::Caption.class()}>{"Planned parameter bytes are estimates, excluding retries and projections. Arrow bytes count encoded groups, including failed attempts; neither measures WASM heap usage."}</p> }
@@ -171,7 +221,14 @@ fn responsiveness(props: &ReportTaskProps) -> Html {
                     ("Measured excess over 50 ms", format!("{} ms", metrics.measured_excess_ms)),
                     ("Accepted progress updates", metrics.progress_updates.to_string()),
                 ].into_iter().map(|(label, value)| html! {
-                    <div><dt class="text-muted">{label}</dt><dd class="tabular-nums">{value}</dd></div>
+                    <div>
+                        <dt class="text-muted">
+                            {label}
+                        </dt>
+                        <dd class="tabular-nums">
+                            {value}
+                        </dd>
+                    </div>
                 })}
             </dl>
             if !metrics.recent.is_empty() {
@@ -183,17 +240,24 @@ fn responsiveness(props: &ReportTaskProps) -> Html {
                             <div class="space-y-1 text-xs">
                                 <div class="flex flex-wrap justify-between gap-2">
                                     <span>{sample.operation.label()}</span>
-                                    <span class="tabular-nums">{format!("{:.1}s · {} · {}%{} · {} ms", sample.run_elapsed_ms as f64 / 1000.0, sample.stage.label(), sample.progress, batch, sample.elapsed_ms)}</span>
+                                    <span class="tabular-nums">
+                                        {format!("{:.1}s · {} · {}%{} · {} ms", sample.run_elapsed_ms as f64 / 1000.0, sample.stage.label(), sample.progress, batch, sample.elapsed_ms)}
+                                    </span>
                                 </div>
                                 <div class="h-1.5 overflow-hidden rounded-full bg-raised">
-                                    <div class="h-full bg-accent" style={format!("width: {:.2}%", sample.elapsed_ms as f64 * 100.0 / maximum as f64)} />
+                                    <div
+                                        class="h-full bg-accent"
+                                        style={format!("width: {:.2}%", sample.elapsed_ms as f64 * 100.0 / maximum as f64)}
+                                    />
                                 </div>
                             </div>
                         }
                     })}
                 </div>
             }
-            <p class={Typography::Caption.class()}>{"Foreground heartbeat excess over 100 ms and named synchronous operations of at least 50 ms. The last 32 samples are retained. Heartbeat delays can overlap measured work; they are not browser Long Tasks or proof of a specific cause. Stage, batch and percentage reflect the last published progress. Batch counts include study-set imports. Progress updates are reducer events, not renders."}</p>
+            <p class={Typography::Caption.class()}>
+                {"Foreground heartbeat excess over 100 ms and named synchronous operations of at least 50 ms. The last 32 samples are retained. Heartbeat delays can overlap measured work; they are not browser Long Tasks or proof of a specific cause. Stage, batch and percentage reflect the last published progress. Batch counts include study-set imports. Progress updates are reducer events, not renders."}
+            </p>
         </section>
     }
 }

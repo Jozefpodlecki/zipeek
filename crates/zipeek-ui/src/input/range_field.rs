@@ -1,3 +1,4 @@
+use yew::TargetCast;
 use super::{IntegerRange, NumberField, NumberUpdate};
 use crate::attributes::DataAttributes;
 use web_sys::HtmlInputElement;
@@ -82,7 +83,10 @@ pub fn config_range_field(props: &ConfigRangeFieldProps) -> Html {
     let value = range.normalize(props.value as u64);
     let on_change = props.on_change.reform(|value: u64| value as usize);
     html! {
-        <div data-ui="config-range" data-variant={if props.compact { "compact" } else { "standard" }}>
+        <div
+            data-ui="config-range"
+            data-variant={if props.compact { "compact" } else { "standard" }}
+        >
             <div data-part="header">
                 <label for={props.slider_id.clone()} data-part="label">
                     <Icon

@@ -1,7 +1,7 @@
 use crate::studio::StudioMode;
 use std::collections::HashMap;
 
-use yew_router::prelude::Location;
+use yew_router::prelude::*;
 use zipeek_core::WordId;
 
 pub fn selected_word_id(location: Option<&Location>) -> Option<WordId> {

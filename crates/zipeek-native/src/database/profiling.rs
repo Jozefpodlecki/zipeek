@@ -137,7 +137,7 @@ pub fn record_request(timer: &QueryTimer, sql: &str, parameters: &[Value]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{QueryDiagnostics, enable};
+    use super::*;
     use crate::database::{connections::memory_connection, query::execute_queued_json};
     use serde_json::{Value, json};
     use std::{env, fs, process::id, time::{Instant, SystemTime, UNIX_EPOCH}};

@@ -16,7 +16,12 @@ pub struct InlineErrorProps {
 
 #[function_component(InlineError)]
 pub fn inline_error(props: &InlineErrorProps) -> Html {
-    let details = html! { <TechnicalDetails code={props.code} details={props.details.clone()} /> };
+    let details = html! {
+        <TechnicalDetails
+            code={props.code}
+            details={props.details.clone()}
+        />
+    };
     html! { <InlineErrorView message={props.message.clone()} description={props.description.clone()}
     code={props.code} {details} on_retry={props.on_retry.clone()} /> }
 }

@@ -46,9 +46,21 @@ fn collection_examples() -> Html {
 pub fn presentation_examples() -> Html {
     html! {
         <Panel style={PanelStyle::Standard}>
-            <h4 class={Typography::Heading.class()}>{"Feedback and data presentation"}</h4>
-            <div class={FlowStyle::WrappingRow.class()}><Badge>{"HSK 3"}</Badge><Badge>{"Noun"}</Badge></div>
-            <div class="grid grid-cols-2 gap-3"><MetricCard label="Completed" value="24" /><MetricCard label="Remaining" value="12" /></div>
+            <h4 class={Typography::Heading.class()}>
+                {"Feedback and data presentation"}
+            </h4>
+            <div class={FlowStyle::WrappingRow.class()}>
+                <Badge>
+                    {"HSK 3"}
+                </Badge>
+                <Badge>
+                    {"Noun"}
+                </Badge>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <MetricCard label="Completed" value="24" />
+                <MetricCard label="Remaining" value="12" />
+            </div>
             <StatusNotice
                 kind={StatusKind::Success}
                 title="Example completed"
@@ -61,7 +73,13 @@ pub fn presentation_examples() -> Html {
                 <LoadingState label="Standard spinner" inline=true size={SpinnerSize::Standard} />
                 <LoadingState label="Large spinner" inline=true size={SpinnerSize::Large} />
             </div>
-            <LinearProgress label="Example progress" value="65" class="h-2 overflow-hidden rounded-full bg-raised"><div class="h-full w-[65%] bg-brand-action" /></LinearProgress>
+            <LinearProgress
+                label="Example progress"
+                value="65"
+                class="h-2 overflow-hidden rounded-full bg-raised"
+            >
+                <div class="h-full w-[65%] bg-brand-action" />
+            </LinearProgress>
             <OutcomeProgress
                 label="Example outcomes"
                 item_label="Round"
@@ -70,8 +88,34 @@ pub fn presentation_examples() -> Html {
             <DisclosurePanel class="rounded-lg border border-line p-3" summary_class="cursor-theme-pointer text-sm font-semibold" summary={html! { {"Example data table"} }}>
                 <DataTable style={TableStyle::Standard}>
                     <caption class="sr-only">{"Example progress data"}</caption>
-                    <thead><tr><th scope="col">{"Activity"}</th><th scope="col">{"Count"}</th></tr></thead>
-                    <tbody><tr><th scope="row">{"Practice"}</th><td>{24}</td></tr><tr><th scope="row">{"Games"}</th><td>{12}</td></tr></tbody>
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                {"Activity"}
+                            </th>
+                            <th scope="col">
+                                {"Count"}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">
+                                {"Practice"}
+                            </th>
+                            <td>
+                                {24}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                {"Games"}
+                            </th>
+                            <td>
+                                {12}
+                            </td>
+                        </tr>
+                    </tbody>
                 </DataTable>
             </DisclosurePanel>
             <ActivityFrame embedded=true heading={html! {
@@ -79,13 +123,31 @@ pub fn presentation_examples() -> Html {
                     {"Activity frame"}
                 </h5>
             }}
-                stimulus={html! { <p lang="zh-Hans" class="text-lg">{"你好"}</p> }}>
+                stimulus={html! {
+                    <p
+                        lang="zh-Hans"
+                        class="text-lg"
+                    >
+                        {"你好"}
+                    </p>
+                }}>
                 <p>{"The host supplies instructions, stimuli, answers and feedback."}</p>
             </ActivityFrame>
             {for VisualPlacement::ALL.into_iter().map(|placement| html! {
                 <ActivityFrame embedded=true visual={Some(ActivityVisual { placement, asset: Some(VisualAsset { url: "landing/panorama.webp".into(), alt: "Landscape".into() }) })}
-                    heading={html! { <h5 class="font-medium text-ink">{placement.name()}</h5> }}
-                    stimulus={html! { <p lang="zh-Hans" class="text-lg">{"他们一起去旅行。"}</p> }}>
+                    heading={html! {
+                        <h5 class="font-medium text-ink">
+                            {placement.name()}
+                        </h5>
+                    }}
+                    stimulus={html! {
+                        <p
+                            lang="zh-Hans"
+                            class="text-lg"
+                        >
+                            {"他们一起去旅行。"}
+                        </p>
+                    }}>
                     <p>{"Full-width answer content"}</p>
                 </ActivityFrame>
             })}
@@ -94,13 +156,21 @@ pub fn presentation_examples() -> Html {
                     <h5>
                         {"Reserved visual region"}
                     </h5>
-                }} stimulus={html! { <p>{"Pending visual"}</p> }} />
+                }} stimulus={html! {
+                    <p>
+                        {"Pending visual"}
+                    </p>
+                }} />
             <ActivityFrame embedded=true visual={Some(ActivityVisual { placement: VisualPlacement::Backdrop, asset: None })}
                 heading={html! {
                     <h5>
                         {"Text-only fallback"}
                     </h5>
-                }} stimulus={html! { <p>{"No image available"}</p> }} />
+                }} stimulus={html! {
+                    <p>
+                        {"No image available"}
+                    </p>
+                }} />
             <h5 class={Typography::Heading.class()}>{"Discovery visual media"}</h5>
             <div class="relative h-36 w-full overflow-hidden rounded-xl sm:h-56">
                 <VisualMedia
@@ -116,7 +186,9 @@ pub fn presentation_examples() -> Html {
                     class="absolute inset-0 grid place-items-center"
                 />
             </div>
-            <h5 class={Typography::Heading.class()}> {"Playback waveform (sample peaks)"} </h5>
+            <h5 class={Typography::Heading.class()}>
+                {"Playback waveform (sample peaks)"}
+            </h5>
             <PlaybackWaveform
                 peaks={vec![0.1, 0.5, 0.9, 0.4, 0.2, 0.8, 0.6, 0.1]}
                 progress={0.0}
@@ -127,7 +199,9 @@ pub fn presentation_examples() -> Html {
                 progress={0.55}
                 duration_seconds={1.2}
             />
-            <h5 class={Typography::Heading.class()}>{"Pitch contour (illustrative samples)"}</h5>
+            <h5 class={Typography::Heading.class()}>
+                {"Pitch contour (illustrative samples)"}
+            </h5>
             <PitchContour
                 label="Reference"
                 points={vec![(20, Some(160.0)), (60, Some(190.0)), (100, None), (140, Some(220.0)), (180, Some(200.0))]}
@@ -146,7 +220,9 @@ pub fn presentation_examples() -> Html {
                 duration_ms={80}
                 time_extent_ms={80}
             />
-            <h5 class={Typography::Heading.class()}> {"Speaker-relative pitch (illustrative samples)"} </h5>
+            <h5 class={Typography::Heading.class()}>
+                {"Speaker-relative pitch (illustrative samples)"}
+            </h5>
             <PitchContour
                 label="Reference"
                 scale={PitchScale::RelativeSemitones { half_range: 6 }}

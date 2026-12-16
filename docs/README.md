@@ -27,6 +27,8 @@ Zipeek is a Mandarin Chinese dictionary and learning application. These are the 
 
 ## For developers and agents
 
+- [Active implementation queue](todo/README.md): ten scoped work packages with dependencies and acceptance criteria.
+
 - [Architecture](architecture/README.md): system, crate and module boundaries.
 - [Engineering](engineering/README.md): code, agent workflow and Docs publication.
 - [Build and deployment](build-deployment/README.md): local setup, CI, services, packaging and commands.

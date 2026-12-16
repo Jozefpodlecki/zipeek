@@ -24,13 +24,23 @@ pub fn loading_state(props: &LoadingStateProps) -> Html {
     });
     if props.inline {
         html! {
-            <span class={props.class.clone()} role="status" aria-label={props.label.clone()} aria-busy={props.busy.clone()}>
+            <span
+                class={props.class.clone()}
+                role="status"
+                aria-label={props.label.clone()}
+                aria-busy={props.busy.clone()}
+            >
                 <Spinner {size} />
             </span>
         }
     } else {
         html! {
-            <div class={props.class.clone()} role="status" aria-label={props.label.clone()} aria-busy={props.busy.clone()}>
+            <div
+                class={props.class.clone()}
+                role="status"
+                aria-label={props.label.clone()}
+                aria-busy={props.busy.clone()}
+            >
                 <Spinner {size} />
             </div>
         }

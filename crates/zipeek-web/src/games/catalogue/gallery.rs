@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_ui::button::IconButton;
 use zipeek_ui::typography::Typography;
 

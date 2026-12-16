@@ -70,7 +70,14 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
             if let (Some(ReferenceMeasurement::Ready { pronunciation, measurement }), Some(plot)) = (reference, reference_plot.as_ref()) {
                 <PitchContour label={format!("Reference ({})", pronunciation.source().map(|source| source.as_str()).unwrap_or("unknown"))}
                     points={plot.points(relative)} {scale} duration_ms={measurement.duration_ms} time_extent_ms={extent}
-                    actions={html! { <PreparedAudioPlayer pronunciation={pronunciation.clone()} autoplay=false suspended={props.suspended} layout={PreparedAudioLayout::Compact} /> }} />
+                    actions={html! {
+                        <PreparedAudioPlayer
+                            pronunciation={pronunciation.clone()}
+                            autoplay=false
+                            suspended={props.suspended}
+                            layout={PreparedAudioLayout::Compact}
+                        />
+                    }} />
                 {recording_notices(&plot.description)}
             }
             <PitchContour
@@ -136,7 +143,11 @@ fn recording_notices(description: &AcousticDescription) -> Html {
                     RecordingNotice::NoPitchEstimates => return Html::default(),
                     RecordingNotice::LimitedPitchEstimates => "Only a few pitch estimates are available; the contour may be incomplete.",
                 };
-                html! { <p class={Typography::Caption.class()}>{message}</p> }
+                html! {
+                    <p class={Typography::Caption.class()}>
+                        {message}
+                    </p>
+                }
             })}
         </div>
     }

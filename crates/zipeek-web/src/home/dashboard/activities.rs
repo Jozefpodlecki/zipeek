@@ -2,7 +2,7 @@ use crate::app::Route;
 use crate::practice::use_practice_session_inventory;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_ui::typography::Typography;
 
 #[function_component(ContinueLearning)]

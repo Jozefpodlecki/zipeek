@@ -176,13 +176,22 @@ pub fn lookup_test(props: &Props) -> Html {
                                 />
                                 {format!("{} · {} records · {}", evidence.query, evidence.entries.len(), duration_label(*elapsed_ms))}
                             </p>
-                            <p class={Typography::Caption.class()}>{origin}{if evidence.truncated { " · Truncated" } else { "" }}</p>
+                            <p class={Typography::Caption.class()}>
+                                {origin}
+                                {if evidence.truncated { " · Truncated" } else { "" }}
+                            </p>
                             <div class="max-h-64 space-y-2 overflow-auto">
                                 {for evidence.entries.iter().map(|entry| html! {
                                     <div class="min-w-0 break-words border-t border-line pt-2">
-                                        <p class="font-medium">{&entry.word}{" "}{entry.pinyin.as_deref().unwrap_or("")}</p>
+                                        <p class="font-medium">
+                                            {&entry.word}
+                                            {" "}
+                                            {entry.pinyin.as_deref().unwrap_or("")}
+                                        </p>
                                         if !entry.readings.is_empty() {
-                                            <p class={Typography::Caption.class()}>{entry.readings.iter().map(|reading| reading.pinyin.as_str()).collect::<Vec<_>>().join(" · ")}</p>
+                                            <p class={Typography::Caption.class()}>
+                                                {entry.readings.iter().map(|reading| reading.pinyin.as_str()).collect::<Vec<_>>().join(" · ")}
+                                            </p>
                                         }
                                         if let Some(definition) = &entry.definition { <p class="break-words">{definition}</p> }
                                         if let Some(origin) = entry.definition_origin {
@@ -192,16 +201,24 @@ pub fn lookup_test(props: &Props) -> Html {
                                             }}</p>
                                         }
                                         if let Some(traditional) = entry.traditional.as_ref().filter(|value| *value != &entry.word) {
-                                            <p class={Typography::Caption.class()}>{format!("Traditional: {traditional}")}</p>
+                                            <p class={Typography::Caption.class()}>
+                                                {format!("Traditional: {traditional}")}
+                                            </p>
                                         }
                                         if let Some(zhuyin) = &entry.zhuyin { <p class={Typography::Caption.class()}>{zhuyin}</p> }
                                         if !entry.parts_of_speech.is_empty() { <p class={Typography::Caption.class()}>{format!("POS: {}", entry.parts_of_speech.join(" · "))}</p> }
                                         if let Some(rank) = entry.taiwan_rank { <p class={Typography::Caption.class()}>{format!("Taiwan frequency rank: {rank}")}</p> }
                                         if let Some(level) = &entry.tocfl_level_name { <p class={Typography::Caption.class()}>{format!("TOCFL: {level}")}</p> }
                                         {for entry.curricula.iter().map(|curriculum| html! {
-                                            <p class={Typography::Caption.class()}>{format!("{}: {}", curriculum.name, curriculum.levels.iter().map(|level| if level.start == level.end { level.start.to_string() } else { format!("{}–{}", level.start, level.end) }).collect::<Vec<_>>().join(", "))}</p>
+                                            <p class={Typography::Caption.class()}>
+                                                {format!("{}: {}", curriculum.name, curriculum.levels.iter().map(|level| if level.start == level.end { level.start.to_string() } else { format!("{}–{}", level.start, level.end) }).collect::<Vec<_>>().join(", "))}
+                                            </p>
                                         })}
-                                        {for entry.senses.iter().map(|sense| html! { <p class="text-muted">{sense.glosses.join("; ")}</p> })}
+                                        {for entry.senses.iter().map(|sense| html! {
+                                            <p class="text-muted">
+                                                {sense.glosses.join("; ")}
+                                            </p>
+                                        })}
                                     </div>
                                 })}
                             </div>

@@ -13479,6 +13479,7 @@ dependencies = [
  "tokio-util",
  "tracing",
  "windows-sys 0.101.0",
+ "xmltree",
  "zipeek-assets",
  "zipeek-core",
  "zipeek-db",

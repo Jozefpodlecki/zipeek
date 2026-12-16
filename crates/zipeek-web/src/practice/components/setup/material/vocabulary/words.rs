@@ -87,5 +87,20 @@ pub fn individual_words(props: &IndividualWordsProps) -> Html {
     };
     let on_query = { let query = query.clone(); Callback::from(move |value| query.set(value)) };
     let error = result.as_ref().and_then(|result| result.as_ref().err()).cloned().or_else(|| (*selection_error).clone());
-    html! { <MaterialPicker embedded_heading=true id="practice-individual-words" label="Individual words" placeholder="Search Hanzi, pinyin or English…" {rows} {selected} query={(*query).clone()} {on_query} {on_select} local_filter=false loading={!query.trim().is_empty() && result.is_none()} {error} /> }
+    html! {
+        <MaterialPicker
+            embedded_heading=true
+            id="practice-individual-words"
+            label="Individual words"
+            placeholder="Search Hanzi, pinyin or English…"
+            {rows}
+            {selected}
+            query={(*query).clone()}
+            {on_query}
+            {on_select}
+            local_filter=false
+            loading={!query.trim().is_empty() && result.is_none()}
+            {error}
+        />
+    }
 }

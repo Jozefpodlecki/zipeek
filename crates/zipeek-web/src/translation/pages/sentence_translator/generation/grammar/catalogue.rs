@@ -45,10 +45,40 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
         Some(Ok(entries)) => entries,
         Some(Err(error)) => {
             let onclick = props.on_retry.clone();
-            return html! { <div role="alert" class="flex items-center gap-2"><span class="flex-1 text-sm">{error}</span><Button on_click={onclick} label="Retry grammar catalogue" title="Retry grammar catalogue"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></Button></div> };
+            return html! {
+                <div
+                    role="alert"
+                    class="flex items-center gap-2"
+                >
+                    <span class="flex-1 text-sm">
+                        {error}
+                    </span>
+                    <Button
+                        on_click={onclick}
+                        label="Retry grammar catalogue"
+                        title="Retry grammar catalogue"
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_REFRESH_CW}
+                            width="18px"
+                        />
+                    </Button>
+                </div>
+            };
         }
         None => {
-            return html! { <span role="status" aria-label="Loading grammar patterns"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" class="animate-spin motion-reduce:animate-none" /></span> };
+            return html! {
+                <span
+                    role="status"
+                    aria-label="Loading grammar patterns"
+                >
+                    <Icon
+                        data={IconData::LUCIDE_REFRESH_CW}
+                        width="18px"
+                        class="animate-spin motion-reduce:animate-none"
+                    />
+                </span>
+            };
         }
     };
     let needle = state.query.trim().to_lowercase();
@@ -88,23 +118,73 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
             <div class="flex items-center gap-2">
                 <div class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-raised px-3 focus-within:border-accent">
                     <Icon data={IconData::LUCIDE_BOOK_OPEN} width="17px" />
-                    <SearchField id="sentence-grammar" maxlength="128" label="Search grammar patterns" placeholder="Search grammar patterns" value={state.query.clone()} on_input={oninput} disabled={props.busy} class="min-h-10 min-w-0 flex-1 bg-transparent text-sm" />
+                    <SearchField
+                        id="sentence-grammar"
+                        maxlength="128"
+                        label="Search grammar patterns"
+                        placeholder="Search grammar patterns"
+                        value={state.query.clone()}
+                        on_input={oninput}
+                        disabled={props.busy}
+                        class="min-h-10 min-w-0 flex-1 bg-transparent text-sm"
+                    />
                 </div>
-                <Button on_click={toggle_filter} pressed={state.selected_only.to_string()} label="Show selected patterns only" title="Show selected patterns only" class={classes!("rounded-md", "border", "border-line", "p-2", state.selected_only.then_some("bg-accent-soft"))}><Icon data={IconData::LUCIDE_CHECK} width="18px" /></Button>
-                <Button on_click={clear} disabled={props.busy || props.selected.all()} label="Use all patterns" title="Use all patterns" class="rounded-md border border-line p-2 disabled:opacity-40" data={DataAttributes::default().with("data-transformation-pattern-all", "")}><Icon data={IconData::LUCIDE_X} width="18px" /></Button>
+                <Button
+                    on_click={toggle_filter}
+                    pressed={state.selected_only.to_string()}
+                    label="Show selected patterns only"
+                    title="Show selected patterns only"
+                    class={classes!("rounded-md", "border", "border-line", "p-2", state.selected_only.then_some("bg-accent-soft"))}
+                >
+                    <Icon data={IconData::LUCIDE_CHECK} width="18px" />
+                </Button>
+                <Button
+                    on_click={clear}
+                    disabled={props.busy || props.selected.all()}
+                    label="Use all patterns"
+                    title="Use all patterns"
+                    class="rounded-md border border-line p-2 disabled:opacity-40"
+                    data={DataAttributes::default().with("data-transformation-pattern-all", "")}
+                >
+                    <Icon data={IconData::LUCIDE_X} width="18px" />
+                </Button>
             </div>
             <div data-sentence-grammar-results="" class="max-h-[min(28rem,48dvh)] overflow-y-auto p-1">
                 if total == 0 { <p class="p-3 text-sm text-muted">{"No matching patterns"}</p> }
                 <div class={GridStyle::Catalogue.class()}>
                     {for matches.into_iter().skip(page * PAGE_SIZE).take(PAGE_SIZE).map(|entry| html! {
-                        <GrammarCard key={entry.id.to_string()} entry={entry.clone()} selected={props.selected.contains(entry.id)} busy={props.busy} on_select={on_select.clone()} />
+                        <GrammarCard
+                            key={entry.id.to_string()}
+                            entry={entry.clone()}
+                            selected={props.selected.contains(entry.id)}
+                            busy={props.busy}
+                            on_select={on_select.clone()}
+                        />
                     })}
                 </div>
             </div>
             <div class="flex items-center justify-between border-t border-line pt-2">
-                <Button on_click={previous} disabled={page == 0} label="Previous page" title="Previous page" class="rounded-md border border-line p-2 disabled:opacity-40"><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" /></Button>
-                <span class={Typography::Caption.class()}>{if total == 0 { "0".to_owned() } else { format!("{}–{} / {}", page * PAGE_SIZE + 1, ((page + 1) * PAGE_SIZE).min(total), total) }}</span>
-                <Button on_click={next} disabled={(page + 1) * PAGE_SIZE >= total} label="Next page" title="Next page" class="rounded-md border border-line p-2 disabled:opacity-40"><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" /></Button>
+                <Button
+                    on_click={previous}
+                    disabled={page == 0}
+                    label="Previous page"
+                    title="Previous page"
+                    class="rounded-md border border-line p-2 disabled:opacity-40"
+                >
+                    <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" />
+                </Button>
+                <span class={Typography::Caption.class()}>
+                    {if total == 0 { "0".to_owned() } else { format!("{}–{} / {}", page * PAGE_SIZE + 1, ((page + 1) * PAGE_SIZE).min(total), total) }}
+                </span>
+                <Button
+                    on_click={next}
+                    disabled={(page + 1) * PAGE_SIZE >= total}
+                    label="Next page"
+                    title="Next page"
+                    class="rounded-md border border-line p-2 disabled:opacity-40"
+                >
+                    <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" />
+                </Button>
             </div>
         </section>
     }

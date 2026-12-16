@@ -163,9 +163,13 @@ pub fn material_picker(props: &MaterialPickerProps) -> Html {
     html! {
         <div ref={root} class="min-w-0 space-y-2" data-material-picker={props.id.clone()}>
             <div class={classes!("flex", "flex-wrap", "items-center", "justify-between", "gap-2", props.embedded_heading.then_some("sr-only"))}>
-                <label for={props.id.clone()} class={Typography::SmallHeading.class()}>{props.label.clone()}</label>
+                <label for={props.id.clone()} class={Typography::SmallHeading.class()}>
+                    {props.label.clone()}
+                </label>
                 if props.multiple && !props.selected.is_empty() {
-                    <span class={Typography::Caption.class()}>{format!("{} selected", props.selected.len())}</span>
+                    <span class={Typography::Caption.class()}>
+                        {format!("{} selected", props.selected.len())}
+                    </span>
                 }
             </div>
             if !props.selected.is_empty() {
@@ -174,7 +178,11 @@ pub fn material_picker(props: &MaterialPickerProps) -> Html {
                         let callback = props.on_select.reform({ let id = row.id.clone(); move |_: MouseEvent| id.clone() });
                         if props.multiple {
                             html! { <Button key={row.id.clone()} class="inline-flex max-w-full min-h-9 items-center gap-1.5 rounded-lg border border-line bg-accent-soft px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-accent" label={format!("Remove {}", row.label)} on_click={callback} data={DataAttributes::default().with("data-material-selected", row.id.clone()).with("data-material-remove", row.id.clone())}>
-                                <Icon data={row.icon} width="15px" class="shrink-0" /><span class="truncate">{&row.label}</span><Icon data={IconData::LUCIDE_X} width="14px" class="shrink-0 text-muted" />
+                                <Icon data={row.icon} width="15px" class="shrink-0" />
+                                <span class="truncate">
+                                    {&row.label}
+                                </span>
+                                <Icon data={IconData::LUCIDE_X} width="14px" class="shrink-0 text-muted" />
                             </Button> }
                         } else {
                             html! {
@@ -215,7 +223,9 @@ pub fn material_picker(props: &MaterialPickerProps) -> Html {
                 />
             </div>
             if let Some(error) = &props.error {
-                <p role="alert" class="text-sm text-danger">{error}</p>
+                <p role="alert" class="text-sm text-danger">
+                    {error}
+                </p>
             }
             if *open {
                 <div class="rounded-xl border border-line bg-surface p-1.5" data-material-picker-results={props.id.clone()}>
@@ -226,7 +236,14 @@ pub fn material_picker(props: &MaterialPickerProps) -> Html {
                             let onclick = select.reform({let id = row.id.clone(); move |_: MouseEvent| id.clone()});
                             html! { <ListOption key={row.id.clone()} id={format!("{}-option-{index}", props.id)} class={classes!("flex", "w-full", "min-h-12", "items-center", "gap-3", "rounded-lg", "px-3", "py-2", "text-left", "hover:bg-raised", "disabled:opacity-50", row.selected.then_some("bg-accent-soft"), ((*active).as_ref() == Some(&row.id)).then_some("ring-1 ring-accent"))} selected={row.selected} disabled={row.disabled} preserve_focus=true on_select={onclick} data={DataAttributes::default().with("data-material-option", row.id.clone())}>
                                 <Icon data={row.icon} width="19px" class="shrink-0 text-muted" />
-                                <span class="min-w-0 flex-1"><span class="block break-words text-sm font-medium">{&row.label}</span><span class="block break-words text-xs text-muted">{[row.group.as_str(), row.detail.as_str()].into_iter().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" · ")}</span></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block break-words text-sm font-medium">
+                                        {&row.label}
+                                    </span>
+                                    <span class="block break-words text-xs text-muted">
+                                        {[row.group.as_str(), row.detail.as_str()].into_iter().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" · ")}
+                                    </span>
+                                </span>
                                 <Icon
                                     data={if row.selected {IconData::LUCIDE_CHECK} else {IconData::LUCIDE_PLUS}}
                                     width="17px"
@@ -245,7 +262,9 @@ pub fn material_picker(props: &MaterialPickerProps) -> Html {
                                 disabled={current_page == 0}
                                 on_click={previous}
                             />
-                            <span>{format!("{}–{} / {total}", current_page * PAGE_SIZE + 1, ((current_page + 1) * PAGE_SIZE).min(total))}</span>
+                            <span>
+                                {format!("{}–{} / {total}", current_page * PAGE_SIZE + 1, ((current_page + 1) * PAGE_SIZE).min(total))}
+                            </span>
                             <IconButton
                                 class="min-h-10 min-w-10"
                                 label="Next results"

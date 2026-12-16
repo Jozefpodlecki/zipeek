@@ -5,7 +5,7 @@ use crate::word_sets::MIN_PRACTICE_WORDS;
 use std::collections::HashMap;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_application::statistics::LearningSummary;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, IconButton};
@@ -169,5 +169,11 @@ fn learning_summary(
 }
 
 fn metric(label: &'static str, value: usize, key: &'static str) -> Html {
-    html! { <MetricCard label={label} value={value.to_string()} value_data={DataAttributes::default().with("data-home-metric", key)} /> }
+    html! {
+        <MetricCard
+            label={label}
+            value={value.to_string()}
+            value_data={DataAttributes::default().with("data-home-metric", key)}
+        />
+    }
 }

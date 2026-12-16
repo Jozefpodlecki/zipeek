@@ -28,7 +28,7 @@ use resource::{CollectionResource, use_collection_resource};
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_core::material::{AcquisitionKind, MaterialSetId};
 
 #[derive(Properties, PartialEq)]
@@ -181,9 +181,21 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
                         />
                     </div>
                 };
-                html! { <MemberBrowser key={set.id.to_string()} set={set.clone()} header_actions={actions} /> }
+                html! {
+                    <MemberBrowser
+                        key={set.id.to_string()}
+                        set={set.clone()}
+                        header_actions={actions}
+                    />
+                }
             } else {
-                html! { <div class="grid min-h-32 place-items-center rounded-xl border border-line bg-surface text-sm text-muted">{"Select a collection"}</div> }
+                html! {
+                    <div
+                        class="grid min-h-32 place-items-center rounded-xl border border-line bg-surface text-sm text-muted"
+                    >
+                        {"Select a collection"}
+                    </div>
+                }
             };
             html! { <CollectionWorkspace {sidebar} {content} /> }
         }

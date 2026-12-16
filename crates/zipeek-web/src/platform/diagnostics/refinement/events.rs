@@ -8,7 +8,7 @@ use wasm_bindgen::JsValue;
 use serde_json::{Value, from_str, to_string_pretty};
 use std::{cell::Cell, iter::once, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
-use yew::prelude::{AttrValue, Callback, Html, MouseEvent, Properties, SubmitEvent, classes, function_component, html, use_effect_with, use_state, use_state_eq};
+use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::*;
 use zipeek_ui::{button::{Button, ButtonKind}, display::duration_label, input::{SelectField, SelectOption, TextField}, layout::{DisclosurePanel, PanelStyle}, navigation::PageStepper, typography::Typography};
@@ -35,7 +35,10 @@ pub fn events_panel(props: &Props) -> Html {
     html! {
         <section class={PanelStyle::Standard.class()} data-refinement-events="">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h4 class="flex items-center gap-2 font-medium"><Icon data={IconData::LUCIDE_LIST} width="18" height="18" />{"Refinement events"}</h4>
+                <h4 class="flex items-center gap-2 font-medium">
+                    <Icon data={IconData::LUCIDE_LIST} width="18" height="18" />
+                    {"Refinement events"}
+                </h4>
                 <EventScopeSelector selected={*scope} on_select={on_select} />
             </div>
             if *scope == Scope::Live {
@@ -101,7 +104,9 @@ pub fn live_events(props: &Props) -> Html {
                 <div class="flex items-center gap-1.5">
                     <PageSize value={*page_size} on_change={on_size} />
                     <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={previous} on_next={next} previous_disabled={current == 0} next_disabled={current + 1 >= pages}>
-                        <span class="text-xs tabular-nums text-muted">{format!("{} / {}", current + 1, pages)}</span>
+                        <span class="text-xs tabular-nums text-muted">
+                            {format!("{} / {}", current + 1, pages)}
+                        </span>
                     </PageStepper>
                 </div>
             </div>
@@ -246,12 +251,22 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
                     }
                     <SelectField class={FIELD} label="Filter event type" value={search.stage.clone()} on_change={filter}
                         options={event_options} />
-                    <Button class={ICON_BUTTON} kind={ButtonKind::Submit} title="Search or refresh events" label="Search or refresh events" disabled={*busy || query.trim().len() > 120}><Icon data={IconData::LUCIDE_SEARCH} width="16" height="16" /></Button>
+                    <Button
+                        class={ICON_BUTTON}
+                        kind={ButtonKind::Submit}
+                        title="Search or refresh events"
+                        label="Search or refresh events"
+                        disabled={*busy || query.trim().len() > 120}
+                    >
+                        <Icon data={IconData::LUCIDE_SEARCH} width="16" height="16" />
+                    </Button>
                 </form>
                 <nav class="flex items-center gap-1.5" aria-label="Event pagination">
                     <PageSize value={search.page_size} on_change={on_size} disabled={*busy} />
                     <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={page(false)} on_next={page(true)} previous_disabled={*busy || search.offset == 0} next_disabled={*busy || !data.as_ref().is_some_and(|value| value.has_more)}>
-                        <span class="text-xs tabular-nums text-muted" aria-live="polite">{format!("Page {}", search.offset / search.page_size + 1)}</span>
+                        <span class="text-xs tabular-nums text-muted" aria-live="polite">
+                            {format!("Page {}", search.offset / search.page_size + 1)}
+                        </span>
                     </PageStepper>
                 </nav>
             </div>
@@ -262,7 +277,9 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
                 {for history.events.iter().enumerate().map(|(index, event)| html! {
                     <div key={event.id.to_string()}>
                         if props.target.is_some() && (index == 0 || history.events[index - 1].attempt != event.attempt) {
-                            <p class="pt-2 text-xs font-medium text-muted">{format!("Attempt {}", event.attempt)}</p>
+                            <p class="pt-2 text-xs font-medium text-muted">
+                                {format!("Attempt {}", event.attempt)}
+                            </p>
                         }
                         {recorded_event(event, props.target.is_none())}
                     </div>
@@ -292,7 +309,9 @@ fn event_row(stage: &str, preview: &str, time: String, context: Option<String>, 
                     />
                     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span class="text-sm font-medium">{stage_label(stage)}</span>
-                        <span class="truncate text-xs text-muted">{snippet(preview)}</span>
+                        <span class="truncate text-xs text-muted">
+                            {snippet(preview)}
+                        </span>
                     </span>
                     if let Some(context) = context { <span class="text-xs text-muted">{context}</span> }
                     <span class="text-xs tabular-nums text-muted">{time}</span>

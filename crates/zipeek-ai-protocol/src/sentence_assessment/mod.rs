@@ -3,7 +3,7 @@ mod schema;
 
 use serde::{Deserialize, Deserializer};
 use zipeek_core::material::{
-    Acceptability, SentenceDraft, SentenceValidationError, ValidatedSentence,
+    Acceptability, SentenceDraft, SentenceValidationError, ValidatedSentence, WrittenForm,
 };
 
 use crate::sentence_analysis::SentenceAnalysis;
@@ -41,6 +41,8 @@ pub enum SentenceAssessment {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AssessmentError {
     ResponseTooLarge,
+    UnsupportedLanguage,
+    InvalidDraft,
     InvalidJson(String),
     SourceMismatch,
     ContextMismatch,
@@ -81,13 +83,23 @@ fn meaningful(value: &str, max_chars: usize) -> bool {
         && !value.chars().any(char::is_control)
 }
 
+pub fn validate_request(draft: &SentenceDraft) -> Result<(), AssessmentError> {
+    if draft.primary_form().language_code().as_str() != "cmn" {
+        return Err(AssessmentError::UnsupportedLanguage);
+    }
+    SentenceDraft::new_mandarin(draft.text(), draft.intended_meaning())
+        .map_err(|_| AssessmentError::InvalidDraft)?;
+    Ok(())
+}
+
 pub fn parse(raw: &str, draft: &SentenceDraft) -> Result<SentenceAssessment, AssessmentError> {
+    validate_request(draft)?;
     if raw.len() > 40_000 {
         return Err(AssessmentError::ResponseTooLarge);
     }
     let response: WireAssessment = serde_json::from_str(raw)
         .map_err(|error| AssessmentError::InvalidJson(error.to_string()))?;
-    if response.source != draft.hanzi() {
+    if response.source != draft.text() {
         return Err(AssessmentError::SourceMismatch);
     }
     if response.intended_meaning.as_deref() != draft.intended_meaning() {
@@ -116,17 +128,20 @@ pub fn parse(raw: &str, draft: &SentenceDraft) -> Result<SentenceAssessment, Ass
             } else {
                 Acceptability::Acceptable
             };
-            let sentence =
-                ValidatedSentence::new(draft.clone(), acceptability, explanation, pinyin, analysis)
-                    .map_err(|error| match error {
-                        SentenceValidationError::InvalidExplanation => {
-                            AssessmentError::InvalidExplanation
-                        }
-                        SentenceValidationError::InvalidPinyin => AssessmentError::InvalidPinyin,
-                        SentenceValidationError::InvalidAnalysis(error) => {
-                            AssessmentError::InvalidAnalysis(error)
-                        }
-                    })?;
+            let sentence = ValidatedSentence::new_mandarin(
+                draft.clone(),
+                acceptability,
+                explanation,
+                pinyin,
+                analysis,
+            )
+            .map_err(|error| match error {
+                SentenceValidationError::InvalidExplanation => AssessmentError::InvalidExplanation,
+                SentenceValidationError::InvalidPinyin => AssessmentError::InvalidPinyin,
+                SentenceValidationError::InvalidAnalysis(error) => {
+                    AssessmentError::InvalidAnalysis(error)
+                }
+            })?;
             Ok(SentenceAssessment::Accepted(Box::new(sentence)))
         }
         Verdict::NeedsCorrection => {
@@ -134,8 +149,15 @@ pub fn parse(raw: &str, draft: &SentenceDraft) -> Result<SentenceAssessment, Ass
                 return Err(AssessmentError::InvalidVerdictPayload);
             }
             let revision = suggested_revision.ok_or(AssessmentError::InvalidRevision)?;
-            let suggested_revision = SentenceDraft::new(&revision, draft.intended_meaning())
+            let form = WrittenForm::new(
+                draft.primary_form().language_code().clone(),
+                draft.primary_form().orthography_code().clone(),
+                revision,
+            )
+            .map_err(|_| AssessmentError::InvalidRevision)?;
+            let suggested_revision = SentenceDraft::new(vec![form], draft.intended_meaning())
                 .map_err(|_| AssessmentError::InvalidRevision)?;
+            validate_request(&suggested_revision).map_err(|_| AssessmentError::InvalidRevision)?;
             if suggested_revision == *draft {
                 return Err(AssessmentError::InvalidRevision);
             }

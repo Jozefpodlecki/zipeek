@@ -50,7 +50,12 @@ pub fn practice_ambient_vocabulary(props: &AmbientVocabularyProps) -> Html {
     if !enabled {
         return Html::default();
     }
-    html! { <PracticeAmbientField vocabulary={props.vocabulary.clone()} panel={props.panel.clone()} /> }
+    html! {
+        <PracticeAmbientField
+            vocabulary={props.vocabulary.clone()}
+            panel={props.panel.clone()}
+        />
+    }
 }
 
 #[function_component(PracticeAmbientField)]
@@ -89,5 +94,11 @@ fn practice_ambient_field(props: &AmbientVocabularyProps) -> Html {
             move || cancelled.set(true)
         });
     }
-    html! { <AmbientField characters={(*characters).clone()} panel_ref={props.panel.clone()} mode={AmbientMode::Practice} /> }
+    html! {
+        <AmbientField
+            characters={(*characters).clone()}
+            panel_ref={props.panel.clone()}
+            mode={AmbientMode::Practice}
+        />
+    }
 }

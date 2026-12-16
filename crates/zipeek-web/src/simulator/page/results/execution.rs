@@ -10,7 +10,7 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_simulator::ScenarioConfiguration;
 use zipeek_ui::button::{Button, IconButton};
@@ -93,7 +93,8 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
                         html! {
                             <span title={if available { item.label() } else { "Available when scenario report is ready and execution has ended" }}>
                             <Button on_click={onclick} disabled={!available} pressed={(tab == item).to_string()} class={classes!("inline-flex", "items-center", "gap-2", "border-b-2", "px-3", "py-2", "text-sm", "cursor-theme-pointer", "disabled:opacity-40", "focus-visible:outline-2", "focus-visible:outline-accent", if tab == item { classes!("border-accent", "text-accent") } else { classes!("border-transparent", "text-muted") })}>
-                                <Icon data={item.icon()} width="16px" height="16px" />{item.label()}
+                                <Icon data={item.icon()} width="16px" height="16px" />
+                                {item.label()}
                             </Button>
                             </span>
                         }
@@ -184,15 +185,41 @@ fn overview(props: &ReportTaskProps) -> Html {
     html! {
         <>
             if task.phase == TaskPhase::Complete && task.mode == RunMode::Preview {
-                <p class={Typography::BodyMuted.class()}>{"Preview only. Saved learning history is unchanged."}</p>
+                <p class={Typography::BodyMuted.class()}>
+                    {"Preview only. Saved learning history is unchanged."}
+                </p>
             } else if task.storage_phase == StoragePhase::Interrupted {
                 <p class={Typography::BodyMuted.class()}>{task.storage_message()}</p>
             }
             <DataTable style={TableStyle::Standard}>
-                <caption class="sr-only">{"Generated and committed parent records"}</caption>
-                <thead class="text-muted"><tr><th scope="col">{"Record"}</th><th scope="col" class="text-right">{"Generated"}</th><th scope="col" class="text-right">{"Committed"}</th></tr></thead>
+                <caption class="sr-only">
+                    {"Generated and committed parent records"}
+                </caption>
+                <thead class="text-muted">
+                    <tr>
+                        <th scope="col">
+                            {"Record"}
+                        </th>
+                        <th scope="col" class="text-right">
+                            {"Generated"}
+                        </th>
+                        <th scope="col" class="text-right">
+                            {"Committed"}
+                        </th>
+                    </tr>
+                </thead>
                 <tbody>{for [("Practice sessions", generated, summary.practice_records), ("Game completions", games, summary.game_records), ("Study sets", None, summary.study_set_records)].into_iter().map(|(label, generated, committed)| html! {
-                    <tr class="border-t border-line"><th scope="row" class="py-2 font-normal">{label}</th><td class="text-right tabular-nums">{generated.map_or_else(|| "—".into(), |count| count.to_string())}</td><td class="text-right tabular-nums">{committed}</td></tr>
+                    <tr class="border-t border-line">
+                        <th scope="row" class="py-2 font-normal">
+                            {label}
+                        </th>
+                        <td class="text-right tabular-nums">
+                            {generated.map_or_else(|| "—".into(), |count| count.to_string())}
+                        </td>
+                        <td class="text-right tabular-nums">
+                            {committed}
+                        </td>
+                    </tr>
                 })}</tbody>
             </DataTable>
             if task.storage_phase == StoragePhase::Committed {
@@ -238,11 +265,19 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
                         />
                         {"Execution failed"}
                     </div>
-                    <p class="break-all text-xs tabular-nums text-muted">{error.code()}</p>
-                    <p class={Typography::BodyMuted.class()} data-simulator-storage-status="">{task.storage_message()}</p>
+                    <p class="break-all text-xs tabular-nums text-muted">
+                        {error.code()}
+                    </p>
+                    <p class={Typography::BodyMuted.class()} data-simulator-storage-status="">
+                        {task.storage_message()}
+                    </p>
                     <details open={true} class="space-y-2">
-                        <summary class="cursor-theme-pointer text-sm font-medium">{"Technical details"}</summary>
-                        <p class="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-xs">{error.to_string()}</p>
+                        <summary class="cursor-theme-pointer text-sm font-medium">
+                            {"Technical details"}
+                        </summary>
+                        <p class="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-xs">
+                            {error.to_string()}
+                        </p>
                     </details>
                     <IconButton
                         on_click={on_copy}
@@ -257,22 +292,76 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
             }
             if task.phase != TaskPhase::Idle {
                 if task.error.is_none() && task.storage_phase == StoragePhase::Interrupted {
-                    <p class="border-t border-line pt-3 text-sm" data-simulator-storage-status="">{task.storage_message()}</p>
+                    <p class="border-t border-line pt-3 text-sm" data-simulator-storage-status="">
+                        {task.storage_message()}
+                    </p>
                 }
                 <details data-simulator-run-identity="" class="border-t border-line pt-2 text-sm">
-                    <summary class="cursor-theme-pointer font-medium">{"Run configuration"}</summary>
+                    <summary class="cursor-theme-pointer font-medium">
+                        {"Run configuration"}
+                    </summary>
                     <dl class="mt-2 grid grid-cols-2 gap-2 text-sm">
-                        <dt class="text-muted">{"Seed"}</dt><dd class="break-all">{props.configuration.seed}</dd>
+                        <dt class="text-muted">
+                            {"Seed"}
+                        </dt>
+                        <dd class="break-all">
+                            {props.configuration.seed}
+                        </dd>
                         <dt class="text-muted">{"End"}</dt><dd>{end_at}</dd>
-                        <dt class="text-muted">{"Duration (months)"}</dt><dd>{props.configuration.months}</dd>
-                        <dt class="text-muted">{"Vocabulary"}</dt><dd>{props.configuration.vocabulary_items}</dd>
-                        <dt class="text-muted">{"Hanzi"}</dt><dd>{props.configuration.hanzi_items}</dd>
-                        <dt class="text-muted">{"Radicals"}</dt><dd>{props.configuration.radical_items}</dd>
-                        <dt class="text-muted">{"Grammar"}</dt><dd>{props.configuration.grammar_items}</dd>
-                        <dt class="text-muted">{"Session spacing"}</dt><dd>{format!("{} hours", props.configuration.session_spacing_hours)}</dd>
-                        <dt class="text-muted">{"Practice duration"}</dt><dd>{format!("{} minutes", props.configuration.practice_duration_minutes)}</dd>
-                        <dt class="text-muted">{"Revision interval"}</dt><dd>{format!("{}–{} days", props.configuration.revisit_min_days, props.configuration.revisit_max_days)}</dd>
-                        <dt class="text-muted">{"Repeated practice"}</dt><dd>{if props.configuration.repeated_practice { "Enabled" } else { "Disabled" }}</dd>
+                        <dt class="text-muted">
+                            {"Duration (months)"}
+                        </dt>
+                        <dd>
+                            {props.configuration.months}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Vocabulary"}
+                        </dt>
+                        <dd>
+                            {props.configuration.vocabulary_items}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Hanzi"}
+                        </dt>
+                        <dd>
+                            {props.configuration.hanzi_items}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Radicals"}
+                        </dt>
+                        <dd>
+                            {props.configuration.radical_items}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Grammar"}
+                        </dt>
+                        <dd>
+                            {props.configuration.grammar_items}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Session spacing"}
+                        </dt>
+                        <dd>
+                            {format!("{} hours", props.configuration.session_spacing_hours)}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Practice duration"}
+                        </dt>
+                        <dd>
+                            {format!("{} minutes", props.configuration.practice_duration_minutes)}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Revision interval"}
+                        </dt>
+                        <dd>
+                            {format!("{}–{} days", props.configuration.revisit_min_days, props.configuration.revisit_max_days)}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Repeated practice"}
+                        </dt>
+                        <dd>
+                            {if props.configuration.repeated_practice { "Enabled" } else { "Disabled" }}
+                        </dd>
                     </dl>
                 </details>
             }
@@ -357,7 +446,9 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
                     <LinearProgress key={task.run_id().to_string()} class="relative h-7 overflow-hidden rounded-md border border-line bg-raised" label="Simulation progress" maximum="100" value={task.progress.to_string()} value_text={format!("{label} · {}%", task.progress)} title={format!("{label} · {}%", task.progress)}>
                         <ScaledProgressFill class={fill} fraction={task.progress as f64 / 100.0} />
                         <div class="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
-                            <span class="rounded-sm bg-canvas px-2 text-xs font-semibold tabular-nums text-ink">{format!("{}%", task.progress)}</span>
+                            <span class="rounded-sm bg-canvas px-2 text-xs font-semibold tabular-nums text-ink">
+                                {format!("{}%", task.progress)}
+                            </span>
                         </div>
                     </LinearProgress>
                     if task.running() {
@@ -367,7 +458,10 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
                         </div>
                         if total > 0 {
                             <LinearProgress key={task.batch_work_label(0, 1)} class="h-1.5 overflow-hidden rounded-full bg-raised" label="Current batch work units" maximum={total.to_string()} value={completed.to_string()} value_text={work_label.clone()} title={work_label}>
-                                <ScaledProgressFill class="h-full w-full origin-left bg-accent/70 transition-transform duration-300 ease-linear motion-reduce:transition-none" fraction={batch_fraction} />
+                                <ScaledProgressFill
+                                    class="h-full w-full origin-left bg-accent/70 transition-transform duration-300 ease-linear motion-reduce:transition-none"
+                                    fraction={batch_fraction}
+                                />
                             </LinearProgress>
                         }
                     }
@@ -377,7 +471,12 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
                 <div class="grid grid-cols-3 gap-2">
                     {for [("Elapsed", format!("{:02}:{:02}", elapsed / 60_000, elapsed / 1000 % 60), "elapsed"), ("Committed records", committed.to_string(), "committed"), ("Recording rate/s", throughput, "throughput")].into_iter().map(|(label, value, metric)| html! {
                         <div class="min-w-0 rounded-lg border border-line bg-raised p-3" data-simulator-metric={metric}>
-                            <p class={Typography::Caption.class()}>{label}</p><p class="text-lg font-semibold tabular-nums md:text-xl">{value}</p>
+                            <p class={Typography::Caption.class()}>
+                                {label}
+                            </p>
+                            <p class="text-lg font-semibold tabular-nums md:text-xl">
+                                {value}
+                            </p>
                         </div>
                     })}
                 </div>

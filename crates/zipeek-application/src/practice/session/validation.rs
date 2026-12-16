@@ -17,11 +17,17 @@ use zipeek_core::practice::ExerciseVariant;
 
 impl PracticeSession {
     pub fn validate(&self) -> Result<(), SessionStateError> {
-        let builder_selected = self.exercise_configurations.contains_key("sentence-builder");
+        let builder_selected = self
+            .exercise_configurations
+            .contains_key("sentence-builder");
         if !self.material.valid_grammar()
             || (builder_selected && !self.material.builder_sentences.valid())
-            || self.builder_sentences.is_some() != (builder_selected && self.material.builder_sentences.saved().is_some())
-            || self.builder_sentences.as_ref().is_some_and(|snapshot| snapshot.validate().is_err())
+            || self.builder_sentences.is_some()
+                != (builder_selected && self.material.builder_sentences.saved().is_some())
+            || self
+                .builder_sentences
+                .as_ref()
+                .is_some_and(|snapshot| snapshot.validate().is_err())
         {
             return Err(SessionStateError::InvalidStoredSession);
         }
@@ -65,8 +71,12 @@ impl PracticeSession {
             })
             || (self.vocabulary.is_empty()
                 && self.exercise_configurations.keys().any(|id| {
-                    ExerciseMaterialPlan::for_saved_session(id, self.sentences.is_some(), self.builder_sentences.is_some())
-                        .map_or(true, |plan| plan.preparation == PreparationKind::Vocabulary)
+                    ExerciseMaterialPlan::for_saved_session(
+                        id,
+                        self.sentences.is_some(),
+                        self.builder_sentences.is_some(),
+                    )
+                    .map_or(true, |plan| plan.preparation == PreparationKind::Vocabulary)
                 }))
         {
             return Err(SessionStateError::InvalidStoredSession);
@@ -124,9 +134,14 @@ impl PracticeSession {
                         Ok(GeneratedInstance::SentenceTranslation { sentence, .. }) => {
                             self.sentences.as_ref().is_some_and(|snapshot| {
                                 !snapshot.records().iter().any(|record| {
-                                    record.hanzi == sentence.chinese
-                                        && record.pinyin == sentence.pinyin
-                                        && record.analysis.translation == sentence.english
+                                    record.draft.text() == sentence.chinese
+                                        && record.mandarin_assessment.as_ref().is_some_and(
+                                            |assessment| {
+                                                assessment.pinyin == sentence.pinyin
+                                                    && assessment.analysis.translation
+                                                        == sentence.english
+                                            },
+                                        )
                                 })
                             })
                         }
@@ -143,8 +158,14 @@ impl PracticeSession {
                                         .is_err()
                                         || self.sentences.as_ref().is_some_and(|snapshot| {
                                             !snapshot.records().iter().any(|record| {
-                                                record.hanzi == content.original
-                                                    && record.pinyin == content.original_pinyin
+                                                record.draft.text() == content.original
+                                                    && record
+                                                        .mandarin_assessment
+                                                        .as_ref()
+                                                        .is_some_and(|assessment| {
+                                                            assessment.pinyin
+                                                                == content.original_pinyin
+                                                        })
                                             })
                                         })
                                 }

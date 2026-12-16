@@ -84,7 +84,14 @@ pub fn app_shell(props: &AppShellProps) -> Html {
         route.as_ref(),
         Some(Route::Docs | Route::DocsArticle { .. })
     ) {
-        return html! { <div data-component="docs-shell" class="min-h-dvh bg-surface text-ink">{props.children.clone()}</div> };
+        return html! {
+            <div
+                data-component="docs-shell"
+                class="min-h-dvh bg-surface text-ink"
+            >
+                {props.children.clone()}
+            </div>
+        };
     }
     if matches!(route.as_ref(), Some(Route::Game { slug }) if matches!(slug.as_str(), "province-quest" | "icon-pairs"))
     {

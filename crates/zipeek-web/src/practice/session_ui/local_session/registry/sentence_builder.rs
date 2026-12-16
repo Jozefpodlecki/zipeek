@@ -21,7 +21,11 @@ pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
             _ => None,
         })
     else {
-        return html! { <p role="alert">{"Sentence Builder configuration is missing or invalid."}</p> };
+        return html! {
+            <p role="alert">
+                {"Sentence Builder configuration is missing or invalid."}
+            </p>
+        };
     };
     let ordinal = saved.steps.iter().take_while(|previous| previous.id != step.id)
         .filter(|previous| previous.exercise_id == "sentence-builder").count();

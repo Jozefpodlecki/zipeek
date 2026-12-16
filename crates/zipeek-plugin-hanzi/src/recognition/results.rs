@@ -55,7 +55,11 @@ fn candidate_row(props: &CandidateProps) -> Html {
                         </>
                     }
                 } else {
-                    html! {<p class={Typography::Caption.class()}>{"Not found in dictionary"}</p>}
+                    html! {
+                        <p class={Typography::Caption.class()}>
+                            {"Not found in dictionary"}
+                        </p>
+                    }
                 }}
             </div>
             <div class="flex min-w-0 flex-wrap items-center gap-1">
@@ -127,7 +131,13 @@ pub fn recognition_results(props: &RecognitionResultsProps) -> Html {
                         SaveAction { callback: on_add_word.reform(move |_: MouseEvent| (word_id, !saved)), title, saved }
                     }));
                     let candidate_key = hit.candidate.clone();
-                    html! { <CandidateRow key={candidate_key} hit={hit} save_action={save_action} /> }
+                    html! {
+                        <CandidateRow
+                            key={candidate_key}
+                            hit={hit}
+                            save_action={save_action}
+                        />
+                    }
                 })}
             </div>
             if !props.hits.is_empty() {

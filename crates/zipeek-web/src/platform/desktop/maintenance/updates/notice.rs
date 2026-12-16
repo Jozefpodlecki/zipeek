@@ -2,7 +2,7 @@ use crate::app::Route;
 use std::collections::HashMap;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::{use_navigator, use_route};
+use yew_router::prelude::*;
 use zipeek_services::maintenance::UpdatePhase;
 use zipeek_ui::button::Button;
 use zipeek_ui::layout::FlowStyle;

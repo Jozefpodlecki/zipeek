@@ -77,14 +77,39 @@ pub fn statistics_section(props: &SectionProps) -> Html {
                      </p>
                  </div>
              })}</div>
-            <section class={CARD}><TargetSelector /></section>
-            <div class="grid items-start gap-4 2xl:grid-cols-2"><ActivityChart timeline={data.activity.clone()} /><RecognitionSummary distribution={data.recognition.clone()} /></div>
+            <section class={CARD}>
+                <TargetSelector />
+            </section>
+            <div class="grid items-start gap-4 2xl:grid-cols-2">
+                <ActivityChart timeline={data.activity.clone()} />
+                <RecognitionSummary distribution={data.recognition.clone()} />
+            </div>
             <section class={classes!(CARD, "flex", "items-center", "gap-3")}>
-                <div class="min-w-0 flex-1"><h2 class={Typography::Heading.class()}>{"Recall review"}</h2><p class={Typography::BodyMuted.class()}>{if review_count > 0 { format!("{review_count} words with unresolved recall mistakes") } else { "Inspect available review evidence.".into() }}</p></div>
+                <div class="min-w-0 flex-1">
+                    <h2 class={Typography::Heading.class()}>
+                        {"Recall review"}
+                    </h2>
+                    <p class={Typography::BodyMuted.class()}>
+                        {if review_count > 0 { format!("{review_count} words with unresolved recall mistakes") } else { "Inspect available review evidence.".into() }}
+                    </p>
+                </div>
                 if review_count >= MIN_PRACTICE_WORDS {
-                    <IconButton on_click={start_review.clone()} title="Start recall review" label="Start recall review" class="grid size-10 place-items-center rounded-lg bg-brand-action text-white" icon={IconData::LUCIDE_PLAY} width="20px" height="20px" />
+                    <IconButton
+                        on_click={start_review.clone()}
+                        title="Start recall review"
+                        label="Start recall review"
+                        class="grid size-10 place-items-center rounded-lg bg-brand-action text-white"
+                        icon={IconData::LUCIDE_PLAY}
+                        width="20px"
+                        height="20px"
+                    />
                 } else {
-                    <Button class={CONTROL} on_click={{let callback = props.on_section.clone(); Callback::from(move |_: MouseEvent| callback.emit(DashboardTab::Review))}}>{"Review"}</Button>
+                    <Button
+                        class={CONTROL}
+                        on_click={{let callback = props.on_section.clone(); Callback::from(move |_: MouseEvent| callback.emit(DashboardTab::Review))}}
+                    >
+                        {"Review"}
+                    </Button>
                 }
             </section>
         </> },
@@ -97,7 +122,19 @@ pub fn statistics_section(props: &SectionProps) -> Html {
                             {"Exercise activity"}
                         </h2>
                         <div class="mt-3 divide-y divide-line">
-                            {for data.exercises.iter().map(|row| html! { <div key={row.name.clone()} class="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{exercise_title(&row.name)}</span><span class={Typography::Caption.class()}>{format!("{} attempts ? {} assessed ? {} correct",row.attempts,row.assessed,row.correct)}</span></div> })}
+                            {for data.exercises.iter().map(|row| html! {
+                                <div
+                                    key={row.name.clone()}
+                                    class="flex flex-wrap justify-between gap-2 py-3 text-sm"
+                                >
+                                    <span>
+                                        {exercise_title(&row.name)}
+                                    </span>
+                                    <span class={Typography::Caption.class()}>
+                                        {format!("{} attempts ? {} assessed ? {} correct",row.attempts,row.assessed,row.correct)}
+                                    </span>
+                                </div>
+                            })}
                         </div>
                     </section>
                 </>
@@ -121,7 +158,12 @@ pub fn statistics_section(props: &SectionProps) -> Html {
                     </p>
                 }
             } else if props.query.view == EvidenceView::Recognition {
-                html! { <RecognitionTable items={data.recognition_items.clone()} {review} /> }
+                html! {
+                    <RecognitionTable
+                        items={data.recognition_items.clone()}
+                        {review}
+                    />
+                }
             } else {
                 html! {
                     <EvidenceTable

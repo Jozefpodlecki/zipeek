@@ -32,6 +32,9 @@ pub async fn transformation(
     for offset in 0..records.len().min(MAX_TRANSFORMATION_ATTEMPTS) {
         let record = &records[(start + offset) % records.len()];
         let material = record.material().map_err(|error| error.to_string())?;
+        if material.content().mandarin_assessment().is_none() {
+            continue;
+        }
         let request = TransformationRequest {
             sentence: material.content(),
             grammar_pattern_id: pattern.id,
@@ -43,7 +46,8 @@ pub async fn transformation(
             .complete_exercise_json(
                 &config.url,
                 &config.model,
-                transformation_messages(request),
+                transformation_messages(request)
+                    .map_err(|error| format!("Unsupported saved sentence: {error:?}"))?,
                 "saved_sentence_transformation",
                 transformation_json_schema(),
                 2048,

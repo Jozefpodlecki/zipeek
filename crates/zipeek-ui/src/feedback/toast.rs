@@ -42,7 +42,15 @@ pub fn toast_surface(props: &ToastSurfaceProps) -> Html {
                         }
                         {props.actions.clone()}
                     </div>
-                    <IconButton title="Dismiss notification" label="Dismiss notification" on_click={props.on_dismiss.clone()} class="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_X} width="14" height="14" />
+                    <IconButton
+                        title="Dismiss notification"
+                        label="Dismiss notification"
+                        on_click={props.on_dismiss.clone()}
+                        class="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                        icon={IconData::LUCIDE_X}
+                        width="14"
+                        height="14"
+                    />
                 </article>
     }
 }

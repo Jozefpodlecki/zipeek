@@ -18,3 +18,6 @@ pub mod vocabulary_sql;
 
 mod membership;
 pub use membership::{VocabularyCount, VocabularyIdentity};
+
+mod writing;
+pub use writing::*;

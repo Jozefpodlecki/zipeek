@@ -17,11 +17,19 @@ pub fn catalogue_settings(props: &CatalogueSettingsProps) -> Html {
     let dictionary = use_dictionary();
     let database = match dictionary.database() {
         Ok(database) => database,
-        Err(error) => return html! { <p role="alert">{error.to_string()}</p> },
+        Err(error) => return html! {
+            <p role="alert">
+                {error.to_string()}
+            </p>
+        },
     };
     let definition = match database.exercise_catalogue().require(props.code.as_str()) {
         Ok(definition) => definition,
-        Err(error) => return html! { <p role="alert">{error.to_string()}</p> },
+        Err(error) => return html! {
+            <p role="alert">
+                {error.to_string()}
+            </p>
+        },
     };
     let configuration = ExerciseConfiguration::for_draft(
         &definition.implementation_code,
@@ -31,7 +39,11 @@ pub fn catalogue_settings(props: &CatalogueSettingsProps) -> Html {
     );
     let controls = match configuration.catalogue_controls(definition) {
         Ok(controls) => controls,
-        Err(error) => return html! { <p role="alert">{error.to_string()}</p> },
+        Err(error) => return html! {
+            <p role="alert">
+                {error.to_string()}
+            </p>
+        },
     };
     let flow = props.flow.clone();
     let on_change = Callback::from(move |configuration| {

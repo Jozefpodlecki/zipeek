@@ -69,5 +69,11 @@ pub fn search_actions(props: &SearchActionsProps) -> Html {
             });
         })
     };
-    html! { <SearchActionControls has_value={!props.value.is_empty()} on_paste={paste} on_clear={clear} /> }
+    html! {
+        <SearchActionControls
+            has_value={!props.value.is_empty()}
+            on_paste={paste}
+            on_clear={clear}
+        />
+    }
 }

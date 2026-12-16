@@ -148,7 +148,9 @@ pub fn speech_cache() -> Html {
     html! {
         <div class="space-y-3" data-speech-cache="">
             <div class="flex items-center justify-between gap-2">
-                <h3 class={Typography::Heading.class()}>{"Generated audio"}</h3>
+                <h3 class={Typography::Heading.class()}>
+                    {"Generated audio"}
+                </h3>
                 <IconButton
                     variant={ButtonVariant::CompactIconOutline}
                     label="Refresh cache"
@@ -163,7 +165,9 @@ pub fn speech_cache() -> Html {
             </div>
             <div aria-live="polite" class="text-sm">
                 if !allowed {
-                    <p class="text-muted" role="status" data-speech-cache-disabled="">{failure_message(CacheFailure::Disabled)}</p>
+                    <p class="text-muted" role="status" data-speech-cache-disabled="">
+                        {failure_message(CacheFailure::Disabled)}
+                    </p>
                 } else if service.operation == Some(ServiceOperation::Starting) || service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Starting) {
                     <LoadingState label="Starting speech service" inline={true}/>
                 } else if service.operation == Some(ServiceOperation::Stopping) || service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Stopping) {
@@ -173,8 +177,12 @@ pub fn speech_cache() -> Html {
                 } else if !available {
                     <div class="flex flex-col items-center gap-2 py-6 text-center" role="status" data-speech-cache-offline="">
                         <Icon data={IconData::LUCIDE_SERVER_OFF} width="28px" height="28px" class="text-muted"/>
-                        <p class="font-semibold">{if service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Stopped) {"Speech service is not running"} else if matches!(&service.availability, ServiceAvailability::Failed(_)) {"Unable to check speech service"} else {"Speech service is unavailable"}}</p>
-                        <p class="text-muted">{if service.supports_start_stop() {"Check the speech service in Settings → Services."} else {"Start the local speech service and refresh."}}</p>
+                        <p class="font-semibold">
+                            {if service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Stopped) {"Speech service is not running"} else if matches!(&service.availability, ServiceAvailability::Failed(_)) {"Unable to check speech service"} else {"Speech service is unavailable"}}
+                        </p>
+                        <p class="text-muted">
+                            {if service.supports_start_stop() {"Check the speech service in Settings → Services."} else {"Start the local speech service and refresh."}}
+                        </p>
                     </div>
                 } else {
                     {match &*view {
@@ -202,8 +210,12 @@ pub fn speech_cache() -> Html {
                             <div class="space-y-2 rounded-lg border border-line p-3" data-speech-cache-ready="">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <Icon data={IconData::LUCIDE_CPU} width="18px" height="18px" class="text-muted"/>
-                                    <span class="flex-1 font-medium">{"Memory"}</span>
-                                    <span class="text-muted">{format!("{} entries · {}", status.memory_entries, mib(status.memory_bytes))}</span>
+                                    <span class="flex-1 font-medium">
+                                        {"Memory"}
+                                    </span>
+                                    <span class="text-muted">
+                                        {format!("{} entries · {}", status.memory_entries, mib(status.memory_bytes))}
+                                    </span>
                                     <IconButton
                                         variant={ButtonVariant::CompactIconOutline}
                                         label="Clear memory cache"
@@ -225,8 +237,12 @@ pub fn speech_cache() -> Html {
                                                 height="18px"
                                                 class="text-muted"
                                             />
-                                            <span class="flex-1 font-medium">{"Disk"}</span>
-                                            <span class="text-muted">{format!("{} files · {} / {}", disk.entries, mib(disk.bytes), mib(disk.max_bytes))}</span>
+                                            <span class="flex-1 font-medium">
+                                                {"Disk"}
+                                            </span>
+                                            <span class="text-muted">
+                                                {format!("{} files · {} / {}", disk.entries, mib(disk.bytes), mib(disk.max_bytes))}
+                                            </span>
                                             <IconButton variant={ButtonVariant::CompactIconOutline} label="Copy cache folder path" title="Copy cache folder path" icon={IconData::LUCIDE_COPY} width="18px" height="18px" on_click={{
                                                 let path = disk.directory.clone();
                                                 let clipboard = clipboard.clone();
@@ -253,7 +269,10 @@ pub fn speech_cache() -> Html {
                                             />
                                         </div>
                                         <LinearProgress class="mt-2 h-1.5 overflow-hidden rounded-full bg-raised" label="Disk cache usage" value={disk.bytes.min(disk.max_bytes).to_string()} maximum={disk.max_bytes.to_string()}>
-                                            <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent" fraction={(disk.bytes as f64 / disk.max_bytes as f64).clamp(0.0, 1.0)}/>
+                                            <ScaledProgressFill
+                                                class="h-full w-full origin-left rounded-full bg-accent"
+                                                fraction={(disk.bytes as f64 / disk.max_bytes as f64).clamp(0.0, 1.0)}
+                                            />
                                         </LinearProgress>
                                     } else { <p class="text-muted">{"Disk cache unavailable."}</p> }
                                     if let Some(issue) = &status.disk_issue { <p role="status" class="break-words text-sm text-muted">{issue}</p> }

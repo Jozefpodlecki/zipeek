@@ -38,7 +38,11 @@ pub fn writing_prompt(props: &WritingPromptProps) -> Html {
             if props.options.show_meaning {
                 if let Some(meaning) = word.english.as_deref().filter(|meaning| !meaning.trim().is_empty()) {
                     <div class="space-y-1 text-base text-muted break-words" data-writing-meaning="">
-                        {for meaning.split(';').map(str::trim).filter(|part| !part.is_empty()).map(|part| html! { <p>{part.to_owned()}</p> })}
+                        {for meaning.split(';').map(str::trim).filter(|part| !part.is_empty()).map(|part| html! {
+                            <p>
+                                {part.to_owned()}
+                            </p>
+                        })}
                     </div>
                 } else {
                     <p class={Typography::BodyMuted.class()} data-writing-meaning-unavailable="">{"Meaning unavailable"}</p>

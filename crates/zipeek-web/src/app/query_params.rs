@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use yew::hook;
-use yew_router::prelude::use_location;
+use yew_router::prelude::*;
 
 #[hook]
 pub fn use_query_params() -> HashMap<String, String> {

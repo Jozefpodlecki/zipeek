@@ -55,14 +55,43 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
                     let x = (index as f64 + 0.1).to_string();
                     html! { <g key={point.label.clone()}><title>{label}</title>
                         <rect x={x.clone()} y="0" width="0.8" height="100" class="fill-raised"/>
-                        <rect x={x.clone()} y={(100.0-height).to_string()} width="0.8" height={games.to_string()} fill="currentColor" fill-opacity=".35"/>
-                        <rect x={x} y={(100.0-practice).to_string()} width="0.8" height={practice.to_string()} fill="currentColor"/>
+                        <rect
+                            x={x.clone()}
+                            y={(100.0-height).to_string()}
+                            width="0.8"
+                            height={games.to_string()}
+                            fill="currentColor"
+                            fill-opacity=".35"
+                        />
+                        <rect
+                            x={x}
+                            y={(100.0-practice).to_string()}
+                            width="0.8"
+                            height={practice.to_string()}
+                            fill="currentColor"
+                        />
                     </g> }
                 })}
             </svg>
         }
-        <div class="mt-2 flex justify-between gap-2 text-xs text-muted"><span>{series.points.first().map(|point| point.label.as_str()).unwrap_or_default()}</span><span>{series.points.last().map(|point| point.label.as_str()).unwrap_or_default()}</span></div>
-        <div class="mt-3 flex flex-wrap gap-4 text-xs text-muted"><span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-accent"/>{"Practice"}</span><span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-accent/35"/>{"Games"}</span></div>
+        <div class="mt-2 flex justify-between gap-2 text-xs text-muted">
+            <span>
+                {series.points.first().map(|point| point.label.as_str()).unwrap_or_default()}
+            </span>
+            <span>
+                {series.points.last().map(|point| point.label.as_str()).unwrap_or_default()}
+            </span>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-4 text-xs text-muted">
+            <span class="flex items-center gap-1.5">
+                <span class="size-2 rounded-sm bg-accent"/>
+                {"Practice"}
+            </span>
+            <span class="flex items-center gap-1.5">
+                <span class="size-2 rounded-sm bg-accent/35"/>
+                {"Games"}
+            </span>
+        </div>
         <DisclosurePanel class="mt-3 text-sm" summary_class="cursor-theme-pointer text-muted" summary={html! {{"View activity values"}}}><div class="mt-3 overflow-x-auto"><DataTable style={TableStyle::Compact}><caption class="sr-only">{"Activity counts by reporting interval"}</caption><thead><tr><th scope="col" class="py-2">{"Date"}</th><th scope="col">{"Practice"}</th><th scope="col">{"Games"}</th><th scope="col">{"Correct / assessed"}</th></tr></thead><tbody>{for series.points.iter().map(|point| html!{
             <tr
                 key={point.label.clone()}
@@ -96,7 +125,12 @@ pub struct RecognitionSummaryProps {
 #[function_component(RecognitionSummary)]
 pub fn recognition_summary(props: &RecognitionSummaryProps) -> Html {
     html! { <section class={CARD}>
-        <h2 class={Typography::Heading.class()}>{"Recognition stages"}</h2><p class="mt-1 text-xs text-muted">{"Lifetime qualifying evidence. Recognition is separate from full proficiency."}</p>
+        <h2 class={Typography::Heading.class()}>
+            {"Recognition stages"}
+        </h2>
+        <p class="mt-1 text-xs text-muted">
+            {"Lifetime qualifying evidence. Recognition is separate from full proficiency."}
+        </p>
         <div class="mt-4 grid gap-5">{for [&props.distribution.vocabulary, &props.distribution.hanzi].map(|subject| html! {
             <div><div class="flex justify-between gap-3 text-sm"><h3 class="font-medium">{subject.label}</h3><span class="text-muted">{format!("{} items",subject.total)}</span></div>
                 <div class="mt-3 grid grid-cols-8 gap-1.5">{for subject.stages.iter().map(|stage| {
@@ -126,6 +160,14 @@ pub fn recognition_summary(props: &RecognitionSummaryProps) -> Html {
                 })}</div>
             </div>
         })}</div>
-        <DisclosurePanel class="mt-4 text-xs text-muted" summary_class="cursor-theme-pointer" summary={html! {{"How recognition is earned"}}}><p class="mt-2">{"Each item earns at most one qualifying success per completed session. Required days, daily successes and minimum sessions follow the recognition policy captured at session launch."}</p></DisclosurePanel>
+        <DisclosurePanel
+            class="mt-4 text-xs text-muted"
+            summary_class="cursor-theme-pointer"
+            summary={html! {{"How recognition is earned"}}}
+        >
+            <p class="mt-2">
+                {"Each item earns at most one qualifying success per completed session. Required days, daily successes and minimum sessions follow the recognition policy captured at session launch."}
+            </p>
+        </DisclosurePanel>
     </section> }
 }

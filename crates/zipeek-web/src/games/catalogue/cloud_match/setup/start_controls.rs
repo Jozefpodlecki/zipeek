@@ -54,7 +54,15 @@ pub fn start_controls(props: &StartControlsProps) -> Html {
             <Button class="rounded-xl bg-brand-action px-5 py-4 font-bold text-white disabled:cursor-theme-disabled disabled:opacity-40" disabled={playable_count < required_count} on_click={props.on_start.clone()} data={DataAttributes::default().with("data-cloud-match-start", "").with("data-cloud-match-start-state", readiness)}>
                 <span class="inline-flex items-center justify-center gap-2"><Icon data={IconData::LUCIDE_PLAY} width="19" height="19"/>{"Start"}</span>
             </Button>
-            {if props.setup_error.is_empty() {Html::default()} else {html! {<p role="alert" data-cloud-match-setup-error="" class="text-sm text-rose-500">{props.setup_error.clone()}</p>}}}
+            {if props.setup_error.is_empty() {Html::default()} else {html! {
+                <p
+                    role="alert"
+                    data-cloud-match-setup-error=""
+                    class="text-sm text-rose-500"
+                >
+                    {props.setup_error.clone()}
+                </p>
+            }}}
         </>
     }
 }

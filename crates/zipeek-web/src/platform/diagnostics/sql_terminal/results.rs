@@ -50,7 +50,14 @@ pub fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Ht
             }
         }
         QueryResult::Ready(rows) if rows.is_empty() => {
-            html! { <p role="status" class={Typography::BodyMuted.class()}>{"No rows returned"}</p> }
+            html! {
+                <p
+                    role="status"
+                    class={Typography::BodyMuted.class()}
+                >
+                    {"No rows returned"}
+                </p>
+            }
         }
         QueryResult::Ready(rows) => {
             let columns: Vec<String> = rows[0].keys().cloned().collect();

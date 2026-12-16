@@ -18,7 +18,11 @@ pub struct SentenceBuilderProps {
 #[function_component(SentenceBuilder)]
 pub fn sentence_builder(props: &SentenceBuilderProps) -> Html {
     if props.challenge.validate().is_err() {
-        return html! { <p role="alert">{"This sentence could not be loaded. Leave Practice and try again."}</p> };
+        return html! {
+            <p role="alert">
+                {"This sentence could not be loaded. Leave Practice and try again."}
+            </p>
+        };
     }
     html! {
         <exercise::SentenceBuilderExercise prompt={props.challenge.clone()}

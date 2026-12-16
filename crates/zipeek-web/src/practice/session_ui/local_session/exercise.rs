@@ -57,7 +57,12 @@ fn render_generation_status(context: &ExerciseRenderContext<'_>) -> Html {
             .get(&step.configuration_id),
         Some(ExerciseConfiguration::ImageVocabulary(_))
     ) {
-        html! { <LoadingCharacterHunt key={step.id.clone()} vocabulary={context.vocabulary_query()} /> }
+        html! {
+            <LoadingCharacterHunt
+                key={step.id.clone()}
+                vocabulary={context.vocabulary_query()}
+            />
+        }
     } else {
         html! {
             <div

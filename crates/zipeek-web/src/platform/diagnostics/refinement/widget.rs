@@ -85,7 +85,9 @@ pub fn refinement_progress_widget(props: &RefinementProgressWidgetProps) -> Html
                     <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-semibold text-ink">{"Dictionary refinement"}</p>
+                    <p class="truncate text-sm font-semibold text-ink">
+                        {"Dictionary refinement"}
+                    </p>
                     <div class="flex items-center gap-1.5 text-xs text-muted">
                         <PhaseIndicator {phase} compact={true} />
                         <span>{phase.label()}</span>
@@ -133,26 +135,38 @@ pub fn refinement_progress_widget(props: &RefinementProgressWidgetProps) -> Html
             </div>
             <div id="refinement-widget-details" hidden={props.minimized} class="mt-2 space-y-2">
                 if let Some(error) = &props.view.command_error {
-                    <p class="truncate text-xs text-danger" title={error.clone()}>{"Worker command failed"}</p>
+                    <p class="truncate text-xs text-danger" title={error.clone()}>
+                        {"Worker command failed"}
+                    </p>
                 }
                 if let Some(worker) = worker {
                     if props.live {
                         <div class="flex items-baseline gap-2">
                             if let Some(headword) = &worker.headword {
-                                <span class="shrink-0 text-sm font-medium">{headword}</span>
+                                <span class="shrink-0 text-sm font-medium">
+                                    {headword}
+                                </span>
                             }
                             if let Some(stage) = stage.as_ref() {
-                                <span class="min-w-0 truncate text-xs text-muted" title={stage.clone()}>{stage}</span>
+                                <span class="min-w-0 truncate text-xs text-muted" title={stage.clone()}>
+                                    {stage}
+                                </span>
                             }
                         </div>
                     }
                     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs tabular-nums text-muted">
-                        <span title="Completed this run">{format!("{} completed", worker.completed)}</span>
+                        <span title="Completed this run">
+                            {format!("{} completed", worker.completed)}
+                        </span>
                         if worker.failed > 0 {
-                            <span class="text-danger" title="Failed attempts this run">{format!("{} failed", worker.failed)}</span>
+                            <span class="text-danger" title="Failed attempts this run">
+                                {format!("{} failed", worker.failed)}
+                            </span>
                         }
                         if let Some(rate) = throughput {
-                            <span title="Completed per minute">{format!("{rate:.2}/min")}</span>
+                            <span title="Completed per minute">
+                                {format!("{rate:.2}/min")}
+                            </span>
                         }
                         if let Some(elapsed) = elapsed {
                             <span title="Run elapsed">{duration_label(elapsed)}</span>

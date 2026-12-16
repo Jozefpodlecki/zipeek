@@ -93,12 +93,22 @@ pub fn recorded_statistics() -> Html {
                             {"Loading statistics"}
                         </span>
                         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                            {for (0..4).map(|_| html! { <div class={classes!(CARD, "space-y-3", "motion-safe:animate-pulse")}><div class="h-3 w-2/3 rounded bg-raised"/><div class="h-7 w-1/3 rounded bg-raised"/></div> })}
+                            {for (0..4).map(|_| html! {
+                                <div class={classes!(CARD, "space-y-3", "motion-safe:animate-pulse")}>
+                                    <div class="h-3 w-2/3 rounded bg-raised"/>
+                                    <div class="h-7 w-1/3 rounded bg-raised"/>
+                                </div>
+                            })}
                         </div>
                         <div class={classes!(CARD, "space-y-4", "motion-safe:animate-pulse")}>
                             <div class="h-4 w-1/3 rounded bg-raised"/>
                             <div class="flex h-36 items-end gap-2">
-                                {for (0..20).map(|index| html! {<div class="flex-1 rounded-t bg-raised" style={format!("height:{}%", 25 + (index * 17 % 70))}/>})}
+                                {for (0..20).map(|index| html! {
+                                    <div
+                                        class="flex-1 rounded-t bg-raised"
+                                        style={format!("height:{}%", 25 + (index * 17 % 70))}
+                                    />
+                                })}
                             </div>
                         </div>
                     </div>

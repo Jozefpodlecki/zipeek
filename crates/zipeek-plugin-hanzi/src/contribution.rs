@@ -1,3 +1,4 @@
+use crate::exercises::{render_build, render_write as render_write_exercise};
 use crate::studio::{HanziStudio, StudioMode};
 use yew::prelude::*;
 use yew_icons::IconData;
@@ -42,12 +43,18 @@ const HANZI_NAVIGATION: &[NavigationContribution] = &[NavigationContribution {
 
 const HANZI_EXERCISES: &[WebExerciseContribution] = &[
     WebExerciseContribution {
-        contract: ExerciseContribution { implementation_code: "write-hanzi", contract_version: 1 },
-        render: crate::exercises::render_write,
+        contract: ExerciseContribution {
+            implementation_code: "write-hanzi",
+            contract_version: 1,
+        },
+        render: render_write_exercise,
     },
     WebExerciseContribution {
-        contract: ExerciseContribution { implementation_code: "build-hanzi", contract_version: 1 },
-        render: crate::exercises::render_build,
+        contract: ExerciseContribution {
+            implementation_code: "build-hanzi",
+            contract_version: 1,
+        },
+        render: render_build,
     },
 ];
 

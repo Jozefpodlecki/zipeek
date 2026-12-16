@@ -49,24 +49,55 @@ pub fn recorded_assets() -> Html {
     html! {
         <div class="space-y-2 rounded-xl border border-line p-4 text-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class={Typography::Heading.class()}>{"Recorded audio"}</h3>
-                <IconButton on_click={check} disabled={*status == AssetCheck::Checking} title="Check assets" label="Check assets" variant={ButtonVariant::CompactIconOutline} data={DataAttributes::default().with("data-recorded-audio-check", "")} icon={IconData::LUCIDE_ROTATE_CCW} width="18px" height="18px" />
+                <h3 class={Typography::Heading.class()}>
+                    {"Recorded audio"}
+                </h3>
+                <IconButton
+                    on_click={check}
+                    disabled={*status == AssetCheck::Checking}
+                    title="Check assets"
+                    label="Check assets"
+                    variant={ButtonVariant::CompactIconOutline}
+                    data={DataAttributes::default().with("data-recorded-audio-check", "")}
+                    icon={IconData::LUCIDE_ROTATE_CCW}
+                    width="18px"
+                    height="18px"
+                />
             </div>
             <div data-recorded-audio-status="" aria-live="polite" class="text-muted">
                 {match &*status {
                     AssetCheck::Unchecked => html! {<p>{"Not checked"}</p>},
-                    AssetCheck::Checking => html! {<LoadingState label="Checking audio assets" inline={true} />},
+                    AssetCheck::Checking => html! {
+                        <LoadingState
+                            label="Checking audio assets"
+                            inline={true}
+                        />
+                    },
                     AssetCheck::Complete(Ok(info)) => html! {
                         <div class="space-y-1">
-                            <p>{format!("Available · {} word recordings · {} syllable recordings", info.words, info.syllables)}</p>
-                            <p>{format!("{:.1} MiB · revision {}", info.byte_length as f64 / 1_048_576.0, info.revision)}</p>
+                            <p>
+                                {format!("Available · {} word recordings · {} syllable recordings", info.words, info.syllables)}
+                            </p>
+                            <p>
+                                {format!("{:.1} MiB · revision {}", info.byte_length as f64 / 1_048_576.0, info.revision)}
+                            </p>
                         </div>
                     },
-                    AssetCheck::Complete(Err(error)) => html! {<p>{format!("Audio assets unavailable: {error}")}</p>},
+                    AssetCheck::Complete(Err(error)) => html! {
+                        <p>
+                            {format!("Audio assets unavailable: {error}")}
+                        </p>
+                    },
                 }}
             </div>
             if matches!(&*status, AssetCheck::Complete(Err(_))) {
-                <p class="text-muted">{"Source checkout: "}<code>{"cargo make audio-install"}</code>{", then rebuild or redeploy."}</p>
+                <p class="text-muted">
+                    {"Source checkout: "}
+                    <code>
+                        {"cargo make audio-install"}
+                    </code>
+                    {", then rebuild or redeploy."}
+                </p>
             }
         </div>
     }

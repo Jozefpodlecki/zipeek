@@ -16,36 +16,55 @@
     "nuance": [
       "仍 indicates that the warning stands despite the successful safety tests."
     ],
-    "difficulty": "advanced",
     "estimated_hsk": null,
     "rationale": "The English source nests reported speech, temporal subordination, and a modal risk assessment.",
     "vocabulary": [
       {
         "hanzi": "原型",
         "meaning": "prototype",
-        "pinyin": "yuan2 xing2"
+        "pinyin": "yuan2 xing2",
+        "span": {
+          "start": 2,
+          "end": 4
+        }
       },
       {
         "hanzi": "审查",
         "meaning": "review",
-        "pinyin": "shen3 cha2"
+        "pinyin": "shen3 cha2",
+        "span": {
+          "start": 25,
+          "end": 27
+        }
       },
       {
         "hanzi": "风险",
         "meaning": "risk",
-        "pinyin": "feng1 xian3"
+        "pinyin": "feng1 xian3",
+        "span": {
+          "start": 45,
+          "end": 47
+        }
       }
     ],
     "grammar": [
       {
         "pattern": "尽管...仍...",
         "explanation": "Concession followed by a continuing warning.",
-        "example_fragment": "尽管原型通过了所有安全测试"
+        "example_fragment": "尽管原型通过了所有安全测试",
+        "span": {
+          "start": 0,
+          "end": 13
+        }
       },
       {
         "pattern": "在...之前",
         "explanation": "Locates deployment before the completion of a review.",
-        "example_fragment": "在独立审查完成之前"
+        "example_fragment": "在独立审查完成之前",
+        "span": {
+          "start": 22,
+          "end": 31
+        }
       }
     ],
     "notes": [

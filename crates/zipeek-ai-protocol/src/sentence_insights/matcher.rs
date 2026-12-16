@@ -47,7 +47,7 @@ fn detected_families(fragment: &str, pattern: &str) -> Vec<GrammarFamily> {
 
 pub fn grammar_evidence(sentence: &str, observation: &GrammarObservation) -> GrammarEvidence {
     let fragment = observation.example_fragment.as_str();
-    if fragment.is_empty() || !sentence.contains(fragment) {
+    if !observation.span.matches(sentence, fragment) {
         return GrammarEvidence {
             family: GrammarFamily::Other,
             anchored: false,
@@ -69,22 +69,20 @@ pub fn grammar_evidence_set(
     let mut matches = Vec::new();
     for observation in observations {
         let fragment = observation.example_fragment.as_str();
-        if fragment.is_empty() {
+        if !observation.span.matches(sentence, fragment) {
             continue;
         }
         let families = detected_families(fragment, &observation.pattern);
-        for (start, _) in sentence.match_indices(fragment) {
-            for family in &families {
-                let finding = GrammarEvidenceMatch {
-                    family: *family,
-                    pattern: observation.pattern.clone(),
-                    fragment: fragment.to_owned(),
-                    span: start..start + fragment.len(),
-                    source: EvidenceSource::AiObservation,
-                };
-                if !matches.contains(&finding) {
-                    matches.push(finding);
-                }
+        for family in &families {
+            let finding = GrammarEvidenceMatch {
+                family: *family,
+                pattern: observation.pattern.clone(),
+                fragment: fragment.to_owned(),
+                span: observation.span,
+                source: EvidenceSource::AiObservation,
+            };
+            if !matches.contains(&finding) {
+                matches.push(finding);
             }
         }
     }

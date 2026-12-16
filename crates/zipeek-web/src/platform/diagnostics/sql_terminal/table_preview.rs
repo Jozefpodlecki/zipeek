@@ -104,7 +104,14 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
                     </tbody>
                 </DataTable>
                 {if props.preview.rows.is_empty() {
-                    html! { <p role="status" class="p-4 text-sm text-muted">{"No rows in this table page"}</p> }
+                    html! {
+                        <p
+                            role="status"
+                            class="p-4 text-sm text-muted"
+                        >
+                            {"No rows in this table page"}
+                        </p>
+                    }
                 } else {
                     Html::default()
                 }}

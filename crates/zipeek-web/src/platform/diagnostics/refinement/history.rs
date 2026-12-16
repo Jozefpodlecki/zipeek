@@ -4,7 +4,7 @@ use std::{cell::Cell, rc::Rc};
 
 use gloo::timers::future::TimeoutFuture;
 use wasm_bindgen_futures::spawn_local;
-use yew::prelude::{AttrValue, Callback, Html, MouseEvent, Properties, SubmitEvent, classes, function_component, html, use_effect_with, use_state, use_state_eq};
+use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::*;
 use zipeek_browser::clipboard::copy_hanzi;
@@ -254,7 +254,10 @@ pub fn job_list(props: &Props) -> Html {
                         previous_disabled={*busy || search.offset == 0}
                         next_disabled={*busy || !data.as_ref().is_some_and(|value| value.has_more)}>
                         <span class="min-w-8 text-center text-xs tabular-nums text-muted" aria-live="polite" title={format!("Page {}", search.offset / search.page_size + 1)}>
-                            <span class="sr-only">{"Page "}</span>{search.offset / search.page_size + 1}
+                            <span class="sr-only">
+                                {"Page "}
+                            </span>
+                            {search.offset / search.page_size + 1}
                         </span>
                     </PageStepper>
                 </nav>
@@ -264,7 +267,9 @@ pub fn job_list(props: &Props) -> Html {
             }
             if let Some(error) = &*failed {
                 <div role="status" class="space-y-1 rounded-lg border border-line p-2 text-sm">
-                    <p class="font-medium text-warning">{if data.is_some() { "Refresh failed · showing last results" } else { "Could not load jobs" }}</p>
+                    <p class="font-medium text-warning">
+                        {if data.is_some() { "Refresh failed · showing last results" } else { "Could not load jobs" }}
+                    </p>
                     <p class="break-words text-xs text-muted">{error}</p>
                 </div>
             }
@@ -399,7 +404,12 @@ fn job_table(props: &JobTableProps) -> Html {
         <div class="max-h-[55dvh] overflow-auto overscroll-contain">
             <DataTable class="w-full text-left text-sm">
                 <thead class="sticky top-0 z-10 bg-surface"><tr class="border-b border-line">
-                    <th class="px-2 py-1">{"Target"}</th><th class="w-16 p-2 text-center">{"State"}</th>
+                    <th class="px-2 py-1">
+                        {"Target"}
+                    </th>
+                    <th class="w-16 p-2 text-center">
+                        {"State"}
+                    </th>
                     if show_outcome { <th class="px-2 py-1">{"Outcome"}</th> }
                     <th class="px-2 py-1 text-right">{"Attempts"}</th>
                     if show_priority { <th class="px-2 py-1 text-right">{"Priority"}</th> }
@@ -419,20 +429,32 @@ fn job_table(props: &JobTableProps) -> Html {
                                     if let Some(word) = &job.simplified {
                                         <span class="inline-flex flex-wrap items-baseline gap-x-2">
                                             <span class="font-medium">{word}</span>
-                                            <span class="text-xs text-muted" title={job.target.clone()}>{job.target.strip_prefix("entry:").unwrap_or(&job.target)}</span>
+                                            <span class="text-xs text-muted" title={job.target.clone()}>
+                                                {job.target.strip_prefix("entry:").unwrap_or(&job.target)}
+                                            </span>
                                         </span>
                                     } else {
                                         {&job.target}
                                     }
                                 </td>
-                                <td class="px-2 py-1 text-center"><JobStateIndicator state={job.state.clone()} /></td>
+                                <td class="px-2 py-1 text-center">
+                                    <JobStateIndicator state={job.state.clone()} />
+                                </td>
                                 if show_outcome {
-                                    <td class="px-2 py-1 text-xs">{outcome_label(job)}</td>
+                                    <td class="px-2 py-1 text-xs">
+                                        {outcome_label(job)}
+                                    </td>
                                 }
-                                <td class="px-2 py-1 text-right tabular-nums">{job.attempts}</td>
+                                <td class="px-2 py-1 text-right tabular-nums">
+                                    {job.attempts}
+                                </td>
                                 if show_priority { <td class="px-2 py-1 text-right tabular-nums">{job.priority}</td> }
                                 if show_error {
-                                    <td class="max-w-64 p-2"><p class="line-clamp-2 break-words text-xs text-danger">{job.error.as_deref().unwrap_or("—")}</p></td>
+                                    <td class="max-w-64 p-2">
+                                        <p class="line-clamp-2 break-words text-xs text-danger">
+                                            {job.error.as_deref().unwrap_or("—")}
+                                        </p>
+                                    </td>
                                 }
                                 <td class="px-2 py-1 text-right">
                                     <div class="inline-flex items-center gap-1">

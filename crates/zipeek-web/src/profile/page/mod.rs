@@ -189,16 +189,36 @@ pub fn profile_page() -> Html {
             </div>
         },
         ProfileTab::CharacterSets => {
-            html! { <AcquiredCollections key="character" kind={AcquisitionKind::Character} /> }
+            html! {
+                <AcquiredCollections
+                    key="character"
+                    kind={AcquisitionKind::Character}
+                />
+            }
         }
         ProfileTab::RadicalSets => {
-            html! { <AcquiredCollections key="radical" kind={AcquisitionKind::Radical} /> }
+            html! {
+                <AcquiredCollections
+                    key="radical"
+                    kind={AcquisitionKind::Radical}
+                />
+            }
         }
         ProfileTab::GrammarSets => {
-            html! { <AcquiredCollections key="grammar" kind={AcquisitionKind::Grammar} /> }
+            html! {
+                <AcquiredCollections
+                    key="grammar"
+                    kind={AcquisitionKind::Grammar}
+                />
+            }
         }
         ProfileTab::PinyinSets => {
-            html! { <AcquiredCollections key="pinyin" kind={AcquisitionKind::Pinyin} /> }
+            html! {
+                <AcquiredCollections
+                    key="pinyin"
+                    kind={AcquisitionKind::Pinyin}
+                />
+            }
         }
         ProfileTab::SentenceSets => html! { <SentenceSetsPage /> },
         ProfileTab::ExcludedWords => html! { <ExcludedWords /> },

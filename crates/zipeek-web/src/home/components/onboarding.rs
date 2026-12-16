@@ -6,10 +6,7 @@ use crate::shared::request_lifecycle::use_request_scope;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{Element, MouseEvent};
-use yew::prelude::{
-    Callback, Html, Properties, UseStateHandle, classes, function_component, hook, html,
-    use_state, use_state_eq,
-};
+use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;

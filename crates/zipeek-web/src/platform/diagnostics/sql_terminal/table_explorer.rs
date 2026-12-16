@@ -89,7 +89,14 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
                     }
                 })}
                 {if !props.tables.is_empty() && !has_matches {
-                    html! { <p role="status" class="px-2 py-3 text-sm text-muted">{"No matching tables"}</p> }
+                    html! {
+                        <p
+                            role="status"
+                            class="px-2 py-3 text-sm text-muted"
+                        >
+                            {"No matching tables"}
+                        </p>
+                    }
                 } else {
                     Html::default()
                 }}

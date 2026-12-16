@@ -1,7 +1,7 @@
 use crate::app::route_placeholder::RoutePlaceholder;
 
 use yew::prelude::*;
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 
 use crate::app::routing::Route;
 #[function_component(NotFound)]

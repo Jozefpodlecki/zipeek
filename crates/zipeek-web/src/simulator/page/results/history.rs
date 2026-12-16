@@ -69,7 +69,9 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                     ].into_iter().map(|(name, count)| html! {
                         <div key={name} class="py-1">
                             <dt class="text-xs text-muted">{name}</dt>
-                            <dd class="mt-1 text-lg font-semibold tabular-nums text-ink">{count}</dd>
+                            <dd class="mt-1 text-lg font-semibold tabular-nums text-ink">
+                                {count}
+                            </dd>
                         </div>
                     })}
                 </dl>
@@ -79,17 +81,41 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                         width="16px"
                         height="16px"
                     />
-                    <span>{format!("{} to {}", value.earliest.format("%d %b %Y"), value.latest.format("%d %b %Y"))}</span>
+                    <span>
+                        {format!("{} to {}", value.earliest.format("%d %b %Y"), value.latest.format("%d %b %Y"))}
+                    </span>
                     <span>{"· UTC"}</span>
                 </div>
             </section>
             if let Some(preview) = &value.knowledge_preview {
                 <section class="space-y-2 border-t border-line pt-3" data-simulator-knowledge-preview="">
-                    <h4 class="text-sm font-semibold text-ink">{"Synthetic Knowledge Points preview"}</h4>
-                    <p class={Typography::Caption.class()}>{"Synthetic rehearsal only, not saved learner mastery. Vocabulary and Hanzi: recognition; grammar: application. Radicals are unscored."}</p>
+                    <h4 class="text-sm font-semibold text-ink">
+                        {"Synthetic Knowledge Points preview"}
+                    </h4>
+                    <p class={Typography::Caption.class()}>
+                        {"Synthetic rehearsal only, not saved learner mastery. Vocabulary and Hanzi: recognition; grammar: application. Radicals are unscored."}
+                    </p>
                     <div class="overflow-x-auto">
                         <DataTable style={TableStyle::Standard}>
-                            <thead class="text-xs text-muted"><tr><th scope="col">{"Subject"}</th><th scope="col">{"Successes / attempts"}</th><th scope="col">{"Points"}</th><th scope="col" title="Items with all required chunks in the simulated competency">{"Full chunks"}</th><th scope="col">{"Debt"}</th></tr></thead>
+                            <thead class="text-xs text-muted">
+                                <tr>
+                                    <th scope="col">
+                                        {"Subject"}
+                                    </th>
+                                    <th scope="col">
+                                        {"Successes / attempts"}
+                                    </th>
+                                    <th scope="col">
+                                        {"Points"}
+                                    </th>
+                                    <th scope="col" title="Items with all required chunks in the simulated competency">
+                                        {"Full chunks"}
+                                    </th>
+                                    <th scope="col">
+                                        {"Debt"}
+                                    </th>
+                                </tr>
+                            </thead>
                             <tbody>{for preview.rows.iter().map(|row| {
                                 let label = match row.subject {
                                     LearningSubject::Hanzi => "Hanzi recognition",
@@ -106,13 +132,24 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                         let maximum = row.items_by_chunks.iter().copied().max().unwrap_or(1).max(1);
                         html! {
                             <div class="space-y-1 text-xs text-muted">
-                                <p class="font-medium text-ink">{format!("{} · earned chunks", row.subject.label())}</p>
+                                <p class="font-medium text-ink">
+                                    {format!("{} · earned chunks", row.subject.label())}
+                                </p>
                                 <div class="grid gap-1" style={format!("grid-template-columns: repeat({}, minmax(0, 1fr))", row.items_by_chunks.len())}>
                                     {for row.items_by_chunks.iter().enumerate().map(|(chunks, count)| html! {
                                         <div class="min-w-0 text-center" title={format!("{chunks} chunks: {count} items")}>
-                                            <span class="block tabular-nums text-ink">{count}</span>
-                                            <div class="mt-1 flex h-20 items-end overflow-hidden rounded-sm bg-raised"><div class="w-full rounded-t-sm bg-accent/80" style={format!("height: {:.2}%", 100.0 * *count as f64 / maximum as f64)} /></div>
-                                            <span class="mt-1 block tabular-nums">{chunks}</span>
+                                            <span class="block tabular-nums text-ink">
+                                                {count}
+                                            </span>
+                                            <div class="mt-1 flex h-20 items-end overflow-hidden rounded-sm bg-raised">
+                                                <div
+                                                    class="w-full rounded-t-sm bg-accent/80"
+                                                    style={format!("height: {:.2}%", 100.0 * *count as f64 / maximum as f64)}
+                                                />
+                                            </div>
+                                            <span class="mt-1 block tabular-nums">
+                                                {chunks}
+                                            </span>
                                         </div>
                                     })}
                                 </div>
@@ -174,7 +211,9 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                         width="18px"
                         height="18px"
                     />
-                    <span class="text-xs tabular-nums text-muted">{format!("{} / {}", current + 1, page_count)}</span>
+                    <span class="text-xs tabular-nums text-muted">
+                        {format!("{} / {}", current + 1, page_count)}
+                    </span>
                     <IconButton
                         label="Next generated page"
                         title="Next page"

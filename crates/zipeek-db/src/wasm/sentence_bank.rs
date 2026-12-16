@@ -7,7 +7,7 @@ use super::personal_storage::PersonalDatabase;
 use super::{DbError, duckdb_api::DbConnection, error::js_error};
 use crate::sentence_bank::{
     INITIALIZE, MutationPlan, SentenceBankMutation, SentenceBankQuery, SentenceBankResponse,
-    Statement,
+    Statement, allocated_id,
 };
 
 #[derive(Clone)]
@@ -40,8 +40,10 @@ impl PersonalSentenceBank {
             .await
     }
 
-    pub async fn mutate(&self, change: SentenceBankMutation) -> Result<(), DbError> {
-        let plan = change.plan()?;
+    pub async fn mutate(
+        &self,
+        change: SentenceBankMutation,
+    ) -> Result<SentenceBankResponse, DbError> {
         let database = self.database.clone();
         self.lock
             .run(move || async move {
@@ -49,20 +51,32 @@ impl PersonalSentenceBank {
                 let result = async {
                     initialize(session.connection()).await?;
                     let mut transaction = session.begin_transaction().await?;
-                    let operation = apply(transaction.connection(), &plan).await;
-                    transaction.complete(operation).await?;
+                    let operation = async {
+                        let allocated = match change.allocation() {
+                            Some(statement) => Some(allocated_id(
+                                &read(transaction.connection(), &statement).await?,
+                            )?),
+                            None => None,
+                        };
+                        let plan = change.plan(allocated.as_deref())?;
+                        apply(transaction.connection(), &plan).await?;
+                        Ok(plan)
+                    }
+                    .await;
+                    let plan = transaction.complete(operation).await?;
                     session
                         .connection()
                         .query("CHECKPOINT")
                         .await
                         .map_err(|error| js_error("Checkpointing Sentence Bank", error))?;
-                    Ok(())
+                    Ok(plan)
                 }
                 .await;
-                session.finish(result).await?;
+                let plan = session.finish(result).await?;
                 let reopened = database.connect().await?;
                 let result = verify(reopened.connection(), &plan).await;
-                reopened.finish(result).await
+                reopened.finish(result).await?;
+                Ok(plan.expected)
             })
             .await
     }

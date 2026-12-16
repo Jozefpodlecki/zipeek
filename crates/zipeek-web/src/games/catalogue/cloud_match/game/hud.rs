@@ -51,7 +51,11 @@ pub fn view(
                         <span class="text-xs text-rose-100">
                             {"Unlimited"}
                         </span>
-                    } } else { html! { <>{round.lives}</> } }}
+                    } } else { html! {
+                        <>
+                            {round.lives}
+                        </>
+                    } }}
                 </span>
                 <span
                     class="inline-flex items-center gap-1.5 rounded-lg border border-sky-200/10 px-2.5 py-1.5 text-sm font-semibold tabular-nums text-sky-100"
@@ -79,9 +83,17 @@ pub fn view(
                     {round.matched_total}
                     {" / "}
                     {if let Some(target) = round.length.target() {
-                        html! { <>{target}</> }
+                        html! {
+                            <>
+                                {target}
+                            </>
+                        }
                     } else {
-                        html! { <span>{"Endless"}</span> }
+                        html! {
+                            <span>
+                                {"Endless"}
+                            </span>
+                        }
                     }}
                     {" matched"}
                 </span>
@@ -104,7 +116,13 @@ pub fn view(
                             width="19"
                             height="19"
                         />
-                    } } else { html! { <Icon data={IconData::LUCIDE_PAUSE} width="19" height="19" /> } }}
+                    } } else { html! {
+                        <Icon
+                            data={IconData::LUCIDE_PAUSE}
+                            width="19"
+                            height="19"
+                        />
+                    } }}
                 </Button>
                 {if (matches!(round.length, GameLength::Endless) || round.is_continuous()) && !round.finished {
                     html! {

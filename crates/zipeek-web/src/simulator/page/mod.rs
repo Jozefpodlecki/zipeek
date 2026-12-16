@@ -208,11 +208,18 @@ pub fn learning_simulator() -> Html {
                 on_run={confirm_run}
             />
             if let Some(error) = &validation_error {
-                <p id="simulator-validation" role="alert" class={Typography::BodyMuted.class()}>{error}</p>
+                <p id="simulator-validation" role="alert" class={Typography::BodyMuted.class()}>
+                    {error}
+                </p>
             }
             <fieldset disabled={running} class="space-y-3 disabled:opacity-50">
             if *active_tab == SimulatorTab::Targets {
-            <Button on_click={on_small_preset} class="rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised">{"Small scenario"}</Button>
+            <Button
+                on_click={on_small_preset}
+                class="rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised"
+            >
+                {"Small scenario"}
+            </Button>
             <div class={GridStyle::WideCatalogue.class()}>
                 <RangeField
                     label="Months of history"
@@ -265,7 +272,10 @@ pub fn learning_simulator() -> Html {
                     on_change={on_grammar}
                 />
                 <label class="block space-y-1 p-2">
-                    <span class="inline-flex items-center gap-2 text-sm font-medium text-ink"><Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="16px" height="16px" />{"Reproducibility seed"}</span>
+                    <span class="inline-flex items-center gap-2 text-sm font-medium text-ink">
+                        <Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="16px" height="16px" />
+                        {"Reproducibility seed"}
+                    </span>
                     <TextField
                         inputmode="numeric"
                         value={draft.seed_text.clone()}
@@ -292,8 +302,12 @@ pub fn learning_simulator() -> Html {
             if *active_tab == SimulatorTab::Timing {
                 <section class="space-y-4" aria-label="Simulation timing">
                     <div class="rounded-lg border border-line p-3 space-y-2">
-                        <h4 class="text-sm font-semibold text-ink">{"Virtual daily schedule"}</h4>
-                        <p class={Typography::Caption.class()}>{"Controls the nominal gap between the three recognition practice slots. The first slot is anchored at 08:00 UTC, with the existing completion-time minute offsets. These are historical timestamps, not real waits."}</p>
+                        <h4 class="text-sm font-semibold text-ink">
+                            {"Virtual daily schedule"}
+                        </h4>
+                        <p class={Typography::Caption.class()}>
+                            {"Controls the nominal gap between the three recognition practice slots. The first slot is anchored at 08:00 UTC, with the existing completion-time minute offsets. These are historical timestamps, not real waits."}
+                        </p>
                         <RangeField
                             label="Session spacing (hours)"
                             icon={RangeFieldIcon::History}
@@ -316,8 +330,12 @@ pub fn learning_simulator() -> Html {
                         />
                     </div>
                     <div class="rounded-lg border border-line p-3 space-y-2">
-                        <h4 class="text-sm font-semibold text-ink">{"Repeated-practice revision"}</h4>
-                        <p class={Typography::Caption.class()}>{"These bounds control when an individual item returns in the repeated-practice schedule. Changing one bound adjusts the other if necessary."}</p>
+                        <h4 class="text-sm font-semibold text-ink">
+                            {"Repeated-practice revision"}
+                        </h4>
+                        <p class={Typography::Caption.class()}>
+                            {"These bounds control when an individual item returns in the repeated-practice schedule. Changing one bound adjusts the other if necessary."}
+                        </p>
                         <div class={GridStyle::CompactTwoColumns.class()}>
                             <RangeField
                                 label="Minimum interval (days)"
@@ -342,13 +360,19 @@ pub fn learning_simulator() -> Html {
                         </div>
                     </div>
                     <div class="rounded-lg border border-line p-3 space-y-1 text-sm">
-                        <h4 class="font-semibold text-ink">{"Recognition qualification"}</h4>
-                        <p class="text-muted">{"24 simulated hours between qualifying days. The scoring policy is unchanged; no wall-clock cooldown is imposed."}</p>
+                        <h4 class="font-semibold text-ink">
+                            {"Recognition qualification"}
+                        </h4>
+                        <p class="text-muted">
+                            {"24 simulated hours between qualifying days. The scoring policy is unchanged; no wall-clock cooldown is imposed."}
+                        </p>
                     </div>
                 </section>
             }
             if *active_tab == SimulatorTab::Learning {
-                <p class={Typography::Caption.class()}>{"Repeated learning is included in every UI simulation. Recognition targets remain prescribed; synthetic Knowledge Points are preview-only."}</p>
+                <p class={Typography::Caption.class()}>
+                    {"Repeated learning is included in every UI simulation. Recognition targets remain prescribed; synthetic Knowledge Points are preview-only."}
+                </p>
                 <RecognitionDistribution
                     weights={configuration.stage_weights}
                     on_change={on_recognition_weight}
@@ -365,7 +389,9 @@ pub fn learning_simulator() -> Html {
                         })}
                     </nav>
                     <section class={GridStyle::CompactTwoColumns.class()} aria-label="Practice exercise weights">
-                        <p class="col-span-full text-xs text-muted">{"Relative frequency of each exercise. Zero excludes it from selection."}</p>
+                        <p class="col-span-full text-xs text-muted">
+                            {"Relative frequency of each exercise. Zero excludes it from selection."}
+                        </p>
                         {for EXERCISES.iter().enumerate().filter(|(_, exercise)| exercise_group.includes(exercise.slug())).map(|(index, exercise)| {
                             let on_weight = on_exercise_weight.clone();
                             let on_change = Callback::from(move |value: usize| on_weight.emit((index, value)));
@@ -381,7 +407,9 @@ pub fn learning_simulator() -> Html {
             }
             if *active_tab == SimulatorTab::Games {
                     <section class={GridStyle::CompactTwoColumns.class()} aria-label="Game weights">
-                        <p class="col-span-full text-xs text-muted">{"Relative frequency of each game. Zero excludes it from selection."}</p>
+                        <p class="col-span-full text-xs text-muted">
+                            {"Relative frequency of each game. Zero excludes it from selection."}
+                        </p>
                         {for GAMES.iter().enumerate().map(|(index, game)| {
                             let on_weight = on_game_weight.clone();
                             let on_change = Callback::from(move |value: usize| on_weight.emit((index, value)));

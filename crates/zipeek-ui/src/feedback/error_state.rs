@@ -33,8 +33,16 @@ pub fn error_state_view(props: &ErrorStateViewProps) -> Html {
                 />
             </div>
             <div role="alert" class="max-w-md space-y-2">
-                <h2 class="text-xl font-semibold text-ink">{props.title.clone()}</h2>
-                <p class={Typography::RelaxedMuted.class()}>{props.message.clone()}</p>
+                <h2
+                    class="text-xl font-semibold text-ink"
+                >
+                    {props.title.clone()}
+                </h2>
+                <p
+                    class={Typography::RelaxedMuted.class()}
+                >
+                    {props.message.clone()}
+                </p>
             </div>
             if props.on_retry.is_some() || props.diagnostics.is_some() {
                 <div class="flex flex-wrap items-center justify-center gap-2">

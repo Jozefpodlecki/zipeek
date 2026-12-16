@@ -1,7 +1,7 @@
 use crate::sentence_bank::SaveSentenceButton;
 use crate::settings::use_preferences_service;
-use zipeek_plugin_web::speech::ListenButton;
 use std::iter::once;
+use zipeek_plugin_web::speech::ListenButton;
 use zipeek_ui::button::{Button, IconButton};
 use zipeek_ui::typography::Typography;
 
@@ -99,7 +99,15 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
                                 >
                                     {text.to_owned()}
                                 </p>
-                                <IconButton label={format!("Copy translation {}", index + 1)} title="Copy translation" on_click={on_copy_translation} class="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink" icon={IconData::LUCIDE_COPY} width="17px" height="17px" />
+                                <IconButton
+                                    label={format!("Copy translation {}", index + 1)}
+                                    title="Copy translation"
+                                    on_click={on_copy_translation}
+                                    class="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink"
+                                    icon={IconData::LUCIDE_COPY}
+                                    width="17px"
+                                    height="17px"
+                                />
                             </li>
                         }
                     })}
@@ -131,13 +139,28 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
             if !props.busy && !chinese.is_empty() {
                 <div class="mb-4 space-y-2 rounded-xl border border-line bg-raised p-4 text-center" data-sentence-bilingual="">
                     <div class="flex flex-wrap items-center justify-center gap-2">
-                        <p lang="zh-Hans" class={classes!(typography.prompt(), "font-semibold", "break-words")}>{chinese}</p>
+                        <p lang="zh-Hans" class={classes!(typography.prompt(), "font-semibold", "break-words")}>
+                            {chinese}
+                        </p>
                         <ListenButton hanzi={chinese.to_owned()} compact=true />
-                        <Button on_click={copy_sentence} label="Copy Chinese sentence" title="Copy Chinese sentence" class="rounded-lg p-2 text-muted hover:bg-surface"><Icon data={IconData::LUCIDE_COPY} width="17px" /></Button>
-                        <SaveSentenceButton key={format!("{:?}:{chinese}", props.origin)} hanzi={chinese.to_owned()} origin={props.origin} />
+                        <Button
+                            on_click={copy_sentence}
+                            label="Copy Chinese sentence"
+                            title="Copy Chinese sentence"
+                            class="rounded-lg p-2 text-muted hover:bg-surface"
+                        >
+                            <Icon data={IconData::LUCIDE_COPY} width="17px" />
+                        </Button>
+                        <SaveSentenceButton
+                            key={format!("{:?}:{chinese}", props.origin)}
+                            hanzi={chinese.to_owned()}
+                            origin={props.origin}
+                        />
                     </div>
                     if let Some(pinyin) = pinyin { <p lang="zh-Latn" class={Typography::BodyMuted.class()}>{pinyin}</p> }
-                    <p class={Typography::BodyMuted.class()}>{if props.direction == TranslationDirection::ChineseToEnglish { &props.result } else { &props.source }}</p>
+                    <p class={Typography::BodyMuted.class()}>
+                        {if props.direction == TranslationDirection::ChineseToEnglish { &props.result } else { &props.source }}
+                    </p>
                 </div>
             }
             <div
@@ -164,23 +187,28 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
 }
 
 fn aligned_pinyin(chinese: &str, analysis: &SentenceAnalysis) -> Option<String> {
-    let mut rest = chinese.trim();
+    let characters = chinese.chars().collect::<Vec<_>>();
+    let separator =
+        |ch: &char| ch.is_whitespace() || "，。！？；：、,.!?;:（）()《》“”‘’".contains(*ch);
+    let mut observations = analysis.vocabulary.iter().collect::<Vec<_>>();
+    observations.sort_by_key(|word| word.span);
+    let mut previous = 0;
     let mut readings = Vec::new();
-    for word in &analysis.vocabulary {
-        rest = rest.trim_start_matches(|ch: char| {
-            ch.is_whitespace() || "，。！？；：、,.!?;:（）()《》“”‘’".contains(ch)
-        });
-        if word.hanzi.is_empty() || word.pinyin.trim().is_empty() {
+    for word in observations {
+        let start = word.span.start() as usize;
+        let end = word.span.end() as usize;
+        if start < previous
+            || end > characters.len()
+            || word.pinyin.trim().is_empty()
+            || !word.span.matches(chinese, &word.hanzi)
+            || !characters[previous..start].iter().all(separator)
+        {
             return None;
         }
-        rest = rest.strip_prefix(word.hanzi.as_str())?;
+        previous = end;
         readings.push(word.pinyin.as_str());
     }
-    if readings.is_empty()
-        || !rest
-            .chars()
-            .all(|ch| ch.is_whitespace() || "，。！？；：、,.!?;:（）()《》“”‘’".contains(ch))
-    {
+    if readings.is_empty() || !characters[previous..].iter().all(separator) {
         return None;
     }
     Some(readings.join(" "))

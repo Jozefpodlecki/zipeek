@@ -173,7 +173,11 @@ pub fn inspector(props: &InspectorProps) -> Html {
                     </div>
                 }
                 <ul class="list-disc space-y-1 break-words pl-4 text-sm" lang="en">
-                    {for meanings(meaning).into_iter().map(|meaning| html! { <li>{meaning}</li> })}
+                    {for meanings(meaning).into_iter().map(|meaning| html! {
+                        <li>
+                            {meaning}
+                        </li>
+                    })}
                 </ul>
                 if let Some(entry) = reviewed {
                     <div class="flex items-center gap-2 border-t border-line pt-2 text-sm text-muted" data-icon-pairs-reviewed-outcome={entry.outcome.label()}>

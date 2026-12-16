@@ -1,5 +1,4 @@
 use super::launch::use_launch;
-use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_image;
 use crate::practice::session_controller::{
@@ -9,6 +8,7 @@ use crate::settings::use_preferences_service;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use crate::word_sets::use_word_sets;
 use zipeek_application::practice::session::{PracticeSessionId, SessionRequirements};
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 
@@ -18,7 +18,9 @@ use super::profiles::use_profile_controls;
 use super::sentence_sources::use_sentence_sources;
 use super::speech_readiness::use_speech_readiness;
 use super::validation::evaluate;
-use crate::practice::components::setup::material::{BuilderSentenceMaterial, GrammarMaterial, MaterialPreview, PracticeSentenceMaterial};
+use crate::practice::components::setup::material::{
+    BuilderSentenceMaterial, GrammarMaterial, MaterialPreview, PracticeSentenceMaterial,
+};
 use zipeek_application::practice::GrammarMaterialEdit;
 use zipeek_exercises::material::{BuilderSentenceSource, SentenceSource};
 use zipeek_ui::layout::PanelStyle;
@@ -29,22 +31,21 @@ use zipeek_exercises::material::MaterialPlan;
 use zipeek_exercises::practice_draft::HskBand;
 
 use super::{recovery_controller::RecoveryController, route_source};
+use crate::app::use_query_params;
 use crate::app::{Route, StageAnimation, StageAnimator, exercise_is_quick, exercise_is_registered};
 use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
-use crate::app::use_query_params;
 
 use yew::{
-    Callback, Html, MouseEvent, classes, function_component, html, use_effect_with,
-    use_memo, use_mut_ref, use_node_ref, use_reducer, use_reducer_eq,
+    Callback, Html, MouseEvent, classes, function_component, html, use_effect_with, use_memo,
+    use_mut_ref, use_node_ref, use_reducer, use_reducer_eq,
 };
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
 
 use crate::app::use_required_navigator;
-use crate::platform::service_management::use_required_service;
-use zipeek_local_tls::service::ServiceKind;
 use crate::platform::service_management::ServiceAvailability;
+use crate::platform::service_management::use_required_service;
 use crate::practice::components::setup::exercises_panel::PracticeExercisesPanel;
 use crate::practice::components::setup::flow_navigation::PracticeFlowNavigation;
 use crate::practice::components::setup::flow_navigation::PracticeStartButton;
@@ -63,20 +64,30 @@ use crate::practice::state::setup::SetupState;
 use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow};
 use crate::profile::SavedExclusions;
 use crate::profile::use_saved_exclusions;
+use zipeek_local_tls::service::ServiceKind;
 
 #[function_component(PracticeSetup)]
 pub fn practice_setup() -> Html {
-    let database = use_dictionary().database().expect("Ready dictionary required");
+    let database = use_dictionary()
+        .database()
+        .expect("Ready dictionary required");
     let preferences = use_preferences_service();
     let params = use_query_params();
     let source = route_source::preselected_source(Some(&params));
     let defaults = preferences.read().hsk_defaults;
-    let initial = use_memo((source, defaults, database), |(source, defaults, database)| {
-        route_source::initial_practice_flow(source.clone(), defaults.clone(), database)
-    });
+    let initial = use_memo(
+        (source, defaults, database),
+        |(source, defaults, database)| {
+            route_source::initial_practice_flow(source.clone(), defaults.clone(), database)
+        },
+    );
     match initial.as_ref() {
         Ok(initial) => html! { <PracticeSetupContent initial={initial.clone()} /> },
-        Err(error) => html! { <p role="alert">{format!("Cannot initialize Practice configuration: {error}")}</p> },
+        Err(error) => html! {
+            <p role="alert">
+                {format!("Cannot initialize Practice configuration: {error}")}
+            </p>
+        },
     }
 }
 
@@ -87,7 +98,9 @@ struct PracticeSetupContentProps {
 
 #[function_component(PracticeSetupContent)]
 fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
-    let database = use_dictionary().database().expect("Ready dictionary required");
+    let database = use_dictionary()
+        .database()
+        .expect("Ready dictionary required");
     let state = use_reducer_eq(SetupState::default);
     let cap_ai = use_ai_runtime();
     let cap_native_image = use_native_image();
@@ -124,7 +137,10 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
             *previous_step.borrow_mut() = *step;
             let animation = changed.then(|| {
                 StageAnimator::new(clock, region, window).play(
-                    StageAnimation::FadeEntrance, 0.18, None, None,
+                    StageAnimation::FadeEntrance,
+                    0.18,
+                    None,
+                    None,
                 )
             });
             move || drop(animation)
@@ -132,7 +148,9 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
     }
     let profiles = use_profile_controls(flow.clone());
     let draft = &flow.draft;
-    let sentence_sources = use_sentence_sources(draft.accepts_saved_sentences() || draft.has_exercise("sentence-builder"));
+    let sentence_sources = use_sentence_sources(
+        draft.accepts_saved_sentences() || draft.has_exercise("sentence-builder"),
+    );
     let on_builder_sentence_source = {
         let flow = flow.clone();
         Callback::from(move |source: BuilderSentenceSource| {
@@ -149,11 +167,19 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
         let flow = flow.clone();
         let database = database.clone();
         Callback::from(move |advanced: bool| {
-            let retained_exercises = flow.draft.exercise_ids.iter()
-                .filter(|code| !exercise_is_registered(&database, code) || exercise_is_quick(&database, code))
+            let retained_exercises = flow
+                .draft
+                .exercise_ids
+                .iter()
+                .filter(|code| {
+                    !exercise_is_registered(&database, code) || exercise_is_quick(&database, code)
+                })
                 .cloned()
                 .collect();
-            flow.dispatch(PracticeSetupAction::SelectPath { advanced, retained_exercises });
+            flow.dispatch(PracticeSetupAction::SelectPath {
+                advanced,
+                retained_exercises,
+            });
         })
     };
     let on_select_step = {
@@ -210,7 +236,9 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
     let selected_variants = draft.active_formats();
     let requirements = SessionRequirements::for_draft(draft, database.exercise_definitions());
     let (image_readiness, on_retry_image) = use_image_readiness(
-        requirements.as_ref().is_ok_and(|value| value.image_generation),
+        requirements
+            .as_ref()
+            .is_ok_and(|value| value.image_generation),
         cap_preferences.image_server_url(),
         cap_native_image.clone(),
     );
@@ -233,7 +261,10 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
     };
     let ai_handle = use_required_service(ServiceKind::Ai, needs_ai);
     let ai_readiness = use_ai_readiness(needs_ai, ai_handle, cap_ai.clone());
-    let speech_requirements = requirements.as_ref().map(|value| value.speech).unwrap_or_default();
+    let speech_requirements = requirements
+        .as_ref()
+        .map(|value| value.speech)
+        .unwrap_or_default();
     let speech_readiness = use_speech_readiness(speech_requirements);
     let speech_status = &speech_readiness.status;
     let material_resolution = use_material_resolution(MaterialInspection {
@@ -272,8 +303,16 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
     };
     let launch = use_launch(on_session_ready);
     let launching = launch.busy();
-    let gate_message = if launching { None } else { eligibility.message().map(str::to_owned) };
-    let pending_label = if launching { None } else { eligibility.pending_label() };
+    let gate_message = if launching {
+        None
+    } else {
+        eligibility.message().map(str::to_owned)
+    };
+    let pending_label = if launching {
+        None
+    } else {
+        eligibility.pending_label()
+    };
     let debug_load_ms = flow.test_duration_ms();
     let matching_tolerance = cap_preferences.matching_mistake_tolerance();
     {
@@ -400,7 +439,7 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
                     sentence_source_label: match &draft.material.sentences {
                         SentenceSource::PersonalSet(id) => sentence_sources.as_ref()
                             .and_then(|result| result.as_ref().ok())
-                            .and_then(|sources| sources.sets.iter().find(|set| set.id == id.as_str()))
+                            .and_then(|sources| sources.sets.iter().find(|set| set.id == id.to_string()))
                             .map(|set| set.name.clone()),
                         _ => None,
                     },
@@ -485,7 +524,15 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
             }
             {if flow.navigation.step != PracticeStep::Summary {
                 if let Some(error) = &profiles.state.error {
-                    html! { <p role="alert" data-practice-profile-error="" class="text-sm text-danger">{error.clone()}</p> }
+                    html! {
+                        <p
+                            role="alert"
+                            data-practice-profile-error=""
+                            class="text-sm text-danger"
+                        >
+                            {error.clone()}
+                        </p>
+                    }
                 } else { Html::default() }
             } else { Html::default() }}
         </section>

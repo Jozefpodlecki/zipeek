@@ -34,10 +34,18 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
     }
     match loaded.preparation {
         WordPreparation::Loading => {
-            html! { <p role="status">{"Loading writing vocabulary..."}</p> }
+            html! {
+                <p role="status">
+                    {"Loading writing vocabulary..."}
+                </p>
+            }
         }
         WordPreparation::Empty => {
-            html! { <p role="alert">{"No eligible characters for this writing configuration. Change the character policy or vocabulary source."}</p> }
+            html! {
+                <p role="alert">
+                    {"No eligible characters for this writing configuration. Change the character policy or vocabulary source."}
+                </p>
+            }
         }
         WordPreparation::Failed(error) => html! {
             <div class="space-y-3" role="alert">
@@ -82,7 +90,11 @@ fn writing_exercise_instance(props: &WritingExerciseInstanceProps) -> Html {
         CharacterPosition::Finished => total.saturating_sub(1),
     };
     let Some(character) = characters.get(index) else {
-        return html! { <p role="alert">{"No eligible characters for writing."}</p> };
+        return html! {
+            <p role="alert">
+                {"No eligible characters for writing."}
+            </p>
+        };
     };
     let on_next = {
         let progress = progress.clone();

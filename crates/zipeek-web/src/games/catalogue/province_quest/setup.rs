@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_exercises::province_quest::{
     Difficulty, GameConfig, LearningSupport, MistakeAllowance, RoundLimit,
 };

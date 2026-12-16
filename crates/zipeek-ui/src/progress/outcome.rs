@@ -34,7 +34,12 @@ pub fn outcome_progress(props: &OutcomeProgressProps) -> Html {
                 let (label, color, mark) = segment.presentation();
                 let class = format!("flex h-4 min-w-0 flex-1 items-center justify-center rounded-sm border border-line text-xs {color}");
                 html! {
-                    <span {class} title={label} aria-label={format!("{} {}: {label}", props.item_label, slot + 1)} data-outcome={label}>
+                    <span
+                        {class}
+                        title={label}
+                        aria-label={format!("{} {}: {label}", props.item_label, slot + 1)}
+                        data-outcome={label}
+                    >
                         {mark}
                     </span>
                 }

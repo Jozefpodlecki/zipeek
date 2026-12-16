@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 
 use crate::app::Route;
 

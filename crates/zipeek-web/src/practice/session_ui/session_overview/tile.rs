@@ -77,8 +77,16 @@ pub fn exercise_card(step: &PracticeStep, current: bool) -> Html {
                 </div>
             }
             {match &step.readiness {
-                ExerciseReadiness::Unavailable(reason) if step.outcome.is_none() => html! { <p class="break-words text-xs text-practice-incorrect">{reason}</p> },
-                ExerciseReadiness::Failed(error) if step.outcome.is_none() => html! { <p class="break-words text-xs text-practice-incorrect">{error.to_string()}</p> },
+                ExerciseReadiness::Unavailable(reason) if step.outcome.is_none() => html! {
+                    <p class="break-words text-xs text-practice-incorrect">
+                        {reason}
+                    </p>
+                },
+                ExerciseReadiness::Failed(error) if step.outcome.is_none() => html! {
+                    <p class="break-words text-xs text-practice-incorrect">
+                        {error.to_string()}
+                    </p>
+                },
                 _ => Html::default(),
             }}
         </li>

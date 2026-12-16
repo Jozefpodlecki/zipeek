@@ -77,7 +77,13 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                 (InspectorMode::Data, "Data", IconData::LUCIDE_TABLE),
                                 (InspectorMode::Structure, "Structure", IconData::LUCIDE_LAYERS),
                                 (InspectorMode::Sql, "SQL", IconData::LUCIDE_TERMINAL),
-                            ].into_iter().map(|(_, label, icon)| NavigationOption { content: Some(html! { <Icon data={icon} width="15px" height="15px" /> }), ..NavigationOption::new(label, label) }).collect::<Vec<_>>()}
+                            ].into_iter().map(|(_, label, icon)| NavigationOption { content: Some(html! {
+                                <Icon
+                                    data={icon}
+                                    width="15px"
+                                    height="15px"
+                                />
+                            }), ..NavigationOption::new(label, label) }).collect::<Vec<_>>()}
                             value={match inspector.mode { InspectorMode::Data => "Data", InspectorMode::Structure => "Structure", InspectorMode::Sql => "SQL" }}
                             on_change={{ let inspector = inspector.clone(); Callback::from(move |value: AttrValue| {
                                 let mode = match value.as_str() { "Data" => InspectorMode::Data, "Structure" => InspectorMode::Structure, "SQL" => InspectorMode::Sql, _ => return };

@@ -32,5 +32,9 @@ pub struct DataTableProps {
 #[function_component(DataTable)]
 pub fn data_table(props: &DataTableProps) -> Html {
     let class = classes!(props.style.class(), props.class.clone());
-    html! { <table {class}>{for props.children.iter()}</table> }
+    html! {
+        <table {class}>
+            {for props.children.iter()}
+        </table>
+    }
 }

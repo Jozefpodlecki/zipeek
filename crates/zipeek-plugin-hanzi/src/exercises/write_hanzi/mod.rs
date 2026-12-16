@@ -11,7 +11,11 @@ use zipeek_plugin_web::practice::ExerciseRenderRequest;
 
 pub fn render(request: &ExerciseRenderRequest<'_>) -> Html {
     let ExerciseConfiguration::WriteHanzi(options) = request.configuration else {
-        return html! { <p role="alert">{"Write Hanzi configuration is missing or invalid."}</p> };
+        return html! {
+            <p role="alert">
+                {"Write Hanzi configuration is missing or invalid."}
+            </p>
+        };
     };
     html! {
         <WriteHanziExercise key={request.step_id.to_owned()}

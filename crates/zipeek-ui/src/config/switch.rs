@@ -27,7 +27,11 @@ fn switch_surface(props: &SwitchProps, variant: &'static str) -> Html {
             <span data-part="content">
                 <span data-part="label">{&props.label}</span>
                 if !props.description.is_empty() {
-                    <span data-part="description">{&props.description}</span>
+                    <span
+                        data-part="description"
+                    >
+                        {&props.description}
+                    </span>
                 }
             </span>
             <SwitchControl checked={props.checked} disabled={props.disabled}

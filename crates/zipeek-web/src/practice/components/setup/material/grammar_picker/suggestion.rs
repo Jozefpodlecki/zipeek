@@ -79,18 +79,29 @@ fn suggestion_content(entry: &GrammarPatternRow, active: bool) -> Html {
             </span>
             <span class="min-w-0 flex-1 space-y-1">
                 <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span class={Typography::Heading.class()}>{entry.short_label.as_deref().unwrap_or(&entry.label)}</span>
+                    <span class={Typography::Heading.class()}>
+                        {entry.short_label.as_deref().unwrap_or(&entry.label)}
+                    </span>
                     if !entry.pinyin.is_empty() { <span class={Typography::Caption.class()}>{&entry.pinyin}</span> }
                 </span>
                 if entry.short_label.is_some() { <span class="block text-sm text-muted">{&entry.label}</span> }
                 if active {
                     if let Some(pattern) = &entry.pattern {
-                        <span data-grammar-structure="" class="block rounded-md border border-line bg-canvas px-2 py-1 text-sm text-accent">{pattern}</span>
+                        <span
+                            data-grammar-structure=""
+                            class="block rounded-md border border-line bg-canvas px-2 py-1 text-sm text-accent"
+                        >
+                            {pattern}
+                        </span>
                     }
                     if let Some((hanzi, translation)) = pattern_by_id(entry.id).and_then(|pattern| pattern.example) {
                         <span data-grammar-example="" class="block border-l-2 border-accent pl-2">
-                            <span class="block text-sm">{hanzi}</span>
-                            <span class="block text-xs text-muted">{translation}</span>
+                            <span class="block text-sm">
+                                {hanzi}
+                            </span>
+                            <span class="block text-xs text-muted">
+                                {translation}
+                            </span>
                         </span>
                     }
                 }

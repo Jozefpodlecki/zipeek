@@ -54,7 +54,7 @@ pub fn reconcile_vocabulary(
     observations
         .iter()
         .map(|observation| {
-            let mut candidates = grouped.remove(&observation.hanzi).unwrap_or_default();
+            let mut candidates = grouped.get(&observation.hanzi).cloned().unwrap_or_default();
             let reported = normalized_pinyin(&observation.pinyin);
             candidates.sort_by_key(|entry| {
                 (

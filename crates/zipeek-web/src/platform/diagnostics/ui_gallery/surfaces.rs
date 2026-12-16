@@ -49,7 +49,10 @@ pub fn surface_examples() -> Html {
     let fraction = (*page + 1) as f64 / 5.0;
     html! {
         <Panel style={PanelStyle::Standard}>
-            <SectionHeader title="Composed surfaces" description="Local search, configuration, paging and notification examples." />
+            <SectionHeader
+                title="Composed surfaces"
+                description="Local search, configuration, paging and notification examples."
+            />
             <ResponsiveGrid style={GridStyle::TwoColumns}>
                 <ConfigSection label="Search surface">
                     <SearchFrame class="flex items-center gap-2 rounded-lg border border-line p-2" show_icon=true>
@@ -61,7 +64,14 @@ pub fn surface_examples() -> Html {
                             placeholder="Enter local text"
                         />
                     </SearchFrame>
-                    <BadgeGroup label="Example metadata"><Badge>{"Vocabulary"}</Badge><Badge>{"HSK"}</Badge></BadgeGroup>
+                    <BadgeGroup label="Example metadata">
+                        <Badge>
+                            {"Vocabulary"}
+                        </Badge>
+                        <Badge>
+                            {"HSK"}
+                        </Badge>
+                    </BadgeGroup>
                 </ConfigSection>
                 <ConfigSection label="Selection surface">
                     <SwitchCard
@@ -73,11 +83,16 @@ pub fn surface_examples() -> Html {
                     />
                     <div class={FlowStyle::ActionRow.class()}>
                         <PageStepper button_class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50" previous_disabled={*page == 0} next_disabled={*page == 4} {on_previous} {on_next}>
-                            <span class={Typography::Caption.class()}>{format!("{} / 5", *page + 1)}</span>
+                            <span class={Typography::Caption.class()}>
+                                {format!("{} / 5", *page + 1)}
+                            </span>
                         </PageStepper>
                     </div>
                     <LinearProgress class="h-2 overflow-hidden rounded-full bg-raised" label="Example page progress" value={((*page + 1) * 20).to_string()}>
-                        <ScaledProgressFill class="h-full w-full origin-left bg-brand-action transition-transform motion-reduce:transition-none" {fraction} />
+                        <ScaledProgressFill
+                            class="h-full w-full origin-left bg-brand-action transition-transform motion-reduce:transition-none"
+                            {fraction}
+                        />
                     </LinearProgress>
                 </ConfigSection>
             </ResponsiveGrid>
@@ -86,7 +101,9 @@ pub fn surface_examples() -> Html {
                     actions={Html::default()} on_mouse_enter={Callback::from(|_: MouseEvent| ())} on_mouse_leave={Callback::from(|_: MouseEvent| ())}
                     on_focus_in={Callback::from(|_: FocusEvent| ())} on_focus_out={Callback::from(|_: FocusEvent| ())} {on_dismiss} />
             } else {
-                <Button variant={ButtonVariant::CompactOutline} on_click={on_show}>{"Restore example notification"}</Button>
+                <Button variant={ButtonVariant::CompactOutline} on_click={on_show}>
+                    {"Restore example notification"}
+                </Button>
             }
         </Panel>
     }

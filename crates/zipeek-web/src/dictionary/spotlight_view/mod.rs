@@ -95,7 +95,12 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
         match result {
             None => html! { <SpotlightStatusView /> },
             Some(Err(error)) => {
-                html! { <SpotlightStatusView error={Some(error.to_string())} on_retry={Some(on_retry.clone())} /> }
+                html! {
+                    <SpotlightStatusView
+                        error={Some(error.to_string())}
+                        on_retry={Some(on_retry.clone())}
+                    />
+                }
             }
             Some(Ok(WordSpotlightData {
                 entry,

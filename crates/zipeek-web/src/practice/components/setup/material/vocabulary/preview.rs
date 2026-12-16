@@ -32,15 +32,47 @@ pub fn material_preview(props: &MaterialPreviewProps) -> Html {
                     else { <Icon data={IconData::LUCIDE_LAYERS} width="17px" /> }
                 </span>
                 if let Some((value, label)) = count {
-                    <span title={label}><span class="sr-only">{format!("{label}: ")}</span><span data-material-count-value="">{value}</span></span>
+                    <span title={label}>
+                        <span class="sr-only">
+                            {format!("{label}: ")}
+                        </span>
+                        <span data-material-count-value="">
+                            {value}
+                        </span>
+                    </span>
                 } else {
-                    <span class="text-muted"><span aria-hidden="true">{"—"}</span><span class="sr-only">{if pending { "Resolving selected material" } else { "Material count unavailable" }}</span></span>
+                    <span class="text-muted">
+                        <span aria-hidden="true">
+                            {"—"}
+                        </span>
+                        <span class="sr-only">
+                            {if pending { "Resolving selected material" } else { "Material count unavailable" }}
+                        </span>
+                    </span>
                 }
             </span>
             if props.show_failures {
                 {match &props.resolution {
-                    Some(Ok(resolution)) => html! { <>{for resolution.failures.iter().map(|error| html! { <p class="text-sm text-danger break-words" role="alert">{error.to_string()}</p> })}</> },
-                    Some(Err(error)) => html! { <p class="text-sm text-danger break-words" role="alert">{error}</p> },
+                    Some(Ok(resolution)) => html! {
+                        <>
+                            {for resolution.failures.iter().map(|error| html! {
+                                <p
+                                    class="text-sm text-danger break-words"
+                                    role="alert"
+                                >
+                                    {error.to_string()}
+                                </p>
+                            })}
+                        </>
+                    },
+                    Some(Err(error)) => html! {
+                        <p
+                            class="text-sm text-danger break-words"
+                            role="alert"
+                        >
+                            {error}
+                        </p>
+                    },
                     None => Html::default(),
                 }}
             }

@@ -16,7 +16,11 @@ pub fn microphone_meter(level: f32) -> Html {
             {for heights.iter().enumerate().map(|(index, factor)| {
                 let height = (4.0 + level * *factor * 28.0).round();
                 html! {
-                    <span key={index} class="w-1 rounded-full bg-brand-action motion-safe:transition-[height] motion-safe:duration-75" style={format!("height:{height}px")} />
+                    <span
+                        key={index}
+                        class="w-1 rounded-full bg-brand-action motion-safe:transition-[height] motion-safe:duration-75"
+                        style={format!("height:{height}px")}
+                    />
                 }
             })}
         </div>
@@ -28,7 +32,14 @@ pub fn speech_feedback(result: &Result<String, SpeechError>) -> Html {
         Ok(value) => html! {
             <div class="flex items-start gap-2 text-sm text-foreground" role="status">
                 <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" />
-                <span><span class="text-muted">{"Heard: "}</span><span lang="zh-CN" class={Typography::Heading.class()}>{value}</span></span>
+                <span>
+                    <span class="text-muted">
+                        {"Heard: "}
+                    </span>
+                    <span lang="zh-CN" class={Typography::Heading.class()}>
+                        {value}
+                    </span>
+                </span>
             </div>
         },
         Err(error) => speech_error(error),

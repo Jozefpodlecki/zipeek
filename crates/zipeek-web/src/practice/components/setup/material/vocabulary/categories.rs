@@ -51,5 +51,19 @@ pub fn category_material(props: &CategoryMaterialProps) -> Html {
     };
     let on_query = { let query = query.clone(); Callback::from(move |value| query.set(value)) };
     let error = catalogue.as_ref().and_then(|result| result.as_ref().err()).cloned();
-    html! { <MaterialPicker id="practice-categories" label="Categories" placeholder="Search categories or parent topics…" {rows} {selected} query={(*query).clone()} {on_query} {on_select} loading={catalogue.is_none()} {error} hint="Selecting a category includes its descendants." /> }
+    html! {
+        <MaterialPicker
+            id="practice-categories"
+            label="Categories"
+            placeholder="Search categories or parent topics…"
+            {rows}
+            {selected}
+            query={(*query).clone()}
+            {on_query}
+            {on_select}
+            loading={catalogue.is_none()}
+            {error}
+            hint="Selecting a category includes its descendants."
+        />
+    }
 }

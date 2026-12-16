@@ -11,7 +11,11 @@ pub struct PlaybackWaveformProps {
 #[function_component(PlaybackWaveform)]
 pub fn playback_waveform(props: &PlaybackWaveformProps) -> Html {
     html! {
-        <span class="flex w-full items-center justify-center gap-3" aria-hidden="true" data-audio-playback-progress={format!("{:.2}", props.progress)}>
+        <span
+            class="flex w-full items-center justify-center gap-3"
+            aria-hidden="true"
+            data-audio-playback-progress={format!("{:.2}", props.progress)}
+        >
             <Icon data={IconData::LUCIDE_PLAY} width="18" height="18" />
             <span class="flex h-9 min-w-0 flex-1 items-center justify-center gap-[2px] overflow-hidden">
                 {for props.peaks.iter().enumerate().map(|(index, peak)| {
@@ -24,7 +28,11 @@ pub fn playback_waveform(props: &PlaybackWaveformProps) -> Html {
                     }
                 })}
             </span>
-            <span class="shrink-0 text-xs tabular-nums text-muted">{format!("{:.1}s", props.duration_seconds)}</span>
+            <span
+                class="shrink-0 text-xs tabular-nums text-muted"
+            >
+                {format!("{:.1}s", props.duration_seconds)}
+            </span>
         </span>
     }
 }

@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use yew_router::prelude::{Navigator, use_navigator};
+use yew_router::prelude::*;
 
 #[hook]
 pub fn use_required_navigator() -> Navigator {

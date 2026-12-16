@@ -152,7 +152,15 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
         });
     }
     if *saved {
-        html! { <span class="sr-only" role="status" data-game-recording="saved">{"Game result saved"}</span> }
+        html! {
+            <span
+                class="sr-only"
+                role="status"
+                data-game-recording="saved"
+            >
+                {"Game result saved"}
+            </span>
+        }
     } else {
         Html::default()
     }

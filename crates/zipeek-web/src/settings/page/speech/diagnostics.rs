@@ -44,15 +44,31 @@ pub fn speech_diagnostics(props: &SpeechDiagnosticsProps) -> Html {
     };
     html! {
         <div class="flex min-w-0 flex-col gap-4 rounded-xl border border-line p-4 sm:p-5">
-            <h3 class={Typography::Heading.class()}>{"Microphone test"}</h3>
-            <p class={Typography::BodyMuted.class()}>{"Speak a short Mandarin phrase."}</p>
+            <h3 class={Typography::Heading.class()}>
+                {"Microphone test"}
+            </h3>
+            <p class={Typography::BodyMuted.class()}>
+                {"Speak a short Mandarin phrase."}
+            </p>
             <div class="mt-auto flex min-h-11 flex-wrap items-center gap-3">
-                <IconButton title={label} label={label} on_click={action} disabled={busy && !recording} class="inline-flex size-10 items-center justify-center gap-2 rounded-lg bg-brand-action font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-theme-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none" data={DataAttributes::default().with("data-speech-test-stt", "")} icon={icon} width="18px" height="18px" />
+                <IconButton
+                    title={label}
+                    label={label}
+                    on_click={action}
+                    disabled={busy && !recording}
+                    class="inline-flex size-10 items-center justify-center gap-2 rounded-lg bg-brand-action font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-theme-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                    data={DataAttributes::default().with("data-speech-test-stt", "")}
+                    icon={icon}
+                    width="18px"
+                    height="18px"
+                />
                 if let SpeechTestPhase::LocalMicrophone { status: MicrophoneStatus::Recording(level), .. } = props.phase {
                     if let Some(level) = level {
                         {microphone_meter(level)}
                     }
-                    <span class="sr-only" role="status">{"Microphone recording in progress"}</span>
+                    <span class="sr-only" role="status">
+                        {"Microphone recording in progress"}
+                    </span>
                 } else if busy && !processing {
                     {speech_activity()}
                 }
@@ -65,7 +81,10 @@ pub fn speech_diagnostics(props: &SpeechDiagnosticsProps) -> Html {
             <div data-speech-stt-status="" class="min-h-10" aria-live="polite">
                 if processing {
                     <div class="flex items-center gap-2 text-sm text-muted" role="status">
-                        <span class="h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" aria-hidden="true" />
+                        <span
+                            class="h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none"
+                            aria-hidden="true"
+                        />
                         {"Transcribing your speech..."}
                     </div>
                 } else if let Some(result) = &props.stt_feedback {

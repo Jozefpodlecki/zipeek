@@ -78,9 +78,19 @@ pub fn cloud_pause_overlay(props: &CloudPauseOverlayProps) -> Html {
                         <dt class="text-xs text-blue-100/70">{if props.round.length.target().is_some() { "Pairs" } else { "Pairs matched" }}</dt>
                         <dd class="mt-1 text-lg font-bold tabular-nums"><span class="inline-flex items-center gap-1">
                             {if let Some(target) = props.round.length.target() {
-                                html! { <>{matched}{" / "}{target}</> }
+                                html! {
+                                    <>
+                                        {matched}
+                                        {" / "}
+                                        {target}
+                                    </>
+                                }
                             } else {
-                                html! { <>{matched}</> }
+                                html! {
+                                    <>
+                                        {matched}
+                                    </>
+                                }
                             }}
                         </span></dd>
                     </div>

@@ -28,12 +28,9 @@ pub use error::DatabaseError;
 #[cfg(not(test))]
 use connections::NativeConnections;
 #[cfg(test)]
-use connections::{
-    NativeConnections, attach_dictionary, checkpoint_personal, export_learning_snapshot,
-    extract_storage_version, memory_connection, open_personal_connection,
-};
+use connections::*;
 #[cfg(test)]
-use query::{execute_json, read_only_query};
+use query::*;
 #[cfg(test)]
 mod tests;
 

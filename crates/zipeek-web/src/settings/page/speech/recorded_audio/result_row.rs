@@ -54,9 +54,13 @@ fn recording_heading(asset: &RecordingAsset, gloss: Option<&str>) -> Html {
     html! {
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                        <span class="text-lg font-semibold break-words">{if asset.is_syllable() { RecordingAsset::display_reading(asset.key()) } else { asset.key().to_owned() }}</span>
+                        <span class="text-lg font-semibold break-words">
+                            {if asset.is_syllable() { RecordingAsset::display_reading(asset.key()) } else { asset.key().to_owned() }}
+                        </span>
                         if !asset.is_syllable() && !asset.readings().is_empty() {
-                            <span lang="zh-Latn-pinyin" class="text-sm text-muted">{asset.readings().iter().map(|reading| RecordingAsset::display_reading(reading)).collect::<Vec<_>>().join(" · ")}</span>
+                            <span lang="zh-Latn-pinyin" class="text-sm text-muted">
+                                {asset.readings().iter().map(|reading| RecordingAsset::display_reading(reading)).collect::<Vec<_>>().join(" · ")}
+                            </span>
                         }
                     </div>
                     if let Some(gloss) = gloss { <div class="text-sm text-muted break-words">{gloss}</div> }
@@ -160,27 +164,79 @@ fn recording_details(asset: &RecordingAsset, controller: &RecordingController) -
     html! { <>
             if controller.expanded() {
                 <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-t border-line pt-2 text-xs">
-                    <dt class="text-muted">{"Archive revision"}</dt><dd class="break-all font-mono">{asset.revision()}</dd>
-                    <dt class="text-muted">{"Archive offset"}</dt><dd>{asset.offset()}</dd>
-                    <dt class="text-muted">{"Bytes"}</dt><dd>{asset.byte_length()}</dd>
-                    <dt class="text-muted">{"Format"}</dt><dd>{"MP3 · audio/mpeg"}</dd>
-                    <dt class="text-muted">{"Export filename"}</dt><dd class="break-all">{asset.filename()}</dd>
+                    <dt class="text-muted">
+                        {"Archive revision"}
+                    </dt>
+                    <dd class="break-all font-mono">
+                        {asset.revision()}
+                    </dd>
+                    <dt class="text-muted">
+                        {"Archive offset"}
+                    </dt>
+                    <dd>
+                        {asset.offset()}
+                    </dd>
+                    <dt class="text-muted">
+                        {"Bytes"}
+                    </dt>
+                    <dd>
+                        {asset.byte_length()}
+                    </dd>
+                    <dt class="text-muted">
+                        {"Format"}
+                    </dt>
+                    <dd>
+                        {"MP3 · audio/mpeg"}
+                    </dd>
+                    <dt class="text-muted">
+                        {"Export filename"}
+                    </dt>
+                    <dd class="break-all">
+                        {asset.filename()}
+                    </dd>
                     if let Some(details) = controller.playback_details() {
-                        <dt class="text-muted">{"Playback provider"}</dt><dd>{&details.provider}</dd>
+                        <dt class="text-muted">
+                            {"Playback provider"}
+                        </dt>
+                        <dd>
+                            {&details.provider}
+                        </dd>
                         if !details.ranges.is_empty() {
-                            <dt class="text-muted">{"Playback ranges"}</dt><dd class="break-words">{&details.ranges}</dd>
+                            <dt class="text-muted">
+                                {"Playback ranges"}
+                            </dt>
+                            <dd class="break-words">
+                                {&details.ranges}
+                            </dd>
                         }
                     }
                     if let MetadataState::Loaded(Ok(info)) = controller.metadata() {
-                        <dt class="text-muted">{"Decoded duration"}</dt><dd>{format!("{:.3} s", info.duration_seconds)}</dd>
-                        <dt class="text-muted">{"Decoder sample rate"}</dt><dd>{format!("{} Hz", info.sample_rate)}</dd>
-                        <dt class="text-muted">{"Channels"}</dt><dd>{info.channels}</dd>
+                        <dt class="text-muted">
+                            {"Decoded duration"}
+                        </dt>
+                        <dd>
+                            {format!("{:.3} s", info.duration_seconds)}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Decoder sample rate"}
+                        </dt>
+                        <dd>
+                            {format!("{} Hz", info.sample_rate)}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Channels"}
+                        </dt>
+                        <dd>
+                            {info.channels}
+                        </dd>
                     }
                 </dl>
                 if controller.decoding() { <LoadingState label="Decoding recording metadata" inline={true} size={SpinnerSize::Compact} /> }
                 if let MetadataState::Loaded(Err(error)) = controller.metadata() {
                     <div class="flex items-center gap-2">
-                        <p role="alert" class="flex-1 text-xs text-danger">{error}</p>
+                        <p role="alert" class="flex-1 text-xs text-danger">
+                            {error}
+                        </p>
                         <IconButton
                             title="Retry metadata decoding"
                             label="Retry metadata decoding"

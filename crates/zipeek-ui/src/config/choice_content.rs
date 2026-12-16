@@ -23,7 +23,11 @@ pub fn choice_content(props: &ChoiceContentProps) -> Html {
                     <span>{left}</span><Icon data={IconData::LUCIDE_ARROW_RIGHT} width="16px" height="16px" /><span>{right}</span>
                 } else {
                     if let Some(icon) = props.icon { <Icon data={icon} width="16px" height="16px" /> }
-                    <span class="flex-1 font-medium">{&props.label}</span>
+                    <span
+                        class="flex-1 font-medium"
+                    >
+                        {&props.label}
+                    </span>
                 }
                 if props.selected && props.show_check { <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /> }
             </span>

@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_ui::typography::Typography;
 
 use crate::app::Route;

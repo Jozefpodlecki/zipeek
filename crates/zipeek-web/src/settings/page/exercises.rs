@@ -125,7 +125,9 @@ pub fn exercise_settings() -> Html {
     };
     html! {
         <section class="min-w-0 space-y-5 rounded-2xl border border-line bg-surface p-4 sm:p-6" data-settings-exercises="">
-            <h2 class={Typography::Subheading.class()}>{"Exercises"}</h2>
+            <h2 class={Typography::Subheading.class()}>
+                {"Exercises"}
+            </h2>
             <fieldset class="space-y-3"><legend class="font-semibold">{"Hanzi text size"}</legend>
                 <div data-settings-choice-grid="" class="grid min-w-0 gap-2">
                     {for ExerciseHanziSize::ALL.into_iter().map(|(value, label)| {
@@ -165,12 +167,20 @@ pub fn exercise_settings() -> Html {
                 </div>
             </fieldset>
             <div class="space-y-2 rounded-xl border border-line p-5 text-center">
-                <p lang="zh-Hans" class={typography.prompt()}>{"我正在学习中文。"}</p>
-                <p class={Typography::BodyMuted.class()}>{"wǒ zhèngzài xuéxí zhōngwén"}</p>
-                <div class="flex flex-wrap justify-center gap-2">{for ["我", "正在", "学习", "中文"].into_iter().map(|word| html! { <span lang="zh-Hans" class={classes!(typography.tile(), "rounded-lg", "border", "border-line", "bg-raised", "px-3", "py-2")}>{word}</span> })}</div>
+                <p lang="zh-Hans" class={typography.prompt()}>
+                    {"我正在学习中文。"}
+                </p>
+                <p class={Typography::BodyMuted.class()}>
+                    {"wǒ zhèngzài xuéxí zhōngwén"}
+                </p>
+                <div class="flex flex-wrap justify-center gap-2">
+                    {for ["我", "正在", "学习", "中文"].into_iter().map(|word| html! { <span lang="zh-Hans" class={classes!(typography.tile(), "rounded-lg", "border", "border-line", "bg-raised", "px-3", "py-2")}>{word}</span> })}
+                </div>
             </div>
             <label class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
-                <span>{"Ambient Hanzi during Practice"}</span>
+                <span>
+                    {"Ambient Hanzi during Practice"}
+                </span>
                 <Checkbox state={CheckState::from(*ambient)} on_change={toggle_ambient} />
             </label>
             <NumberPicker
@@ -183,12 +193,18 @@ pub fn exercise_settings() -> Html {
                 marker={Some("data-ai-generation-retries")}
             />
             <fieldset class="space-y-3 border-t border-line pt-3" data-contextual-illustration-settings="">
-                <legend class="font-semibold">{"Contextual illustrations"}</legend>
+                <legend class="font-semibold">
+                    {"Contextual illustrations"}
+                </legend>
                 <label class="flex items-center justify-between gap-3 text-sm">
-                    <span>{"AI illustrations in Sentence Translation"}</span>
+                    <span>
+                        {"AI illustrations in Sentence Translation"}
+                    </span>
                     <Checkbox state={CheckState::from(illustrations.enabled)} on_change={toggle_illustrations} />
                 </label>
-                <p class={Typography::BodyMuted.class()}>{"Enable only if the image service has sufficient independent resources for concurrent AI and speech. Running image jobs cannot be preempted. Saved personal sentences are not sent for illustration."}</p>
+                <p class={Typography::BodyMuted.class()}>
+                    {"Enable only if the image service has sufficient independent resources for concurrent AI and speech. Running image jobs cannot be preempted. Saved personal sentences are not sent for illustration."}
+                </p>
                 if illustrations.enabled {
                     <ConfigRangeField
                         label="Illustration frequency (%)"
@@ -201,7 +217,9 @@ pub fn exercise_settings() -> Html {
                         slider_id="contextual-illustration-frequency"
                     />
                     <label class="flex items-center justify-between gap-3 text-sm">
-                        <span>{"Prepare next illustration"}</span>
+                        <span>
+                            {"Prepare next illustration"}
+                        </span>
                         <Checkbox state={CheckState::from(illustrations.prefetch)} on_change={prefetch} />
                     </label>
                 }

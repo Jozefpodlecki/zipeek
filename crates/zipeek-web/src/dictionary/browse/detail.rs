@@ -10,7 +10,7 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_core::{WordId, display_pinyin};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
@@ -63,11 +63,20 @@ pub fn browse_detail(props: &BrowseDetailProps) -> Html {
                             <EntryContent entry={entry.clone()} id={props.id} />
                         </>
                     },
-                    Some(Ok(None)) => html! { <p role="status">{"Entry not found"}</p> },
+                    Some(Ok(None)) => html! {
+                        <p role="status">
+                            {"Entry not found"}
+                        </p>
+                    },
                     Some(Err(error)) => html! {
                         <ErrorState error={error.presentation()} on_retry={Some(on_retry.clone())} />
                     },
-                    None => html! { <div class="min-h-40" aria-busy="true" /> },
+                    None => html! {
+                        <div
+                            class="min-h-40"
+                            aria-busy="true"
+                        />
+                    },
                 }}
             </div>
         </section>

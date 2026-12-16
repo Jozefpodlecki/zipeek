@@ -96,11 +96,20 @@ pub fn pitch_contour(props: &PitchContourProps) -> Html {
             <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>{&props.label}</span>
                 <div class="flex items-center gap-2">
-                    <span class="text-xs tabular-nums text-muted">{format!("{:.2} s", props.duration_ms as f32 / 1000.0)}</span>
+                    <span
+                        class="text-xs tabular-nums text-muted"
+                    >
+                        {format!("{:.2} s", props.duration_ms as f32 / 1000.0)}
+                    </span>
                     {props.actions.clone()}
                 </div>
             </div>
-            <svg viewBox="0 0 340 114" role="img" aria-label={summary} class="h-28 w-full text-accent">
+            <svg
+                viewBox="0 0 340 114"
+                role="img"
+                aria-label={summary}
+                class="h-28 w-full text-accent"
+            >
                 {for props.scale.ticks().into_iter().enumerate().map(|(index, value)| {
                     let y = props.scale.y_at(value).to_string();
                     let is_baseline = matches!(props.scale, PitchScale::RelativeSemitones { .. }) && value == 0.0;
@@ -111,14 +120,45 @@ pub fn pitch_contour(props: &PitchContourProps) -> Html {
                     };
                     html! {
                         <g key={index.to_string()}>
-                            <line x1={LEFT.to_string()} x2={(LEFT + WIDTH).to_string()} y1={y.clone()} y2={y.clone()} stroke="currentColor" stroke-opacity={if is_baseline { "0.5" } else { "0.17" }} />
-                            <text x="27" y={y} dy="3" font-size="9" text-anchor="end" fill="currentColor">{label}</text>
+                            <line
+                                x1={LEFT.to_string()}
+                                x2={(LEFT + WIDTH).to_string()}
+                                y1={y.clone()}
+                                y2={y.clone()}
+                                stroke="currentColor"
+                                stroke-opacity={if is_baseline { "0.5" } else { "0.17" }}
+                            />
+                            <text
+                                x="27"
+                                y={y}
+                                dy="3"
+                                font-size="9"
+                                text-anchor="end"
+                                fill="currentColor"
+                            >
+                                {label}
+                            </text>
                         </g>
                     }
                 })}
-                <path d={path.clone()} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path
+                    d={path.clone()}
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
                 <text x={LEFT.to_string()} y="106" font-size="9" fill="currentColor">{"0 s"}</text>
-                <text x={(LEFT + WIDTH).to_string()} y="106" font-size="9" text-anchor="end" fill="currentColor">{format!("{:.2} s", extent as f32 / 1000.0)}</text>
+                <text
+                    x={(LEFT + WIDTH).to_string()}
+                    y="106"
+                    font-size="9"
+                    text-anchor="end"
+                    fill="currentColor"
+                >
+                    {format!("{:.2} s", extent as f32 / 1000.0)}
+                </text>
             </svg>
             if path.is_empty() {
                 <p class="text-xs text-muted">{"No reliable pitch detected."}</p>

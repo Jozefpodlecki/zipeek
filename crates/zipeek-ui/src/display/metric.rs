@@ -17,7 +17,11 @@ pub fn metric_card(props: &MetricCardProps) -> Html {
     html! {
         <div class="min-w-0">
             if props.label_first { <p class={Typography::Caption.class()}>{&props.label}</p> }
-            {props.value_data.apply(html! { <p class={Typography::Metric.class()}>{&props.value}</p> })}
+            {props.value_data.apply(html! {
+                <p class={Typography::Metric.class()}>
+                    {&props.value}
+                </p>
+            })}
             if !props.label_first { <p class={Typography::Caption.class()}>{&props.label}</p> }
         </div>
     }

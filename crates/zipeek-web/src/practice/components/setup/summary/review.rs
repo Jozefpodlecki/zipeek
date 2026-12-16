@@ -81,28 +81,44 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                                         />
                                     </span>
                                     <span class="min-w-0 flex-1">
-                                        <span class="block text-sm font-semibold text-ink">{exercise_label(&id)}</span>
+                                        <span class="block text-sm font-semibold text-ink">
+                                            {exercise_label(&id)}
+                                        </span>
                                         if let Some(detail) = detail {
-                                            <span class="mt-0.5 block text-xs text-muted">{detail}</span>
+                                            <span class="mt-0.5 block text-xs text-muted">
+                                                {detail}
+                                            </span>
                                         }
                                         <span class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                                             if is_matching {
-                                                <span>{format!("{} pairs", props.matching_pairs)}</span>
+                                                <span>
+                                                    {format!("{} pairs", props.matching_pairs)}
+                                                </span>
                                             }
                                             if id == "multiple-choice" {
-                                                <span>{format!("Text: {} options", props.selection_counts.text.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}</span>
+                                                <span>
+                                                    {format!("Text: {} options", props.selection_counts.text.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}
+                                                </span>
                                                 if props.variants.iter().any(|variant| variant.is_mcq() && variant.modalities().1 == QuizModality::Image) {
-                                                    <span>{format!("Image: {} options", props.selection_counts.image.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}</span>
+                                                    <span>
+                                                        {format!("Image: {} options", props.selection_counts.image.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}
+                                                    </span>
                                                 }
                                                 if props.variants.iter().any(|variant| variant.is_mcq() && variant.modalities().1 == QuizModality::Audio) {
-                                                    <span>{format!("Audio: {} options", props.selection_counts.audio.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}</span>
+                                                    <span>
+                                                        {format!("Audio: {} options", props.selection_counts.audio.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}
+                                                    </span>
                                                 }
                                             }
                                             if reversed {
-                                                <span>{"Reversed columns"}</span>
+                                                <span>
+                                                    {"Reversed columns"}
+                                                </span>
                                             }
                                             if id == "character-hunt" {
-                                                <span>{format!("{} difficulty", props.draft.hunt_difficulty.label())}</span>
+                                                <span>
+                                                    {format!("{} difficulty", props.draft.hunt_difficulty.label())}
+                                                </span>
                                             }
                                         </span>
                                     </span>
@@ -155,12 +171,19 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                     </p>
                 }
                 if props.draft.requires_vocabulary() {
-                <p class="mt-2 text-sm font-medium text-ink">{vocabulary_label(&props.draft.material.vocabulary)}</p>
+                <p class="mt-2 text-sm font-medium text-ink">
+                    {vocabulary_label(&props.draft.material.vocabulary)}
+                </p>
                 {match &props.draft.material.vocabulary {
                     VocabularySource::Dictionary(filters) => html! {
                         <div class="mt-2 flex flex-wrap gap-1.5" aria-label="Vocabulary filters">
                             {for filters.categories.iter().map(|category| html! {
-                                <span key={category.clone()} class="rounded-full border border-brand-action/50 bg-brand-action/10 px-2 py-1 text-xs text-ink">{category}</span>
+                                <span
+                                    key={category.clone()}
+                                    class="rounded-full border border-brand-action/50 bg-brand-action/10 px-2 py-1 text-xs text-ink"
+                                >
+                                    {category}
+                                </span>
                             })}
                             {for filters.hsk.iter().map(|band| html! {
                                 <span key={format!("{}-{}", band.system, band.level)} class="rounded-full border border-line bg-surface px-2 py-1 text-xs text-ink">
@@ -225,21 +248,31 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                         </p>
                     },
                     VocabularySource::RecallReview => html! {
-                        <p class="mt-1 text-xs text-muted">{"Current vocabulary with unresolved recall mistakes. The pool is checked when the session starts."}</p>
+                        <p class="mt-1 text-xs text-muted">
+                            {"Current vocabulary with unresolved recall mistakes. The pool is checked when the session starts."}
+                        </p>
                     },
                     VocabularySource::PersonalSet { reference } => html! {
-                        <p class="mt-1 text-xs text-muted">{format!("Saved Word Set: {reference}")}</p>
+                        <p class="mt-1 text-xs text-muted">
+                            {format!("Saved Word Set: {reference}")}
+                        </p>
                     },
                 }}
                 }
                 if material.as_ref().is_some_and(MaterialPlan::requires_grammar) {
-                    <p class="mt-2 text-sm text-ink">{format!("Transformation grammar: {}", grammar_label(props.draft.material.transformation_grammar))}</p>
+                    <p class="mt-2 text-sm text-ink">
+                        {format!("Transformation grammar: {}", grammar_label(props.draft.material.transformation_grammar))}
+                    </p>
                 }
                 if material.as_ref().is_some_and(MaterialPlan::uses_narrative_grammar) {
-                    <p class="mt-2 text-sm text-ink">{format!("Narrative grammar: {}", grammar_label(props.draft.material.narrative_grammar))}</p>
+                    <p class="mt-2 text-sm text-ink">
+                        {format!("Narrative grammar: {}", grammar_label(props.draft.material.narrative_grammar))}
+                    </p>
                 }
                 if material.as_ref().is_some_and(MaterialPlan::has_authored_content) {
-                    <p class="mt-2 text-sm text-muted" data-practice-authored-note="">{"Built-in authored examples (no vocabulary filters or AI generation)."}</p>
+                    <p class="mt-2 text-sm text-muted" data-practice-authored-note="">
+                        {"Built-in authored examples (no vocabulary filters or AI generation)."}
+                    </p>
                 }
             </section>
         </div>

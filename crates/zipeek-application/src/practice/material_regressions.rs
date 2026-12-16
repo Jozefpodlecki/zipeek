@@ -1,10 +1,16 @@
 use std::collections::{BTreeMap, BTreeSet};
+use zipeek_core::material::TextSpan;
+use zipeek_core::material::{MandarinSentenceAssessment, SentenceDraft};
 
 use serde_json::{Value, from_value, json, to_value};
+use zipeek_core::material::{
+    Acceptability, SentenceAnalysis, SentenceOrigin, VocabularyObservation,
+};
 use zipeek_core::{Word, WordId};
-use zipeek_core::material::{Acceptability, SentenceAnalysis, SentenceOrigin, VocabularyObservation};
 use zipeek_db::sentence_bank::SentenceRecord;
-use zipeek_exercises::material::{BuilderSentenceSource, MaterialPlan, PreparationKind, SentenceSource};
+use zipeek_exercises::material::{
+    BuilderSentenceSource, MaterialPlan, PreparationKind, SentenceSource,
+};
 use zipeek_exercises::practice_draft::{
     DictionaryFilters, PracticeDraft, VocabularyCollectionRef, VocabularyCombination,
     VocabularyMaterial, VocabularySource,
@@ -15,9 +21,9 @@ use super::session::{
     decode_stored_session, encode_stored_session,
 };
 use super::{
-    BuilderSentenceSnapshot, SentenceSnapshot, GrammarMaterialEdit, GrammarSelection, MaterialResolution, MaterialValidationFailure,
-    PracticeExerciseOptions, PracticeMaterial, SessionVocabulary, VocabularyPopulation,
-    restore_profile_material,
+    BuilderSentenceSnapshot, GrammarMaterialEdit, GrammarSelection, MaterialResolution,
+    MaterialValidationFailure, PracticeExerciseOptions, PracticeMaterial, SentenceSnapshot,
+    SessionVocabulary, VocabularyPopulation, restore_profile_material,
 };
 
 fn ids(first: i64, last: i64) -> BTreeSet<WordId> {
@@ -119,7 +125,8 @@ fn empty_intersection_never_resolves_to_unrestricted_dictionary_material() {
                 dictionary_eligible: 80,
                 ..Default::default()
             },
-        ).unwrap();
+        )
+        .unwrap();
         assert!(resolution.vocabulary.is_empty());
         assert_eq!(resolution.eligible_vocabulary, 0);
         assert!(!resolution.ready());
@@ -445,13 +452,24 @@ fn composed_acquired_and_recall_material_retain_exercise_restrictions() {
 #[test]
 fn saved_builder_is_independent_of_generated_transformation() {
     let mut draft = PracticeDraft::default();
-    draft.exercise_ids = ["sentence-builder", "sentence-transformation"].map(str::to_owned).into_iter().collect();
+    draft.exercise_ids = ["sentence-builder", "sentence-transformation"]
+        .map(str::to_owned)
+        .into_iter()
+        .collect();
     draft.material.builder_sentences = BuilderSentenceSource::Saved(SentenceSource::AllSaved);
     let plan = MaterialPlan::from_draft(&draft).unwrap();
     assert!(plan.vocabulary.is_some());
-    assert_eq!(plan.sentences, Some(SentenceSource::GeneratedFromVocabulary));
+    assert_eq!(
+        plan.sentences,
+        Some(SentenceSource::GeneratedFromVocabulary)
+    );
     assert_eq!(plan.builder_sentences, Some(SentenceSource::AllSaved));
-    assert!(plan.exercises.iter().any(|entry| entry.exercise_id == "sentence-builder" && entry.preparation == PreparationKind::SavedBuilder));
+    assert!(
+        plan.exercises
+            .iter()
+            .any(|entry| entry.exercise_id == "sentence-builder"
+                && entry.preparation == PreparationKind::SavedBuilder)
+    );
     draft.exercise_ids.remove("sentence-transformation");
     let plan = MaterialPlan::from_draft(&draft).unwrap();
     assert!(plan.vocabulary.is_none());
@@ -470,29 +488,50 @@ fn older_material_defaults_to_authored_builder() {
 #[test]
 fn saved_builder_preparation_survives_storage_and_replay() {
     let record = SentenceRecord {
-        id: "00000000000000000000000000000001".into(),
+        id: "1".into(),
         revision: "1".into(),
         origin: SentenceOrigin::Manual,
-        hanzi: "我去学校。".into(),
-        intended_meaning: Some("I go to school.".into()),
-        acceptability: Acceptability::Natural,
-        explanation: "Natural statement.".into(),
-        pinyin: "Wǒ qù xuéxiào.".into(),
-        analysis: SentenceAnalysis {
-            translation: "I go to school.".into(),
-            alternatives: vec!["I am going to school.".into()],
-            features: vec!["Subject–verb–object".into()],
-            nuance: vec!["The tense depends on context.".into()],
-            difficulty: "beginner".into(),
-            estimated_hsk: Some(1),
-            rationale: "Basic verb phrase.".into(),
-            vocabulary: [("我", "wǒ", "I"), ("去", "qù", "go"), ("学校", "xuéxiào", "school")]
-                .into_iter().map(|(hanzi, pinyin, meaning)| VocabularyObservation {
-                    hanzi: hanzi.into(), pinyin: pinyin.into(), meaning: meaning.into(),
-                }).collect(),
-            grammar: vec![],
-            notes: vec!["Use context for tense.".into()],
-        },
+        draft: SentenceDraft::new_mandarin(
+            "\u{6211}\u{53bb}\u{5b66}\u{6821}\u{3002}",
+            Some("I go to school."),
+        )
+        .unwrap(),
+        mandarin_assessment: Some(MandarinSentenceAssessment {
+            acceptability: Acceptability::Natural,
+            explanation: "Natural statement.".into(),
+            pinyin: "Wǒ qù xuéxiào.".into(),
+            analysis: SentenceAnalysis {
+                translation: "I go to school.".into(),
+                alternatives: vec!["I am going to school.".into()],
+                features: vec!["Subject–verb–object".into()],
+                nuance: vec!["The tense depends on context.".into()],
+
+                estimated_hsk: Some(1),
+                rationale: "Basic verb phrase.".into(),
+                vocabulary: [
+                    ("我", "wǒ", "I"),
+                    ("去", "qù", "go"),
+                    ("学校", "xuéxiào", "school"),
+                ]
+                .into_iter()
+                .enumerate()
+                .map(
+                    |(position, (hanzi, pinyin, meaning))| VocabularyObservation {
+                        span: TextSpan::new(
+                            position as u32,
+                            position as u32 + hanzi.chars().count() as u32,
+                        )
+                        .unwrap(),
+                        hanzi: hanzi.into(),
+                        pinyin: pinyin.into(),
+                        meaning: meaning.into(),
+                    },
+                )
+                .collect(),
+                grammar: vec![],
+                notes: vec!["Use context for tense.".into()],
+            },
+        }),
     };
     let source = SentenceSnapshot::new(vec![record]).unwrap();
     let snapshot = BuilderSentenceSnapshot::prepare(&source).unwrap().unwrap();
@@ -504,15 +543,28 @@ fn saved_builder_preparation_survives_storage_and_replay() {
     let mut draft = PracticeDraft::default();
     draft.exercise_ids = ["sentence-builder".to_owned()].into_iter().collect();
     draft.material.builder_sentences = BuilderSentenceSource::Saved(SentenceSource::AllSaved);
-    let launch = SessionLaunchRequest::new(draft, PracticeExerciseOptions::default(), 0, 5000).unwrap();
+    let launch =
+        SessionLaunchRequest::new(draft, PracticeExerciseOptions::default(), 0, 5000).unwrap();
     assert!(!launch.plan().requires_text_ai());
     let id: PracticeSessionId = "018f0000-0000-7000-8000-000000000001".parse().unwrap();
-    let session = launch.prepare(id.clone(), 17, SessionVocabulary::none(), None, Some(snapshot.clone())).unwrap();
+    let session = launch
+        .prepare(
+            id.clone(),
+            17,
+            SessionVocabulary::none(),
+            None,
+            Some(snapshot.clone()),
+        )
+        .unwrap();
     let encoded = encode_stored_session(&session).unwrap();
     let mut restored = decode_stored_session(id.as_str(), &encoded).unwrap();
     assert_eq!(restored, session);
-    while !restored.is_completed() { restored.skip_current().unwrap(); }
-    let replay = restored.replay("018f0000-0000-7000-8000-000000000002".parse().unwrap(), 29).unwrap();
+    while !restored.is_completed() {
+        restored.skip_current().unwrap();
+    }
+    let replay = restored
+        .replay("018f0000-0000-7000-8000-000000000002".parse().unwrap(), 29)
+        .unwrap();
     assert_eq!(replay.builder_sentences, Some(snapshot));
     assert_eq!(replay.material, restored.material);
 }

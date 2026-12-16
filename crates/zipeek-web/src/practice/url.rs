@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use yew_router::prelude::Location;
+use yew_router::prelude::*;
 use zipeek_core::practice::{ParsedPracticeQuery, QueryWarning};
 
 pub fn read_query(location: &Location) -> ParsedPracticeQuery {

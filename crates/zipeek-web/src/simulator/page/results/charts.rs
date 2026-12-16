@@ -34,19 +34,25 @@ pub fn stage_chart(props: &StageChartProps) -> Html {
                     />
                     {&props.label}
                 </h5>
-                <span class="text-xs tabular-nums text-muted">{format!("{total} items")}</span>
+                <span class="text-xs tabular-nums text-muted">
+                    {format!("{total} items")}
+                </span>
             </div>
             <div class="mt-3 grid grid-cols-7 gap-2">
                 {for props.counts.iter().enumerate().map(|(index, count)| {
                     let height = 100.0 * *count as f64 / maximum as f64;
                     html! {
                         <div key={index} class="min-w-0 text-center" title={format!("Day {}: {} items", index + 1, count)}>
-                            <span class="text-xs font-semibold tabular-nums text-ink">{count}</span>
+                            <span class="text-xs font-semibold tabular-nums text-ink">
+                                {count}
+                            </span>
                             <div class="mt-1 flex h-20 items-end overflow-hidden rounded bg-raised">
                                 <div class="w-full rounded-t bg-accent/80 transition-[height] duration-200 motion-reduce:transition-none"
                                     style={format!("height: {height:.2}%")} />
                             </div>
-                            <span class="mt-1 block text-xs text-muted">{format!("D{}", index + 1)}</span>
+                            <span class="mt-1 block text-xs text-muted">
+                                {format!("D{}", index + 1)}
+                            </span>
                         </div>
                     }
                 })}
@@ -94,19 +100,25 @@ pub fn activity_timeline(props: &ActivityTimelineProps) -> Html {
                     let game_share = if total == 0 { 0.0 } else { 100.0 * *games as f64 / total as f64 };
                     html! {
                         <div key={month.clone()} class="min-w-0 text-center" title={format!("{}: {} practice sessions, {} games", month, practice, games)}>
-                            <span class="text-xs font-semibold tabular-nums text-ink">{total}</span>
+                            <span class="text-xs font-semibold tabular-nums text-ink">
+                                {total}
+                            </span>
                             <div class="mt-1 flex h-24 items-end rounded bg-raised">
                                 <div class="flex w-full flex-col justify-end overflow-hidden rounded-t bg-accent/70"
                                     style={format!("height: {height:.2}%")}>
                                     <div class="w-full bg-accent" style={format!("height: {game_share:.2}%")} />
                                 </div>
                             </div>
-                            <span class="mt-1 block truncate text-xs text-muted">{month}</span>
+                            <span class="mt-1 block truncate text-xs text-muted">
+                                {month}
+                            </span>
                         </div>
                     }
                 })}
             </div>
-            <p class="mt-2 text-xs text-muted">{"Practice and game sessions per calendar month (UTC)."}</p>
+            <p class="mt-2 text-xs text-muted">
+                {"Practice and game sessions per calendar month (UTC)."}
+            </p>
         </section>
     }
 }
@@ -196,12 +208,20 @@ pub fn daily_activity_chart(props: &ActivityTimelineProps) -> Html {
         <section class="space-y-2 rounded-xl border border-line bg-surface p-4" data-simulator-daily-chart="">
             <h4 class="font-semibold text-ink">{"Daily generated activity (UTC)"}</h4>
             <div class={classes!("relative", "h-64", if *unavailable { Some("hidden") } else { None })}>
-                <canvas ref={canvas} role="img" aria-label="Stacked bars of generated Practice and game sessions on active days" />
+                <canvas
+                    ref={canvas}
+                    role="img"
+                    aria-label="Stacked bars of generated Practice and game sessions on active days"
+                />
             </div>
             if *unavailable {
-                <p class={Typography::Caption.class()}>{"Chart unavailable. Monthly activity and the generated session list remain available below."}</p>
+                <p class={Typography::Caption.class()}>
+                    {"Chart unavailable. Monthly activity and the generated session list remain available below."}
+                </p>
             }
-            <p class={Typography::Caption.class()}>{"Days with generated activity only; counts are generated, not committed."}</p>
+            <p class={Typography::Caption.class()}>
+                {"Days with generated activity only; counts are generated, not committed."}
+            </p>
         </section>
     }
 }

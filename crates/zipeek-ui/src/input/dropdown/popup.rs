@@ -6,7 +6,7 @@ use crate::feedback::{Spinner, SpinnerSize};
 use crate::input::{ListOption, ListOptionKind, OptionList, OptionListKind};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use web_sys::wasm_bindgen::JsCast;
-use web_sys::{EventTarget, HtmlElement, Node, ShowPopoverOptions};
+use web_sys::{EventTarget, HtmlElement, Node, ShowPopoverOptions, console, window};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -77,7 +77,7 @@ impl Dropdown {
             let options = ShowPopoverOptions::new();
             options.set_source(&anchor);
             if let Err(error) = popup.show_popover_with_options(&options) {
-                web_sys::console::error_1(&error);
+                console::error_1(&error);
                 self.interaction.dispatch(DropdownAction::Close);
                 return;
             }
@@ -90,10 +90,8 @@ impl Dropdown {
             && let Some(popup) = self.popup.cast::<HtmlElement>()
             && let Err(error) = popup.hide_popover()
         {
-            web_sys::console::error_1(&error);
+            console::error_1(&error);
         }
-        // A native dismissal may have occurred before its queued toggle event.
-        // Reflect the real browser state, including a failed hide operation.
         if self.is_open() {
             self.sync_toggle();
         } else {
@@ -116,9 +114,6 @@ impl Dropdown {
     pub fn on_blur(&self) -> Callback<FocusEvent> {
         let dropdown = self.clone();
         Callback::from(move |event: FocusEvent| {
-            // A null related target can be a touch interaction or scrollbar
-            // within the popup. Native light dismissal handles outside taps;
-            // focusin/window blur below handle real focus transfers.
             if let Some(next) = event.related_target().and_then(|target| target.dyn_into::<Node>().ok())
                 && !dropdown.contains_node(&next)
             {
@@ -128,7 +123,6 @@ impl Dropdown {
     }
 
     fn sync_toggle(&self) {
-        // Read actual visibility, not the event's potentially obsolete state.
         self.interaction.dispatch(DropdownAction::VisibilityChanged(self.is_open()));
     }
 
@@ -137,7 +131,7 @@ impl Dropdown {
     }
 
     fn place(&self, anchor: &HtmlElement, popup: &HtmlElement) {
-        let Some(window) = web_sys::window() else {
+        let Some(window) = window() else {
             return;
         };
         let Some(layout_height) = window.inner_height().ok().and_then(|value| value.as_f64()) else {
@@ -164,7 +158,7 @@ impl Dropdown {
         let popup_height = (if upward { above } else { below }).min(320.0);
         let anchor_name = format!("--{}", self.id);
         if let Err(error) = anchor.style().set_property("anchor-name", &anchor_name) {
-            web_sys::console::error_1(&error);
+            console::error_1(&error);
         }
         let style = format!(
             "--dropdown-anchor:{anchor_name};--dropdown-left:{popup_left}px;--dropdown-top:{}px;--dropdown-bottom:{}px;--dropdown-width:{popup_width}px;--dropdown-height:{popup_height}px;--dropdown-x-offset:{}px",
@@ -173,10 +167,10 @@ impl Dropdown {
             popup_left - rect.left(),
         );
         if let Err(error) = popup.set_attribute("style", &style) {
-            web_sys::console::error_1(&error);
+            console::error_1(&error);
         }
         if let Err(error) = popup.set_attribute("data-placement", if upward { "top" } else { "bottom" }) {
-            web_sys::console::error_1(&error);
+            console::error_1(&error);
         }
     }
 
@@ -216,7 +210,7 @@ impl Dropdown {
     }
 
     fn open_listeners(&self) -> Vec<ScopedListener> {
-        let Some(window) = web_sys::window() else {
+        let Some(window) = window() else {
             return Vec::new();
         };
         let mut targets = vec![
@@ -413,8 +407,20 @@ pub fn dropdown_popup(props: &DropdownPopupProps) -> Html {
         let children = group.iter().enumerate().map(|(index, option)| render_option(start + index, option));
         if let Some(label) = &group[0].group {
             html! {
-                <div key={start.to_string()} role="group" aria-label={label.clone()} data-part="option-group" class="min-w-0">
-                    <div aria-hidden="true" data-part="group-label" class="px-2 py-2 text-xs font-semibold text-muted">{label.clone()}</div>
+                <div
+                    key={start.to_string()}
+                    role="group"
+                    aria-label={label.clone()}
+                    data-part="option-group"
+                    class="min-w-0"
+                >
+                    <div
+                        aria-hidden="true"
+                        data-part="group-label"
+                        class="px-2 py-2 text-xs font-semibold text-muted"
+                    >
+                        {label.clone()}
+                    </div>
                     {for children}
                 </div>
             }

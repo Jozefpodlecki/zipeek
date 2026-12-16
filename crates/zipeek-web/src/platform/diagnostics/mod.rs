@@ -169,7 +169,12 @@ pub fn debug_page() -> Html {
                 <h3 class={Typography::Heading.class()}>{"Application"}</h3>
                 <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                     <dt class="text-muted">{"Build"}</dt><dd>{"Debug"}</dd>
-                    <dt class="text-muted">{"Preferences"}</dt><dd>{if preferences_saved { "Saved · Schema v1" } else { "Not saved" }}</dd>
+                    <dt class="text-muted">
+                        {"Preferences"}
+                    </dt>
+                    <dd>
+                        {if preferences_saved { "Saved · Schema v1" } else { "Not saved" }}
+                    </dd>
                     <dt class="text-muted">{"Theme"}</dt><dd>{preset.name()}</dd>
                     <dt class="text-muted">{"Layout"}</dt><dd>{density.name()}</dd>
                 </dl>
@@ -178,9 +183,24 @@ pub fn debug_page() -> Html {
             <section class="space-y-2 border-t border-line pt-3">
                 <h3 class={Typography::Heading.class()}>{"AI configuration"}</h3>
                 <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-                    <dt class="text-muted">{"Endpoint"}</dt><dd class="break-all">{config.url}</dd>
-                    <dt class="text-muted">{"Model"}</dt><dd class="break-all">{if config.model.is_empty() { "Not configured" } else { config.model.as_str() }}</dd>
-                    <dt class="text-muted">{"API key present"}</dt><dd>{if config.key_present { "Yes, tab memory" } else { "No" }}</dd>
+                    <dt class="text-muted">
+                        {"Endpoint"}
+                    </dt>
+                    <dd class="break-all">
+                        {config.url}
+                    </dd>
+                    <dt class="text-muted">
+                        {"Model"}
+                    </dt>
+                    <dd class="break-all">
+                        {if config.model.is_empty() { "Not configured" } else { config.model.as_str() }}
+                    </dd>
+                    <dt class="text-muted">
+                        {"API key present"}
+                    </dt>
+                    <dd>
+                        {if config.key_present { "Yes, tab memory" } else { "No" }}
+                    </dd>
                 </dl>
             </section>
             </>

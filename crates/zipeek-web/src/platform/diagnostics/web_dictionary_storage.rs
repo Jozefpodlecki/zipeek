@@ -47,9 +47,23 @@ pub fn web_dictionary_storage() -> Html {
                     </dl>
                 }
             } else if matches!(status, DatabaseStatus::Loading) {
-                html! { <p role="status" class={Typography::BodyMuted.class()}>{"Loading dictionary location…"}</p> }
+                html! {
+                    <p
+                        role="status"
+                        class={Typography::BodyMuted.class()}
+                    >
+                        {"Loading dictionary location…"}
+                    </p>
+                }
             } else {
-                html! { <p role="status" class={Typography::BodyMuted.class()}>{"Dictionary location unavailable."}</p> }
+                html! {
+                    <p
+                        role="status"
+                        class={Typography::BodyMuted.class()}
+                    >
+                        {"Dictionary location unavailable."}
+                    </p>
+                }
             }}
             {if let Some(error) = &*action_error {
                 html! { <p role="alert" class="text-sm text-danger">{error}</p> }

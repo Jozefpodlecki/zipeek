@@ -1,13 +1,10 @@
 use crate::platform::ai::ai_failure_message;
 use thiserror::Error;
-use uuid::Uuid;
 use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
-use zipeek_core::material::{
-    Revision, SentenceDraft, SentenceMaterial, SentenceOrigin, SentenceSet, ValidatedSentence,
-};
+use zipeek_core::material::*;
 use zipeek_db::sentence_bank::{
-    SentenceBankMutation, SentenceBankQuery, SentenceBankResponse, SentenceRecord,
-    SentenceSetRecord, SetTarget,
+    NewSentence, NewSentenceSet, SentenceBankMutation, SentenceBankQuery, SentenceBankResponse,
+    SentenceRecord, SentenceSetRecord, SetTarget,
 };
 use zipeek_services::{ServiceError, database::DatabaseService};
 
@@ -15,8 +12,9 @@ use crate::platform::ai::AiRuntime;
 
 pub const PAGE_SIZE: u32 = 25;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BankSnapshot {
+    pub writing_profile: DictionaryWritingProfile,
     pub sets: Vec<SentenceSetRecord>,
     pub selected: Option<String>,
     pub sentences: Vec<SentenceRecord>,
@@ -39,17 +37,16 @@ pub enum BankError {
     UnexpectedResponse,
     #[error("Invalid Sentence Set: {0}")]
     InvalidSet(String),
-    #[error("Enter a valid Mandarin sentence and optional context ({0})")]
+    #[error("Enter valid written forms and optional context ({0})")]
     InvalidDraft(String),
     #[error("Sentence assessment failed: {0}")]
     Assessment(String),
-    #[error("Unable to allocate a personal identifier")]
-    InvalidIdentity,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Review {
     Assessed(SentenceAssessment),
+    Unassessed(Box<ValidatedSentence>),
     Existing {
         draft: SentenceDraft,
         sentence: Box<SentenceRecord>,
@@ -63,10 +60,10 @@ pub enum SaveContent {
 }
 
 impl SaveContent {
-    pub fn hanzi(&self) -> &str {
+    pub fn text(&self) -> &str {
         match self {
-            Self::New(content) => content.draft().hanzi(),
-            Self::Existing(sentence) => &sentence.hanzi,
+            Self::New(content) => content.draft().text(),
+            Self::Existing(sentence) => sentence.draft.text(),
         }
     }
 }
@@ -87,6 +84,7 @@ impl BankController {
         selected: Option<String>,
         offset: u32,
     ) -> Result<BankSnapshot, BankError> {
+        let writing_profile = self.database.dictionary_writing_profile().await?;
         let SentenceBankResponse::Sets(sets) = self
             .database
             .sentence_bank_query(SentenceBankQuery::ListSets)
@@ -118,6 +116,7 @@ impl BankController {
             None => (None, Vec::new(), 0),
         };
         Ok(BankSnapshot {
+            writing_profile,
             sets,
             selected,
             sentences,
@@ -126,41 +125,56 @@ impl BankController {
     }
 
     pub async fn create_set(&self, name: &str) -> Result<String, BankError> {
-        let id = Uuid::now_v7()
-            .simple()
-            .to_string()
-            .parse()
-            .map_err(|_| BankError::InvalidIdentity)?;
-        let set = SentenceSet::new(id, name, Revision::INITIAL, Vec::new())
-            .map_err(|error| BankError::InvalidSet(format!("{error:?}")))?;
-        let record = SentenceSetRecord::from(&set);
-        let id = record.id.clone();
-        self.database
-            .sentence_bank_mutate(SentenceBankMutation::CreateSet { set: record })
-            .await?;
-        Ok(id)
+        let SentenceBankResponse::Sets(mut sets) = self
+            .database
+            .sentence_bank_mutate(SentenceBankMutation::CreateSet {
+                set: NewSentenceSet {
+                    name: name.trim().to_owned(),
+                    members: Vec::new(),
+                },
+            })
+            .await?
+        else {
+            return Err(BankError::UnexpectedResponse);
+        };
+        match sets.pop() {
+            Some(set) if sets.is_empty() => Ok(set.id),
+            _ => Err(BankError::UnexpectedResponse),
+        }
     }
 
-    pub async fn assess(&self, hanzi: &str, context: &str) -> Result<Review, BankError> {
-        let draft = SentenceDraft::new(hanzi, Some(context))
-            .map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
+    pub async fn assess(&self, draft: SentenceDraft) -> Result<Review, BankError> {
+        let profile = self.database.dictionary_writing_profile().await?;
+        if draft.forms().iter().any(|form| !profile.admits(form)) {
+            return Err(BankError::InvalidDraft(
+                "Written form is not in the installed dictionary registry".into(),
+            ));
+        }
         let SentenceBankResponse::Sentences(mut existing) = self
             .database
             .sentence_bank_query(SentenceBankQuery::FindSentence {
-                hanzi: draft.hanzi().to_owned(),
+                form: draft.primary_form().clone(),
             })
             .await?
         else {
             return Err(BankError::UnexpectedResponse);
         };
         match existing.len() {
-            0 => self
-                .ai
-                .assess_sentence(&draft)
-                .await
-                .map_err(ai_failure_message)
-                .map(Review::Assessed)
-                .map_err(BankError::Assessment),
+            0 if draft.primary_form().language_code().as_str() != "cmn" => {
+                let content = ValidatedSentence::new(draft, None)
+                    .map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
+                Ok(Review::Unassessed(Box::new(content)))
+            }
+            0 => {
+                SentenceDraft::new_mandarin(draft.text(), draft.intended_meaning())
+                    .map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
+                self.ai
+                    .assess_sentence(&draft)
+                    .await
+                    .map_err(ai_failure_message)
+                    .map(Review::Assessed)
+                    .map_err(BankError::Assessment)
+            }
             1 => {
                 let sentence = existing.pop().ok_or(BankError::UnexpectedResponse)?;
                 Ok(Review::Existing {
@@ -184,14 +198,19 @@ impl BankController {
         };
         let change = match content {
             SaveContent::New(content) => {
-                let id = Uuid::now_v7()
-                    .simple()
-                    .to_string()
-                    .parse()
-                    .map_err(|_| BankError::InvalidIdentity)?;
-                let material = SentenceMaterial::new(id, Revision::INITIAL, origin, *content);
+                let profile = self.database.dictionary_writing_profile().await?;
+                if content
+                    .draft()
+                    .forms()
+                    .iter()
+                    .any(|form| !profile.admits(form))
+                {
+                    return Err(BankError::InvalidDraft(
+                        "Written forms no longer match the installed dictionary registry".into(),
+                    ));
+                }
                 SentenceBankMutation::InsertSentence {
-                    sentence: Box::new(SentenceRecord::from(&material)),
+                    sentence: Box::new(NewSentence::new(origin, &content)),
                     add_to: Some(target),
                 }
             }

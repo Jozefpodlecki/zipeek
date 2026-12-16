@@ -89,7 +89,9 @@ pub fn grammar_material(props: &GrammarMaterialProps) -> Html {
                     })}
                 </div>
             }
-            <p class={Typography::Caption.class()}>{format!("Choose patterns for {label}. Use all patterns or select a focused subset.")}</p>
+            <p class={Typography::Caption.class()}>
+                {format!("Choose patterns for {label}. Use all patterns or select a focused subset.")}
+            </p>
             <GrammarPatternPicker
                 key={key}
                 selected={selection}

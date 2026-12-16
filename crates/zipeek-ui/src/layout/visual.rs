@@ -115,7 +115,11 @@ pub fn visual_media(props: &VisualMediaProps) -> Html {
     html! {
         <div class="activity-visual-media" data-visual-load={(*load).name()}>
             if props.show_loading && *load == VisualLoad::Pending {
-                <LoadingState label="Loading illustration" size={SpinnerSize::Compact} class="absolute inset-0 grid place-items-center" />
+                <LoadingState
+                    label="Loading illustration"
+                    size={SpinnerSize::Compact}
+                    class="absolute inset-0 grid place-items-center"
+                />
             }
             <img
                 crossorigin="anonymous"

@@ -176,7 +176,11 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
                 <details class="rounded-lg border border-line p-3 text-sm" data-generation-retry-history="">
                     <summary class="cursor-pointer">{"Previous attempts"}</summary>
                     <ol class="mt-2 list-decimal space-y-1 pl-5">
-                        {for failure.previous_attempts.iter().map(|attempt| html! { <li class="break-words">{format!("{}: {}", attempt.stage.label(), attempt.message)}</li> })}
+                        {for failure.previous_attempts.iter().map(|attempt| html! {
+                            <li class="break-words">
+                                {format!("{}: {}", attempt.stage.label(), attempt.message)}
+                            </li>
+                        })}
                     </ol>
                 </details>
             }

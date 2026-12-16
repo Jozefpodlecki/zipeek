@@ -261,7 +261,14 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                                 on_retry={Some(retry.clone())}
                             />
                         },
-                        Some(Ok(_)) if choices.is_empty() => html! { <p role="status" class="p-2 text-xs text-muted">{"No matching filters"}</p> },
+                        Some(Ok(_)) if choices.is_empty() => html! {
+                            <p
+                                role="status"
+                                class="p-2 text-xs text-muted"
+                            >
+                                {"No matching filters"}
+                            </p>
+                        },
                         Some(Ok(_)) => html! {
                             <ul class="mt-1 space-y-0.5" aria-label="Vocabulary filter suggestions">
                                 {for choices.iter().enumerate().filter_map(|(index, choice)| {

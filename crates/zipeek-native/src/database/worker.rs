@@ -1,15 +1,9 @@
-use super::connections::{
-    NativeConnections, checkpoint_personal, commit_history, dictionary_candidate, dictionary_path,
-    export_learning_snapshot, open_dictionary_connection, open_personal_connection,
-    personal_connection, validate_dictionary_schema,
-};
-use super::lifecycle::{QueryControl, QueryWorkerGuard};
+use super::connections::*;
+use super::lifecycle::*;
 use super::profiling::QueryDiagnostics;
-use super::query::{
-    execute_interactive_json, execute_json, execute_queued_json, export_query_file,
-};
-use super::storage;
+use super::query::*;
 use super::schema_validation::SchemaValidation;
+use super::storage;
 use super::{
     DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource, fts, reset,
     wal::RecoveryCandidate,
@@ -82,11 +76,18 @@ pub enum Request {
         SentenceBankQuery,
         oneshot::Sender<Result<SentenceBankResponse, String>>,
     ),
-    SentenceBankMutate(SentenceBankMutation, oneshot::Sender<Result<(), String>>),
+    SentenceBankMutate(
+        SentenceBankMutation,
+        oneshot::Sender<Result<SentenceBankResponse, String>>,
+    ),
     ResetPersonal(oneshot::Sender<Result<(), String>>),
 }
 
-pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths, schema_validation: SchemaValidation) {
+pub fn worker(
+    mut rx: mpsc::Receiver<Request>,
+    paths: DatabasePaths,
+    schema_validation: SchemaValidation,
+) {
     let DatabasePaths {
         dictionary: source,
         personal,
@@ -103,7 +104,9 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths, schema_vali
     #[cfg(all(feature = "refinement", debug_assertions))]
     let mut refinement_schema_validated = false;
     if schema_validation == SchemaValidation::Operational {
-        eprintln!("WARN Exhaustive dictionary schema validation skipped at native startup; use zipeek-cli dictionary check. Refinement writes still require the full contract.");
+        eprintln!(
+            "WARN Exhaustive dictionary schema validation skipped at native startup; use zipeek-cli dictionary check. Refinement writes still require the full contract."
+        );
     }
     let mut active_dictionary_path = None;
     let mut recovery_candidate: Option<RecoveryCandidate> = None;
@@ -189,7 +192,9 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths, schema_vali
                         None => {
                             active_dictionary_path = None;
                             #[cfg(all(feature = "refinement", debug_assertions))]
-                            { refinement_schema_validated = false; }
+                            {
+                                refinement_schema_validated = false;
+                            }
                             let path = dictionary_path(&source)?;
                             active_dictionary_path = Some(path.clone());
                             let (dictionary, extension_info) = match open_dictionary_connection(
@@ -224,7 +229,9 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths, schema_vali
                                 validate_dictionary_schema(&dictionary)
                                     .map_err(DatabaseError::SchemaMismatch)?;
                                 #[cfg(all(feature = "refinement", debug_assertions))]
-                                { refinement_schema_validated = true; }
+                                {
+                                    refinement_schema_validated = true;
+                                }
                             }
                             fts::validate(&dictionary)?;
                             let personal = personal
@@ -444,10 +451,11 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths, schema_vali
             }
             Request::SentenceBankMutate(change, reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    NativeSentenceBank::new(connection)
+                    let response = NativeSentenceBank::new(connection)
                         .mutate(change)
                         .map_err(|error| error.to_string())?;
-                    checkpoint_personal(connection)
+                    checkpoint_personal(connection)?;
+                    Ok(response)
                 });
                 let _ = reply.send(result);
             }

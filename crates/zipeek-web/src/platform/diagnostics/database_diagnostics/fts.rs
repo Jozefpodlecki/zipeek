@@ -204,19 +204,45 @@ pub fn fts_diagnostics(props: &FtsDiagnosticsProps) -> Html {
         <section class="mt-5 min-w-0 space-y-3 border-t border-line pt-4" data-component="fts-diagnostics">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class={Typography::Heading.class()}>{"Full-text search"}</h4>
-                <IconButton variant={ButtonVariant::IconOutline} icon={IconData::LUCIDE_REFRESH_CW} label="Refresh search diagnostics" title="Refresh" on_click={refresh} disabled={busy} class="disabled:opacity-50" icon_class={if busy { "animate-spin motion-reduce:animate-none" } else { "" }} />
+                <IconButton
+                    variant={ButtonVariant::IconOutline}
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    label="Refresh search diagnostics"
+                    title="Refresh"
+                    on_click={refresh}
+                    disabled={busy}
+                    class="disabled:opacity-50"
+                    icon_class={if busy { "animate-spin motion-reduce:animate-none" } else { "" }}
+                />
             </div>
             if busy { <p role="status" class={Typography::BodyMuted.class()}>{if rebuilding { "Rebuilding search index…" } else { "Checking search index…" }}</p> }
             if let Some(Err(error)) = &state.snapshot { <InlineError message="Search diagnostics unavailable" code="FTS_DIAGNOSTICS" details={error.clone()} /> }
             if let Some(Ok(data)) = &state.snapshot {
                 <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm">
-                    <dt class="text-muted">{"Extension"}</dt><dd class="text-success">{"Loaded"}</dd>
-                    <dt class="text-muted">{"Index"}</dt><dd class={if data.dirty == 0 { "text-success" } else { "text-warning" }}>{if data.dirty == 0 { "Current" } else { "Rebuild recommended" }}</dd>
-                    <dt class="text-muted">{"Pending updates"}</dt><dd class="tabular-nums">{data.dirty}</dd>
+                    <dt class="text-muted">
+                        {"Extension"}
+                    </dt>
+                    <dd class="text-success">
+                        {"Loaded"}
+                    </dd>
+                    <dt class="text-muted">
+                        {"Index"}
+                    </dt>
+                    <dd class={if data.dirty == 0 { "text-success" } else { "text-warning" }}>
+                        {if data.dirty == 0 { "Current" } else { "Rebuild recommended" }}
+                    </dd>
+                    <dt class="text-muted">
+                        {"Pending updates"}
+                    </dt>
+                    <dd class="tabular-nums">
+                        {data.dirty}
+                    </dd>
                 </dl>
                 <DisclosurePanel class="text-xs text-muted" summary_class="cursor-theme-pointer" summary={html! {{"Technical details"}}}>
                     <p class="break-all py-2">{&props.extension.path}</p>
-                    <p class="pb-2">{format!("Extension version: {}", props.extension.version.as_deref().unwrap_or("Unknown"))}</p>
+                    <p class="pb-2">
+                        {format!("Extension version: {}", props.extension.version.as_deref().unwrap_or("Unknown"))}
+                    </p>
                     <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
                         {for data.settings.iter().map(|setting| html! {
                             <>

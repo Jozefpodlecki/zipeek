@@ -122,8 +122,16 @@ pub fn listening_choice_page() -> Html {
         Callback::from(move |id: i32| state.dispatch(Action::Choose(id)))
     };
     let pool_status = match &state.vocabulary {
-        VocabularyState::Loading => html! { <p role="status">{"Loading saved vocabulary…"}</p> },
-        VocabularyState::Failed(error) => html! { <p role="alert">{error}</p> },
+        VocabularyState::Loading => html! {
+            <p role="status">
+                {"Loading saved vocabulary…"}
+            </p>
+        },
+        VocabularyState::Failed(error) => html! {
+            <p role="alert">
+                {error}
+            </p>
+        },
         VocabularyState::Ready(words) if words.len() < 3 => html! {
             <p role="status">{"This set needs at least three distinct words."}</p>
         },
@@ -172,7 +180,14 @@ pub fn listening_choice_page() -> Html {
             } else { Html::default() }}
             <IconButton class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" title={if state.question.is_some() {"Next question"} else {"Start listening"}} label={if state.question.is_some() {"Next question"} else {"Start listening"}} on_click={next_question} disabled={!has_words} data={DataAttributes::default().with("data-action", "next-question")} icon={if state.question.is_some() {IconData::LUCIDE_ARROW_RIGHT} else {IconData::LUCIDE_PLAY}} width="20" height="20" />
             {if let Some(error) = &state.error {
-                html! { <p role="alert" class="text-sm text-danger">{error}</p> }
+                html! {
+                    <p
+                        role="alert"
+                        class="text-sm text-danger"
+                    >
+                        {error}
+                    </p>
+                }
             } else { Html::default() }}
         </section>
     }

@@ -17,7 +17,7 @@ pub fn sentence_sets_page() -> Html {
 pub struct WorkspaceProps {
     pub origin: SentenceOrigin,
     #[prop_or_default]
-    pub initial_hanzi: String,
+    pub initial_text: String,
     #[prop_or_default]
     pub compact: bool,
     #[prop_or_default]
@@ -26,9 +26,9 @@ pub struct WorkspaceProps {
 
 #[function_component(SentenceBankWorkspace)]
 pub fn sentence_bank_workspace(props: &WorkspaceProps) -> Html {
-    let initial_hanzi = props.initial_hanzi.clone();
+    let initial_text = props.initial_text.clone();
     let state = use_reducer_eq(move || BankState {
-        hanzi: initial_hanzi,
+        text: initial_text,
         ..BankState::default()
     });
     let command = use_bank_commands(state.clone(), props.origin, props.on_saved.clone());

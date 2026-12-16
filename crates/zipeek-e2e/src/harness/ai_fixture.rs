@@ -417,7 +417,7 @@ fn assess_sentence(body: &Value) -> Result<Value, String> {
             "verdict": "natural", "explanation": "Natural statement.",
             "suggested_revision": null, "pinyin": "Wǒ qù xuéxiào.",
             "analysis": {"translation": "I go to school.", "alternatives": [], "features": [],
-                "nuance": [], "difficulty": "beginner", "estimated_hsk": 1,
+                "nuance": [], "estimated_hsk": 1,
                 "rationale": "Basic verb phrase.", "vocabulary": [
                     {"hanzi": "学校", "meaning": "school", "pinyin": "xuéxiào"}
                 ], "grammar": [{"pattern": "去 + destination", "explanation": "The destination follows the verb.",
@@ -646,7 +646,7 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                         .contains(&scenario.as_str())
                 {
                     json!({"translation":"简非常高兴。", "alternatives": [], "features": [], "nuance": [],
-                        "difficulty":"beginner", "estimated_hsk":null, "rationale":"Short present-tense sentence.",
+                        "estimated_hsk":null, "rationale":"Short present-tense sentence.",
                         "vocabulary":[], "grammar":[], "notes":[]}).to_string()
                 } else {
                     "简非常高兴。".to_owned()

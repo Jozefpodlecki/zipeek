@@ -2,7 +2,7 @@ use crate::app::{Route, with_web_plugins};
 use crate::word_sets::use_word_sets;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_core::WordId;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{ButtonVariant, IconButton};

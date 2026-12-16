@@ -178,7 +178,15 @@ pub fn phrase_practice(props: &PhrasePracticeProps) -> Html {
                     on_move_to_end={end}
                 />
                 <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(verdict.is_some())}
-                    notice={state.state.hint().map(|hint| html! { <p role="status" class="text-sm text-accent" data-phrase-hint="">{format!("Tile {}: {}", hint.position + 1, hint.text)}</p> })}
+                    notice={state.state.hint().map(|hint| html! {
+                        <p
+                            role="status"
+                            class="text-sm text-accent"
+                            data-phrase-hint=""
+                        >
+                            {format!("Tile {}: {}", hint.position + 1, hint.text)}
+                        </p>
+                    })}
                     actions={html! { <div class="flex flex-wrap items-center justify-end gap-3">
                         if challenge.options.enable_hint {
                             <IconButton

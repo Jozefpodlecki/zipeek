@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use zipeek_core::material::{Acceptability, SentenceAnalysis, SentenceDraft, SentenceOrigin};
+use zipeek_core::material::*;
 
-use super::model::{invalid_debug, sentence_id, sentence_key, set_id};
+use super::Statement;
+use super::model::*;
 use super::sql::{SENTENCES, SETS};
-use super::{SentenceBankError, SentenceRecord, SentenceSetRecord, Statement};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -13,7 +13,7 @@ pub enum SentenceBankQuery {
         id: String,
     },
     FindSentence {
-        hanzi: String,
+        form: WrittenForm,
     },
     ListSentences {
         search: String,
@@ -59,20 +59,21 @@ impl SentenceBankQuery {
                 sentence_id(id)?;
                 (
                     SENTENCES,
-                    "WHERE s.id = ?",
+                    "WHERE s.id = CAST(? AS BIGINT)",
                     vec![json!(id)],
                     QueryKind::Sentences,
                 )
             }
-            Self::FindSentence { hanzi } => {
-                let draft = SentenceDraft::new(hanzi, None).map_err(invalid_debug)?;
-                (
-                    SENTENCES,
-                    "WHERE s.normalized_hanzi = ?",
-                    vec![json!(sentence_key(draft.hanzi()))],
-                    QueryKind::Sentences,
-                )
-            }
+            Self::FindSentence { form } => (
+                SENTENCES,
+                "WHERE EXISTS (SELECT 1 FROM sentence_forms matching WHERE matching.sentence_id = s.id AND matching.language_code = ? AND matching.orthography_code = ? AND matching.normalized_text = ?)",
+                vec![
+                    json!(form.language_code()),
+                    json!(form.orthography_code()),
+                    json!(form.normalized_text()),
+                ],
+                QueryKind::Sentences,
+            ),
             Self::ListSentences {
                 search,
                 offset,
@@ -84,7 +85,7 @@ impl SentenceBankQuery {
                 check_limit(*limit)?;
                 (
                     SENTENCES,
-                    "WHERE contains(lower(s.hanzi || ' ' || coalesce(a.pinyin, '') || ' ' || coalesce(a.translation, '')), lower(?)) ORDER BY s.created_at DESC, s.id LIMIT ? OFFSET ?",
+                    "WHERE EXISTS (SELECT 1 FROM sentence_forms matching WHERE matching.sentence_id = s.id AND contains(lower(matching.text || ' ' || coalesce(pronunciation.transcription, '') || ' ' || coalesce(translation.text, '')), lower(?))) ORDER BY s.created_at DESC, s.id LIMIT ? OFFSET ?",
                     vec![json!(search.trim()), json!(limit), json!(offset)],
                     QueryKind::Sentences,
                 )
@@ -94,7 +95,7 @@ impl SentenceBankQuery {
                 check_limit(*limit)?;
                 (
                     SENTENCES,
-                    "JOIN sentence_set_members m ON m.sentence_id = s.id WHERE m.set_id = ? ORDER BY m.position LIMIT ? OFFSET ?",
+                    "JOIN sentence_set_members m ON m.sentence_id = s.id WHERE m.set_id = CAST(? AS BIGINT) ORDER BY m.position LIMIT ? OFFSET ?",
                     vec![json!(id), json!(limit), json!(offset)],
                     QueryKind::Sentences,
                 )
@@ -103,7 +104,7 @@ impl SentenceBankQuery {
                 set_id(id)?;
                 (
                     SENTENCES,
-                    "JOIN sentence_set_members m ON m.sentence_id = s.id WHERE m.set_id = ? ORDER BY m.position LIMIT 1001",
+                    "JOIN sentence_set_members m ON m.sentence_id = s.id WHERE m.set_id = CAST(? AS BIGINT) ORDER BY m.position LIMIT 1001",
                     vec![json!(id)],
                     QueryKind::Sentences,
                 )
@@ -116,7 +117,12 @@ impl SentenceBankQuery {
             ),
             Self::GetSet { id } => {
                 set_id(id)?;
-                (SETS, "WHERE t.id = ?", vec![json!(id)], QueryKind::Sets)
+                (
+                    SETS,
+                    "WHERE t.id = CAST(? AS BIGINT)",
+                    vec![json!(id)],
+                    QueryKind::Sets,
+                )
             }
             Self::ListSets => (
                 SETS,
@@ -172,22 +178,31 @@ impl QueryPlan {
 }
 
 #[derive(Deserialize)]
+struct StoredForm {
+    position: usize,
+    language_code: LanguageCode,
+    orthography_code: OrthographyCode,
+    text: String,
+    normalized_text: String,
+}
+
+#[derive(Deserialize)]
 struct SentenceRow {
     id: String,
+    language_code: LanguageCode,
     revision: String,
     origin: SentenceOrigin,
-    hanzi: String,
-    normalized_hanzi: String,
     intended_meaning: Option<String>,
-    analysis_revision: String,
-    schema_version: String,
-    acceptability: Acceptability,
-    explanation: String,
-    pinyin: String,
-    translation: String,
-    difficulty: String,
+    forms_json: String,
+    analysis_revision: Option<String>,
+    has_assessment_rows: bool,
+    invalid_annotation_form: bool,
+    acceptability: Option<Acceptability>,
+    explanation: Option<String>,
+    pinyin: Option<String>,
+    translation: Option<String>,
     estimated_hsk: Option<String>,
-    rationale: String,
+    rationale: Option<String>,
     alternatives_json: String,
     features_json: String,
     nuance_json: String,
@@ -198,41 +213,70 @@ struct SentenceRow {
 
 impl SentenceRow {
     fn record(self) -> Result<SentenceRecord, SentenceBankError> {
-        if self.revision != self.analysis_revision
-            || self.schema_version != "1"
-            || self.normalized_hanzi != sentence_key(&self.hanzi)
-        {
-            return Err(SentenceBankError::Invalid(
-                "Invalid sentence key or stale/unsupported analysis".into(),
-            ));
-        }
-        let estimated_hsk = self
-            .estimated_hsk
-            .as_deref()
-            .map(str::parse::<u8>)
-            .transpose()
-            .map_err(invalid_debug)?;
+        let stored: Vec<StoredForm> = serde_json::from_str(&self.forms_json)?;
+        let forms = stored
+            .into_iter()
+            .enumerate()
+            .map(|(position, row)| {
+                let form = WrittenForm::new(row.language_code, row.orthography_code, row.text)
+                    .map_err(invalid_debug)?;
+                if row.position != position
+                    || form.language_code() != &self.language_code
+                    || form.normalized_text() != row.normalized_text
+                {
+                    return Err(SentenceBankError::Invalid(
+                        "Invalid stored written form order, language or normalized key".into(),
+                    ));
+                }
+                Ok(form)
+            })
+            .collect::<Result<Vec<_>, SentenceBankError>>()?;
+        let draft =
+            SentenceDraft::new(forms, self.intended_meaning.as_deref()).map_err(invalid_debug)?;
+        let mandarin_assessment = match self.analysis_revision {
+            Some(analysis_revision) => {
+                if analysis_revision != self.revision || self.invalid_annotation_form {
+                    return Err(SentenceBankError::Invalid(
+                        "Stale or incorrectly owned assessment".into(),
+                    ));
+                }
+                Some(MandarinSentenceAssessment {
+                    acceptability: self.acceptability.ok_or(SentenceBankError::ReadBack)?,
+                    explanation: self.explanation.ok_or(SentenceBankError::ReadBack)?,
+                    pinyin: self.pinyin.ok_or(SentenceBankError::ReadBack)?,
+                    analysis: SentenceAnalysis {
+                        translation: self.translation.ok_or(SentenceBankError::ReadBack)?,
+                        alternatives: serde_json::from_str(&self.alternatives_json)?,
+                        features: serde_json::from_str(&self.features_json)?,
+                        nuance: serde_json::from_str(&self.nuance_json)?,
+                        estimated_hsk: self
+                            .estimated_hsk
+                            .as_deref()
+                            .map(str::parse::<u8>)
+                            .transpose()
+                            .map_err(invalid_debug)?,
+                        rationale: self.rationale.ok_or(SentenceBankError::ReadBack)?,
+                        vocabulary: serde_json::from_str(&self.vocabulary_json)?,
+                        grammar: serde_json::from_str(&self.grammar_json)?,
+                        notes: serde_json::from_str(&self.notes_json)?,
+                    },
+                })
+            }
+            None => {
+                if self.has_assessment_rows {
+                    return Err(SentenceBankError::Invalid(
+                        "Annotations without an owning assessment".into(),
+                    ));
+                }
+                None
+            }
+        };
         let record = SentenceRecord {
             id: self.id,
             revision: self.revision,
             origin: self.origin,
-            hanzi: self.hanzi,
-            intended_meaning: self.intended_meaning,
-            acceptability: self.acceptability,
-            explanation: self.explanation,
-            pinyin: self.pinyin,
-            analysis: SentenceAnalysis {
-                translation: self.translation,
-                alternatives: serde_json::from_str(&self.alternatives_json)?,
-                features: serde_json::from_str(&self.features_json)?,
-                nuance: serde_json::from_str(&self.nuance_json)?,
-                difficulty: self.difficulty,
-                estimated_hsk,
-                rationale: self.rationale,
-                vocabulary: serde_json::from_str(&self.vocabulary_json)?,
-                grammar: serde_json::from_str(&self.grammar_json)?,
-                notes: serde_json::from_str(&self.notes_json)?,
-            },
+            draft,
+            mandarin_assessment,
         };
         record.material()?;
         Ok(record)

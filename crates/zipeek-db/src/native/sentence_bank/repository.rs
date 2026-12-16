@@ -2,10 +2,12 @@ use serde_json::Value;
 use thiserror::Error;
 
 use crate::native::owned_parameters;
-use crate::native::{Connection, DatabaseSession, QueryParameters, RowError, StatementError, TransactionFailure};
+use crate::native::{
+    Connection, DatabaseSession, QueryParameters, RowError, StatementError, TransactionFailure,
+};
 use crate::sentence_bank::{
     INITIALIZE, MutationPlan, SentenceBankError, SentenceBankMutation, SentenceBankQuery,
-    SentenceBankResponse, Statement,
+    SentenceBankResponse, Statement, allocated_id,
 };
 
 #[derive(Debug, Error)]
@@ -44,15 +46,30 @@ impl<'a> NativeSentenceBank<'a> {
         Ok(plan.decode(self.read(&plan.statement)?)?)
     }
 
-    pub fn mutate(&self, change: SentenceBankMutation) -> Result<(), SentenceBankStorageError> {
-        let plan = change.plan()?;
-        self.0
-            .with_transaction(|_| self.apply(&plan))
+    pub fn mutate(
+        &self,
+        change: SentenceBankMutation,
+    ) -> Result<SentenceBankResponse, SentenceBankStorageError> {
+        let plan = self
+            .0
+            .with_transaction(|_| {
+                let allocated = match change.allocation() {
+                    Some(statement) => {
+                        let rows = self.read(&statement)?;
+                        Some(allocated_id(&rows)?)
+                    }
+                    None => None,
+                };
+                let plan = change.plan(allocated.as_deref())?;
+                self.apply(&plan)?;
+                Ok(plan)
+            })
             .map_err(|error| match error {
                 TransactionFailure::Operation(error) => error,
                 other => SentenceBankStorageError::Transaction(Box::new(other)),
             })?;
-        self.verify(&plan)
+        self.verify(&plan)?;
+        Ok(plan.expected)
     }
 
     fn apply(&self, plan: &MutationPlan) -> Result<(), SentenceBankStorageError> {
@@ -77,7 +94,8 @@ impl<'a> NativeSentenceBank<'a> {
         let owned = owned_parameters(&statement.parameters)
             .map_err(|_| SentenceBankStorageError::InvalidParameter)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
-        self.0.execute_with(&statement.sql, QueryParameters::new(&borrowed))?;
+        self.0
+            .execute_with(&statement.sql, QueryParameters::new(&borrowed))?;
         Ok(())
     }
 
@@ -85,6 +103,8 @@ impl<'a> NativeSentenceBank<'a> {
         let owned = owned_parameters(&statement.parameters)
             .map_err(|_| SentenceBankStorageError::InvalidParameter)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
-        Ok(self.0.read_rows(&statement.sql, QueryParameters::new(&borrowed), None)?)
+        Ok(self
+            .0
+            .read_rows(&statement.sql, QueryParameters::new(&borrowed), None)?)
     }
 }

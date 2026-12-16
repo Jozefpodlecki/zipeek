@@ -4,7 +4,7 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use gloo::timers::{callback::Interval, future::TimeoutFuture};
 use js_sys::Date;
-use yew::prelude::{function_component, html, classes, use_state, use_state_eq, use_effect_with, Callback, Html, MouseEvent, Properties};
+use yew::prelude::*;
 use zipeek_ui::display::duration_label;
 use zipeek_ui::button::Button;
 use yew_icons::{Icon, IconData};
@@ -151,39 +151,63 @@ pub fn job_details(props: &Props) -> Html {
                     <JobStateIndicator state={job.state.clone()} with_label=true />
                     <span class="text-xs text-muted">{job.capability.label()}</span>
                     if let Some(sense_id) = job.sense_id {
-                        <span class="text-xs text-muted">{format!("Sense #{sense_id}")}</span>
+                        <span class="text-xs text-muted">
+                            {format!("Sense #{sense_id}")}
+                        </span>
                     }
                     <DiagnosticInfo code="REFINEMENT_TARGET" details={props.target.clone()} />
                 }
             </div>
             if *failed && history.is_none() {
-                <p role="status" class="text-sm text-muted">{"Could not load details. See Errors."}</p>
+                <p role="status" class="text-sm text-muted">
+                    {"Could not load details. See Errors."}
+                </p>
             } else if let Some(data) = &*history {
                 if *failed { <p role="status" class="text-sm text-warning">{"Refresh failed; showing last received details."}</p> }
                 if let Some(job) = data.jobs.first() {
                     <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <span class="text-muted">{if job.state == "running" { format!("Current attempt: {}", job.attempts) } else { format!("Attempts: {}", job.attempts) }}</span>
+                        <span class="text-muted">
+                            {if job.state == "running" { format!("Current attempt: {}", job.attempts) } else { format!("Attempts: {}", job.attempts) }}
+                        </span>
                         if let Some(attempt) = data.attempts.first() {
                             if job.state == "running" && attempt.attempt == job.attempts && attempt.latency_ms.is_none() && !*failed {
-                                <span class="text-muted">{format!("Elapsed: {}", duration_label((*clock).saturating_sub(attempt.started_at_ms)))}</span>
+                                <span class="text-muted">
+                                    {format!("Elapsed: {}", duration_label((*clock).saturating_sub(attempt.started_at_ms)))}
+                                </span>
                             } else if let Some(ms) = attempt.latency_ms {
-                                <span class="text-muted">{format!("Duration: {}", duration_label(ms))}</span>
+                                <span class="text-muted">
+                                    {format!("Duration: {}", duration_label(ms))}
+                                </span>
                             }
                         }
                     </div>
 
                     if job.outcome == Some(RefinementOutcome::Unchanged) {
-                        <div class="rounded-lg border border-line p-3 space-y-1"><p class="font-medium">{"Completed without changes"}</p><p class="break-words text-sm text-muted">{job.rationale.as_deref().unwrap_or_default()}</p></div>
+                        <div class="rounded-lg border border-line p-3 space-y-1">
+                            <p class="font-medium">
+                                {"Completed without changes"}
+                            </p>
+                            <p class="break-words text-sm text-muted">
+                                {job.rationale.as_deref().unwrap_or_default()}
+                            </p>
+                        </div>
                     }
                     if let Some(error) = &job.error {
                         <div class={classes!("mb-3", "text-sm", if job.state == "blocked" { "text-warning" } else { "text-danger" })}>
-                            <div class="flex items-center gap-2"><p class="min-w-0 flex-1 break-words">{error}</p><DiagnosticInfo code="REFINEMENT_JOB" details={error.clone()} /></div>
+                            <div class="flex items-center gap-2">
+                                <p class="min-w-0 flex-1 break-words">
+                                    {error}
+                                </p>
+                                <DiagnosticInfo code="REFINEMENT_JOB" details={error.clone()} />
+                            </div>
                         </div>
                     }
                     if let Some(assessment) = &data.difficulty_assessment {
                         <DifficultyDetails assessment={assessment.clone()} />
                     } else if job.capability == RefinementCapability::Difficulty {
-                        <p class="text-sm text-muted">{"No difficulty assessment recorded for this target."}</p>
+                        <p class="text-sm text-muted">
+                            {"No difficulty assessment recorded for this target."}
+                        </p>
                     }
                     <div class="mb-3 flex flex-wrap gap-2">
                         {for [(DetailTab::Attempts, IconData::LUCIDE_HISTORY, "Attempts"), (DetailTab::Changes, IconData::LUCIDE_LIST, "Changes"), (DetailTab::Events, IconData::LUCIDE_ACTIVITY, "Events")].into_iter().map(|(value, icon, label)| {
@@ -203,7 +227,11 @@ pub fn job_details(props: &Props) -> Html {
                         <RecordedEvents target={Some(props.target.clone())} />
                     } else {
                     {if tab.count(data) == 0 {
-                        html! { <p class="text-sm text-muted">{if *tab == DetailTab::Changes { "No dictionary changes recorded for this job." } else { "No records" }}</p> }
+                        html! {
+                            <p class="text-sm text-muted">
+                                {if *tab == DetailTab::Changes { "No dictionary changes recorded for this job." } else { "No records" }}
+                            </p>
+                        }
                     } else {
                         html! {
                             <>
@@ -211,11 +239,18 @@ pub fn job_details(props: &Props) -> Html {
                                 <div class="mb-2 flex items-center justify-end gap-2">
                                     <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={page(false)} on_next={page(true)}
                                         previous_disabled={*offset == 0} next_disabled={offset.saturating_add(DETAIL_PAGE_SIZE) >= tab.count(data)}>
-                                        <span class="text-xs tabular-nums text-muted" title="Page / total pages"><span class="sr-only">{"Page "}</span>{format!("{} / {}", *offset / DETAIL_PAGE_SIZE + 1, tab.count(data).div_ceil(DETAIL_PAGE_SIZE))}</span>
+                                        <span class="text-xs tabular-nums text-muted" title="Page / total pages">
+                                            <span class="sr-only">
+                                                {"Page "}
+                                            </span>
+                                            {format!("{} / {}", *offset / DETAIL_PAGE_SIZE + 1, tab.count(data).div_ceil(DETAIL_PAGE_SIZE))}
+                                        </span>
                                     </PageStepper>
                                 </div>
                                 }
-                                <div class="space-y-2 text-sm">{render_page(data, *tab, *offset, DETAIL_PAGE_SIZE)}</div>
+                                <div class="space-y-2 text-sm">
+                                    {render_page(data, *tab, *offset, DETAIL_PAGE_SIZE)}
+                                </div>
                             </>
                         }
                     }}
@@ -236,7 +271,9 @@ fn render_page(history: &RefinementHistory, tab: DetailTab, offset: usize, size:
             {for history.attempts.iter().skip(offset).take(size).map(|attempt| html! {
                 <div class="space-y-1 rounded-lg border border-line p-2">
                     <div class="flex flex-wrap justify-between gap-2">
-                        <span class="font-medium">{format!("Attempt {} · {}", attempt.attempt, attempt.state.replace('_', " "))}</span>
+                        <span class="font-medium">
+                            {format!("Attempt {} · {}", attempt.attempt, attempt.state.replace('_', " "))}
+                        </span>
                         if let Some(ms) = attempt.latency_ms { <span class="text-xs text-muted" title={format!("{ms} ms")}>{duration_label(ms)}</span> }
                         if let Some(error) = &attempt.error { <DiagnosticInfo code="REFINEMENT_ATTEMPT" details={error.clone()} /> }
                     </div>
@@ -250,11 +287,17 @@ fn render_page(history: &RefinementHistory, tab: DetailTab, offset: usize, size:
             {for history.changes.iter().skip(offset).take(size).map(|change| html! {
                 <DisclosurePanel class="rounded-lg border border-line p-3" summary_class="cursor-theme-pointer"
                     summary={html! { {format!("Change {} · revision {} → {}", change.id, change.previous_revision, change.new_revision)} }}>
-                    <p class="mt-2 text-muted">{format!("{} · {}", change.attribution.model, change.attribution.contract)}</p>
+                    <p class="mt-2 text-muted">
+                        {format!("{} · {}", change.attribution.model, change.attribution.contract)}
+                    </p>
                     <p class="mt-2">{&change.changes.rationale}</p>
-                    <pre class="mt-2 whitespace-pre-wrap break-all text-xs">{to_string_pretty(&change.changes).unwrap_or_default()}</pre>
+                    <pre class="mt-2 whitespace-pre-wrap break-all text-xs">
+                        {to_string_pretty(&change.changes).unwrap_or_default()}
+                    </pre>
                     {for change.attribution.supplementary.iter().map(|evidence| html! {
-                        <p class="mt-2 break-words text-xs">{format!("{} · {} · {} · {} records", evidence.provider, evidence.query, evidence.origin, evidence.entry_count)}</p>
+                        <p class="mt-2 break-words text-xs">
+                            {format!("{} · {} · {} · {} records", evidence.provider, evidence.query, evidence.origin, evidence.entry_count)}
+                        </p>
                     })}
                 </DisclosurePanel>
             })}

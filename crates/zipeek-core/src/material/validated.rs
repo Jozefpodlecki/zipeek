@@ -1,4 +1,5 @@
-use super::{Revision, SentenceAnalysis, SentenceDraft, SentenceId};
+use super::mandarin::contains_han;
+use super::*;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -15,71 +16,89 @@ pub enum SentenceValidationError {
     InvalidAnalysis(String),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MandarinSentenceAssessment {
+    pub acceptability: Acceptability,
+    pub explanation: String,
+    pub pinyin: String,
+    pub analysis: SentenceAnalysis,
+}
+
+impl MandarinSentenceAssessment {
+    pub fn validate(&self, draft: &SentenceDraft) -> Result<(), SentenceValidationError> {
+        if draft.primary_form().language_code().as_str() != "cmn"
+            || !contains_han(draft.text())
+            || draft.text().chars().count() > 500
+        {
+            return Err(SentenceValidationError::InvalidAnalysis(
+                "Mandarin assessment requires bounded Mandarin Han text".into(),
+            ));
+        }
+        let meaningful = |value: &str, max_chars: usize| {
+            !value.trim().is_empty()
+                && value.chars().count() <= max_chars
+                && !value.chars().any(char::is_control)
+        };
+        if !meaningful(&self.explanation, 600) {
+            return Err(SentenceValidationError::InvalidExplanation);
+        }
+        if !meaningful(&self.pinyin, 2000)
+            || !self.pinyin.chars().any(|character| {
+                character.is_ascii_alphabetic()
+                    || (('\u{00c0}'..='\u{024f}').contains(&character) && character.is_alphabetic())
+            })
+            || contains_han(&self.pinyin)
+        {
+            return Err(SentenceValidationError::InvalidPinyin);
+        }
+        self.analysis
+            .validate(draft.text(), "zh-en")
+            .map_err(SentenceValidationError::InvalidAnalysis)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValidatedSentence {
     draft: SentenceDraft,
-    acceptability: Acceptability,
-    explanation: String,
-    pinyin: String,
-    analysis: SentenceAnalysis,
+    mandarin_assessment: Option<MandarinSentenceAssessment>,
 }
 
 impl ValidatedSentence {
     pub fn new(
+        draft: SentenceDraft,
+        mandarin_assessment: Option<MandarinSentenceAssessment>,
+    ) -> Result<Self, SentenceValidationError> {
+        if let Some(assessment) = &mandarin_assessment {
+            assessment.validate(&draft)?;
+        }
+        Ok(Self {
+            draft,
+            mandarin_assessment,
+        })
+    }
+    pub fn new_mandarin(
         draft: SentenceDraft,
         acceptability: Acceptability,
         explanation: String,
         pinyin: String,
         analysis: SentenceAnalysis,
     ) -> Result<Self, SentenceValidationError> {
-        let meaningful = |value: &str, max_chars: usize| {
-            !value.trim().is_empty()
-                && value.chars().count() <= max_chars
-                && !value.chars().any(char::is_control)
-        };
-        if !meaningful(&explanation, 600) {
-            return Err(SentenceValidationError::InvalidExplanation);
-        }
-        if !meaningful(&pinyin, 2000)
-            || !pinyin.chars().any(|character| {
-                character.is_ascii_alphabetic()
-                    || (('\u{00c0}'..='\u{024f}').contains(&character)
-                        && character.is_alphabetic())
-            })
-            || pinyin.chars().any(|character| matches!(character as u32, 0x3400..=0x9fff | 0xf900..=0xfaff | 0x20000..=0x323af))
-        {
-            return Err(SentenceValidationError::InvalidPinyin);
-        }
-        analysis
-            .validate(draft.hanzi(), "zh-en")
-            .map_err(SentenceValidationError::InvalidAnalysis)?;
-        Ok(Self {
+        Self::new(
             draft,
-            acceptability,
-            explanation,
-            pinyin,
-            analysis,
-        })
+            Some(MandarinSentenceAssessment {
+                acceptability,
+                explanation,
+                pinyin,
+                analysis,
+            }),
+        )
     }
-
     pub fn draft(&self) -> &SentenceDraft {
         &self.draft
     }
-
-    pub fn acceptability(&self) -> Acceptability {
-        self.acceptability
-    }
-
-    pub fn explanation(&self) -> &str {
-        &self.explanation
-    }
-
-    pub fn pinyin(&self) -> &str {
-        &self.pinyin
-    }
-
-    pub fn analysis(&self) -> &SentenceAnalysis {
-        &self.analysis
+    pub fn mandarin_assessment(&self) -> Option<&MandarinSentenceAssessment> {
+        self.mandarin_assessment.as_ref()
     }
 }
 

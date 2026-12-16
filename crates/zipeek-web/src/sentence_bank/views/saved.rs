@@ -30,27 +30,58 @@ pub fn saved_sentences(props: &BankViewProps) -> Html {
                     let class = classes!("block", "w-full", "rounded-lg", "border", "bg-surface", "p-3", "text-left", if active {"border-brand-action"} else {"border-line"});
                     html! {
                         <Button key={sentence.id.clone()} pressed={active.to_string()} disabled={busy} on_click={on_click} class={class} data={DataAttributes::default().with("data-sentence-bank-entry", sentence.id.clone())}>
-                            <p lang="zh-Hans" class="break-words font-semibold">{&sentence.hanzi}</p>
-                            <p class={Typography::BodyMuted.class()}>{&sentence.analysis.translation}</p>
+                            <p
+                                lang={sentence.draft.primary_form().language_code().to_string()}
+                                class="break-words font-semibold"
+                            >
+                                {sentence.draft.text()}
+                            </p>
+                            if let Some(assessment) = &sentence.mandarin_assessment {
+                                <p class={Typography::BodyMuted.class()}>
+                                    {&assessment.analysis.translation}
+                                </p>
+                            }
                         </Button>
                     }
                 })}
                 if set.members.is_empty() {
-                    <p class={Typography::BodyMuted.class()}>{"No saved sentences yet."}</p>
+                    <p class={Typography::BodyMuted.class()}>
+                        {"No saved sentences yet."}
+                    </p>
                 }
                 if set.members.len() > PAGE_SIZE as usize {
                     <div class="flex items-center justify-between gap-2 text-sm">
-                        <Button disabled={busy || snapshot.offset == 0} on_click={click(command, Command::Load(Some(set.id.clone()), snapshot.offset.saturating_sub(PAGE_SIZE)))} class="rounded-lg border border-line p-2 disabled:opacity-50">{"Previous"}</Button>
-                        <span class="text-muted">{format!("{} / {}", snapshot.offset / PAGE_SIZE + 1, set.members.len().div_ceil(PAGE_SIZE as usize))}</span>
-                        <Button disabled={busy || (snapshot.offset + PAGE_SIZE) as usize >= set.members.len()} on_click={click(command, Command::Load(Some(set.id.clone()), snapshot.offset + PAGE_SIZE))} class="rounded-lg border border-line p-2 disabled:opacity-50">{"Next"}</Button>
+                        <Button
+                            disabled={busy || snapshot.offset == 0}
+                            on_click={click(command, Command::Load(Some(set.id.clone()), snapshot.offset.saturating_sub(PAGE_SIZE)))}
+                            class="rounded-lg border border-line p-2 disabled:opacity-50"
+                        >
+                            {"Previous"}
+                        </Button>
+                        <span class="text-muted">
+                            {format!("{} / {}", snapshot.offset / PAGE_SIZE + 1, set.members.len().div_ceil(PAGE_SIZE as usize))}
+                        </span>
+                        <Button
+                            disabled={busy || (snapshot.offset + PAGE_SIZE) as usize >= set.members.len()}
+                            on_click={click(command, Command::Load(Some(set.id.clone()), snapshot.offset + PAGE_SIZE))}
+                            class="rounded-lg border border-line p-2 disabled:opacity-50"
+                        >
+                            {"Next"}
+                        </Button>
                     </div>
                 }
             </div>
             <aside class="min-w-0 rounded-xl border border-line bg-surface p-3">
                 if let Some(sentence) = state.inspected_sentence() {
-                    <SentenceDetails hanzi={sentence.hanzi.clone()} pinyin={sentence.pinyin.clone()} explanation={sentence.explanation.clone()} analysis={sentence.analysis.clone()} />
+                    <SentenceDetails
+                        draft={sentence.draft.clone()}
+                        assessment={sentence.mandarin_assessment.clone()}
+                        profile={snapshot.writing_profile.clone()}
+                    />
                 } else {
-                    <p class={Typography::BodyMuted.class()}>{"Select a saved sentence."}</p>
+                    <p class={Typography::BodyMuted.class()}>
+                        {"Select a saved sentence."}
+                    </p>
                 }
             </aside>
         </section>

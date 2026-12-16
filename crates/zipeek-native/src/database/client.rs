@@ -1,16 +1,16 @@
-use super::lifecycle::{DictionarySearchScopes, QueryControl, QueryDeadlines, QueryWaitGuard};
-use super::storage;
+use super::lifecycle::*;
 use super::schema_validation::SchemaValidation;
-use super::{
-    DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource,
-    worker::{Request, worker},
-};
+use super::storage;
+use super::worker::*;
+use super::{DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource};
 use serde_json::Value;
 use std::{fs::File, path::PathBuf, sync::Arc, thread, time::Instant};
 use tokio::sync::{mpsc, oneshot};
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
-use zipeek_db::contracts::{DictionaryRequestIdentity, DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_db::contracts::{
+    DatabaseInfo, DatabaseStorageInfo, DictionaryRequestIdentity, HistoryRow,
+};
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::query_export::QueryFileRequest;
@@ -92,7 +92,9 @@ impl NativeDatabase {
         if matches!(&paths.dictionary, DictionarySource::AppPrivate(_))
             && paths.access != DictionaryAccess::ReadOnly
         {
-            return Err(DatabaseError::Operation("App-private dictionary must be read-only".into()));
+            return Err(DatabaseError::Operation(
+                "App-private dictionary must be read-only".into(),
+            ));
         }
         let search_deadlines = QueryDeadlines::from_environment()?;
         let schema_validation = SchemaValidation::from_environment()?;
@@ -211,7 +213,7 @@ impl NativeDatabase {
     pub async fn sentence_bank_mutate(
         &self,
         change: SentenceBankMutation,
-    ) -> Result<(), DatabaseError> {
+    ) -> Result<SentenceBankResponse, DatabaseError> {
         self.request(|tx| Request::SentenceBankMutate(change, tx))
             .await
     }
@@ -235,7 +237,10 @@ impl NativeDatabase {
             .await
     }
 
-    pub fn cancel_dictionary_query(&self, identity: &DictionaryRequestIdentity) -> Result<(), DatabaseError> {
+    pub fn cancel_dictionary_query(
+        &self,
+        identity: &DictionaryRequestIdentity,
+    ) -> Result<(), DatabaseError> {
         self.search_scopes.cancel(identity)
     }
 

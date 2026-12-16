@@ -40,5 +40,13 @@ pub fn board(props: &BoardProps) -> Html {
                 font={props.config.font} disabled={props.disabled} on_choose={props.on_choose.clone()} />
         }
     }).collect::<Html>();
-    html! { <div {class} role="group" aria-label="Mixed icon and Chinese word tiles">{tiles}</div> }
+    html! {
+        <div
+            {class}
+            role="group"
+            aria-label="Mixed icon and Chinese word tiles"
+        >
+            {tiles}
+        </div>
+    }
 }

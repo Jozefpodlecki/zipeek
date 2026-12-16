@@ -112,7 +112,13 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
             <Button class={choice_class(config.rounds == value)} label={label.clone()} title={label} pressed={(config.rounds == value).to_string()} on_click={onclick}>
                 {match value.limit() {
                     Some(count) => html! { {count} },
-                    None => html! { <Icon data={IconData::LUCIDE_INFINITY} width="20px" height="20px" /> },
+                    None => html! {
+                        <Icon
+                            data={IconData::LUCIDE_INFINITY}
+                            width="20px"
+                            height="20px"
+                        />
+                    },
                 }}
             </Button>
         }

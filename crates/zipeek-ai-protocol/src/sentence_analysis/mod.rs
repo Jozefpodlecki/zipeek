@@ -79,7 +79,7 @@ mod tests {
     use super::*;
 
     fn fixture() -> String {
-        serde_json::json!({"translation":"I am going to the library tomorrow.","alternatives":[],"features":[],"nuance":[],"difficulty":"elementary","estimated_hsk":2,"rationale":"Common time expression and a purpose construction.","vocabulary":[{"hanzi":"明天","meaning":"tomorrow","pinyin":"ming2 tian1"}],"grammar":[{"pattern":"要 + verb","explanation":"Plans or intention","example_fragment":"要去"}],"notes":["The time word precedes the verb."]}).to_string()
+        serde_json::json!({"translation":"I am going to the library tomorrow.","alternatives":[],"features":[],"nuance":[],"estimated_hsk":2,"rationale":"Common time expression and a purpose construction.","vocabulary":[{"hanzi":"明天","meaning":"tomorrow","pinyin":"ming2 tian1","span":{"start":1,"end":3}}],"grammar":[{"pattern":"要 + verb","explanation":"Plans or intention","example_fragment":"要去","span":{"start":3,"end":5}}],"notes":["The time word precedes the verb."]}).to_string()
     }
 
     #[test]
@@ -109,7 +109,7 @@ mod tests {
 
     #[test]
     fn accepts_english_to_chinese_with_chinese_output() {
-        let sample = serde_json::json!({"translation":"我明天去图书馆。","alternatives":[],"features":[],"nuance":[],"difficulty":"beginner","estimated_hsk":null,"rationale":"Short common sentence.","vocabulary":[],"grammar":[],"notes":[]}).to_string();
+        let sample = serde_json::json!({"translation":"我明天去图书馆。","alternatives":[],"features":[],"nuance":[],"estimated_hsk":null,"rationale":"Short common sentence.","vocabulary":[],"grammar":[],"notes":[]}).to_string();
         assert!(parse(&sample, "I will go to the library tomorrow.", "en-zh").is_ok());
     }
 
@@ -128,7 +128,7 @@ mod tests {
     fn rejects_non_chinese_alternatives_for_english_source() {
         let raw = serde_json::json!({
             "translation": "明天去图书馆。", "alternatives": ["Tomorrow at the library"], "features":[], "nuance":[],
-            "difficulty": "beginner", "estimated_hsk": null,
+            "estimated_hsk": null,
             "rationale": "Simple", "vocabulary": [], "grammar": [], "notes": []
         }).to_string();
         assert!(parse(&raw, "I will visit the library tomorrow.", "en-zh").is_err());

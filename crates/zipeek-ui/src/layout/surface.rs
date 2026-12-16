@@ -9,7 +9,11 @@ pub struct PanelProps {
 
 #[function_component(Panel)]
 pub fn panel(props: &PanelProps) -> Html {
-    html! { <section class={props.style.class()}>{for props.children.iter()}</section> }
+    html! {
+        <section class={props.style.class()}>
+            {for props.children.iter()}
+        </section>
+    }
 }
 
 #[derive(Properties, PartialEq)]
@@ -20,5 +24,9 @@ pub struct ResponsiveGridProps {
 
 #[function_component(ResponsiveGrid)]
 pub fn responsive_grid(props: &ResponsiveGridProps) -> Html {
-    html! { <div class={props.style.class()}>{for props.children.iter()}</div> }
+    html! {
+        <div class={props.style.class()}>
+            {for props.children.iter()}
+        </div>
+    }
 }

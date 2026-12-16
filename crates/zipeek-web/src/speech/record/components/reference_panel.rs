@@ -88,8 +88,23 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
                                 }
                             </div>
                         },
-                        VocabularyTarget::Empty => html! { <p data-record-vocabulary-empty="" role="status" class="py-5 text-sm text-muted">{"No eligible vocabulary. Adjust the filters."}</p> },
-                        VocabularyTarget::Failed(error) => html! { <p role="alert" class="py-5 text-sm text-muted">{format!("Could not load vocabulary: {error}")}</p> },
+                        VocabularyTarget::Empty => html! {
+                            <p
+                                data-record-vocabulary-empty=""
+                                role="status"
+                                class="py-5 text-sm text-muted"
+                            >
+                                {"No eligible vocabulary. Adjust the filters."}
+                            </p>
+                        },
+                        VocabularyTarget::Failed(error) => html! {
+                            <p
+                                role="alert"
+                                class="py-5 text-sm text-muted"
+                            >
+                                {format!("Could not load vocabulary: {error}")}
+                            </p>
+                        },
                     }}
                 }
             </div>

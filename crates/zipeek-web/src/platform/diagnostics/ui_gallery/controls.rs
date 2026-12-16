@@ -136,7 +136,15 @@ pub fn control_examples() -> Html {
             <ConfigOptionGroup layout={ConfigLayout::Cards}>
                 {for [1u8, 2, 3].into_iter().map(|number| {
                     let on_select = on_number.reform(move |()| number);
-                    html! { <ChoiceCard key={number} label={format!("Option {number}")} selected={*choice == number} show_check=true {on_select} /> }
+                    html! {
+                        <ChoiceCard
+                            key={number}
+                            label={format!("Option {number}")}
+                            selected={*choice == number}
+                            show_check=true
+                            {on_select}
+                        />
+                    }
                 })}
             </ConfigOptionGroup>
             <NumberPicker

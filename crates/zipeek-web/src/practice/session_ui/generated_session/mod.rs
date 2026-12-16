@@ -10,7 +10,7 @@ mod phrase;
 mod translation;
 
 use crate::practice::generated::GeneratedInstance;
-use yew::prelude::{Callback, Html, MouseEvent, Properties, function_component, html, use_state};
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct GeneratedPracticeProps {
@@ -67,7 +67,11 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
                     </div>
                 }
             } else {
-                html! { <p role="alert">{format!("This generated exercise is invalid: {error}")}</p> }
+                html! {
+                    <p role="alert">
+                        {format!("This generated exercise is invalid: {error}")}
+                    </p>
+                }
             }
         }
         Ok(GeneratedInstance::StoryBuilder { content }) => html! {
@@ -83,7 +87,11 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
             <narrative::ConversationPracticeView key={props.raw.clone()} content={content} show_pinyin={props.narrative_settings.conversation_pinyin} on_scored={props.on_scored.clone()} />
         },
         Ok(GeneratedInstance::SentenceTransformation { .. }) => {
-            html! { <p role="alert">{"Transformation content requires the transformation renderer."}</p> }
+            html! {
+                <p role="alert">
+                    {"Transformation content requires the transformation renderer."}
+                </p>
+            }
         }
         Ok(GeneratedInstance::PhraseBuilder { content }) => html! {
             <phrase::PhrasePractice key={format!("{}:{}", props.seed, props.raw)} content={content} seed={props.seed} on_assessed={props.on_assessed.clone()} />

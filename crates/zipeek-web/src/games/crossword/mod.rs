@@ -290,7 +290,13 @@ pub fn crossword_page() -> Html {
     let crossword_result_or_gameplay = {
         if let Some(game) = game {
             if finished {
-                html! { <results::CrosswordResults game={game} bands={session.bands.clone()} on_reset={on_reset.clone()} /> }
+                html! {
+                    <results::CrosswordResults
+                        game={game}
+                        bands={session.bands.clone()}
+                        on_reset={on_reset.clone()}
+                    />
+                }
             } else {
                 html! {
                     <gameplay::CrosswordGameplay

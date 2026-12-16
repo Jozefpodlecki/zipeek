@@ -138,11 +138,27 @@ pub fn persistence_simulator() -> Html {
     html! {
         <div class="mt-5 border-t border-line pt-4" data-persistence-simulator="">
             <h4 class={Typography::Heading.class()}>{"Persistence simulator"}</h4>
-            <p class="mt-1 text-xs text-muted">{"10 cycles, 5 seconds apart. No learner scores are changed."}</p>
+            <p class="mt-1 text-xs text-muted">
+                {"10 cycles, 5 seconds apart. No learner scores are changed."}
+            </p>
             <div class="mt-3 flex flex-wrap gap-2">
-                <Button variant={ButtonVariant::CompactPrimary} on_click={on_start} disabled={running || state.busy || state.verifying}>{"Start"}</Button>
-                <Button variant={ButtonVariant::CompactOutline} on_click={on_stop} disabled={!running}>{"Stop"}</Button>
-                <Button variant={ButtonVariant::CompactOutline} disabled={running || state.busy || state.verifying} on_click={on_verify}>{"Verify"}</Button>
+                <Button
+                    variant={ButtonVariant::CompactPrimary}
+                    on_click={on_start}
+                    disabled={running || state.busy || state.verifying}
+                >
+                    {"Start"}
+                </Button>
+                <Button variant={ButtonVariant::CompactOutline} on_click={on_stop} disabled={!running}>
+                    {"Stop"}
+                </Button>
+                <Button
+                    variant={ButtonVariant::CompactOutline}
+                    disabled={running || state.busy || state.verifying}
+                    on_click={on_verify}
+                >
+                    {"Verify"}
+                </Button>
             </div>
             <p class="mt-2 text-sm" role="status">{format!("{} · {} / 10", match &state.phase {
                 SimulationPhase::Running => "Running",

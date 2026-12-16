@@ -1,3 +1,5 @@
+use super::TextSpan;
+use super::mandarin::contains_han;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -5,6 +7,7 @@ use std::collections::BTreeSet;
 #[serde(deny_unknown_fields)]
 pub struct VocabularyObservation {
     pub hanzi: String,
+    pub span: TextSpan,
     pub meaning: String,
     pub pinyin: String,
 }
@@ -15,6 +18,7 @@ pub struct GrammarObservation {
     pub pattern: String,
     pub explanation: String,
     pub example_fragment: String,
+    pub span: TextSpan,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -24,7 +28,6 @@ pub struct SentenceAnalysis {
     pub alternatives: Vec<String>,
     pub features: Vec<String>,
     pub nuance: Vec<String>,
-    pub difficulty: String,
     pub estimated_hsk: Option<u8>,
     pub rationale: String,
     pub vocabulary: Vec<VocabularyObservation>,
@@ -36,12 +39,6 @@ fn meaningful(value: &str, max: usize) -> bool {
     !value.trim().is_empty() && value.chars().count() <= max && !value.chars().any(char::is_control)
 }
 
-fn chinese_text(value: &str) -> bool {
-    value
-        .chars()
-        .any(|character| ('\u{3400}'..='\u{9fff}').contains(&character))
-}
-
 impl SentenceAnalysis {
     pub fn validate(&self, source: &str, direction: &str) -> Result<(), String> {
         if !matches!(direction, "zh-en" | "en-zh") || source.trim().is_empty() {
@@ -49,10 +46,6 @@ impl SentenceAnalysis {
         }
         if !meaningful(&self.translation, 4000)
             || !meaningful(&self.rationale, 600)
-            || !matches!(
-                self.difficulty.as_str(),
-                "beginner" | "elementary" | "intermediate" | "advanced"
-            )
             || self
                 .estimated_hsk
                 .is_some_and(|level| !(1..=9).contains(&level))
@@ -68,14 +61,14 @@ impl SentenceAnalysis {
             || self.alternatives.iter().any(|item| {
                 !meaningful(item, 4000)
                     || item.trim() == self.translation.trim()
-                    || (direction == "en-zh" && !chinese_text(item))
+                    || (direction == "en-zh" && !contains_han(item))
             })
             || self.features.iter().any(|item| !meaningful(item, 80))
             || self.nuance.iter().any(|item| !meaningful(item, 400))
         {
             return Err("AI returned invalid alternatives or sentence insights".to_owned());
         }
-        if direction == "en-zh" && !chinese_text(&self.translation) {
+        if direction == "en-zh" && !contains_han(&self.translation) {
             return Err("AI translation did not contain Chinese text".to_owned());
         }
         let chinese_sentence = if direction == "zh-en" {
@@ -86,11 +79,11 @@ impl SentenceAnalysis {
         let mut words = BTreeSet::new();
         for word in &self.vocabulary {
             if !meaningful(&word.hanzi, 20)
-                || !chinese_text(&word.hanzi)
-                || !chinese_sentence.contains(word.hanzi.as_str())
+                || !contains_han(&word.hanzi)
+                || !word.span.matches(chinese_sentence, &word.hanzi)
                 || !meaningful(&word.meaning, 200)
                 || !meaningful(&word.pinyin, 120)
-                || !words.insert(&word.hanzi)
+                || !words.insert(word.span)
             {
                 return Err("AI vocabulary did not match the Chinese sentence".to_owned());
             }
@@ -99,7 +92,9 @@ impl SentenceAnalysis {
             if !meaningful(&pattern.pattern, 120)
                 || !meaningful(&pattern.explanation, 500)
                 || !meaningful(&pattern.example_fragment, 160)
-                || !chinese_sentence.contains(pattern.example_fragment.as_str())
+                || !pattern
+                    .span
+                    .matches(chinese_sentence, &pattern.example_fragment)
             {
                 return Err("AI grammar evidence did not match the Chinese sentence".to_owned());
             }

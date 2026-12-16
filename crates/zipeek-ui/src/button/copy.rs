@@ -25,7 +25,11 @@ pub fn copy_button(props: &CopyButtonProps) -> Html {
             data={props.data.clone()}
             {on_click}
         >
-            <Icon data={IconData::LUCIDE_COPY} width="16px" height="16px" />
+            <Icon
+                data={IconData::LUCIDE_COPY}
+                width="16px"
+                height="16px"
+            />
             {props.label.clone()}
         </Button>
     }

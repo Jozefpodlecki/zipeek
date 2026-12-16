@@ -29,7 +29,12 @@ pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
     let heading = if props.instruction.trim().is_empty() {
         Html::default()
     } else {
-        html! { <ExerciseInstruction icon={props.icon} text={props.instruction.clone()} /> }
+        html! {
+            <ExerciseInstruction
+                icon={props.icon}
+                text={props.instruction.clone()}
+            />
+        }
     };
     html! {
         <ActivityFrame heading={heading} stimulus={props.stimulus.clone()} visual={props.visual.clone()} size={props.size} embedded={props.embedded} translucent={props.translucent}

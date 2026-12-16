@@ -3,7 +3,7 @@ use gloo::timers::future::TimeoutFuture;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
-use yew::prelude::{function_component, html, use_state_eq, use_effect_with, Callback, Html, InputEvent, AttrValue, TargetCast};
+use yew::prelude::*;
 use zipeek_plugin_web::presentation::TechnicalDetails;
 use zipeek_services::diagnostic_logs::LogSnapshot;
 use zipeek_ui::{input::{TextField, SelectField, SelectOption}, layout::{PanelStyle, DisclosurePanel}};
@@ -43,17 +43,29 @@ pub fn application_logs() -> Html {
     html! {
         <section class={PanelStyle::Standard.class()} aria-label="Application logs">
             <h3 class="font-semibold">{"Application logs"}</h3>
-            <p class="text-xs text-muted">{"Latest desktop log · Refreshes every 3 seconds while this view is open · Up to 200 recent records"}</p>
+            <p class="text-xs text-muted">
+                {"Latest desktop log · Refreshes every 3 seconds while this view is open · Up to 200 recent records"}
+            </p>
             <div class="flex flex-wrap gap-2">
-                <TextField class={FIELD} label="Search application logs" placeholder="Search event, component or target" value={(*search).clone()} on_input={on_search} />
+                <TextField
+                    class={FIELD}
+                    label="Search application logs"
+                    placeholder="Search event, component or target"
+                    value={(*search).clone()}
+                    on_input={on_search}
+                />
                 <SelectField class={FIELD} label="Severity" value={(*severity).clone()} on_change={on_severity}
                     options={[("", "All levels"), ("ERROR", "Error"), ("WARN", "Warning"), ("INFO", "Info"), ("DEBUG", "Debug"), ("TRACE", "Trace")].into_iter().map(|(value, label)| SelectOption::new(value, label)).collect::<Vec<_>>()} />
             </div>
             if let Some(error) = &*error {
-                <p role="alert" class="break-words text-sm text-danger">{format!("Could not refresh application logs: {error}")}</p>
+                <p role="alert" class="break-words text-sm text-danger">
+                    {format!("Could not refresh application logs: {error}")}
+                </p>
             }
             if let Some(data) = &*snapshot {
-                <p class="break-all text-xs text-muted" title={data.directory.clone()}>{format!("{} / {}", data.directory, data.filename.as_deref().unwrap_or("app.log"))}</p>
+                <p class="break-all text-xs text-muted" title={data.directory.clone()}>
+                    {format!("{} / {}", data.directory, data.filename.as_deref().unwrap_or("app.log"))}
+                </p>
                 if let Some(notice) = &data.notice { <p class="text-sm text-muted">{notice}</p> }
                 if data.truncated { <p class="text-xs text-muted">{"Showing only the recent tail. Full history is in the log directory."}</p> }
                 <div class="space-y-2">
@@ -81,12 +93,17 @@ pub fn application_logs() -> Html {
                                     </p>
                                 </div>
                             }}>
-                            <TechnicalDetails code="APP_LOG" details={format!("{} {} {}\n{}\n{}", record.timestamp, record.level, record.target, record.message, record.fields)} />
+                            <TechnicalDetails
+                                code="APP_LOG"
+                                details={format!("{} {} {}\n{}\n{}", record.timestamp, record.level, record.target, record.message, record.fields)}
+                            />
                         </DisclosurePanel>
                     })}
                 </div>
             } else if error.is_none() {
-                <p role="status" class="text-sm text-muted">{"Loading application logs…"}</p>
+                <p role="status" class="text-sm text-muted">
+                    {"Loading application logs…"}
+                </p>
             }
         </section>
     }

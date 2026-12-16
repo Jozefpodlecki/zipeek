@@ -236,13 +236,13 @@ mod tests {
 
     #[test]
     fn catalogue_codes_and_prompt_match_the_source() {
-        assert_eq!(category_definitions().len(), 603);
+        assert_eq!(category_definitions().len(), 700);
         assert_eq!(
             category_definitions()
                 .iter()
                 .filter(|category| category.parent_slug.is_none())
                 .count(),
-            64
+            66
         );
         assert_eq!(
             categories().len(),
@@ -283,8 +283,8 @@ mod tests {
         assert_eq!(
             summary,
             ReferenceDataSummary {
-                categories: 603,
-                root_categories: 64,
+                categories: 700,
+                root_categories: 66,
                 parts_of_speech: 16
             }
         );

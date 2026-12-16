@@ -19,7 +19,10 @@ pub struct BadgeProps {
 #[function_component(Badge)]
 pub fn badge(props: &BadgeProps) -> Html {
     props.data.apply(html! {
-        <span class={classes!(BADGE_CLASS, props.class.clone())} title={props.title.clone()}>
+        <span
+            class={classes!(BADGE_CLASS, props.class.clone())}
+            title={props.title.clone()}
+        >
             {for props.children.iter()}
         </span>
     })

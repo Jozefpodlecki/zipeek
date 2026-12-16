@@ -48,7 +48,12 @@ pub fn icon_button(props: &IconButtonProps) -> Html {
             expanded={props.expanded.clone()} controls={props.controls.clone()} busy={props.busy.clone()}
             id={props.id.clone()} tabindex={props.tabindex.clone()} node_ref={props.node_ref.clone()}
             data={props.data.clone()} on_click={props.on_click.clone()}>
-            <Icon data={props.icon} width={props.width.clone()} height={props.height.clone()} class={props.icon_class.clone()} />
+            <Icon
+                data={props.icon}
+                width={props.width.clone()}
+                height={props.height.clone()}
+                class={props.icon_class.clone()}
+            />
         </Button>
     }
 }

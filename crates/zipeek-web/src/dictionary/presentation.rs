@@ -1,7 +1,9 @@
 use crate::dictionary::PartOfSpeechBadges;
 use yew::prelude::*;
 use zipeek_application::dictionary::LexicalEntryDescriptor;
-use zipeek_application::preferences::{LexicalPresentationField, LexicalPresentationProfile, PresentationLayout};
+use zipeek_application::preferences::{
+    LexicalPresentationField, LexicalPresentationProfile, PresentationLayout,
+};
 use zipeek_ui::display::Badge;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
@@ -75,7 +77,11 @@ impl LexicalEntryFieldsProps {
                 <>
                 if !descriptor.proficiency.is_empty() {
                     <div data-presentation-field={key} class={FlowStyle::ActionRow.class()}>
-                        {for descriptor.proficiency.iter().map(|level| html! { <Badge>{html! { {level.label()} }}</Badge> })}
+                        {for descriptor.proficiency.iter().map(|level| html! {
+                            <Badge>
+                                {html! { {level.label()} }}
+                            </Badge>
+                        })}
                     </div>
                 }
                 </>
@@ -87,10 +93,14 @@ impl LexicalEntryFieldsProps {
 #[function_component(LexicalEntryFields)]
 pub fn lexical_entry_fields(props: &LexicalEntryFieldsProps) -> Html {
     let layout = props.profile.layout();
-    let class = classes!("flex min-w-0", match layout {
-        PresentationLayout::Horizontal => "flex-row flex-wrap items-baseline gap-x-3 gap-y-1",
-        PresentationLayout::Vertical => "flex-col items-start gap-1",
-    });
+    let class = classes!(
+        "flex",
+        "min-w-0",
+        match layout {
+            PresentationLayout::Horizontal => "flex-row flex-wrap items-baseline gap-x-3 gap-y-1",
+            PresentationLayout::Vertical => "flex-col items-start gap-1",
+        }
+    );
     html! {
         <div data-component="lexical-entry-fields" data-presentation-layout={layout.key()} {class}>
             {for props.profile.fields().iter().filter(|setting| setting.visible()).map(|setting| {

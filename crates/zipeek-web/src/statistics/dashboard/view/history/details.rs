@@ -39,9 +39,15 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
         DetailLoadState::Failed(error) => {
             return html! {
                 <div class="my-3 rounded-xl bg-raised p-3 text-sm" role="alert" data-history-evidence-error="">
-                    <p class="font-medium">{"This record could not be read"}</p>
-                    <p class="mt-1 break-words text-muted">{error}</p>
-                    <p class="mt-1 break-all text-xs text-muted">{&props.entry.id}</p>
+                    <p class="font-medium">
+                        {"This record could not be read"}
+                    </p>
+                    <p class="mt-1 break-words text-muted">
+                        {error}
+                    </p>
+                    <p class="mt-1 break-all text-xs text-muted">
+                        {&props.entry.id}
+                    </p>
                 </div>
             };
         }
@@ -59,13 +65,21 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
                     <ul class="divide-y divide-line">
                         {for attempts.iter().skip(current * ATTEMPTS_PER_PAGE).take(ATTEMPTS_PER_PAGE).map(|attempt| html! {
                             <li key={attempt.id.0.clone()} class="flex flex-wrap justify-between gap-3 py-2 text-sm">
-                                <span>{exercise_title(&attempt.exercise_id)}</span>
-                                <span class="text-muted">{outcome_label(&attempt.outcome)}</span>
+                                <span>
+                                    {exercise_title(&attempt.exercise_id)}
+                                </span>
+                                <span class="text-muted">
+                                    {outcome_label(&attempt.outcome)}
+                                </span>
                                 if let ExerciseOutcome::Assessed(assessment) = &attempt.outcome {
                                     {for assessment.item_evidence.iter().filter(|evidence| evidence.capability == AssessmentCapability::LexicalCombination).map(|evidence| html! {
                                         <div class="w-full space-y-1" data-history-phrase="">
-                                            <p lang="zh-Hans" class="text-lg font-medium">{&evidence.target}</p>
-                                            <p class={Typography::Caption.class()}>{format!("{} · {} hints", if evidence.assisted { "Assisted" } else { "Independent" }, evidence.hints)}</p>
+                                            <p lang="zh-Hans" class="text-lg font-medium">
+                                                {&evidence.target}
+                                            </p>
+                                            <p class={Typography::Caption.class()}>
+                                                {format!("{} · {} hints", if evidence.assisted { "Assisted" } else { "Independent" }, evidence.hints)}
+                                            </p>
                                         </div>
                                     })}
                                 }
@@ -77,7 +91,9 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
                             <Button class={CONTROL} disabled={current == 0} label="Previous attempts" title="Previous attempts" on_click={{
                                 let page = page.clone(); Callback::from(move |_: MouseEvent| page.set(current.saturating_sub(1)))
                             }}><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" /></Button>
-                            <span class="text-xs tabular-nums text-muted">{format!("{} / {page_count}", current + 1)}</span>
+                            <span class="text-xs tabular-nums text-muted">
+                                {format!("{} / {page_count}", current + 1)}
+                            </span>
                             <Button class={CONTROL} disabled={current + 1 >= page_count} label="Next attempts" title="Next attempts" on_click={{
                                 let page = page.clone(); Callback::from(move |_: MouseEvent| page.set(current + 1))
                             }}><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" /></Button>
@@ -88,7 +104,9 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
         }
         LearningEventKind::Game(result) => html! {
             <>
-                <p class={Typography::Caption.class()}>{game_session_label(result)}</p>
+                <p class={Typography::Caption.class()}>
+                    {game_session_label(result)}
+                </p>
                 {game_details(result)}
             </>
         },
@@ -99,17 +117,27 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
     html! {
         <div class="my-3 space-y-3 rounded-xl bg-raised p-3" data-history-details="">
             if event.source == RecordingSource::Simulator {
-                <p class={Typography::Caption.class()}>{"Synthetic evidence generated by the learning simulator."}</p>
+                <p class={Typography::Caption.class()}>
+                    {"Synthetic evidence generated by the learning simulator."}
+                </p>
             }
             if let Some(context) = &event.context {
-                <p class={Typography::BodyMuted.class()}>{context}</p>
+                <p class={Typography::BodyMuted.class()}>
+                    {context}
+                </p>
             }
             {details}
             <Button class="inline-flex items-center gap-2 rounded-lg text-xs text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent" on_click={toggle_technical} expanded={technical_open.to_string()}>
-                <Icon data={IconData::LUCIDE_FILE_TEXT} width="16px" />{"Inspect saved evidence"}
+                <Icon data={IconData::LUCIDE_FILE_TEXT} width="16px" />
+                {"Inspect saved evidence"}
             </Button>
             if *technical_open {
-                <pre class="max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs text-muted" data-history-technical="">{serde_json::to_string_pretty(event.as_ref()).unwrap_or_else(|error| format!("Evidence could not be displayed: {error}"))}</pre>
+                <pre
+                    class="max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs text-muted"
+                    data-history-technical=""
+                >
+                    {serde_json::to_string_pretty(event.as_ref()).unwrap_or_else(|error| format!("Evidence could not be displayed: {error}"))}
+                </pre>
             }
         </div>
     }
@@ -207,7 +235,9 @@ fn synthetic_outcomes_view(props: &SyntheticOutcomesProps) -> Html {
         .collect::<Vec<_>>();
     html! {
         <div class="space-y-2" data-history-synthetic-rounds="">
-            <p class={Typography::Caption.class()}>{"Synthetic rounds; numerical prompt identities are not vocabulary evidence."}</p>
+            <p class={Typography::Caption.class()}>
+                {"Synthetic rounds; numerical prompt identities are not vocabulary evidence."}
+            </p>
             if !segments.is_empty() {
                 <OutcomeProgress
                     {segments}
@@ -220,8 +250,12 @@ fn synthetic_outcomes_view(props: &SyntheticOutcomesProps) -> Html {
                     let label = if !outcome.correct { "Failed" } else if outcome.hints_used > 0 { "Assisted" } else { "Correct" };
                     html! {
                         <li class="flex flex-wrap justify-between gap-2 py-2 text-sm">
-                            <span>{format!("Round {} · {label}", start + index + 1)}</span>
-                            <span class={Typography::Caption.class()}>{format!("{} mistakes · {} hints · {}s", outcome.failed_attempts, outcome.hints_used, outcome.elapsed_seconds)}</span>
+                            <span>
+                                {format!("Round {} · {label}", start + index + 1)}
+                            </span>
+                            <span class={Typography::Caption.class()}>
+                                {format!("{} mistakes · {} hints · {}s", outcome.failed_attempts, outcome.hints_used, outcome.elapsed_seconds)}
+                            </span>
                         </li>
                     }
                 })}
@@ -232,7 +266,9 @@ fn synthetic_outcomes_view(props: &SyntheticOutcomesProps) -> Html {
                         let page = page.clone();
                         Callback::from(move |_: MouseEvent| page.set(current.saturating_sub(1)))
                     }}><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" /></Button>
-                    <span class="text-xs tabular-nums">{format!("{} / {page_count}", current + 1)}</span>
+                    <span class="text-xs tabular-nums">
+                        {format!("{} / {page_count}", current + 1)}
+                    </span>
                     <Button class={CONTROL} label="Next rounds" disabled={current + 1 >= page_count} on_click={{
                         let page = page.clone();
                         Callback::from(move |_: MouseEvent| page.set(current + 1))
@@ -279,18 +315,27 @@ fn game_details(result: &GameResult) -> Html {
                                     />
                                 }
                                 <div class="min-w-0 flex-1">
-                                    <span class="font-medium">{&pair.hanzi}</span>
-                                    <span class="ml-2 text-xs text-muted">{&pair.pinyin}</span>
-                                    <p class="mt-1 text-xs text-muted">{format!("{} mistakes", pair.mistakes)}</p>
+                                    <span class="font-medium">
+                                        {&pair.hanzi}
+                                    </span>
+                                    <span class="ml-2 text-xs text-muted">
+                                        {&pair.pinyin}
+                                    </span>
+                                    <p class="mt-1 text-xs text-muted">
+                                        {format!("{} mistakes", pair.mistakes)}
+                                    </p>
                                 </div>
                                 <span class="inline-flex items-center gap-1 text-xs" title={label}>
-                                    <Icon data={icon} width="16px" height="16px" />{label}
+                                    <Icon data={icon} width="16px" height="16px" />
+                                    {label}
                                 </span>
                             </li>
                         }
                     })}
                 </ul>
-                <p class={Typography::Caption.class()}>{"Pair outcomes are game evidence, not recognition or mastery credits."}</p>
+                <p class={Typography::Caption.class()}>
+                    {"Pair outcomes are game evidence, not recognition or mastery credits."}
+                </p>
             </div>
         };
     }
@@ -391,8 +436,12 @@ fn game_details(result: &GameResult) -> Html {
     };
     html! {
         <div class="space-y-2 text-sm">
-            <p>{detail}</p>
-            <p class={Typography::Caption.class()}>{"Game outcomes do not establish item recognition."}</p>
+            <p>
+                {detail}
+            </p>
+            <p class={Typography::Caption.class()}>
+                {"Game outcomes do not establish item recognition."}
+            </p>
         </div>
     }
 }

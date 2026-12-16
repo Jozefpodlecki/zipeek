@@ -1,9 +1,10 @@
+use yew::TargetCast;
 use std::mem;
 mod geometry;
 
 use geometry::{Rect, insertion};
 use web_sys::Element;
-use yew::{TargetCast, prelude::*};
+use yew::prelude::*;
 
 const DRAG_THRESHOLD: f64 = 6.0;
 
@@ -353,14 +354,32 @@ pub fn use_pointer_sort(
         event.detail() == 0 || !mem::take(&mut *suppress_click.borrow_mut())
     });
     let overlay = visual.as_ref().map(|active| html! {
-        <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-30" data-pointer-sort-overlay="">
+        <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 z-30"
+            data-pointer-sort-overlay=""
+        >
             if let Some(target) = &active.destination {
-                <div class="absolute rounded-xl border border-brand-action bg-accent-soft/20" style={target.highlight.style()} data-pointer-sort-target="" />
+                <div
+                    class="absolute rounded-xl border border-brand-action bg-accent-soft/20"
+                    style={target.highlight.style()}
+                    data-pointer-sort-target=""
+                />
                 if let Some(marker) = target.marker {
-                    <div class="absolute rounded-full bg-brand-action" style={marker.style()} data-pointer-sort-insertion="" />
+                    <div
+                        class="absolute rounded-full bg-brand-action"
+                        style={marker.style()}
+                        data-pointer-sort-insertion=""
+                    />
                 }
             }
-            <div class="absolute flex items-center justify-center rounded-lg border border-brand-action bg-raised px-2 text-center font-medium text-ink shadow-lg" style={active.ghost.style()} data-pointer-sort-ghost="">{&active.label}</div>
+            <div
+                class="absolute flex items-center justify-center rounded-lg border border-brand-action bg-raised px-2 text-center font-medium text-ink shadow-lg"
+                style={active.ghost.style()}
+                data-pointer-sort-ghost=""
+            >
+                {&active.label}
+            </div>
         </div>
     }).unwrap_or_default();
     PointerSort {

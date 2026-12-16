@@ -124,7 +124,13 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
                         }
                     })}
                 </div>
-                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(verdict.is_some())} actions={if verdict.is_some() { Html::default() } else { html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={selected.is_none()} /> } } }>
+                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(verdict.is_some())} actions={if verdict.is_some() { Html::default() } else { html! {
+                    <ExercisePrimaryAction
+                        label="Check answer"
+                        on_activate={on_check}
+                        disabled={selected.is_none()}
+                    />
+                } } }>
                 if let Some(result) = *verdict {
                     <ExerciseReview reserved=true verdict={if result { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} {on_continue}>
                         <div class="flex items-center gap-2">

@@ -16,36 +16,55 @@
     "nuance": [
       "尽管...但 expresses concession; 如果...就 introduces the condition and consequence."
     ],
-    "difficulty": "advanced",
     "estimated_hsk": 6,
     "rationale": "A compound sentence with a concessive subordinate clause, a budget condition, and an obligation expressed by 不得不.",
     "vocabulary": [
       {
         "hanzi": "尽管",
         "meaning": "although",
-        "pinyin": "jin3 guan3"
+        "pinyin": "jin3 guan3",
+        "span": {
+          "start": 0,
+          "end": 2
+        }
       },
       {
         "hanzi": "预算",
         "meaning": "budget",
-        "pinyin": "yu4 suan4"
+        "pinyin": "yu4 suan4",
+        "span": {
+          "start": 18,
+          "end": 20
+        }
       },
       {
         "hanzi": "推迟",
         "meaning": "postpone",
-        "pinyin": "tui1 chi2"
+        "pinyin": "tui1 chi2",
+        "span": {
+          "start": 35,
+          "end": 37
+        }
       }
     ],
     "grammar": [
       {
         "pattern": "尽管...但...",
         "explanation": "Concessive structure contrasting approval with a remaining condition.",
-        "example_fragment": "尽管委员会已经批准了这项提案，但"
+        "example_fragment": "尽管委员会已经批准了这项提案，但",
+        "span": {
+          "start": 0,
+          "end": 16
+        }
       },
       {
         "pattern": "如果...就...",
         "explanation": "Conditional consequence of delayed funding.",
-        "example_fragment": "如果预算在年底前仍未落实"
+        "example_fragment": "如果预算在年底前仍未落实",
+        "span": {
+          "start": 16,
+          "end": 28
+        }
       }
     ],
     "notes": [

@@ -1,10 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fmt::Debug;
 use thiserror::Error;
-use zipeek_core::material::{
-    Acceptability, Revision, SentenceAnalysis, SentenceDraft, SentenceId, SentenceMaterial,
-    SentenceOrigin, SentenceSet, SentenceSetId, ValidatedSentence,
-};
+use zipeek_core::material::*;
 
 #[derive(Debug, Error)]
 pub enum SentenceBankError {
@@ -20,57 +17,81 @@ pub enum SentenceBankError {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct NewSentence {
+    pub origin: SentenceOrigin,
+    pub draft: SentenceDraft,
+    pub mandarin_assessment: Option<MandarinSentenceAssessment>,
+}
+
+impl NewSentence {
+    pub fn new(origin: SentenceOrigin, content: &ValidatedSentence) -> Self {
+        Self {
+            origin,
+            draft: content.draft().clone(),
+            mandarin_assessment: content.mandarin_assessment().cloned(),
+        }
+    }
+    pub(super) fn persisted(&self, id: SentenceId) -> SentenceRecord {
+        SentenceRecord {
+            id: id.to_string(),
+            revision: Revision::INITIAL.get().to_string(),
+            origin: self.origin,
+            draft: self.draft.clone(),
+            mandarin_assessment: self.mandarin_assessment.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewSentenceSet {
+    pub name: String,
+    pub members: Vec<String>,
+}
+
+impl NewSentenceSet {
+    pub(super) fn persisted(&self, id: SentenceSetId) -> SentenceSetRecord {
+        SentenceSetRecord {
+            id: id.to_string(),
+            revision: Revision::INITIAL.get().to_string(),
+            name: self.name.clone(),
+            members: self.members.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SentenceRecord {
     pub id: String,
     pub revision: String,
     pub origin: SentenceOrigin,
-    pub hanzi: String,
-    pub intended_meaning: Option<String>,
-    pub acceptability: Acceptability,
-    pub explanation: String,
-    pub pinyin: String,
-    pub analysis: SentenceAnalysis,
+    pub draft: SentenceDraft,
+    pub mandarin_assessment: Option<MandarinSentenceAssessment>,
 }
 
 impl From<&SentenceMaterial> for SentenceRecord {
     fn from(material: &SentenceMaterial) -> Self {
-        let content = material.content();
         Self {
             id: material.id().to_string(),
             revision: material.revision().get().to_string(),
             origin: material.origin(),
-            hanzi: content.draft().hanzi().to_owned(),
-            intended_meaning: content.draft().intended_meaning().map(str::to_owned),
-            acceptability: content.acceptability(),
-            explanation: content.explanation().to_owned(),
-            pinyin: content.pinyin().to_owned(),
-            analysis: content.analysis().clone(),
+            draft: material.content().draft().clone(),
+            mandarin_assessment: material.content().mandarin_assessment().cloned(),
         }
     }
 }
 
 impl SentenceRecord {
     pub fn material(&self) -> Result<SentenceMaterial, SentenceBankError> {
-        let id = sentence_id(&self.id)?;
-        let revision = revision(&self.revision)?;
-        let draft = SentenceDraft::new(&self.hanzi, self.intended_meaning.as_deref())
+        let content = ValidatedSentence::new(self.draft.clone(), self.mandarin_assessment.clone())
             .map_err(invalid_debug)?;
-        if draft.hanzi() != self.hanzi
-            || draft.intended_meaning() != self.intended_meaning.as_deref()
-        {
-            return Err(SentenceBankError::Invalid(
-                "Noncanonical sentence draft".into(),
-            ));
-        }
-        let content = ValidatedSentence::new(
-            draft,
-            self.acceptability,
-            self.explanation.clone(),
-            self.pinyin.clone(),
-            self.analysis.clone(),
-        )
-        .map_err(invalid_debug)?;
-        Ok(SentenceMaterial::new(id, revision, self.origin, content))
+        Ok(SentenceMaterial::new(
+            sentence_id(&self.id)?,
+            revision(&self.revision)?,
+            self.origin,
+            content,
+        ))
     }
 }
 
@@ -147,21 +168,6 @@ pub(super) fn invalid_debug(error: impl Debug) -> SentenceBankError {
     SentenceBankError::Invalid(format!("{error:?}"))
 }
 
-pub(super) fn sentence_key(hanzi: &str) -> String {
-    let mut key = hanzi.split_whitespace().collect::<Vec<_>>().join(" ");
-    let replacement = match key.chars().last() {
-        Some('.') => Some('。'),
-        Some('?') => Some('？'),
-        Some('!') => Some('！'),
-        _ => None,
-    };
-    if let Some(replacement) = replacement {
-        key.pop();
-        key.push(replacement);
-    }
-    key
-}
-
 pub(super) fn origin_key(origin: SentenceOrigin) -> &'static str {
     match origin {
         SentenceOrigin::Manual => "manual",
@@ -182,11 +188,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn duplicate_key_preserves_meaningful_text() {
-        assert_eq!(sentence_key(" 我  去北京. "), "我 去北京。");
-        assert_ne!(sentence_key("我去北京。"), sentence_key("我去北京？"));
-        assert_ne!(sentence_key("价格是3.5元。"), sentence_key("价格是35元。"));
-        assert!(revision("01").is_err());
-        assert_eq!(revision(&u64::MAX.to_string()).unwrap().get(), u64::MAX);
+    fn numeric_identity_serde_preserves_decimal_strings_and_rejects_numbers() {
+        let raw = "9223372036854775807";
+        let id: SentenceId = raw.parse().unwrap();
+        let encoded = serde_json::to_string(&id).unwrap();
+        assert_eq!(encoded, format!("\"{raw}\""));
+        assert_eq!(serde_json::from_str::<SentenceId>(&encoded).unwrap(), id);
+        assert!(serde_json::from_str::<SentenceId>(raw).is_err());
+        for invalid in ["0", "-1", "01", "+1", "9223372036854775808"] {
+            assert!(serde_json::from_value::<SentenceId>(serde_json::json!(invalid)).is_err());
+            assert!(serde_json::from_value::<SentenceSetId>(serde_json::json!(invalid)).is_err());
+        }
     }
 }

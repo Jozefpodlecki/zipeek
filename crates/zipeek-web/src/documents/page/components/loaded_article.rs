@@ -59,7 +59,14 @@ pub fn loaded_article(props: &LoadedProps) -> Html {
     }
     match &*state {
         LoadState::Loading => {
-            html! { <p role="status" class="text-muted">{"Loading document..."}</p> }
+            html! {
+                <p
+                    role="status"
+                    class="text-muted"
+                >
+                    {"Loading document..."}
+                </p>
+            }
         }
         LoadState::Error(error) => {
             log::warn!("Documentation article: {error}");
@@ -68,7 +75,14 @@ pub fn loaded_article(props: &LoadedProps) -> Html {
                 DocumentError::InvalidPath(_) => "Select a valid Markdown document.",
                 _ => "Document could not be loaded.",
             };
-            html! { <p role="alert" class="rounded-lg border border-line p-4">{message}</p> }
+            html! {
+                <p
+                    role="alert"
+                    class="rounded-lg border border-line p-4"
+                >
+                    {message}
+                </p>
+            }
         }
         LoadState::Ready(text) if props.show_raw => html! {
             <pre

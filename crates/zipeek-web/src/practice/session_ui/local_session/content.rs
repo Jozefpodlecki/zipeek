@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 
 use crate::app::Route;
 use crate::practice::session_ui::preparation::{PreparationFailure, PreparedExercise};

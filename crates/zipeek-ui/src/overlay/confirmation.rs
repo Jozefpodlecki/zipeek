@@ -81,24 +81,52 @@ pub fn confirmation_surface(props: &ConfirmationSurfaceProps) -> Html {
             data-intent={if destructive { "destructive" } else { "neutral" }} data-variant={if props.wide { "wide" } else { "standard" }}
             class="fixed inset-0 m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-ink backdrop:bg-black/65 data-[variant=wide]:max-w-xl">
             <div ref={props.motion.clone()} data-stage-motion="" class="w-full">
-                <section ref={panel} tabindex="-1" data-part="panel" class="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-2xl focus:outline-none sm:p-6">
+                <section
+                    ref={panel}
+                    tabindex="-1"
+                    data-part="panel"
+                    class="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-2xl focus:outline-none sm:p-6"
+                >
                     <div class="flex items-center gap-3">
                         <Icon
                             data={props.icon.unwrap_or(IconData::LUCIDE_ALERT_TRIANGLE)}
                             width="22px"
                             height="22px"
                         />
-                        <h2 id={title_id} class={Typography::SectionTitle.class()}>{props.title.clone()}</h2>
+                        <h2
+                            id={title_id}
+                            class={Typography::SectionTitle.class()}
+                        >
+                            {props.title.clone()}
+                        </h2>
                     </div>
                     <div id={description_id} class="space-y-4 text-sm leading-relaxed text-muted">
                         <p>{props.description.clone()}</p>
                         if !props.children.is_empty() { <div class="space-y-4" inert={blocked}>{props.children.clone()}</div> }
                     </div>
-                    <div data-part="actions" class="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
-                        <Button node_ref={cancel} data={DataAttributes::default().with("data-cancel-action", props.cancel_test_id.clone().unwrap_or_else(|| AttrValue::from("confirmation")))} on_click={on_cancel.reform(|_: MouseEvent| ())} disabled={blocked} class={classes!(cancel_class, "max-sm:min-h-12")} title="Cancel" label="Cancel">
+                    <div
+                        data-part="actions"
+                        class="flex flex-wrap justify-end gap-2 border-t border-line pt-4"
+                    >
+                        <Button
+                            node_ref={cancel}
+                            data={DataAttributes::default().with("data-cancel-action", props.cancel_test_id.clone().unwrap_or_else(|| AttrValue::from("confirmation")))}
+                            on_click={on_cancel.reform(|_: MouseEvent| ())}
+                            disabled={blocked}
+                            class={classes!(cancel_class, "max-sm:min-h-12")}
+                            title="Cancel"
+                            label="Cancel"
+                        >
                             if icon_actions { <Icon data={IconData::LUCIDE_X} width="19px" height="19px"/> } else { {"Cancel"} }
                         </Button>
-                        <Button on_click={props.on_confirm.reform(|_: MouseEvent| ())} disabled={blocked} data={DataAttributes::default().with("data-confirm-action", props.confirm_test_id.clone())} class={classes!(confirm_class, "max-sm:min-h-12")} title={props.confirm_label.clone()} label={props.confirm_label.clone()}>
+                        <Button
+                            on_click={props.on_confirm.reform(|_: MouseEvent| ())}
+                            disabled={blocked}
+                            data={DataAttributes::default().with("data-confirm-action", props.confirm_test_id.clone())}
+                            class={classes!(confirm_class, "max-sm:min-h-12")}
+                            title={props.confirm_label.clone()}
+                            label={props.confirm_label.clone()}
+                        >
                             <Icon
                                 data={confirm_icon}
                                 width="19px"

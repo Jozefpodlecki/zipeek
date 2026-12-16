@@ -90,8 +90,12 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
         <section class="space-y-3 border-t border-line pt-3" aria-label="Recent generated audio" data-speech-cache-inspector="">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h4 class={Typography::SmallHeading.class()}>{"Recent generated audio"}</h4>
-                    <p class={Typography::Caption.class()}>{format!("{} of {} memory entries saved on disk · {} eligible for retry", saved, props.entries.len(), retryable)}</p>
+                    <h4 class={Typography::SmallHeading.class()}>
+                        {"Recent generated audio"}
+                    </h4>
+                    <p class={Typography::Caption.class()}>
+                        {format!("{} of {} memory entries saved on disk · {} eligible for retry", saved, props.entries.len(), retryable)}
+                    </p>
                 </div>
                 <IconButton
                     variant={ButtonVariant::CompactIconOutline}
@@ -122,8 +126,20 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
                     html! {
                         <div key={entry.key.clone()} class="flex flex-wrap items-start gap-3 p-3" data-speech-cache-entry={entry.key.clone()}>
                             <div class="min-w-0 flex-1 space-y-1">
-                                <div class="flex flex-wrap items-baseline gap-2"><span lang="zh-CN" class="break-words font-semibold text-lg">{&entry.text}</span><span class={Typography::Caption.class()}>{format!("{} · {}", entry.backend, entry.duration_ms.map(duration_label).unwrap_or_else(|| "Duration unavailable".into()))}</span></div>
-                                <div class="flex items-center gap-2 text-sm" title={detail.to_owned()}><Icon data={icon} width="16px" height="16px"/><span>{label}</span></div>
+                                <div class="flex flex-wrap items-baseline gap-2">
+                                    <span lang="zh-CN" class="break-words font-semibold text-lg">
+                                        {&entry.text}
+                                    </span>
+                                    <span class={Typography::Caption.class()}>
+                                        {format!("{} · {}", entry.backend, entry.duration_ms.map(duration_label).unwrap_or_else(|| "Duration unavailable".into()))}
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-2 text-sm" title={detail.to_owned()}>
+                                    <Icon data={icon} width="16px" height="16px"/>
+                                    <span>
+                                        {label}
+                                    </span>
+                                </div>
                                 if entry.duration_outlier { <p role="status" class="flex items-center gap-1 text-sm text-ink"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16px" height="16px"/>{"Abnormal duration for a short phrase. Inspect or export the recording."}</p> }
                                 if matches!(&entry.persistence, PersistenceState::Failed(_) | PersistenceState::Disabled(_) | PersistenceState::Missing) { <p class="break-words text-xs text-muted">{detail}</p> }
                                 if entry.persistence == PersistenceState::Persisted { <p class="break-all text-xs text-muted" title={entry.filename.clone()}>{&entry.filename}</p> }
@@ -154,7 +170,9 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
                     }
                 })}
             </div>
-            <p class={Typography::Caption.class()}>{"Showing the most recent memory entries, not the full disk archive. Playback and export never request new synthesis."}</p>
+            <p class={Typography::Caption.class()}>
+                {"Showing the most recent memory entries, not the full disk archive. Playback and export never request new synthesis."}
+            </p>
         </section>
     }
 }

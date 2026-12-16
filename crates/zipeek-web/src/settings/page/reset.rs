@@ -50,8 +50,24 @@ pub fn reset_settings() -> Html {
         <section class="space-y-4 rounded-2xl border border-line bg-surface p-5" aria-labelledby="reset-app-heading" data-component="reset-settings">
             <h2 id="reset-app-heading" class={Typography::Subheading.class()}>{"Reset app"}</h2>
             <ResponsiveGrid style={GridStyle::TwoColumns}>
-                <div class="space-y-2 rounded-lg border border-line p-4"><h3 class={Typography::SmallHeading.class()}>{"Removed"}</h3>{for ["Preferences", "Learning progress", "Word Sets and exclusions", "Saved sessions and personal snapshots"].into_iter().map(|label| html!{<p class="flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_MINUS} width="16px"/>{label}</p>})}</div>
-                <div class="space-y-2 rounded-lg border border-line p-4"><h3 class={Typography::SmallHeading.class()}>{"Preserved"}</h3>{for ["Dictionary and grammar", "Downloaded model files", "Exported backups"].into_iter().map(|label| html!{<p class="flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_CHECK} width="16px"/>{label}</p>})}</div>
+                <div class="space-y-2 rounded-lg border border-line p-4"><h3 class={Typography::SmallHeading.class()}>{"Removed"}</h3>{for ["Preferences", "Learning progress", "Word Sets and exclusions", "Saved sessions and personal snapshots"].into_iter().map(|label| html!{
+                    <p class="flex items-center gap-2 text-sm text-muted">
+                        <Icon
+                            data={IconData::LUCIDE_MINUS}
+                            width="16px"
+                        />
+                        {label}
+                    </p>
+                })}</div>
+                <div class="space-y-2 rounded-lg border border-line p-4"><h3 class={Typography::SmallHeading.class()}>{"Preserved"}</h3>{for ["Dictionary and grammar", "Downloaded model files", "Exported backups"].into_iter().map(|label| html!{
+                    <p class="flex items-center gap-2 text-sm text-muted">
+                        <Icon
+                            data={IconData::LUCIDE_CHECK}
+                            width="16px"
+                        />
+                        {label}
+                    </p>
+                })}</div>
             </ResponsiveGrid>
             <div class="flex justify-end border-t border-line pt-3"><Button on_click={on_open} disabled={*busy} class="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" data={DataAttributes::default().with("data-reset-app", "")}><Icon data={IconData::LUCIDE_TRASH_2} width="18px"/>{"Reset app"}</Button></div>
             if let Some(message) = &*error { <StatusNotice kind={StatusKind::Error} message={message.clone()}/> }

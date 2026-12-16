@@ -98,7 +98,13 @@ pub fn story_practice(props: &StoryProps) -> Html {
                                 <>{if answered { gap.answer.clone() } else { current.cloned().unwrap_or_else(|| "____".to_owned()) }}</>
                             </Button>{parts.1}</NarrativeLine> }
                     } else {
-                        html! { <NarrativeLine {typography} {pinyin} children={Children::new(vec![html! { {sentence.clone()} }])} /> }
+                        html! {
+                            <NarrativeLine
+                                {typography}
+                                {pinyin}
+                                children={Children::new(vec![html! { {sentence.clone()} }])}
+                            />
+                        }
                     }
                 })}
             </div>
@@ -164,7 +170,13 @@ pub fn reading_practice(props: &ReadingProps) -> Html {
             <div class={PanelStyle::Surface.class()} lang="zh-Hans">
                 {for props.content.sentences.iter().enumerate().map(|(index, sentence)| {
                     let pinyin = props.show_pinyin.then(|| props.content.sentence_pinyin.get(index).filter(|reading| !reading.is_empty()).cloned()).flatten();
-                    html! { <NarrativeLine {typography} {pinyin} children={Children::new(vec![html! { {sentence.clone()} }])} /> }
+                    html! {
+                        <NarrativeLine
+                            {typography}
+                            {pinyin}
+                            children={Children::new(vec![html! { {sentence.clone()} }])}
+                        />
+                    }
                 })}
             </div>
             <h3 class={classes!("font-semibold", typography.prompt())} lang="zh-Hans">{&props.content.question}</h3>

@@ -424,6 +424,7 @@ mod tests {
             executor: ToolExecutor::new(client.clone()),
             difficulty_client: client.clone(),
             examples_client: client.clone(),
+            visual_client: client.clone(),
             client,
             registry: ToolRegistry::default(),
             enrichment_failures: RefCell::new(BTreeMap::new()),

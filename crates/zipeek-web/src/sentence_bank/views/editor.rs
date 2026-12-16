@@ -11,7 +11,7 @@ use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
 use zipeek_ui::{
     attributes::DataAttributes,
     button::{Button, ButtonVariant},
-    input::{FieldStyle, TextArea, TextField},
+    input::{FieldStyle, SelectField, SelectOption, TextArea, TextField},
     typography::Typography,
 };
 
@@ -27,11 +27,11 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
         return Html::default();
     };
     let busy = state.busy();
-    let on_hanzi = {
+    let on_text = {
         let state = props.state.clone();
         Callback::from(move |event: InputEvent| {
             let input: HtmlTextAreaElement = event.target_unchecked_into();
-            state.dispatch(Action::Hanzi(input.value()));
+            state.dispatch(Action::Text(input.value()));
         })
     };
     let on_context = {
@@ -45,6 +45,38 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
         let state = props.state.clone();
         Callback::from(move |_: MouseEvent| state.dispatch(Action::UseRevision))
     };
+    let Some(snapshot) = state.snapshot.as_ref() else {
+        return Html::default();
+    };
+    let profile = &snapshot.writing_profile;
+    let orthographies = profile
+        .orthographies
+        .iter()
+        .map(|item| SelectOption::new(&item.code, &item.label))
+        .collect::<Vec<_>>();
+    let on_orthography = {
+        let state = props.state.clone();
+        Callback::from(move |value: AttrValue| {
+            if let Ok(code) = value.parse() {
+                state.dispatch(Action::Orthography(code));
+            }
+        })
+    };
+    let on_alternate_orthography = {
+        let state = props.state.clone();
+        Callback::from(move |value: AttrValue| {
+            if let Ok(code) = value.parse() {
+                state.dispatch(Action::AlternateOrthography(code));
+            }
+        })
+    };
+    let on_alternate_text = {
+        let state = props.state.clone();
+        Callback::from(move |event: InputEvent| {
+            let input: HtmlTextAreaElement = event.target_unchecked_into();
+            state.dispatch(Action::AlternateText(input.value()));
+        })
+    };
     let analyse = click(command, Command::Assess);
     let save = click(command, Command::Save);
     let save_label = if matches!(&state.review, Some(Review::Existing { .. })) {
@@ -55,17 +87,48 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
     html! {
         <section class="space-y-3 rounded-xl border border-line bg-surface p-3">
             <h3 class={Typography::Heading.class()}>{&set.name}</h3>
-            <label for="sentence-bank-hanzi" class="text-sm">{"Chinese sentence"}</label>
+            <p class={Typography::BodyMuted.class()}>{&profile.name}</p>
+            <SelectField
+                label="Primary orthography"
+                options={orthographies.clone()}
+                value={state.orthography.as_ref().map(|code| AttrValue::from(code.to_string()))}
+                on_change={on_orthography}
+                disabled={busy}
+            />
+            <label for="sentence-bank-text" class="text-sm">{"Sentence"}</label>
             <TextArea
-                id="sentence-bank-hanzi"
+                id="sentence-bank-text"
                 rows="2"
                 maxlength="500"
                 disabled={busy}
-                value={state.hanzi.clone()}
-                on_input={on_hanzi}
+                value={state.text.clone()}
+                on_input={on_text}
                 style={FieldStyle::RaisedCompact}
             />
-            <label for="sentence-bank-context" class="text-sm">{"Intended meaning (optional)"}</label>
+            if profile.orthographies.len() > 1 {
+                <SelectField
+                    label="Alternative orthography"
+                    options={orthographies}
+                    value={state.alternate_orthography.as_ref().map(|code| AttrValue::from(code.to_string()))}
+                    on_change={on_alternate_orthography}
+                    disabled={busy}
+                />
+                <label for="sentence-bank-alternate-text" class="text-sm">
+                    {"Alternative written form (optional)"}
+                </label>
+                <TextArea
+                    id="sentence-bank-alternate-text"
+                    rows="2"
+                    maxlength="500"
+                    disabled={busy}
+                    value={state.alternate_text.clone()}
+                    on_input={on_alternate_text}
+                    style={FieldStyle::RaisedCompact}
+                />
+            }
+            <label for="sentence-bank-context" class="text-sm">
+                {"Intended meaning (optional)"}
+            </label>
             <TextField
                 id="sentence-bank-context"
                 maxlength="1000"
@@ -81,7 +144,7 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
                     variant={ButtonVariant::CompactOutline}
                     data={DataAttributes::default().with("data-sentence-bank-assess", "")}
                 >
-                    {"Analyse"}
+                    {html! { {if profile.language_code.as_str() == "cmn" {"Analyse Mandarin"} else {"Review for saving"}} }}
                 </Button>
                 <Button
                     disabled={!state.can_save()}
@@ -95,18 +158,36 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
             {match &state.review {
                 Some(Review::Assessed(SentenceAssessment::Accepted(content))) => html! {
                     <SentenceDetails
-                        hanzi={content.draft().hanzi().to_owned()}
-                        pinyin={content.pinyin().to_owned()}
-                        explanation={content.explanation().to_owned()}
-                        analysis={content.analysis().clone()}
+                        draft={content.draft().clone()}
+                        assessment={content.mandarin_assessment().cloned()}
+                        profile={profile.clone()}
                     />
+                },
+                Some(Review::Unassessed(content)) => html! {
+                    <div class="space-y-2">
+                        <p class={Typography::BodyMuted.class()}>
+                            {"AI assessment is unavailable for this language. Save these written forms without an assessment."}
+                        </p>
+                        <SentenceDetails draft={content.draft().clone()} assessment={None} profile={profile.clone()} />
+                    </div>
                 },
                 Some(Review::Assessed(SentenceAssessment::NeedsCorrection { explanation, suggested_revision })) => html! {
                     <div class="space-y-2 border-t border-line pt-3">
-                        <p class={Typography::Heading.class()}>{"Revision recommended"}</p>
+                        <p class={Typography::Heading.class()}>
+                            {"Revision recommended"}
+                        </p>
                         <p class="text-sm">{explanation}</p>
-                        <p lang="zh-Hans" class="text-lg">{suggested_revision.hanzi()}</p>
-                        <Button disabled={busy} on_click={on_revision} variant={ButtonVariant::SmallOutline} data={DataAttributes::default().with("data-sentence-bank-revision", "")}>{"Use revision"}</Button>
+                        <p lang={profile.language_tag.clone()} class="text-lg">
+                            {suggested_revision.text()}
+                        </p>
+                        <Button
+                            disabled={busy}
+                            on_click={on_revision}
+                            variant={ButtonVariant::SmallOutline}
+                            data={DataAttributes::default().with("data-sentence-bank-revision", "")}
+                        >
+                            {"Use revision"}
+                        </Button>
                     </div>
                 },
                 Some(Review::Assessed(SentenceAssessment::NeedsContext { explanation })) | Some(Review::Assessed(SentenceAssessment::Invalid { explanation })) => html! {
@@ -114,15 +195,13 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
                 },
                 Some(Review::Existing { sentence, .. }) => html! {
                     <div class="space-y-3" data-sentence-bank-existing="">
-                        <p class={Typography::BodyMuted.class()}>{if set.members.contains(&sentence.id) {"This sentence is already in the selected set."} else {"This sentence already exists in your bank. Add the existing assessed entry without another AI request."}}</p>
-                        if let Some(context) = &sentence.intended_meaning {
-                            <p class={Typography::BodyMuted.class()}>{format!("Saved intended meaning: {context}")}</p>
-                        }
+                        <p class={Typography::BodyMuted.class()}>
+                            {if set.members.contains(&sentence.id) {"This sentence is already in the selected set."} else {"This sentence already exists in your bank. Add the existing entry and its saved written forms without another AI request."}}
+                        </p>
                         <SentenceDetails
-                            hanzi={sentence.hanzi.clone()}
-                            pinyin={sentence.pinyin.clone()}
-                            explanation={sentence.explanation.clone()}
-                            analysis={sentence.analysis.clone()}
+                            draft={sentence.draft.clone()}
+                            assessment={sentence.mandarin_assessment.clone()}
+                            profile={profile.clone()}
                         />
                     </div>
                 },

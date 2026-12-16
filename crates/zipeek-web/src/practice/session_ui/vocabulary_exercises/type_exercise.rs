@@ -148,7 +148,15 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
                 <div class="flex flex-wrap items-center justify-end gap-3">
                     {for props.children.iter()}
                     {if answer.retry_notice {
-                        html! { <p class="mr-auto text-practice-incorrect" role="status" data-practice-retry-notice="">{"Try again"}</p> }
+                        html! {
+                            <p
+                                class="mr-auto text-practice-incorrect"
+                                role="status"
+                                data-practice-retry-notice=""
+                            >
+                                {"Try again"}
+                            </p>
+                        }
                     } else { Html::default() }}
                     {if reviewed {
                         html! {
@@ -157,7 +165,14 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
                             </div>
                         }
                     } else {
-                        html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={input.trim().is_empty()} vocabulary=true /> }
+                        html! {
+                            <ExercisePrimaryAction
+                                label="Check answer"
+                                on_activate={on_check}
+                                disabled={input.trim().is_empty()}
+                                vocabulary=true
+                            />
+                        }
                     }}
                 </div>
             </ExerciseSurface>

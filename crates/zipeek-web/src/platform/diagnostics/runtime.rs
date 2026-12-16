@@ -144,50 +144,165 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
     html! {
         <section class="space-y-2 border-t border-line pt-3" aria-label={if props.storage { "Storage diagnostics" } else { "Runtime diagnostics" }} data-runtime-diagnostics="">
             <div class="flex items-center justify-between gap-3">
-                <h3 class={Typography::Heading.class()}>{if props.storage { "WebView storage" } else { "Runtime environment" }}</h3>
-                <IconButton on_click={on_refresh} disabled={loading} title="Refresh diagnostics" label="Refresh diagnostics" class="inline-flex size-10 items-center justify-center rounded-md hover:bg-raised disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-runtime-refresh", "")} icon={IconData::LUCIDE_REFRESH_CW} width="18" height="18" icon_class={if loading { "animate-spin motion-reduce:animate-none" } else { "" }} />
+                <h3 class={Typography::Heading.class()}>
+                    {if props.storage { "WebView storage" } else { "Runtime environment" }}
+                </h3>
+                <IconButton
+                    on_click={on_refresh}
+                    disabled={loading}
+                    title="Refresh diagnostics"
+                    label="Refresh diagnostics"
+                    class="inline-flex size-10 items-center justify-center rounded-md hover:bg-raised disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"
+                    data={DataAttributes::default().with("data-runtime-refresh", "")}
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    width="18"
+                    height="18"
+                    icon_class={if loading { "animate-spin motion-reduce:animate-none" } else { "" }}
+                />
             </div>
             if let Some(data) = &*snapshot {
                 if props.storage {
                     if let (Some(used), Some(quota)) = (data.origin_used, data.origin_quota) {
                         if quota.is_finite() && quota > 0.0 && used.is_finite() && used >= 0.0 {
                             <div class="space-y-2">
-                                <div class="flex flex-wrap items-baseline justify-between gap-2"><strong class="text-xl">{format_size(used)}</strong><span class={Typography::BodyMuted.class()}>{format!("{} estimated quota", format_size(quota))}</span></div>
-                                <LinearProgress class="h-2 rounded-full bg-surface overflow-hidden" label="Estimated origin storage usage" maximum="100" value={format!("{:.1}", (used / quota * 100.0).clamp(0.0,100.0))}><div class="h-full rounded-full bg-accent" style={format!("width:{}%", (used / quota * 100.0).clamp(0.0,100.0))}/></LinearProgress>
+                                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                                    <strong class="text-xl">
+                                        {format_size(used)}
+                                    </strong>
+                                    <span class={Typography::BodyMuted.class()}>
+                                        {format!("{} estimated quota", format_size(quota))}
+                                    </span>
+                                </div>
+                                <LinearProgress
+                                    class="h-2 rounded-full bg-surface overflow-hidden"
+                                    label="Estimated origin storage usage"
+                                    maximum="100"
+                                    value={format!("{:.1}", (used / quota * 100.0).clamp(0.0,100.0))}
+                                >
+                                    <div
+                                        class="h-full rounded-full bg-accent"
+                                        style={format!("width:{}%", (used / quota * 100.0).clamp(0.0,100.0))}
+                                    />
+                                </LinearProgress>
                             </div>
                         }
                     }
                     <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-                        <dt class="text-muted">{"Origin storage used (estimate)"}</dt><dd>{data.origin_used.map(format_size).unwrap_or_else(|| "Unavailable".into())}</dd>
-                        <dt class="text-muted">{"Origin quota (estimate)"}</dt><dd>{data.origin_quota.map(format_size).unwrap_or_else(|| "Unavailable".into())}</dd>
-                        <dt class="text-muted">{"Origin quota remaining (estimate)"}</dt><dd>{match (data.origin_quota, data.origin_used) { (Some(quota), Some(used)) => format_size((quota - used).max(0.0)), _ => "Unavailable".into() }}</dd>
-                        <dt class="text-muted">{"Persistent storage"}</dt><dd>{match data.persisted { Some(true) => "Granted", Some(false) => "Not granted", None => "Unavailable" }}</dd>
-                        <dt class="text-muted">{"localStorage readable"}</dt><dd>{if data.local_storage_bytes.is_some() { "Yes" } else { "Unavailable" }}</dd>
-                        <dt class="text-muted">{"localStorage (approximate)"}</dt><dd>{data.local_storage_bytes.map(|bytes| format_size(bytes as f64)).unwrap_or_else(|| "Unavailable".into())}</dd>
+                        <dt class="text-muted">
+                            {"Origin storage used (estimate)"}
+                        </dt>
+                        <dd>
+                            {data.origin_used.map(format_size).unwrap_or_else(|| "Unavailable".into())}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Origin quota (estimate)"}
+                        </dt>
+                        <dd>
+                            {data.origin_quota.map(format_size).unwrap_or_else(|| "Unavailable".into())}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Origin quota remaining (estimate)"}
+                        </dt>
+                        <dd>
+                            {match (data.origin_quota, data.origin_used) { (Some(quota), Some(used)) => format_size((quota - used).max(0.0)), _ => "Unavailable".into() }}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Persistent storage"}
+                        </dt>
+                        <dd>
+                            {match data.persisted { Some(true) => "Granted", Some(false) => "Not granted", None => "Unavailable" }}
+                        </dd>
+                        <dt class="text-muted">
+                            {"localStorage readable"}
+                        </dt>
+                        <dd>
+                            {if data.local_storage_bytes.is_some() { "Yes" } else { "Unavailable" }}
+                        </dd>
+                        <dt class="text-muted">
+                            {"localStorage (approximate)"}
+                        </dt>
+                        <dd>
+                            {data.local_storage_bytes.map(|bytes| format_size(bytes as f64)).unwrap_or_else(|| "Unavailable".into())}
+                        </dd>
                     </dl>
-                    <p class={Typography::Caption.class()}>{"Origin quota and usage are browser estimates, not physical disk free space. localStorage is an approximate UTF-16 payload size and may be included in origin usage."}</p>
+                    <p class={Typography::Caption.class()}>
+                        {"Origin quota and usage are browser estimates, not physical disk free space. localStorage is an approximate UTF-16 payload size and may be included in origin usage."}
+                    </p>
                 } else {
                     <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-                        <dt class="text-muted">{"Host"}</dt><dd>{data.identity.host()}</dd>
-                        <dt class="text-muted">{"Operating system"}</dt><dd data-runtime-os="">{data.identity.operating_system()}</dd>
-                        <dt class="text-muted">{"Reported architecture"}</dt><dd data-runtime-architecture="">{data.identity.architecture()}</dd>
-                        <dt class="text-muted">{"Browser identity"}</dt><dd data-runtime-browser="">{data.identity.browser()}</dd>
-                        <dt class="text-muted">{"Locale"}</dt><dd>{if data.language.is_empty() { "Unavailable" } else { &data.language }}</dd>
-                        <dt class="text-muted">{"Connectivity (browser report)"}</dt><dd>{match data.online { Some(true) => "Online", Some(false) => "Offline", None => "Unavailable" }}</dd>
+                        <dt class="text-muted">
+                            {"Host"}
+                        </dt>
+                        <dd>
+                            {data.identity.host()}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Operating system"}
+                        </dt>
+                        <dd data-runtime-os="">
+                            {data.identity.operating_system()}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Reported architecture"}
+                        </dt>
+                        <dd data-runtime-architecture="">
+                            {data.identity.architecture()}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Browser identity"}
+                        </dt>
+                        <dd data-runtime-browser="">
+                            {data.identity.browser()}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Locale"}
+                        </dt>
+                        <dd>
+                            {if data.language.is_empty() { "Unavailable" } else { &data.language }}
+                        </dd>
+                        <dt class="text-muted">
+                            {"Connectivity (browser report)"}
+                        </dt>
+                        <dd>
+                            {match data.online { Some(true) => "Online", Some(false) => "Offline", None => "Unavailable" }}
+                        </dd>
                     </dl>
-                    <Button on_click={open_raw} class="text-sm text-muted underline focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-runtime-raw", "")}>{"Raw runtime information"}</Button>
+                    <Button
+                        on_click={open_raw}
+                        class="text-sm text-muted underline focus-visible:outline-2 focus-visible:outline-accent"
+                        data={DataAttributes::default().with("data-runtime-raw", "")}
+                    >
+                        {"Raw runtime information"}
+                    </Button>
                     if *raw_open {
                         <Drawer title="Raw runtime information" on_close={close_raw}>
                             <dl class="space-y-2 text-sm">
-                                <dt class="font-medium">{"User agent"}</dt><dd class="break-all text-muted">{if data.user_agent.is_empty() { "Unavailable" } else { &data.user_agent }}</dd>
-                                <dt class="font-medium">{"Legacy platform"}</dt><dd class="text-muted">{&data.platform}</dd>
-                                <dt class="font-medium">{"Identity evidence"}</dt><dd class="whitespace-pre-wrap break-words text-muted">{data.identity.raw_details()}</dd>
+                                <dt class="font-medium">
+                                    {"User agent"}
+                                </dt>
+                                <dd class="break-all text-muted">
+                                    {if data.user_agent.is_empty() { "Unavailable" } else { &data.user_agent }}
+                                </dd>
+                                <dt class="font-medium">
+                                    {"Legacy platform"}
+                                </dt>
+                                <dd class="text-muted">
+                                    {&data.platform}
+                                </dd>
+                                <dt class="font-medium">
+                                    {"Identity evidence"}
+                                </dt>
+                                <dd class="whitespace-pre-wrap break-words text-muted">
+                                    {data.identity.raw_details()}
+                                </dd>
                             </dl>
                         </Drawer>
                     }
                 }
             } else {
-                <p role="status" class={Typography::BodyMuted.class()}>{"Loading diagnostics"}</p>
+                <p role="status" class={Typography::BodyMuted.class()}>
+                    {"Loading diagnostics"}
+                </p>
             }
         </section>
     }

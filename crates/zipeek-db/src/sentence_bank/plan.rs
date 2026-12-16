@@ -1,13 +1,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use zipeek_core::material::{Revision, SentenceSet};
+use zipeek_core::material::*;
 
-use super::model::{acceptability_key, origin_key, revision, sentence_id, sentence_key, set_id};
+use super::model::*;
+use super::query::*;
 use super::sql;
-use super::{
-    QueryPlan, SentenceBankError, SentenceBankQuery, SentenceBankResponse, SentenceRecord,
-    SentenceSetRecord, SetTarget,
-};
 
 const MAX_SETS: usize = 250;
 const INSERT_BATCH: usize = 128;
@@ -16,7 +13,7 @@ const INSERT_BATCH: usize = 128;
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SentenceBankMutation {
     InsertSentence {
-        sentence: Box<SentenceRecord>,
+        sentence: Box<NewSentence>,
         add_to: Option<SetTarget>,
     },
     AttachSentence {
@@ -28,7 +25,7 @@ pub enum SentenceBankMutation {
         expected_revision: String,
     },
     CreateSet {
-        set: SentenceSetRecord,
+        set: NewSentenceSet,
     },
     ReplaceSet {
         set: SentenceSetRecord,
@@ -87,7 +84,7 @@ pub(crate) struct MutationPlan {
     pub writes: Vec<Statement>,
     pub postconditions: Vec<Guard>,
     pub readback: QueryPlan,
-    expected: SentenceBankResponse,
+    pub expected: SentenceBankResponse,
 }
 
 impl MutationPlan {
@@ -100,31 +97,46 @@ impl MutationPlan {
 }
 
 impl SentenceBankMutation {
-    pub(crate) fn plan(&self) -> Result<MutationPlan, SentenceBankError> {
+    pub(crate) fn allocation(&self) -> Option<Statement> {
+        let sequence = match self {
+            Self::InsertSentence { .. } => "sentence_ids",
+            Self::CreateSet { .. } => "sentence_set_ids",
+            _ => return None,
+        };
+        Some(Statement::new(
+            format!("SELECT CAST(nextval('{sequence}') AS VARCHAR) AS id"),
+            Vec::new(),
+        ))
+    }
+
+    pub(crate) fn plan(&self, allocated: Option<&str>) -> Result<MutationPlan, SentenceBankError> {
         let mut guards = Vec::new();
         let mut writes = Vec::new();
         let mut postconditions = Vec::new();
         let (readback, expected) = match self {
             Self::InsertSentence { sentence, add_to } => {
+                let sentence =
+                    sentence.persisted(sentence_id(allocated.ok_or(SentenceBankError::ReadBack)?)?);
                 let material = sentence.material()?;
                 require_initial(material.revision())?;
                 guards.push(Guard::new(
                     sql::SENTENCE_AVAILABLE,
-                    vec![json!(sentence.id), json!(sentence_key(&sentence.hanzi))],
+                    vec![json!(sentence.id)],
                     "Sentence already exists",
                 ));
+                guard_forms(&mut guards, &sentence, None);
                 writes.push(Statement::new(
                     sql::INSERT_SENTENCE,
                     vec![
                         json!(sentence.id),
                         json!(sentence.revision),
-                        json!(sentence.hanzi),
-                        json!(sentence_key(&sentence.hanzi)),
-                        json!(sentence.intended_meaning),
+                        json!(sentence.draft.primary_form().language_code()),
+                        json!(sentence.draft.intended_meaning()),
                         json!(origin_key(sentence.origin)),
                     ],
                 ));
-                write_analysis(&mut writes, sentence)?;
+                write_forms(&mut writes, &sentence);
+                write_analysis(&mut writes, &sentence)?;
                 if let Some(target) = add_to {
                     append_member(
                         &mut guards,
@@ -138,7 +150,7 @@ impl SentenceBankMutation {
                     SentenceBankQuery::GetSentence {
                         id: sentence.id.clone(),
                     },
-                    SentenceBankResponse::Sentences(vec![sentence.as_ref().clone()]),
+                    SentenceBankResponse::Sentences(vec![sentence.clone()]),
                 )
             }
             Self::AttachSentence { sentence, target } => {
@@ -170,22 +182,19 @@ impl SentenceBankMutation {
                     vec![json!(sentence.id), json!(origin_key(sentence.origin))],
                     "Original sentence provenance cannot change",
                 ));
-                guards.push(Guard::new(
-                    sql::SENTENCE_TEXT_AVAILABLE,
-                    vec![json!(sentence_key(&sentence.hanzi)), json!(sentence.id)],
-                    "Another sentence already has this text",
-                ));
+                guard_forms(&mut guards, sentence, Some(&sentence.id));
                 writes.push(Statement::new(
                     sql::UPDATE_SENTENCE,
                     vec![
                         json!(sentence.revision),
-                        json!(sentence.hanzi),
-                        json!(sentence_key(&sentence.hanzi)),
-                        json!(sentence.intended_meaning),
+                        json!(sentence.draft.primary_form().language_code()),
+                        json!(sentence.draft.intended_meaning()),
                         json!(sentence.id),
                     ],
                 ));
                 delete_analysis(&mut writes, &sentence.id);
+                writes.push(Statement::new(sql::DELETE_FORMS, vec![json!(sentence.id)]));
+                write_forms(&mut writes, sentence);
                 write_analysis(&mut writes, sentence)?;
                 (
                     SentenceBankQuery::GetSentence {
@@ -195,6 +204,7 @@ impl SentenceBankMutation {
                 )
             }
             Self::CreateSet { set } => {
+                let set = set.persisted(set_id(allocated.ok_or(SentenceBankError::ReadBack)?)?);
                 let collection = set.collection()?;
                 require_initial(collection.revision())?;
                 guards.push(Guard::new(
@@ -212,7 +222,7 @@ impl SentenceBankMutation {
                     sql::INSERT_SET,
                     vec![json!(set.id), json!(set.revision), json!(set.name)],
                 ));
-                write_members(&mut writes, set);
+                write_members(&mut writes, &set);
                 (
                     SentenceBankQuery::GetSet { id: set.id.clone() },
                     SentenceBankResponse::Sets(vec![set.clone()]),
@@ -258,12 +268,18 @@ impl SentenceBankMutation {
                     vec![json!(id)],
                 ));
                 delete_analysis(&mut writes, id);
+                writes.push(Statement::new(sql::DELETE_FORMS, vec![json!(id)]));
                 writes.push(Statement::new(sql::DELETE_SENTENCE, vec![json!(id)]));
                 for sql in [
+                    sql::NO_SENTENCE_FORMS,
                     sql::NO_SENTENCE_MEMBERS,
                     sql::NO_SENTENCE_ANALYSIS,
                     sql::NO_SENTENCE_VOCABULARY,
                     sql::NO_SENTENCE_GRAMMAR,
+                    sql::NO_SENTENCE_ANNOTATIONS,
+                    sql::NO_SENTENCE_PRONUNCIATIONS,
+                    sql::NO_SENTENCE_TRANSLATIONS,
+                    sql::NO_SENTENCE_PROFICIENCY,
                 ] {
                     postconditions.push(Guard::new(
                         sql,
@@ -389,7 +405,7 @@ fn append_member(
 
 fn guard_members(guards: &mut Vec<Guard>, members: &[String]) {
     for batch in members.chunks(INSERT_BATCH) {
-        let placeholders = vec!["?"; batch.len()].join(", ");
+        let placeholders = vec!["CAST(? AS BIGINT)"; batch.len()].join(", ");
         let sql = format!(
             "SELECT (SELECT count(*) FROM sentences WHERE id IN ({placeholders})) = ? AS ok"
         );
@@ -417,35 +433,112 @@ fn delete_analysis(writes: &mut Vec<Statement>, id: &str) {
     for sql in [
         sql::DELETE_VOCABULARY,
         sql::DELETE_GRAMMAR,
+        sql::DELETE_ANNOTATIONS,
+        sql::DELETE_PRONUNCIATIONS,
+        sql::DELETE_TRANSLATIONS,
+        sql::DELETE_PROFICIENCY,
         sql::DELETE_ANALYSIS,
     ] {
         writes.push(Statement::new(sql, vec![json!(id)]));
     }
 }
 
+fn guard_forms(guards: &mut Vec<Guard>, sentence: &SentenceRecord, replacing: Option<&str>) {
+    for form in sentence.draft.forms() {
+        guards.push(Guard::new(
+            sql::FORM_AVAILABLE,
+            vec![
+                json!(form.language_code()),
+                json!(form.orthography_code()),
+                json!(form.normalized_text()),
+                json!(replacing),
+            ],
+            "Another sentence already owns this written form",
+        ));
+    }
+}
+
+fn write_forms(writes: &mut Vec<Statement>, sentence: &SentenceRecord) {
+    let rows = sentence
+        .draft
+        .forms()
+        .iter()
+        .enumerate()
+        .map(|(position, form)| {
+            vec![
+                json!(sentence.id),
+                json!(position),
+                json!(form.language_code()),
+                json!(form.orthography_code()),
+                json!(form.text()),
+                json!(form.normalized_text()),
+            ]
+        })
+        .collect();
+    batch_insert(writes, sql::INSERT_FORMS_PREFIX, 6, rows);
+}
+
 fn write_analysis(
     writes: &mut Vec<Statement>,
     sentence: &SentenceRecord,
 ) -> Result<(), SentenceBankError> {
-    let a = &sentence.analysis;
+    let Some(assessment) = &sentence.mandarin_assessment else {
+        return Ok(());
+    };
+    let a = &assessment.analysis;
     writes.push(Statement::new(
         sql::INSERT_ANALYSIS,
         vec![
             json!(sentence.id),
             json!(sentence.revision),
-            json!(acceptability_key(sentence.acceptability)),
-            json!(sentence.explanation),
-            json!(sentence.pinyin),
-            json!(a.translation),
-            json!(a.difficulty),
-            json!(a.estimated_hsk),
+            json!(acceptability_key(assessment.acceptability)),
+            json!(assessment.explanation),
             json!(a.rationale),
-            json!(serde_json::to_string(&a.alternatives)?),
-            json!(serde_json::to_string(&a.features)?),
-            json!(serde_json::to_string(&a.nuance)?),
-            json!(serde_json::to_string(&a.notes)?),
         ],
     ));
+    writes.push(Statement::new(
+        "INSERT INTO sentence_pronunciations VALUES (CAST(? AS BIGINT), 'pinyin', 0, ?)",
+        vec![json!(sentence.id), json!(assessment.pinyin)],
+    ));
+    writes.push(Statement::new(
+        "INSERT INTO sentence_translations VALUES (CAST(? AS BIGINT), 'eng', 'natural', 0, ?)",
+        vec![json!(sentence.id), json!(a.translation)],
+    ));
+    if let Some(level) = a.estimated_hsk {
+        let canonical_level = if level >= 7 {
+            "7-9".to_owned()
+        } else {
+            level.to_string()
+        };
+        writes.push(Statement::new(
+            "INSERT INTO sentence_proficiency VALUES (CAST(? AS BIGINT), 'hsk3', ?, ?)",
+            vec![
+                json!(sentence.id),
+                json!(canonical_level),
+                json!(level.to_string()),
+            ],
+        ));
+    }
+    for (kind, values) in [
+        ("alternative", &a.alternatives),
+        ("feature", &a.features),
+        ("nuance", &a.nuance),
+        ("note", &a.notes),
+    ] {
+        let rows = values
+            .iter()
+            .enumerate()
+            .map(|(position, text)| {
+                vec![
+                    json!(sentence.id),
+                    json!(kind),
+                    json!(position),
+                    json!(text),
+                ]
+            })
+            .collect();
+        batch_insert(writes, sql::INSERT_ANNOTATIONS_PREFIX, 4, rows);
+    }
     let vocabulary = a
         .vocabulary
         .iter()
@@ -454,13 +547,18 @@ fn write_analysis(
             vec![
                 json!(sentence.id),
                 json!(position),
+                json!(0),
+                json!(word.span.start()),
+                json!(word.span.end()),
                 json!(word.hanzi),
                 json!(word.pinyin),
                 json!(word.meaning),
+                json!("pinyin"),
+                json!("eng"),
             ]
         })
         .collect();
-    batch_insert(writes, sql::INSERT_VOCABULARY_PREFIX, 5, vocabulary);
+    batch_insert(writes, sql::INSERT_VOCABULARY_PREFIX, 10, vocabulary);
     let grammar = a
         .grammar
         .iter()
@@ -469,21 +567,44 @@ fn write_analysis(
             vec![
                 json!(sentence.id),
                 json!(position),
+                json!(0),
+                json!(pattern.span.start()),
+                json!(pattern.span.end()),
                 json!(pattern.pattern),
                 json!(pattern.explanation),
                 json!(pattern.example_fragment),
             ]
         })
         .collect();
-    batch_insert(writes, sql::INSERT_GRAMMAR_PREFIX, 5, grammar);
+    batch_insert(writes, sql::INSERT_GRAMMAR_PREFIX, 8, grammar);
     Ok(())
 }
 
 fn batch_insert(writes: &mut Vec<Statement>, prefix: &str, width: usize, rows: Vec<Vec<Value>>) {
-    let tuple = format!("({})", vec!["?"; width].join(", "));
+    let placeholders = (0..width)
+        .map(|index| {
+            if index == 0 || (prefix == sql::INSERT_MEMBERS_PREFIX && index == 1) {
+                "CAST(? AS BIGINT)"
+            } else {
+                "?"
+            }
+        })
+        .collect::<Vec<_>>();
+    let tuple = format!("({})", placeholders.join(", "));
     for batch in rows.chunks(INSERT_BATCH) {
         let sql = format!("{prefix}{}", vec![tuple.as_str(); batch.len()].join(", "));
         let parameters = batch.iter().flatten().cloned().collect();
         writes.push(Statement::new(sql, parameters));
+    }
+}
+
+pub(crate) fn allocated_id(rows: &[Value]) -> Result<String, SentenceBankError> {
+    match rows {
+        [row] => row
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or(SentenceBankError::ReadBack),
+        _ => Err(SentenceBankError::ReadBack),
     }
 }

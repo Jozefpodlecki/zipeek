@@ -47,14 +47,22 @@ pub fn description_list(props: &DescriptionListProps) -> Html {
     };
     let row_class = classes!("grid", "min-w-0", row_class);
     html! {
-        <dl data-ui="description-list" data-density={density} class={classes!("min-w-0", "text-sm", list_class)}>
+        <dl
+            data-ui="description-list"
+            data-density={density}
+            class={classes!("min-w-0", "text-sm", list_class)}
+        >
             {for props.items.iter().map(|item| html! {
                 <div
                     key={item.label.to_string()}
                     data-part="item"
                     class={row_class.clone()}
                 >
-                    <dt class={classes!("min-w-0", "text-muted", label_wrap)}>{item.label.clone()}</dt>
+                    <dt
+                        class={classes!("min-w-0", "text-muted", label_wrap)}
+                    >
+                        {item.label.clone()}
+                    </dt>
                     <dd class="min-w-0 [overflow-wrap:anywhere] font-medium text-ink select-text">
                         {item.value.clone()}
                     </dd>

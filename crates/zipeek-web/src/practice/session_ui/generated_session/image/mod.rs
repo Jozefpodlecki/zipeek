@@ -9,9 +9,7 @@ use zipeek_local_tls::IMAGE_URL;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 
-use yew::prelude::{
-    Callback, Event, Html, MouseEvent, Properties, classes, function_component, html, use_reducer_eq,
-};
+use yew::prelude::*;
 use zipeek_exercises::image_questions::{ImageQuestionMode, ImageVocabularyOptions, VisualWord};
 
 use zipeek_plugin_web::practice::{
@@ -154,7 +152,14 @@ fn image_panel(props: &ImagePanelProps) -> Html {
                     onload={props.on_load.clone()} onerror={props.on_error.clone()} />
             }
             {match props.load {
-                ImageLoad::Loading => html! { <p class="text-center text-sm text-muted" role="status">{"Loading illustration…"}</p> },
+                ImageLoad::Loading => html! {
+                    <p
+                        class="text-center text-sm text-muted"
+                        role="status"
+                    >
+                        {"Loading illustration…"}
+                    </p>
+                },
                 ImageLoad::Failed => html! {
                     <div class={PanelStyle::Surface.class()} role="alert">
                         <p>{if props.url.is_none() { "The saved illustration was temporary and is no longer available." } else { "The illustration could not be loaded." }}</p>

@@ -31,13 +31,13 @@ pub fn save_sentence_button(props: &SaveSentenceButtonProps) -> Html {
         let saved = saved.clone();
         let hanzi = props.hanzi.clone();
         Callback::from(move |text: String| {
-            if text == hanzi.trim() {
+            if text == hanzi {
                 saved.set(true);
             }
             open.set(false);
         })
     };
-    let valid = SentenceDraft::new(&props.hanzi, None).is_ok();
+    let valid = SentenceDraft::new_mandarin(&props.hanzi, None).is_ok();
     let label = if *saved {
         "Saved sentence — manage sets"
     } else {
@@ -50,7 +50,7 @@ pub fn save_sentence_button(props: &SaveSentenceButtonProps) -> Html {
             </Button>
             if *open {
                 <Drawer title="Save sentence" on_close={on_close}>
-                    <SentenceBankWorkspace origin={props.origin} initial_hanzi={props.hanzi.clone()} compact=true {on_saved} />
+                    <SentenceBankWorkspace origin={props.origin} initial_text={props.hanzi.clone()} compact=true {on_saved} />
                 </Drawer>
             }
         </>

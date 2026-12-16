@@ -265,23 +265,33 @@ pub fn activity_panel(props: &Props) -> Html {
                 }
                 if let Some(worker) = worker {
                     if let Some(stage) = worker.capability.or_else(|| worker.capability_runs.first().filter(|_| worker.capability_runs.len() == 1).map(|run| run.capability)) {
-                        <p class="text-xs text-muted" data-refinement-capability="">{stage.label()}</p>
+                        <p class="text-xs text-muted" data-refinement-capability="">
+                            {stage.label()}
+                        </p>
                     }
                     if worker.capability_runs.len() > 1 {
                         <div class="grid gap-1 sm:grid-cols-2" aria-label="Refinement capability results">
                             {for worker.capability_runs.iter().map(|run| html! {
                                 <div class="min-w-0 rounded-lg border border-line p-2">
-                                    <p class="text-xs font-medium">{run.capability.label()}</p>
-                                    <p class="text-xs text-muted tabular-nums">{format!("{} completed · {} deferred · {} failed attempts", run.completed, run.deferred, run.failed)}</p>
+                                    <p class="text-xs font-medium">
+                                        {run.capability.label()}
+                                    </p>
+                                    <p class="text-xs text-muted tabular-nums">
+                                        {format!("{} completed · {} deferred · {} failed attempts", run.completed, run.deferred, run.failed)}
+                                    </p>
                                     if let Some(reason) = &run.paused_reason {
-                                        <p class="mt-1 break-words text-xs text-warning">{reason}</p>
+                                        <p class="mt-1 break-words text-xs text-warning">
+                                            {reason}
+                                        </p>
                                     }
                                 </div>
                             })}
                         </div>
                     }
                     if let Some(error) = &worker.error {
-                        <p role="alert" class="mt-2 break-words text-sm text-danger">{error}</p>
+                        <p role="alert" class="mt-2 break-words text-sm text-danger">
+                            {error}
+                        </p>
                     }
                     if let (Some(word), Some(target)) = (&worker.headword, &worker.target) {
                         <Button class="flex w-fit items-center gap-2 text-xl font-semibold hover:text-accent" title="Open current job details" label="Open current job details" on_click={{
@@ -294,45 +304,101 @@ pub fn activity_panel(props: &Props) -> Html {
                     }
                     <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         if let Some(attempt) = worker.attempt {
-                            <div><dt class="text-xs text-muted">{"Current attempt"}</dt><dd class="text-lg font-semibold tabular-nums">{attempt}</dd></div>
-                            <div><dt class="text-xs text-muted">{"Attempt tool calls"}</dt><dd class="text-lg font-semibold tabular-nums">{worker.attempt_tool_calls}</dd></div>
+                            <div>
+                                <dt class="text-xs text-muted">
+                                    {"Current attempt"}
+                                </dt>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    {attempt}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-muted">
+                                    {"Attempt tool calls"}
+                                </dt>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    {worker.attempt_tool_calls}
+                                </dd>
+                            </div>
                         }
                         if let Some(started) = worker.attempt_started_at_ms {
-                            <div><dt class="text-xs text-muted">{"Attempt elapsed"}</dt><dd class="text-lg font-semibold tabular-nums">{duration_label((*clock).saturating_sub(started))}</dd></div>
+                            <div>
+                                <dt class="text-xs text-muted">
+                                    {"Attempt elapsed"}
+                                </dt>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    {duration_label((*clock).saturating_sub(started))}
+                                </dd>
+                            </div>
                         }
                         if let Some(started) = worker.execution_phase_started_at_ms.filter(|_| worker.ended_at_ms.is_none()) {
-                            <div><dt class="text-xs text-muted">{"Operation elapsed"}</dt><dd class="text-lg font-semibold tabular-nums">{duration_label((*clock).saturating_sub(started))}</dd></div>
+                            <div>
+                                <dt class="text-xs text-muted">
+                                    {"Operation elapsed"}
+                                </dt>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    {duration_label((*clock).saturating_sub(started))}
+                                </dd>
+                            </div>
                         }
                         if worker.inference_turn > 0 {
-                            <div><dt class="text-xs text-muted">{"Inference turn"}</dt><dd class="text-lg font-semibold tabular-nums">{worker.inference_turn}</dd></div>
+                            <div>
+                                <dt class="text-xs text-muted">
+                                    {"Inference turn"}
+                                </dt>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    {worker.inference_turn}
+                                </dd>
+                            </div>
                         }
                         if let Some(elapsed) = worker.time_to_first_visible_output_ms {
-                            <div><dt class="text-xs text-muted">{"First visible output"}</dt><dd class="text-lg font-semibold tabular-nums">{duration_label(elapsed)}</dd></div>
+                            <div>
+                                <dt class="text-xs text-muted">
+                                    {"First visible output"}
+                                </dt>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    {duration_label(elapsed)}
+                                </dd>
+                            </div>
                         }
                     </dl>
                     <dl class="grid grid-cols-2 gap-2 border-t border-line pt-2 sm:grid-cols-3">
                         <div>
                             <dt class="text-xs text-muted">{"Completed this run"}</dt>
-                            <dd class="text-lg font-semibold tabular-nums">{worker.completed}</dd>
+                            <dd class="text-lg font-semibold tabular-nums">
+                                {worker.completed}
+                            </dd>
                         </div>
                         <div>
                             <dt class="text-xs text-muted">{"Deferred this run"}</dt>
-                            <dd class="text-lg font-semibold tabular-nums">{worker.deferred}</dd>
+                            <dd class="text-lg font-semibold tabular-nums">
+                                {worker.deferred}
+                            </dd>
                         </div>
                         <div>
-                            <dt class="text-xs text-muted">{"Failed attempts this run"}</dt>
-                            <dd class="text-lg font-semibold tabular-nums">{worker.failed}</dd>
+                            <dt class="text-xs text-muted">
+                                {"Failed attempts this run"}
+                            </dt>
+                            <dd class="text-lg font-semibold tabular-nums">
+                                {worker.failed}
+                            </dd>
                         </div>
                         if let Some(elapsed) = elapsed {
                             <div>
                                 <dt class="text-xs text-muted">{"Run elapsed"}</dt>
-                                <dd class="text-lg font-semibold tabular-nums">{duration_label(elapsed)}</dd>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    {duration_label(elapsed)}
+                                </dd>
                             </div>
                         }
                         if let Some(rate) = throughput {
                             <div>
-                                <dt class="text-xs text-muted">{"Completed/min this run"}</dt>
-                                <dd class="text-lg font-semibold tabular-nums">{format!("{rate:.2}")}</dd>
+                                <dt class="text-xs text-muted">
+                                    {"Completed/min this run"}
+                                </dt>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    {format!("{rate:.2}")}
+                                </dd>
                             </div>
                         }
                     </dl>
@@ -357,7 +423,9 @@ pub fn activity_panel(props: &Props) -> Html {
                     }
                     <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Current run diagnostics">
                         if let Some(remaining) = estimated_remaining {
-                            <span>{format!("Estimated remaining: {remaining} at this run's rate")}</span>
+                            <span>
+                                {format!("Estimated remaining: {remaining} at this run's rate")}
+                            </span>
                         }
                         <span class="inline-flex items-center gap-1.5">
                             <Icon
@@ -402,7 +470,9 @@ fn session_budget(props: &SessionBudgetProps) -> Html {
     let fraction = (elapsed as f64 / maximum as f64).min(1.0);
     html! {
         <div class="space-y-1">
-            <p class="text-sm text-muted">{format!("AI session {} / {}", duration_label(elapsed), duration_label(budget))}</p>
+            <p class="text-sm text-muted">
+                {format!("AI session {} / {}", duration_label(elapsed), duration_label(budget))}
+            </p>
             <LinearProgress class="h-1.5 overflow-hidden rounded-full bg-raised" label="AI session budget used" value={elapsed.min(budget).to_string()} maximum={maximum.to_string()}>
                 <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent" {fraction} />
             </LinearProgress>

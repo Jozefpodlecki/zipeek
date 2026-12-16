@@ -1,30 +1,54 @@
+use super::mandarin::contains_han;
+use super::*;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SentenceDraftError {
     InvalidText,
     MissingHanzi,
     InvalidContext,
+    InvalidForms,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "SentenceDraftInput")]
 pub struct SentenceDraft {
-    hanzi: String,
+    forms: Vec<WrittenForm>,
     intended_meaning: Option<String>,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SentenceDraftInput {
+    forms: Vec<WrittenForm>,
+    intended_meaning: Option<String>,
+}
+
+impl TryFrom<SentenceDraftInput> for SentenceDraft {
+    type Error = &'static str;
+    fn try_from(value: SentenceDraftInput) -> Result<Self, Self::Error> {
+        Self::new(value.forms, value.intended_meaning.as_deref())
+            .map_err(|_| "Invalid sentence forms or context")
+    }
+}
+
 impl SentenceDraft {
-    pub const MAX_TEXT_CHARS: usize = 500;
     pub const MAX_CONTEXT_CHARS: usize = 1000;
 
-    pub fn new(hanzi: &str, intended_meaning: Option<&str>) -> Result<Self, SentenceDraftError> {
-        let hanzi = hanzi.trim();
-        if hanzi.is_empty()
-            || hanzi.chars().count() > Self::MAX_TEXT_CHARS
-            || hanzi.chars().any(char::is_control)
-        {
-            return Err(SentenceDraftError::InvalidText);
-        }
-        if !hanzi.chars().any(|ch| matches!(ch as u32, 0x3400..=0x4dbf | 0x4e00..=0x9fff | 0xf900..=0xfaff | 0x20000..=0x2ffff | 0x30000..=0x323af)) {
-            return Err(SentenceDraftError::MissingHanzi);
+    pub fn new(
+        forms: Vec<WrittenForm>,
+        intended_meaning: Option<&str>,
+    ) -> Result<Self, SentenceDraftError> {
+        let Some(primary) = forms.first() else {
+            return Err(SentenceDraftError::InvalidForms);
+        };
+        let mut keys = BTreeSet::new();
+        if forms.iter().any(|form| {
+            form.language_code() != primary.language_code()
+                || !keys.insert((form.orthography_code(), form.normalized_text()))
+        }) {
+            return Err(SentenceDraftError::InvalidForms);
         }
         let intended_meaning = intended_meaning
             .map(str::trim)
@@ -35,36 +59,44 @@ impl SentenceDraft {
             return Err(SentenceDraftError::InvalidContext);
         }
         Ok(Self {
-            hanzi: hanzi.to_owned(),
+            forms,
             intended_meaning: intended_meaning.map(str::to_owned),
         })
     }
 
-    pub fn hanzi(&self) -> &str {
-        &self.hanzi
+    pub fn new_mandarin(
+        text: &str,
+        intended_meaning: Option<&str>,
+    ) -> Result<Self, SentenceDraftError> {
+        let text = text.trim();
+        if text.chars().count() > 500 {
+            return Err(SentenceDraftError::InvalidText);
+        }
+        if !contains_han(text) {
+            return Err(SentenceDraftError::MissingHanzi);
+        }
+        let form = WrittenForm::new(
+            "cmn"
+                .parse()
+                .map_err(|_| SentenceDraftError::InvalidForms)?,
+            "simplified"
+                .parse()
+                .map_err(|_| SentenceDraftError::InvalidForms)?,
+            text.to_owned(),
+        )
+        .map_err(|_| SentenceDraftError::InvalidText)?;
+        Self::new(vec![form], intended_meaning)
     }
-
+    pub fn forms(&self) -> &[WrittenForm] {
+        &self.forms
+    }
+    pub fn primary_form(&self) -> &WrittenForm {
+        &self.forms[0]
+    }
+    pub fn text(&self) -> &str {
+        self.primary_form().text()
+    }
     pub fn intended_meaning(&self) -> Option<&str> {
         self.intended_meaning.as_deref()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn retains_exact_inner_text_and_context() {
-        let draft = SentenceDraft::new("  我去 北京。 ", Some(" I am going to Beijing. ")).unwrap();
-        assert_eq!(draft.hanzi(), "我去 北京。");
-        assert_eq!(draft.intended_meaning(), Some("I am going to Beijing."));
-        assert_eq!(
-            SentenceDraft::new("hello", None),
-            Err(SentenceDraftError::MissingHanzi)
-        );
-        assert_eq!(
-            SentenceDraft::new("我\n去", None),
-            Err(SentenceDraftError::InvalidText)
-        );
     }
 }

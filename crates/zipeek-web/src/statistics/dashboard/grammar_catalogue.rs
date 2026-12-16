@@ -48,10 +48,47 @@ pub fn grammar_catalogue_explorer() -> Html {
     };
     html! {
         <section class="rounded-xl border border-line bg-surface p-4 space-y-4" data-grammar-catalogue="">
-            <header class="flex items-center justify-between gap-3"><div><h2 class="font-semibold text-ink">{"Grammar Explorer"}</h2><p class={Typography::BodyMuted.class()}>{"Browse the installed grammar catalogue, independently of recorded practice."}</p></div><IconButton class={CONTROL} on_click={refresh} label="Refresh grammar catalogue" title="Refresh grammar catalogue" icon={IconData::LUCIDE_REFRESH_CW} width="18" height="18" /></header>
+            <header class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-semibold text-ink">
+                        {"Grammar Explorer"}
+                    </h2>
+                    <p class={Typography::BodyMuted.class()}>
+                        {"Browse the installed grammar catalogue, independently of recorded practice."}
+                    </p>
+                </div>
+                <IconButton
+                    class={CONTROL}
+                    on_click={refresh}
+                    label="Refresh grammar catalogue"
+                    title="Refresh grammar catalogue"
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    width="18"
+                    height="18"
+                />
+            </header>
             {match &*catalogue {
-                None => html!{<p role="status" class={Typography::BodyMuted.class()}>{"Loading grammar patterns…"}</p>},
-                Some(Err(error)) => html!{<div role="alert" class="text-sm"><p>{"Grammar catalogue unavailable. Regenerate and install the dictionary if necessary."}</p><p class="text-muted">{error}</p></div>},
+                None => html!{
+                    <p
+                        role="status"
+                        class={Typography::BodyMuted.class()}
+                    >
+                        {"Loading grammar patterns…"}
+                    </p>
+                },
+                Some(Err(error)) => html!{
+                    <div
+                        role="alert"
+                        class="text-sm"
+                    >
+                        <p>
+                            {"Grammar catalogue unavailable. Regenerate and install the dictionary if necessary."}
+                        </p>
+                        <p class="text-muted">
+                            {error}
+                        </p>
+                    </div>
+                },
                 Some(Ok(rows)) => {
                     let categories = rows.iter().map(|row| (row.region, row.topic.as_str())).collect::<BTreeMap<_,_>>();
                     let needle = query.trim().to_lowercase();
@@ -62,12 +99,24 @@ pub fn grammar_catalogue_explorer() -> Html {
                     html!{<>
                         <div class={FlowStyle::WrappingRow.class()}><SearchField class={classes!(CONTROL,"flex-1","min-w-40")} label="Search grammar patterns" placeholder="Search Hanzi, pinyin or English" value={(*query).clone()} on_input={oninput} /><SelectField class={CONTROL} label="Grammar category" value={category.to_string()} on_change={onchange}
                             options={once(SelectOption::new(0, "All categories")).chain(categories.iter().map(|(id,name)| SelectOption::new(id,name))).collect::<Vec<_>>()} /></div>
-                        <p class={Typography::Caption.class()} role="status">{format!("{} of {} grammar patterns",total,rows.len())}</p>
+                        <p class={Typography::Caption.class()} role="status">
+                            {format!("{} of {} grammar patterns",total,rows.len())}
+                        </p>
                         if total == 0 {<p class={Typography::BodyMuted.class()}>{"No matching grammar patterns."}</p>}
                         <div class="divide-y divide-line">{for matches.into_iter().skip(current*PAGE_SIZE).take(PAGE_SIZE).map(|row|html!{
                             <details key={row.id.to_string()} class="py-3" data-grammar-pattern={row.id.to_string()}><summary class="cursor-theme-pointer text-ink"><span class="font-medium">{&row.label}</span><span class="ml-2 text-xs text-muted">{&row.topic}</span></summary><div class="mt-3 space-y-2 pl-4">if !row.pinyin.is_empty() { <p class={Typography::BodyMuted.class()}>{&row.pinyin}</p> } <p class="text-sm">{&row.explanation}</p><a href={format!("#/sentences?mode=generate&grammar={}",row.id)} class="inline-flex size-9 items-center justify-center rounded-lg border border-line text-accent hover:bg-raised" aria-label="Generate example sentence" title="Generate example sentence"><Icon data={IconData::LUCIDE_WAND_2} width="17px" /></a></div></details>
                         })}</div>
-                        <div class="flex items-center justify-between gap-2"><Button class={CONTROL} on_click={previous} disabled={current==0}>{"Previous"}</Button><span class={Typography::Caption.class()}>{format!("Page {} of {}",current+1,pages)}</span><Button class={CONTROL} on_click={next} disabled={current+1>=pages}>{"Next"}</Button></div>
+                        <div class="flex items-center justify-between gap-2">
+                            <Button class={CONTROL} on_click={previous} disabled={current==0}>
+                                {"Previous"}
+                            </Button>
+                            <span class={Typography::Caption.class()}>
+                                {format!("Page {} of {}",current+1,pages)}
+                            </span>
+                            <Button class={CONTROL} on_click={next} disabled={current+1>=pages}>
+                                {"Next"}
+                            </Button>
+                        </div>
                     </>}
                 }
             }}

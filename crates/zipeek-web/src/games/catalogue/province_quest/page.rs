@@ -9,7 +9,7 @@ use zipeek_ui::input::{FieldStyle, SelectField, SelectOption};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 
 use crate::app::{Route, use_required_navigator};
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};

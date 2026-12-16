@@ -10,7 +10,7 @@ const ENTRY: &str = "[data-sentence-bank-entry]";
 async fn saved_entry(ctx: &ScenarioContext, hanzi: &str) -> HarnessResult<WebElement> {
     let label = ctx
         .driver
-        .query_with_text(format!("{ENTRY} p[lang='zh-Hans']"), hanzi)
+        .query_with_text(format!("{ENTRY} p[lang='cmn']"), hanzi)
         .await?;
     Ok(label.find(By::XPath("..")).await?)
 }
@@ -37,7 +37,7 @@ async fn create_set(ctx: &ScenarioContext, name: &str) -> HarnessResult<()> {
 async fn enter(ctx: &ScenarioContext, hanzi: &str) -> HarnessResult<()> {
     let input = ctx
         .driver
-        .query_single("#sentence-bank-hanzi:not([disabled])")
+        .query_single("#sentence-bank-text:not([disabled])")
         .await?;
     input.clear().await?;
     input.send_keys(hanzi).await?;

@@ -4521,6 +4521,1020 @@
       "parent_id": 60,
       "description": "Include: measurement of physical pressure. Exclude: psychological stress.",
       "retired": false
+    },
+    {
+      "id": 574,
+      "slug": "travel_documents",
+      "label": "Travel documents",
+      "description": "Include: Passports, visas, entry permits and travel identity documents. Exclude: Tickets, generic identity documents or immigration policy.",
+      "retired": false,
+      "parent_id": 1
+    },
+    {
+      "id": 575,
+      "slug": "sightseeing",
+      "label": "Sightseeing",
+      "description": "Include: Tourist visits, guided tours and visitor attractions as activities. Exclude: Named places or ordinary travel logistics.",
+      "retired": false,
+      "parent_id": 1
+    },
+    {
+      "id": 576,
+      "slug": "housing_rental",
+      "label": "Housing and rental",
+      "description": "Include: Residential leases, rent, tenants and rental deposits. Exclude: Commercial leases or building construction.",
+      "retired": false,
+      "parent_id": 37
+    },
+    {
+      "id": 577,
+      "slug": "rooms",
+      "label": "Rooms and domestic spaces",
+      "description": "Include: Bedrooms, living rooms and other domestic spaces. Exclude: Furniture or architectural construction.",
+      "retired": false,
+      "parent_id": 37
+    },
+    {
+      "id": 578,
+      "slug": "bedding",
+      "label": "Bedding and bed linen",
+      "description": "Include: Sheets, blankets, pillows and duvet covers. Exclude: Beds as furniture or clothing.",
+      "retired": false,
+      "parent_id": 37
+    },
+    {
+      "id": 579,
+      "slug": "stationery",
+      "label": "Stationery",
+      "description": "Include: Pens, pencils, notebooks and writing supplies. Exclude: Office machinery or writing as a skill.",
+      "retired": false,
+      "parent_id": 15
+    },
+    {
+      "id": 580,
+      "slug": "pets",
+      "label": "Pets and pet care",
+      "description": "Include: Companion animals as pets, feeding and routine pet care. Exclude: Wild species alone, livestock or veterinary treatment.",
+      "retired": false,
+      "parent_id": 30
+    },
+    {
+      "id": 581,
+      "slug": "sleep",
+      "label": "Sleep and rest",
+      "description": "Include: Sleeping, waking, naps and ordinary rest. Exclude: Diagnosed sleep disorders or leisure activities.",
+      "retired": false,
+      "parent_id": 24
+    },
+    {
+      "id": 582,
+      "slug": "sensory_perception",
+      "label": "Sensory perception",
+      "description": "Include: Seeing, hearing, smelling, tasting and touching as sensory functions. Exclude: Cognitive interpretation or food flavor.",
+      "retired": false,
+      "parent_id": 26
+    },
+    {
+      "id": 583,
+      "slug": "physical_sensations",
+      "label": "Physical sensations",
+      "description": "Include: Itching, tingling, numbness and ordinary bodily sensations. Exclude: Clinical symptoms in medical contexts or emotions.",
+      "retired": false,
+      "parent_id": 26
+    },
+    {
+      "id": 584,
+      "slug": "positive_emotions",
+      "label": "Positive emotions",
+      "description": "Include: Joy, delight, gratitude and pleasant affective states. Exclude: Personality traits or moral judgments.",
+      "retired": false,
+      "parent_id": 28
+    },
+    {
+      "id": 585,
+      "slug": "negative_emotions",
+      "label": "Negative emotions",
+      "description": "Include: Sadness, fear, anger and unpleasant affective states. Exclude: Clinical disorders or moral judgments.",
+      "retired": false,
+      "parent_id": 28
+    },
+    {
+      "id": 586,
+      "slug": "mixed_emotions",
+      "label": "Mixed and ambivalent emotions",
+      "description": "Include: Conflicting feelings, bittersweet affect and emotional ambivalence. Exclude: Indecision without affect or single-valence emotions.",
+      "retired": false,
+      "parent_id": 28
+    },
+    {
+      "id": 587,
+      "slug": "life_stages",
+      "label": "Life stages and ageing",
+      "description": "Include: Childhood, adolescence, adulthood and ageing as life stages. Exclude: Kinship roles or biological mechanisms of ageing.",
+      "retired": false,
+      "parent_id": 58
+    },
+    {
+      "id": 588,
+      "slug": "disability_accessibility",
+      "label": "Disability and accessibility",
+      "description": "Include: Disability inclusion, access barriers and accommodations. Exclude: Clinical diagnoses or generic convenience.",
+      "retired": false,
+      "parent_id": 58
+    },
+    {
+      "id": 589,
+      "slug": "postal_services",
+      "label": "Postal services",
+      "description": "Include: Mail delivery, postage, envelopes and postal services. Exclude: Digital messaging or freight logistics.",
+      "retired": false,
+      "parent_id": 41
+    },
+    {
+      "id": 590,
+      "slug": "crime",
+      "label": "Crime and offences",
+      "description": "Include: Criminal acts and named offences such as theft and fraud. Exclude: Criminal procedure, sentencing or generic wrongdoing.",
+      "retired": false,
+      "parent_id": 188
+    },
+    {
+      "id": 591,
+      "slug": "policing",
+      "label": "Policing and law enforcement",
+      "description": "Include: Police roles, patrols, arrests and law enforcement operations. Exclude: Military operations or judicial sentencing.",
+      "retired": false,
+      "parent_id": 50
+    },
+    {
+      "id": 592,
+      "slug": "wood",
+      "label": "Wood and timber",
+      "description": "Include: Wood, timber and wood-based materials. Exclude: Living trees, finished furniture or forestry operations.",
+      "retired": false,
+      "parent_id": 62
+    },
+    {
+      "id": 593,
+      "slug": "glass_ceramics",
+      "label": "Glass and ceramics",
+      "description": "Include: Glass, porcelain and ceramic materials. Exclude: Finished vessels, artistic works or chemical reactions.",
+      "retired": false,
+      "parent_id": 62
+    },
+    {
+      "id": 594,
+      "slug": "camping",
+      "label": "Camping",
+      "description": "Include: Camping equipment, campsites and outdoor overnight recreation. Exclude: Accommodation businesses or military camps.",
+      "retired": false,
+      "parent_id": 119
+    },
+    {
+      "id": 595,
+      "slug": "crafts",
+      "label": "Handicrafts",
+      "description": "Include: Knitting, sewing, embroidery and recreational craft techniques. Exclude: Industrial textile manufacture or fine art disciplines.",
+      "retired": false,
+      "parent_id": 119
+    },
+    {
+      "id": 596,
+      "slug": "laundry",
+      "label": "Laundry and garment care",
+      "description": "Include: Washing, drying, ironing and caring for clothing. Exclude: Personal hygiene or industrial textile processing.",
+      "retired": false,
+      "parent_id": 160
+    },
+    {
+      "id": 597,
+      "slug": "bathroom_fixtures",
+      "label": "Bathroom fixtures",
+      "description": "Include: Bathtubs, showers, toilets and domestic bathroom fittings. Exclude: Plumbing repair or personal hygiene actions.",
+      "retired": false,
+      "parent_id": 37
+    },
+    {
+      "id": 598,
+      "slug": "luggage",
+      "label": "Luggage and packing",
+      "description": "Include: Suitcases, travel bags, packing and baggage as travel belongings. Exclude: Freight logistics or travel documents.",
+      "retired": false,
+      "parent_id": 1
+    },
+    {
+      "id": 599,
+      "slug": "road_vehicles",
+      "label": "Road vehicles",
+      "description": "Include: Cars, trucks, motorcycles and other road vehicle types. Exclude: Vehicle components or traffic regulations.",
+      "retired": false,
+      "parent_id": 66
+    },
+    {
+      "id": 600,
+      "slug": "office_work",
+      "label": "Office work",
+      "description": "Include: Clerical tasks, filing, meetings and routine office administration. Exclude: Corporate governance or office supplies alone.",
+      "retired": false,
+      "parent_id": 10
+    },
+    {
+      "id": 601,
+      "slug": "job_conditions",
+      "label": "Employment conditions",
+      "description": "Include: Working hours, leave, wages and workplace employment arrangements. Exclude: Recruitment or macroeconomic labour analysis.",
+      "retired": false,
+      "parent_id": 10
+    },
+    {
+      "id": 602,
+      "slug": "bread_pastries",
+      "label": "Bread and pastries",
+      "description": "Include: Bread, buns, cakes and pastry products as foods. Exclude: Baking techniques or raw grains.",
+      "retired": false,
+      "parent_id": 3
+    },
+    {
+      "id": 603,
+      "slug": "condiments",
+      "label": "Condiments and sauces",
+      "description": "Include: Prepared sauces, dips and table condiments used to flavour food. Exclude: Cooking methods or unprocessed spices alone.",
+      "retired": false,
+      "parent_id": 75
+    },
+    {
+      "id": 604,
+      "slug": "abstract_concepts",
+      "label": "Abstract concepts and relations",
+      "description": "Include: General conceptual relations and properties independent of a particular subject domain. Exclude: Specialist terminology or concrete objects.",
+      "retired": false
+    },
+    {
+      "id": 605,
+      "slug": "existence_absence",
+      "label": "Existence and absence",
+      "description": "Include: Existence, presence, absence and nonexistence. Exclude: Spatial location or inventory quantities.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 606,
+      "slug": "causality",
+      "label": "Cause and effect",
+      "description": "Include: Causes, consequences, causal dependence and resulting effects. Exclude: Chronological sequence alone or specialist physical mechanisms.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 607,
+      "slug": "possibility_necessity",
+      "label": "Possibility and necessity",
+      "description": "Include: Possibility, impossibility, necessity and contingency. Exclude: Permission or legal obligations in specialist contexts.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 608,
+      "slug": "truth_falsehood",
+      "label": "Truth and falsehood",
+      "description": "Include: Truth, falsity, accuracy of claims and factual correctness. Exclude: Intentional deception as social behaviour or formal logic techniques.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 609,
+      "slug": "certainty_uncertainty",
+      "label": "Certainty and uncertainty",
+      "description": "Include: Certainty, doubt, confidence in claims and uncertainty. Exclude: Statistical calculation or emotional anxiety alone.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 610,
+      "slug": "similarity_difference",
+      "label": "Similarity and difference",
+      "description": "Include: Resemblance, equivalence, contrast and distinction. Exclude: Numerical subtraction or specific visual attributes.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 611,
+      "slug": "quality_condition",
+      "label": "Quality and condition",
+      "description": "Include: General quality, condition, adequacy and defects. Exclude: Industrial quality control or clinical health conditions.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 612,
+      "slug": "order_arrangement",
+      "label": "Order and arrangement",
+      "description": "Include: Sequence, arrangement, organization and disorder as general properties. Exclude: Chronology, spatial location or administrative organizations.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 613,
+      "slug": "complexity_simplicity",
+      "label": "Complexity and simplicity",
+      "description": "Include: Complexity, simplicity, intricacy and ease of understanding. Exclude: Technical complexity metrics or physical effort alone.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 614,
+      "slug": "memory_forgetting",
+      "label": "Memory and forgetting",
+      "description": "Include: Recall, recognition, retention and forgetting. Exclude: Computer memory or historical commemoration.",
+      "retired": false,
+      "parent_id": 138
+    },
+    {
+      "id": 615,
+      "slug": "attention_concentration",
+      "label": "Attention and concentration",
+      "description": "Include: Mental focus, distraction and attentional control. Exclude: Physical concentration of substances.",
+      "retired": false,
+      "parent_id": 138
+    },
+    {
+      "id": 616,
+      "slug": "reasoning_judgement",
+      "label": "Reasoning and judgement",
+      "description": "Include: Everyday inference, evaluation and judgement. Exclude: Formal logic or judicial rulings.",
+      "retired": false,
+      "parent_id": 138
+    },
+    {
+      "id": 617,
+      "slug": "decision_making",
+      "label": "Decision-making",
+      "description": "Include: Choosing, deliberating and resolving alternatives. Exclude: Formal voting procedures or legal decisions.",
+      "retired": false,
+      "parent_id": 138
+    },
+    {
+      "id": 618,
+      "slug": "imagination_creativity",
+      "label": "Imagination and creativity",
+      "description": "Include: Mental imagery, invention and imaginative thought. Exclude: Specific artistic techniques or industrial inventions.",
+      "retired": false,
+      "parent_id": 138
+    },
+    {
+      "id": 619,
+      "slug": "motivation",
+      "label": "Motivation",
+      "description": "Include: Motives, incentives, drive and willingness to act. Exclude: Financial compensation or transient emotions alone.",
+      "retired": false,
+      "parent_id": 140
+    },
+    {
+      "id": 620,
+      "slug": "habits_routines",
+      "label": "Habits and routines",
+      "description": "Include: Repeated personal actions, routines and habit formation. Exclude: Cultural customs or scheduled transport.",
+      "retired": false,
+      "parent_id": 140
+    },
+    {
+      "id": 621,
+      "slug": "cooperation",
+      "label": "Cooperation",
+      "description": "Include: Collaborative behaviour, mutual assistance and coordination. Exclude: Formal business partnerships or treaties.",
+      "retired": false,
+      "parent_id": 140
+    },
+    {
+      "id": 622,
+      "slug": "competition_behavior",
+      "label": "Competitive behaviour",
+      "description": "Include: Rivalry, comparison and striving against others. Exclude: Sporting disciplines or market structures.",
+      "retired": false,
+      "parent_id": 140
+    },
+    {
+      "id": 623,
+      "slug": "effort_achievement",
+      "label": "Effort and achievement",
+      "description": "Include: Persistence, striving, accomplishment and failure in goal pursuit. Exclude: Physical force measurements or formal qualifications.",
+      "retired": false,
+      "parent_id": 140
+    },
+    {
+      "id": 624,
+      "slug": "physical_actions",
+      "label": "Physical actions and processes",
+      "description": "Include: General physical actions and changes in everyday contexts. Exclude: Specialist scientific processes or named sports.",
+      "retired": false
+    },
+    {
+      "id": 625,
+      "slug": "motion_movement",
+      "label": "Motion and movement",
+      "description": "Include: Walking running jumping falling and other generic movement. Exclude: Transport services or sporting disciplines.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 626,
+      "slug": "contact_manipulation",
+      "label": "Contact and manipulation",
+      "description": "Include: Touching grasping holding pushing pulling and handling. Exclude: Social contact or abstract manipulation.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 627,
+      "slug": "change_transformation",
+      "label": "Change and transformation",
+      "description": "Include: General alteration conversion and physical transformation. Exclude: Chemical reactions or political reform.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 628,
+      "slug": "growth_development",
+      "label": "Growth and development",
+      "description": "Include: Physical growth maturation expansion and shrinkage. Exclude: Economic growth or personal learning.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 629,
+      "slug": "damage_destruction",
+      "label": "Damage and destruction",
+      "description": "Include: Breaking tearing crushing and physical destruction. Exclude: Legal damages or emotional distress.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 630,
+      "slug": "joining_separation",
+      "label": "Joining and separation",
+      "description": "Include: Connecting attaching splitting and detaching physical objects. Exclude: Social relationships or mathematical sets.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 631,
+      "slug": "opening_closing",
+      "label": "Opening and closing",
+      "description": "Include: Opening shutting sealing and uncovering physical objects. Exclude: Business hours or financial positions.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 632,
+      "slug": "placement_removal",
+      "label": "Placement and removal",
+      "description": "Include: Putting placing inserting extracting and removing objects. Exclude: Spatial position alone or medical extraction.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 633,
+      "slug": "shape_form",
+      "label": "Shape and form",
+      "description": "Include: Everyday physical shapes contours and form properties. Exclude: Formal geometry or grammatical forms.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 634,
+      "slug": "questions_answers",
+      "label": "Questions and answers",
+      "description": "Include: Asking, questioning, replying, answering and clarification in dialogue. Exclude: Examinations or grammatical interrogative forms alone.",
+      "retired": false,
+      "parent_id": 41
+    },
+    {
+      "id": 635,
+      "slug": "agreement_disagreement",
+      "label": "Agreement and disagreement",
+      "description": "Include: Assent, dissent, objections, concessions and verbal consensus. Exclude: Contracts or interpersonal conflict without communicative meaning.",
+      "retired": false,
+      "parent_id": 41
+    },
+    {
+      "id": 636,
+      "slug": "requests_commands",
+      "label": "Requests and commands",
+      "description": "Include: Requests, instructions, invitations, permission-seeking and prohibitions as speech acts. Exclude: Military ranks or grammatical imperative forms alone.",
+      "retired": false,
+      "parent_id": 41
+    },
+    {
+      "id": 637,
+      "slug": "promises_commitments",
+      "label": "Promises and commitments",
+      "description": "Include: Pledges, assurances, vows and verbal undertakings. Exclude: Legal contracts or generic motivation.",
+      "retired": false,
+      "parent_id": 41
+    },
+    {
+      "id": 638,
+      "slug": "apologies_thanks",
+      "label": "Apologies and thanks",
+      "description": "Include: Apologising, thanking, acknowledging gratitude and accepting apologies. Exclude: Emotional guilt or gratitude without communicative action.",
+      "retired": false,
+      "parent_id": 41
+    },
+    {
+      "id": 639,
+      "slug": "explanation_description",
+      "label": "Explanation and description",
+      "description": "Include: Explaining, describing, illustrating, summarising and paraphrasing information. Exclude: Teaching as occupation or literary genres.",
+      "retired": false,
+      "parent_id": 41
+    },
+    {
+      "id": 640,
+      "slug": "persuasion_negotiation",
+      "label": "Persuasion and negotiation",
+      "description": "Include: Convincing, bargaining, persuading and reaching negotiated agreement. Exclude: Retail prices or diplomatic institutions alone.",
+      "retired": false,
+      "parent_id": 41
+    },
+    {
+      "id": 641,
+      "slug": "rumours_secrets",
+      "label": "Rumours and secrets",
+      "description": "Include: Gossip, hearsay, disclosure, concealment and confidentiality of information. Exclude: Cybersecurity mechanisms or legal secrecy rules alone.",
+      "retired": false,
+      "parent_id": 41
+    },
+    {
+      "id": 642,
+      "slug": "quantity_degree",
+      "label": "Quantity and degree",
+      "description": "Include: Amount, extent, excess, shortage, sufficiency and intensity as general concepts. Exclude: Measurement units or grammatical quantifier classes alone.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 643,
+      "slug": "value_importance",
+      "label": "Value and importance",
+      "description": "Include: Significance, relevance, priority, worth and triviality as general evaluations. Exclude: Monetary prices or financial valuation.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 644,
+      "slug": "purpose_function",
+      "label": "Purpose and function",
+      "description": "Include: Aims, uses, roles, purposes and intended functions. Exclude: Psychological motivation or occupational roles alone.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 645,
+      "slug": "means_methods",
+      "label": "Means and methods",
+      "description": "Include: Ways, approaches, procedures, techniques and means in general. Exclude: Specialist methods of a particular discipline.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 646,
+      "slug": "conditions_requirements",
+      "label": "Conditions and requirements",
+      "description": "Include: Prerequisites, criteria, dependencies, restrictions and eligibility in general. Exclude: Employment conditions or legal requirements specific to a domain.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 647,
+      "slug": "success_failure",
+      "label": "Success and failure",
+      "description": "Include: Outcomes, accomplishment, failure, effectiveness and unsuccessful attempts. Exclude: Psychological effort or named sporting results.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 648,
+      "slug": "part_whole",
+      "label": "Parts and wholes",
+      "description": "Include: Components, portions, entirety, composition and constituent relations in general. Exclude: Named anatomical parts or engineering components.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 649,
+      "slug": "inclusion_exclusion",
+      "label": "Inclusion and exclusion",
+      "description": "Include: Membership, inclusion, omission, exception and exclusion as conceptual relations. Exclude: Physical insertion or social discrimination.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 650,
+      "slug": "ownership_possession",
+      "label": "Ownership and possession",
+      "description": "Include: Having, belonging to, possessing, sharing and relinquishing possession. Exclude: Property law or retail purchase transactions.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 651,
+      "slug": "availability_access",
+      "label": "Availability and access",
+      "description": "Include: Availability, accessibility, scarcity of access and reachability in general. Exclude: Disability accommodations or computer access controls.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 652,
+      "slug": "freedom_constraint",
+      "label": "Freedom and constraint",
+      "description": "Include: Freedom of action, limits, obstacles, restraint and restriction in general. Exclude: Political ideologies or physical barriers as objects.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 653,
+      "slug": "risk_opportunity",
+      "label": "Risk and opportunity",
+      "description": "Include: Chances, prospects, uncertainty of outcomes and opportunities in general. Exclude: Insurance products or immediate physical hazards.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 654,
+      "slug": "frequency_recurrence",
+      "label": "Frequency and recurrence",
+      "description": "Include: Often, rarely, repetition, periodicity and recurrence as temporal concepts. Exclude: Acoustic frequency or psychological habits alone.",
+      "retired": false,
+      "parent_id": 35
+    },
+    {
+      "id": 655,
+      "slug": "sequence_timing",
+      "label": "Sequence and timing",
+      "description": "Include: Before, after, simultaneous, early, late, punctual and timing of events. Exclude: Historical chronology or calendar units.",
+      "retired": false,
+      "parent_id": 35
+    },
+    {
+      "id": 656,
+      "slug": "spatial_position",
+      "label": "Spatial position",
+      "description": "Include: Inside, outside, above, below, adjacent, between and relative location. Exclude: Travel directions or physical placement actions.",
+      "retired": false,
+      "parent_id": 36
+    },
+    {
+      "id": 657,
+      "slug": "spatial_extent",
+      "label": "Spatial extent and boundaries",
+      "description": "Include: Edges, boundaries, centres, interiors, surroundings and spatial coverage. Exclude: Formal geometry or political borders as institutions.",
+      "retired": false,
+      "parent_id": 36
+    },
+    {
+      "id": 658,
+      "slug": "balance_stability",
+      "label": "Balance and stability",
+      "description": "Include: Balancing, steadying, tilting, wobbling and physical stability. Exclude: Financial balances or emotional stability.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 659,
+      "slug": "surface_treatment",
+      "label": "Surface treatment",
+      "description": "Include: Rubbing, scraping, polishing, coating and smoothing surfaces. Exclude: Household cleaning as a chore or industrial process names.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 660,
+      "slug": "fastening_support",
+      "label": "Fastening and support",
+      "description": "Include: Tying, binding, bracing, propping, suspending and securing objects. Exclude: Social support or generic joining without support function.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 661,
+      "slug": "filling_emptying",
+      "label": "Filling and emptying",
+      "description": "Include: Filling, draining, pouring out, emptying and replenishing containers. Exclude: Cooking recipes or financial replenishment.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 662,
+      "slug": "bodily_posture",
+      "label": "Bodily posture",
+      "description": "Include: Standing, sitting, kneeling, crouching, lying and bodily stance. Exclude: Travel movement or medical posture disorders.",
+      "retired": false,
+      "parent_id": 26
+    },
+    {
+      "id": 663,
+      "slug": "digestion_excretion",
+      "label": "Digestion and excretion",
+      "description": "Include: Swallowing, digestion, bowel movements, urination and bodily elimination. Exclude: Digestive diseases or food preparation.",
+      "retired": false,
+      "parent_id": 137
+    },
+    {
+      "id": 664,
+      "slug": "breathing_voice",
+      "label": "Breathing and voice",
+      "description": "Include: Breathing, inhalation, exhalation, coughing as action and voice production. Exclude: Respiratory diseases or linguistic phonetics.",
+      "retired": false,
+      "parent_id": 137
+    },
+    {
+      "id": 665,
+      "slug": "reproduction_sexual_health",
+      "label": "Reproduction and sexual health",
+      "description": "Include: Fertility, contraception, reproductive health and sexual well-being. Exclude: Clinical obstetric procedures or anatomical organs alone.",
+      "retired": false,
+      "parent_id": 24
+    },
+    {
+      "id": 666,
+      "slug": "injuries_wounds",
+      "label": "Injuries and wounds",
+      "description": "Include: Bruises, cuts, fractures, burns and other physical injuries. Exclude: Accident events or first-aid procedures.",
+      "retired": false,
+      "parent_id": 25
+    },
+    {
+      "id": 667,
+      "slug": "allergies_intolerances",
+      "label": "Allergies and intolerances",
+      "description": "Include: Allergic reactions, allergens, food intolerance and hypersensitivity conditions. Exclude: Immunology theory or food preferences.",
+      "retired": false,
+      "parent_id": 128
+    },
+    {
+      "id": 668,
+      "slug": "household_storage",
+      "label": "Household storage",
+      "description": "Include: Shelving, containers, drawers, cupboards and domestic organisation of belongings. Exclude: Furniture as general objects or computer storage.",
+      "retired": false,
+      "parent_id": 37
+    },
+    {
+      "id": 669,
+      "slug": "home_decoration",
+      "label": "Home decoration",
+      "description": "Include: Curtains, ornaments, wallpaper, rugs and domestic decorative arrangements. Exclude: Professional decorative arts or construction materials.",
+      "retired": false,
+      "parent_id": 37
+    },
+    {
+      "id": 670,
+      "slug": "waste_recycling",
+      "label": "Waste and recycling",
+      "description": "Include: Rubbish, sorting, disposal, recycling and waste collection. Exclude: Pollution effects or routine cleaning alone.",
+      "retired": false,
+      "parent_id": 34
+    },
+    {
+      "id": 671,
+      "slug": "retail_transactions",
+      "label": "Retail transactions",
+      "description": "Include: Discounts, refunds, returns, receipts, warranties and checkout interactions. Exclude: Payment instruments or wholesale trade.",
+      "retired": false,
+      "parent_id": 6
+    },
+    {
+      "id": 672,
+      "slug": "personal_finances",
+      "label": "Personal finances",
+      "description": "Include: Household budgets, savings, spending, borrowing and personal debt management. Exclude: Investment securities or banking operations.",
+      "retired": false,
+      "parent_id": 7
+    },
+    {
+      "id": 673,
+      "slug": "food_allergens_diets",
+      "label": "Dietary requirements",
+      "description": "Include: Dietary restrictions, vegetarian diets, food exclusions and meal requirements. Exclude: Clinical allergies or nutritional biochemistry.",
+      "retired": false,
+      "parent_id": 125
+    },
+    {
+      "id": 674,
+      "slug": "meal_occasions",
+      "label": "Meals and eating occasions",
+      "description": "Include: Breakfast, lunch, dinner, snacks as occasions, feasts and meal courses. Exclude: Individual food ingredients or restaurant service.",
+      "retired": false,
+      "parent_id": 3
+    },
+    {
+      "id": 675,
+      "slug": "learning_strategies",
+      "label": "Learning strategies",
+      "description": "Include: Revision, memorisation techniques, practice, self-study and learning strategies. Exclude: Cognitive memory processes or formal examinations alone.",
+      "retired": false,
+      "parent_id": 15
+    },
+    {
+      "id": 676,
+      "slug": "academic_qualifications",
+      "label": "Academic qualifications",
+      "description": "Include: Degrees, diplomas, certificates, academic credits and graduation. Exclude: Named educational institutions or examinations alone.",
+      "retired": false,
+      "parent_id": 15
+    },
+    {
+      "id": 677,
+      "slug": "workplace_relations",
+      "label": "Workplace relations",
+      "description": "Include: Colleagues, supervision, workplace disputes, teamwork and professional relationships. Exclude: Generic friendship or management theory.",
+      "retired": false,
+      "parent_id": 10
+    },
+    {
+      "id": 678,
+      "slug": "social_identity",
+      "label": "Social identity and belonging",
+      "description": "Include: Group identity, membership, belonging, community affiliation and social recognition. Exclude: Personal names or citizenship legal procedures.",
+      "retired": false,
+      "parent_id": 58
+    },
+    {
+      "id": 679,
+      "slug": "social_status",
+      "label": "Social status",
+      "description": "Include: Prestige, rank, class, reputation and social standing. Exclude: Military ranks or named historical titles.",
+      "retired": false,
+      "parent_id": 58
+    },
+    {
+      "id": 680,
+      "slug": "hospitality",
+      "label": "Hospitality and hosting",
+      "description": "Include: Hosting guests, welcoming visitors, invitations as social occasions and guest etiquette. Exclude: Hotels or speech-act invitations alone.",
+      "retired": false,
+      "parent_id": 102
+    },
+    {
+      "id": 681,
+      "slug": "bereavement_mourning",
+      "label": "Bereavement and mourning",
+      "description": "Include: Loss of loved ones, mourning, funerals and bereavement practices. Exclude: Religious doctrine or sadness without bereavement.",
+      "retired": false,
+      "parent_id": 587
+    },
+    {
+      "id": 682,
+      "slug": "hazard_prevention",
+      "label": "Hazard prevention",
+      "description": "Include: Warnings, protective equipment, precautions and prevention of everyday hazards. Exclude: Emergency response or clinical preventive medicine.",
+      "retired": false,
+      "parent_id": 59
+    },
+    {
+      "id": 683,
+      "slug": "toys_playthings",
+      "label": "Toys and playthings",
+      "description": "Include: Toys, dolls, building blocks, play equipment and unstructured play objects. Exclude: Rule-based games or sporting equipment.",
+      "retired": false,
+      "parent_id": 23
+    },
+    {
+      "id": 684,
+      "slug": "identity_reference",
+      "label": "Identity and reference",
+      "description": "Include: Sameness of identity, designation, reference, specificity and identification of entities. Exclude: Personal names, social identity or grammatical reference mechanisms alone.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 685,
+      "slug": "comparison_ranking",
+      "label": "Comparison and ranking",
+      "description": "Include: Relative superiority, inferiority, equivalence, ranking and comparative evaluation. Exclude: Sporting rankings or mere resemblance without evaluation.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 686,
+      "slug": "continuity_interruption",
+      "label": "Continuity and interruption",
+      "description": "Include: Continuation, suspension, resumption, interruption and uninterrupted persistence of events. Exclude: Physical breaking or habitual recurrence.",
+      "retired": false,
+      "parent_id": 35
+    },
+    {
+      "id": 687,
+      "slug": "sound_noise",
+      "label": "Sound and noise",
+      "description": "Include: Nonmusical sound production and sound events such as rattling, buzzing, banging and rustling. Exclude: Acoustic theory, musical performance or hearing as sensory perception.",
+      "retired": false,
+      "parent_id": 624
+    },
+    {
+      "id": 688,
+      "slug": "light_visibility",
+      "label": "Light and visibility",
+      "description": "Include: Ordinary illumination, darkness, shadows, glare, reflection and visibility in the physical environment. Exclude: Optical theory, colour names or meteorological visibility reports alone.",
+      "retired": false,
+      "parent_id": 29
+    },
+    {
+      "id": 689,
+      "slug": "animal_behavior",
+      "label": "Animal behaviour",
+      "description": "Include: Animal calls, nesting, migration, hibernation, hunting and other animal behavioural patterns. Exclude: Human behaviour, livestock husbandry or animal species names.",
+      "retired": false,
+      "parent_id": 30
+    },
+    {
+      "id": 690,
+      "slug": "plant_structures",
+      "label": "Plant structures",
+      "description": "Include: Roots, stems, leaves, buds, bark, branches and other botanical structures. Exclude: Plant species, edible produce or agricultural operations.",
+      "retired": false,
+      "parent_id": 31
+    },
+    {
+      "id": 691,
+      "slug": "habitats",
+      "label": "Natural habitats",
+      "description": "Include: Forests, grasslands, wetlands, tundra and other habitat types as living environments. Exclude: Administrative geography, landform shape or conservation policy.",
+      "retired": false,
+      "parent_id": 29
+    },
+    {
+      "id": 692,
+      "slug": "water_activities",
+      "label": "Water recreation",
+      "description": "Include: Recreational boating, paddling, snorkelling and leisure activities on water. Exclude: Competitive swimming, diving disciplines or commercial maritime transport.",
+      "retired": false,
+      "parent_id": 119
+    },
+    {
+      "id": 693,
+      "slug": "outdoor_pursuits",
+      "label": "Outdoor pursuits",
+      "description": "Include: Hiking, trekking, recreational climbing, orienteering and outdoor exploration. Exclude: Camping accommodation, competitive athletics or tourism arrangements.",
+      "retired": false,
+      "parent_id": 119
+    },
+    {
+      "id": 694,
+      "slug": "puzzles_riddles",
+      "label": "Puzzles and riddles",
+      "description": "Include: Riddles, jigsaws, word puzzles, logic puzzles and puzzle-solving activities. Exclude: Formal mathematical logic or named board games.",
+      "retired": false,
+      "parent_id": 23
+    },
+    {
+      "id": 695,
+      "slug": "personal_belongings",
+      "label": "Personal belongings",
+      "description": "Include: Everyday portable personal effects, keepsakes, keyrings and miscellaneous possessions. Exclude: Clothing, luggage, stationery or storage furniture as such.",
+      "retired": false,
+      "parent_id": 37
+    },
+    {
+      "id": 696,
+      "slug": "household_utilities",
+      "label": "Household utilities",
+      "description": "Include: Domestic water, gas, electricity, heating supply, meters and utility service interruptions. Exclude: Power generation, plumbing components or financial billing alone.",
+      "retired": false,
+      "parent_id": 37
+    },
+    {
+      "id": 697,
+      "slug": "digital_interaction",
+      "label": "Digital interaction",
+      "description": "Include: Everyday user-interface actions and controls such as clicking, scrolling, tapping, menus and notifications. Exclude: Programming, networking protocols or social media content.",
+      "retired": false,
+      "parent_id": 43
+    },
+    {
+      "id": 698,
+      "slug": "information_evidence",
+      "label": "Information and evidence",
+      "description": "Include: Facts, clues, indications, evidence, verification and substantiation in general. Exclude: Legal evidence procedures, scientific experiments or truth values alone.",
+      "retired": false,
+      "parent_id": 604
+    },
+    {
+      "id": 699,
+      "slug": "trust_reliability",
+      "label": "Trust and reliability",
+      "description": "Include: Interpersonal trust, distrust, dependability, betrayal and confidence in another person. Exclude: Statistical reliability, financial credit or epistemic certainty.",
+      "retired": false,
+      "parent_id": 14
+    },
+    {
+      "id": 700,
+      "slug": "help_care",
+      "label": "Help and care",
+      "description": "Include: Helping, assisting, supporting, comforting and looking after others in everyday interaction. Exclude: Clinical care, parenting as a role or physical support of objects.",
+      "retired": false,
+      "parent_id": 102
     }
   ],
   "grammar_catalogue_sha256": "cc50a6edf8b91e0acc4ad04c815d2115c16a9d27c7e498506a9662e90e4fd52b",
@@ -5115,7 +6129,7 @@
     824,
     825
   ],
-  "category_catalogue_sha256": "4b260a561ffe041e1cdc9193694df3e769dcc480819c0ffcc44a0a6999f4475f",
+  "category_catalogue_sha256": "e76ea392703a1481f1c754d6e4aa97393067883ca80507cc898c034a17179cb5",
   "entry_id_high_water": 0,
   "sense_id_high_water": 0,
   "sentence_id_high_water": 0

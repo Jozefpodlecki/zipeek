@@ -7,7 +7,7 @@ use zipeek_application::preferences::LexicalPresentationProfile;
 use zipeek_plugin_web::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 use zipeek_core::WordId;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;

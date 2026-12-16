@@ -121,7 +121,7 @@ const server = http.createServer(async (request, response) => {
       if (['translator-valid-analysis', 'translator-streaming'].includes(scenario) && structuredTranslation) {
         return sendCompletion(response, JSON.stringify({
           translation: '简非常高兴。', alternatives: [], features: [], nuance: [],
-          difficulty: 'beginner', estimated_hsk: null,
+          estimated_hsk: null,
           rationale: 'Short present-tense sentence.', vocabulary: [], grammar: [], notes: [],
         }), body.stream, scenario === 'translator-streaming');
       }

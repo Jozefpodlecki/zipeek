@@ -55,5 +55,11 @@ pub struct AmbientHanziProps {
 #[function_component(AmbientHanzi)]
 pub fn ambient_hanzi(props: &AmbientHanziProps) -> Html {
     let pool = use_ambient_characters();
-    html! { <AmbientField characters={(*pool).clone()} panel={props.panel.clone()} mode={AmbientMode::Welcome} /> }
+    html! {
+        <AmbientField
+            characters={(*pool).clone()}
+            panel={props.panel.clone()}
+            mode={AmbientMode::Welcome}
+        />
+    }
 }

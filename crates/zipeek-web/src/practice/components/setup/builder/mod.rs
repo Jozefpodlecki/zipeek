@@ -39,18 +39,33 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
                 <div role="tablist" aria-orientation="vertical" aria-label="Exercise settings" data-practice-config-tabs="" class="space-y-2">
                     {for ExerciseCategory::ALL.into_iter().filter(|category| EXERCISES.iter().any(|entry| entry.category == *category && props.draft.has_exercise(entry.id))).map(|category| html! {
                         <div class="space-y-1">
-                            <h3 class="px-2 text-xs font-semibold text-muted">{category.title()}</h3>
+                            <h3 class="px-2 text-xs font-semibold text-muted">
+                                {category.title()}
+                            </h3>
                             {for EXERCISES.iter().filter(|entry| entry.category == category && props.draft.has_exercise(entry.id)).map(|entry| {
                                 let tab = entry.tab; let selected = props.active_tab == tab;
                                 let on_tab = props.on_tab.clone(); let onclick = Callback::from(move |()| on_tab.emit(tab));
                                 html! { <TabButton key={tab} id={format!("practice-config-{tab}")} controls="practice-config-panel" selected={selected} class={CONFIG_NAV_ITEM_CLASS} on_select={onclick} data={DataAttributes::default().with("data-practice-config-tab", tab)}>
-                                    <Icon data={entry.icon} width="16px" height="16px" /> <span>{entry.title}</span>
+                                    <Icon data={entry.icon} width="16px" height="16px" />
+                                    <span>
+                                        {entry.title}
+                                    </span>
                                 </TabButton> }
                             })}
                         </div>
                     })}
                     if cfg!(debug_assertions) && props.draft.has_exercise("test-exercise") {
-                        <TabButton id="practice-config-test-exercise" controls="practice-config-panel" selected={props.active_tab == "test-exercise"} class={CONFIG_NAV_ITEM_CLASS} on_select={props.on_tab.reform(|()| "test-exercise")} data={DataAttributes::default().with("data-practice-config-tab", "test-exercise")}><Icon data={IconData::LUCIDE_SETTINGS} width="16px" height="16px" />{"Test Exercise"}</TabButton>
+                        <TabButton
+                            id="practice-config-test-exercise"
+                            controls="practice-config-panel"
+                            selected={props.active_tab == "test-exercise"}
+                            class={CONFIG_NAV_ITEM_CLASS}
+                            on_select={props.on_tab.reform(|()| "test-exercise")}
+                            data={DataAttributes::default().with("data-practice-config-tab", "test-exercise")}
+                        >
+                            <Icon data={IconData::LUCIDE_SETTINGS} width="16px" height="16px" />
+                            {"Test Exercise"}
+                        </TabButton>
                     }
                 </div>
             </nav>

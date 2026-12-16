@@ -55,10 +55,14 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
                 let on_duration = on_action.reform(PracticeSetupAction::SetDebugLoadMs);
                 html! {
                     <ConfigPanel marker={PanelMarker::Debug}>
-                        <p class={Typography::BodyMuted.class()}>{"Debug-only unscored exercise. Runs inside a normal Practice session and advances automatically."}</p>
+                        <p class={Typography::BodyMuted.class()}>
+                            {"Debug-only unscored exercise. Runs inside a normal Practice session and advances automatically."}
+                        </p>
                         <ConfigNumericInput label="Simulated loading duration (milliseconds)" min={500u32} max={60000u32} step={500u32}
                             value={value} marker={NumberFieldMarker::DebugDuration} on_change={on_duration} />
-                        <p class={Typography::Caption.class()}>{"Choose 500 to 60000 milliseconds, then start your Practice session as usual."}</p>
+                        <p class={Typography::Caption.class()}>
+                            {"Choose 500 to 60000 milliseconds, then start your Practice session as usual."}
+                        </p>
                     </ConfigPanel>
                 }
             }

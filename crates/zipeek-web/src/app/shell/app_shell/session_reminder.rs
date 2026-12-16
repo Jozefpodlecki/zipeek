@@ -12,7 +12,7 @@ use zipeek_ui::progress::LinearProgress;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
+use yew_router::prelude::*;
 
 use crate::app::routing::Route;
 
@@ -240,7 +240,15 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             </div>
 
             {if let Some(message) = &inventory.warning {
-                html! { <p role="alert" class="mt-2 text-xs" data-practice-recovery-warning="">{message}</p> }
+                html! {
+                    <p
+                        role="alert"
+                        class="mt-2 text-xs"
+                        data-practice-recovery-warning=""
+                    >
+                        {message}
+                    </p>
+                }
             } else {
                 Html::default()
             }}

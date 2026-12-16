@@ -14,11 +14,16 @@ use zipeek_db::word_sets::UserWordSet;
 use zipeek_native::downloads::NativeDownloads;
 
 use super::error::CommandError;
-use zipeek_db::contracts::{DictionaryRequestIdentity, DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_db::contracts::{
+    DatabaseInfo, DatabaseStorageInfo, DictionaryRequestIdentity, HistoryRow,
+};
 use zipeek_native::database::{DatabaseError, NativeDatabase, ResourceSettingsStore};
 
 #[command]
-pub async fn database_open(_app: AppHandle, state: State<'_, NativeDatabase>) -> Result<DatabaseInfo, CommandError> {
+pub async fn database_open(
+    _app: AppHandle,
+    state: State<'_, NativeDatabase>,
+) -> Result<DatabaseInfo, CommandError> {
     #[cfg(target_os = "android")]
     crate::android::prepare_dictionary(_app).await?;
     Ok(state.open().await?)
@@ -31,7 +36,9 @@ pub async fn dictionary_wal_remove(
     state: State<'_, NativeDatabase>,
 ) -> Result<String, CommandError> {
     if !confirmed {
-        return Err(DatabaseError::Operation("WAL recovery must be explicitly confirmed".into()).into());
+        return Err(
+            DatabaseError::Operation("WAL recovery must be explicitly confirmed".into()).into(),
+        );
     }
     let removed = state.remove_dictionary_wal().await?;
     tracing::warn!(path = %removed, "Removed mismatched dictionary WAL");
@@ -113,10 +120,11 @@ pub async fn personal_data_reset(
     #[cfg(desktop)]
     {
         let downloads = _app.state::<NativeDownloads>().inner().clone();
-        let _operation = tauri::async_runtime::spawn_blocking(move || downloads.reset_preferences())
-            .await
-            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
-            .map_err(|error| DatabaseError::Operation(error.to_string()))?;
+        let _operation =
+            tauri::async_runtime::spawn_blocking(move || downloads.reset_preferences())
+                .await
+                .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+                .map_err(|error| DatabaseError::Operation(error.to_string()))?;
     }
     state.reset_personal_data().await?;
     spawn_blocking(move || _app.state::<ResourceSettingsStore>().restore_defaults())
@@ -204,7 +212,7 @@ pub async fn sentence_bank_query(
 pub async fn sentence_bank_mutate(
     change: SentenceBankMutation,
     state: State<'_, NativeDatabase>,
-) -> Result<(), CommandError> {
+) -> Result<SentenceBankResponse, CommandError> {
     Ok(state.sentence_bank_mutate(change).await?)
 }
 

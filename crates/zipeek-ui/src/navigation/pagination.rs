@@ -141,7 +141,12 @@ pub fn pagination(props: &PaginationProps) -> Html {
         <nav class={props.class.clone()} aria-label={props.label.clone()}>
             if props.mode == PaginationMode::FirstLast { {render(PageAction::First)} }
             {render(PageAction::Previous)}
-            <span class="text-xs tabular-nums text-muted" aria-live="polite">{position.label()}</span>
+            <span
+                class="text-xs tabular-nums text-muted"
+                aria-live="polite"
+            >
+                {position.label()}
+            </span>
             {render(PageAction::Next)}
             if props.mode == PaginationMode::FirstLast { {render(PageAction::Last)} }
         </nav>

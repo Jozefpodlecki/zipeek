@@ -1,5 +1,5 @@
 use super::lifecycle::QueryControl;
-use super::profiling::{QueryDiagnostics, explain_and_record, record_request};
+use super::profiling::*;
 use serde_json::{Value, json};
 use std::{fs::File, io::BufWriter, time::Instant};
 use zipeek_db::native::{Connection, Parameters, QueryParameters, QueryPhases, QueryTimer, owned_parameters};

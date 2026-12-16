@@ -1,34 +1,43 @@
-use std::{fmt, num::NonZeroU64, str::FromStr};
+use std::{
+    fmt,
+    num::{NonZeroI64, NonZeroU64},
+    str::FromStr,
+};
 
 use crate::WordId;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 
-fn valid_personal_id(value: &str) -> bool {
-    value.len() == 32
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SentenceId(NonZeroI64);
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct SentenceId(String);
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct SentenceSetId(String);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SentenceSetId(NonZeroI64);
 
 macro_rules! personal_id {
     ($name:ident) => {
         impl $name {
-            pub fn as_str(&self) -> &str {
-                &self.0
+            pub const fn new(value: i64) -> Option<Self> {
+                if value > 0 {
+                    match NonZeroI64::new(value) {
+                        Some(value) => Some(Self(value)),
+                        None => None,
+                    }
+                } else {
+                    None
+                }
+            }
+
+            pub const fn get(self) -> i64 {
+                self.0.get()
             }
         }
 
         impl Serialize for $name {
             fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-                serializer.serialize_str(self.as_str())
+                serializer.serialize_str(&self.to_string())
             }
         }
+
         impl<'de> Deserialize<'de> for $name {
             fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
                 String::deserialize(deserializer)?
@@ -41,17 +50,18 @@ macro_rules! personal_id {
             type Err = &'static str;
 
             fn from_str(value: &str) -> Result<Self, Self::Err> {
-                if valid_personal_id(value) {
-                    Ok(Self(value.to_owned()))
-                } else {
-                    Err("Expected a 32-character lowercase hexadecimal personal ID")
-                }
+                value
+                    .parse::<i64>()
+                    .ok()
+                    .filter(|number| number.to_string() == value)
+                    .and_then(Self::new)
+                    .ok_or("Expected a canonical positive signed 64-bit decimal identity")
             }
         }
 
         impl fmt::Display for $name {
             fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str(self.as_str())
+                self.get().fmt(formatter)
             }
         }
     };
@@ -108,15 +118,31 @@ mod tests {
     use super::{MaterialId, MaterialKind, Revision, SentenceId, SentenceSetId};
 
     #[test]
-    fn personal_ids_follow_word_set_identity_format() {
-        let raw = "0123456789abcdef0123456789abcdef";
-        let id: SentenceId = raw.parse().unwrap();
-        let set: SentenceSetId = raw.parse().unwrap();
-        assert_eq!(id.as_str(), raw);
-        assert_eq!(set.as_str(), raw);
-        assert!(raw.to_uppercase().parse::<SentenceId>().is_err());
-        assert!("not an id".parse::<SentenceSetId>().is_err());
-        assert_eq!(MaterialId::Sentence(id).kind(), MaterialKind::Sentence);
+    fn personal_ids_are_exact_positive_decimal_integers() {
+        for raw in ["1", "9007199254740993", "9223372036854775807"] {
+            let id: SentenceId = raw.parse().unwrap();
+            let set: SentenceSetId = raw.parse().unwrap();
+            assert_eq!(id.to_string(), raw);
+            assert_eq!(set.to_string(), raw);
+            assert_eq!(MaterialId::Sentence(id).kind(), MaterialKind::Sentence);
+        }
+        for raw in [
+            "",
+            "0",
+            "-1",
+            "+1",
+            "01",
+            " 1",
+            "1.0",
+            "1e3",
+            "9223372036854775808",
+            "abcdef",
+        ] {
+            assert!(raw.parse::<SentenceId>().is_err());
+            assert!(raw.parse::<SentenceSetId>().is_err());
+        }
+        assert!(SentenceId::new(0).is_none());
+        assert!(SentenceSetId::new(-1).is_none());
     }
 
     #[test]

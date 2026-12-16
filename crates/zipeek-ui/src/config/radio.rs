@@ -1,3 +1,4 @@
+use yew::TargetCast;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use web_sys::wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, HtmlInputElement};
@@ -54,8 +55,6 @@ pub fn radio_group(props: &RadioGroupProps) -> Html {
         Callback::from(move |event: Event| {
             let Some(input) = event.target_dyn_into::<HtmlInputElement>() else { return; };
             let requested = input.value();
-            // The browser owns radio keyboard navigation; the consumer owns
-            // selection. Restore the previous selection until it accepts the change.
             input.set_checked(value.as_ref().is_some_and(|value| value.as_str() == requested.as_str()));
             if let Some(group) = group.cast::<HtmlElement>() {
                 if let Ok(Some(selected)) = group.query_selector("input[data-selected='true']") {
@@ -94,9 +93,17 @@ pub fn radio_group(props: &RadioGroupProps) -> Html {
                             <span data-part="icon" aria-hidden="true"><Icon data={icon} width="20px" height="20px" /></span>
                         }
                         <span data-part="content">
-                            <span data-part="label">{&option.label}</span>
+                            <span
+                                data-part="label"
+                            >
+                                {&option.label}
+                            </span>
                             if let Some(description) = &option.description {
-                                <span data-part="description">{description}</span>
+                                <span
+                                    data-part="description"
+                                >
+                                    {description}
+                                </span>
                             }
                         </span>
                         if selected && props.show_check {

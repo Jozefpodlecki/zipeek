@@ -55,8 +55,16 @@ pub fn matching_settings(props: &MatchingSettingsProps) -> Html {
             on_toggle={on_toggle} on_column_order={on_order} pair_count={props.pair_count} on_pair_count={on_pairs}>
             if props.family == "matching" {
                 <div class="space-y-2">
-                    <div data-matching-pinyin=""><ConfigSwitch label="Pinyin under Hanzi" checked={props.show_pinyin} on_change={on_pinyin} /></div>
-                    <div data-matching-hanzi-audio=""><ConfigSwitch label="Play audio on Hanzi click" checked={props.play_hanzi_audio} on_change={on_audio} /></div>
+                    <div data-matching-pinyin="">
+                        <ConfigSwitch label="Pinyin under Hanzi" checked={props.show_pinyin} on_change={on_pinyin} />
+                    </div>
+                    <div data-matching-hanzi-audio="">
+                        <ConfigSwitch
+                            label="Play audio on Hanzi click"
+                            checked={props.play_hanzi_audio}
+                            on_change={on_audio}
+                        />
+                    </div>
                 </div>
             }
         </PracticeFormatSettings>

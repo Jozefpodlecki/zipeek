@@ -18,7 +18,10 @@ pub struct NumberPickerProps {
 #[function_component(NumberPicker)]
 pub fn number_picker(props: &NumberPickerProps) -> Html {
     html! {
-        <ConfigSection label={props.label.clone()} description={props.description.clone()}>
+        <ConfigSection
+            label={props.label.clone()}
+            description={props.description.clone()}
+        >
             <ConfigOptionGroup layout={ConfigLayout::Segments}>
                 {for (props.min..=props.max).map(|number| {
                     let label = number.to_string();
@@ -28,7 +31,16 @@ pub fn number_picker(props: &NumberPickerProps) -> Html {
                     }
                     let selected = props.selected == number;
                     let on_select = props.on_change.reform(move |()| number);
-                    html! { <ChoiceCard key={number} {label} {selected} {data} {on_select} compact={true} /> }
+                    html! {
+                        <ChoiceCard
+                            key={number}
+                            {label}
+                            {selected}
+                            {data}
+                            {on_select}
+                            compact={true}
+                        />
+                    }
                 })}
             </ConfigOptionGroup>
         </ConfigSection>

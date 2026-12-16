@@ -42,7 +42,11 @@ pub fn difficulty_details(props: &Props) -> Html {
             <div class="border-t border-line pt-2">
                 <DescriptionList items={metrics} density={DescriptionListDensity::Compact} />
             </div>
-            <DisclosurePanel summary={html! { <span class="text-sm font-medium">{"Metric rationales and fingerprint"}</span> }}
+            <DisclosurePanel summary={html! {
+                <span class="text-sm font-medium">
+                    {"Metric rationales and fingerprint"}
+                </span>
+            }}
                 class={classes!("min-w-0", "border-t", "border-line")}
                 summary_class={classes!("min-h-12", "lg:min-h-10", "cursor-pointer", "focus-visible:outline-2", "focus-visible:outline-accent")}>
                 <dl class="min-w-0 space-y-2 pb-2 text-sm">

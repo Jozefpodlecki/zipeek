@@ -158,13 +158,25 @@ pub struct VocabularyFallbackProps {
 #[function_component(VocabularyFallback)]
 pub fn vocabulary_fallback(props: &VocabularyFallbackProps) -> Html {
     match &props.state {
-        GameVocabulary::Loading => html! { <p role="status">{"Loading game vocabulary…"}</p> },
+        GameVocabulary::Loading => html! {
+            <p role="status">
+                {"Loading game vocabulary…"}
+            </p>
+        },
         GameVocabulary::Error(error) => {
-            html! { <p role="alert">{format!("Could not load vocabulary: {error}")}</p> }
+            html! {
+                <p role="alert">
+                    {format!("Could not load vocabulary: {error}")}
+                </p>
+            }
         }
         GameVocabulary::Ready(data) => match &data.result {
             Err(error) => {
-                html! { <p role="alert">{format!("Could not load vocabulary: {error}")}</p> }
+                html! {
+                    <p role="alert">
+                        {format!("Could not load vocabulary: {error}")}
+                    </p>
+                }
             }
             Ok(_) => Html::default(),
         },

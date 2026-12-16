@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use yew::prelude::Reducible;
+use yew::prelude::*;
 
 use zipeek_docs::{category, topic};
 
