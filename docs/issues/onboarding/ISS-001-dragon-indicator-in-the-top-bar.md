@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** D54
 
-## Original observation
+## Reported observation
 
-> onboarding ( enable pedagogic ) -> i dont see dragon in top panel. it should take some width, currently i see weird icon
+After enabling pedagogical features during onboarding, I cannot see the dragon in the top bar. It should occupy some horizontal space, but I currently see an unusual icon instead.
 
 ## Expected behavior
 

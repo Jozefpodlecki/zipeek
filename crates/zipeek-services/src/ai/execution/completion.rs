@@ -1,3 +1,4 @@
+use super::CompletionOptions;
 use serde::Serialize;
 use serde_json::Value;
 use zipeek_ai_client::*;

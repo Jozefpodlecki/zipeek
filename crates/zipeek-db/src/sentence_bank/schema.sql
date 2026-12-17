@@ -41,10 +41,42 @@ CREATE TABLE IF NOT EXISTS sentence_set_members (
 CREATE TABLE IF NOT EXISTS sentence_analyses (
     sentence_id BIGINT PRIMARY KEY CHECK (sentence_id > 0),
     sentence_revision UBIGINT NOT NULL CHECK (sentence_revision > 0),
-    acceptability VARCHAR NOT NULL CHECK (acceptability IN ('natural', 'acceptable')),
+    acceptability VARCHAR CHECK (acceptability IN ('natural', 'acceptable')),
     explanation VARCHAR NOT NULL,
     explanation_language_code VARCHAR NOT NULL,
-    rationale VARCHAR NOT NULL
+    methodology VARCHAR,
+    provider VARCHAR,
+    model VARCHAR,
+    rationale VARCHAR NOT NULL,
+    CHECK ((provider IS NULL) = (model IS NULL))
+);
+
+CREATE TABLE IF NOT EXISTS sentence_pronunciations (
+    sentence_id BIGINT NOT NULL CHECK (sentence_id > 0),
+    position INTEGER NOT NULL CHECK (position >= 0),
+    form_position INTEGER NOT NULL CHECK (form_position >= 0),
+    notation_code VARCHAR NOT NULL,
+    variety_code VARCHAR,
+    transcription VARCHAR NOT NULL CHECK (length(trim(transcription)) > 0),
+    PRIMARY KEY (sentence_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS sentence_translations (
+    sentence_id BIGINT NOT NULL CHECK (sentence_id > 0),
+    position INTEGER NOT NULL CHECK (position >= 0),
+    language_code VARCHAR NOT NULL,
+    kind VARCHAR NOT NULL CHECK (kind IN ('natural', 'literal', 'intended')),
+    text VARCHAR NOT NULL CHECK (length(trim(text)) > 0),
+    PRIMARY KEY (sentence_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS sentence_proficiency (
+    sentence_id BIGINT NOT NULL CHECK (sentence_id > 0),
+    position INTEGER NOT NULL CHECK (position >= 0),
+    framework_code VARCHAR NOT NULL,
+    level_code VARCHAR NOT NULL,
+    PRIMARY KEY (sentence_id, position),
+    UNIQUE (sentence_id, framework_code)
 );
 
 CREATE TABLE IF NOT EXISTS sentence_vocabulary (
@@ -54,12 +86,21 @@ CREATE TABLE IF NOT EXISTS sentence_vocabulary (
     start_offset UINTEGER NOT NULL,
     end_offset UINTEGER NOT NULL CHECK (end_offset > start_offset),
     surface_text VARCHAR NOT NULL,
-    transcription VARCHAR NOT NULL,
-    notation_code VARCHAR NOT NULL,
-    meaning VARCHAR NOT NULL,
-    meaning_language_code VARCHAR NOT NULL,
+    transcription VARCHAR,
+    notation_code VARCHAR,
+    variety_code VARCHAR,
+    meaning VARCHAR,
+    meaning_language_code VARCHAR,
+    lexical_entry_id UINTEGER,
+    sense_id UINTEGER,
+    dictionary_sha256 VARCHAR,
     PRIMARY KEY (sentence_id, position),
-    UNIQUE (sentence_id, form_position, start_offset, end_offset)
+    UNIQUE (sentence_id, form_position, start_offset, end_offset),
+    CHECK ((transcription IS NULL) = (notation_code IS NULL)),
+    CHECK (variety_code IS NULL OR transcription IS NOT NULL),
+    CHECK ((meaning IS NULL) = (meaning_language_code IS NULL)),
+    CHECK ((lexical_entry_id IS NULL) = (dictionary_sha256 IS NULL)),
+    CHECK (sense_id IS NULL OR lexical_entry_id IS NOT NULL)
 );
 
 CREATE TABLE IF NOT EXISTS sentence_grammar (
@@ -70,6 +111,7 @@ CREATE TABLE IF NOT EXISTS sentence_grammar (
     end_offset UINTEGER NOT NULL CHECK (end_offset > start_offset),
     pattern VARCHAR NOT NULL,
     explanation VARCHAR NOT NULL,
+    explanation_language_code VARCHAR NOT NULL,
     example_fragment VARCHAR NOT NULL,
     PRIMARY KEY (sentence_id, position)
 );
@@ -80,29 +122,4 @@ CREATE TABLE IF NOT EXISTS sentence_annotations (
     position INTEGER NOT NULL CHECK (position >= 0),
     text VARCHAR NOT NULL CHECK (length(trim(text)) > 0),
     PRIMARY KEY (sentence_id, kind, position)
-);
-
-CREATE TABLE IF NOT EXISTS sentence_pronunciations (
-    sentence_id BIGINT NOT NULL CHECK (sentence_id > 0),
-    notation_code VARCHAR NOT NULL,
-    position INTEGER NOT NULL CHECK (position >= 0),
-    transcription VARCHAR NOT NULL CHECK (length(trim(transcription)) > 0),
-    PRIMARY KEY (sentence_id, notation_code, position)
-);
-
-CREATE TABLE IF NOT EXISTS sentence_translations (
-    sentence_id BIGINT NOT NULL CHECK (sentence_id > 0),
-    language_code VARCHAR NOT NULL CHECK (regexp_full_match(language_code, '[a-z]{3}')),
-    kind VARCHAR NOT NULL CHECK (kind IN ('natural', 'literal', 'intended')),
-    position INTEGER NOT NULL CHECK (position >= 0),
-    text VARCHAR NOT NULL CHECK (length(trim(text)) > 0),
-    PRIMARY KEY (sentence_id, language_code, kind, position)
-);
-
-CREATE TABLE IF NOT EXISTS sentence_proficiency (
-    sentence_id BIGINT NOT NULL CHECK (sentence_id > 0),
-    framework_code VARCHAR NOT NULL,
-    level_code VARCHAR NOT NULL,
-    reported_level VARCHAR,
-    PRIMARY KEY (sentence_id, framework_code)
 );

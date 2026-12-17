@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> i expect it to always query random 5 words from the database, it seems to constantly take the same ones
+I expect Browse to query five random words from the database each time, but it appears to repeatedly select the same words.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Return five varied dictionary entries with clear repeat and seed behavior; do no
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/dictionary`.
+- Related authored E2E: `crates/zipeek-e2e/tests/browse_interactions.rs` (not executed in this reconciliation).
+- Remaining specific check: Browse owns dictionary presentation and source queries. Verify five results from actual eligible dictionary material and variety over repeated independent requests; no claim of randomness based on UI smoke.
 
 ## Resolution
 

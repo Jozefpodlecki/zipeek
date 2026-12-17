@@ -1,6 +1,7 @@
+use zipeek_ai_protocol::sentence_assessment::capability;
 use crate::platform::ai::ai_failure_message;
 use thiserror::Error;
-use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
+use zipeek_ai_protocol::sentence_assessment::*;
 use zipeek_core::material::*;
 use zipeek_db::sentence_bank::*;
 use zipeek_services::{ServiceError, database::DatabaseService};
@@ -157,20 +158,22 @@ impl BankController {
             return Err(BankError::UnexpectedResponse);
         };
         match existing.len() {
-            0 if draft.primary_form().language_code().as_str() != "cmn" => {
+            0 if capability(draft.primary_form().language_code()).is_err() => {
                 let content = ValidatedSentence::new(draft, None)
                     .map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
                 Ok(Review::Unassessed(Box::new(content)))
             }
             0 => {
-                SentenceDraft::new_mandarin(draft.text(), draft.intended_meaning())
-                    .map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
-                self.ai
-                    .assess_sentence(&draft)
-                    .await
-                    .map_err(ai_failure_message)
-                    .map(Review::Assessed)
-                    .map_err(BankError::Assessment)
+                let assessed = self.ai.assess_sentence(&draft, &profile, Revision::INITIAL).await.map_err(ai_failure_message).map_err(BankError::Assessment)?;
+                match assessed {
+                    SentenceAssessment::Accepted(content) => {
+                        let (draft, mut assessment) = content.into_parts();
+                        if let Some(assessment) = &mut assessment { self.database.resolve_sentence_occurrences(&mut assessment.analysis).await?; }
+                        let content = ValidatedSentence::new(draft, assessment).map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
+                        Ok(Review::Assessed(SentenceAssessment::Accepted(Box::new(content))))
+                    }
+                    other => Ok(Review::Assessed(other)),
+                }
             }
             1 => {
                 let sentence = existing.pop().ok_or(BankError::UnexpectedResponse)?;

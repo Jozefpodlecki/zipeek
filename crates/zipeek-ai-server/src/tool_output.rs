@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 use zipeek_ai_core::ToolCall as ZipeekAiCoreToolCall;
-use zipeek_ai_core::*;
+use zipeek_ai_core::{GenerationRequest, ToolChoice};
 use zipeek_ai_protocol::tool_calling::*;
 
 #[derive(Default)]

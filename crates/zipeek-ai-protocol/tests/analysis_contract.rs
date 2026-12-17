@@ -1,5 +1,6 @@
 use serde_json::Value;
-use zipeek_ai_protocol::sentence_analysis::{json_schema, messages, parse};
+use zipeek_ai_protocol::sentence_analysis::json_schema;
+use zipeek_ai_protocol::sentence_analysis::mandarin::{messages, parse};
 
 #[test]
 fn complex_sentence_fixtures_follow_contract_in_both_directions() {
@@ -17,9 +18,9 @@ fn complex_sentence_fixtures_follow_contract_in_both_directions() {
             .as_str()
             .unwrap()
             .to_owned();
-        assert!(system.contains("Hanyu Pinyin"));
-        assert!(system.contains("exactly ONE JSON object"));
-        assert!(system.contains("ALL TEN keys"));
+        assert!(system.contains("pinyin"));
+        assert!(system.contains("Return only JSON"));
+        assert!(system.contains("Unicode scalar"));
     }
 }
 

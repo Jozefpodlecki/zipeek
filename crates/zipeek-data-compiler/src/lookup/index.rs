@@ -199,6 +199,7 @@ impl SourceIndex {
                 DifficultyEntity::Hanzi => "hanzi",
                 DifficultyEntity::Vocabulary => "vocabulary",
                 DifficultyEntity::Grammar => "grammar",
+                DifficultyEntity::Sentence => "sentence",
             };
             self.methodology
                 .insert(name.into(), encode(serde_json::to_value(definition))?);

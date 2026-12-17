@@ -20,7 +20,7 @@ pub enum SentenceBankError {
 pub struct NewSentence {
     pub origin: SentenceOrigin,
     pub draft: SentenceDraft,
-    pub mandarin_assessment: Option<MandarinSentenceAssessment>,
+    pub assessment: Option<LinguisticAssessment>,
 }
 
 impl NewSentence {
@@ -28,7 +28,7 @@ impl NewSentence {
         Self {
             origin,
             draft: content.draft().clone(),
-            mandarin_assessment: content.mandarin_assessment().cloned(),
+            assessment: content.assessment().cloned(),
         }
     }
     pub(super) fn persisted(&self, id: SentenceId) -> SentenceRecord {
@@ -37,7 +37,7 @@ impl NewSentence {
             revision: Revision::INITIAL.get().to_string(),
             origin: self.origin,
             draft: self.draft.clone(),
-            mandarin_assessment: self.mandarin_assessment.clone(),
+            assessment: self.assessment.clone(),
         }
     }
 }
@@ -67,7 +67,7 @@ pub struct SentenceRecord {
     pub revision: String,
     pub origin: SentenceOrigin,
     pub draft: SentenceDraft,
-    pub mandarin_assessment: Option<MandarinSentenceAssessment>,
+    pub assessment: Option<LinguisticAssessment>,
 }
 
 impl From<&SentenceMaterial> for SentenceRecord {
@@ -77,14 +77,17 @@ impl From<&SentenceMaterial> for SentenceRecord {
             revision: material.revision().get().to_string(),
             origin: material.origin(),
             draft: material.content().draft().clone(),
-            mandarin_assessment: material.content().mandarin_assessment().cloned(),
+            assessment: material.content().assessment().cloned(),
         }
     }
 }
 
 impl SentenceRecord {
     pub fn material(&self) -> Result<SentenceMaterial, SentenceBankError> {
-        let content = ValidatedSentence::new(self.draft.clone(), self.mandarin_assessment.clone())
+        if self.assessment.as_ref().is_some_and(|assessment| assessment.sentence_revision.get().to_string() != self.revision) {
+            return Err(SentenceBankError::Invalid("Assessment belongs to another sentence revision".into()));
+        }
+        let content = ValidatedSentence::new(self.draft.clone(), self.assessment.clone())
             .map_err(invalid_debug)?;
         Ok(SentenceMaterial::new(
             sentence_id(&self.id)?,

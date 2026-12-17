@@ -27,7 +27,7 @@ unused v3 configuration and bespoke shell/card selectors are removed.
   is automatically active or upgrade packages during the correction.
 
 The implemented styling boundary and visual checks are in
-[UI_ARCHITECTURE](../../architecture/ui-architecture.md#tailwind-styling-implementation-d31--a35).
+[UI_ARCHITECTURE](../../architecture/ui-architecture.md#tailwind-styling-implementation--d31---a35).
 
 ### `classes!` macro arguments
 
@@ -54,11 +54,11 @@ Static HTML `class="font-semibold tracking-wide"` is valid. Existing typed runti
 
 ### Components
 
-- One component per file, function components only (no classes).
+- One principal function component per file (no class components); small cohesive private helpers may remain together.
 - Props are `#[derive(Properties, PartialEq)]` structs.
 - Use `#[function_component]` with a clear component name matching the file
   (`WordCard` in `word_card.rs`).
-- Avoid prop drilling past 2 levels; use contexts.
+- Review prop drilling past two levels; introduce context only for a genuine shared ownership boundary.
   The 2026-10-27 review's concrete provider/reducer proposal is in
   [UI_ARCHITECTURE](../../architecture/ui-architecture.md). Shared services and
   feature state belong behind scoped hooks/providers; simple leaf inputs still
@@ -89,7 +89,7 @@ Static HTML `class="font-semibold tracking-wide"` is valid. Existing typed runti
 
 ### Hooks
 
-- `use_state` for temporary form input local to the owning component; use a pure `use_reducer` plus a scoped provider for shared feature state and interdependent transitions. Keep I/O in the provider/service, never inside `Reducible::reduce`.
+- Choose state representation independently of distribution: local independent state uses `use_state`; coupled transitions use a pure reducer, with a provider only when shared ownership requires it. See [component and state decisions](yew-component-state.md). Keep I/O outside `Reducible::reduce`.
 - `use_effect_with` for side effects, with explicit dependency lists - do not
   use empty dependency lists unless the effect is genuinely once-only.
 - `use_memo` for derived state that's expensive to compute; do not memoize

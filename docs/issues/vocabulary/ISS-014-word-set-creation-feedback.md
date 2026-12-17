@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> Word Set created - why no notification
+Why is there no notification when a Word Set is created?
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Show an accessible, non-blocking success notification after creation.
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/word_sets/controller.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/practice_profile_vocabulary.rs` (not executed in this reconciliation).
+- Remaining specific check: Creation is a controller workflow; related tests do not establish a visible notification. Verify one success notification after committed creation and none for failed creation.
 
 ## Resolution
 

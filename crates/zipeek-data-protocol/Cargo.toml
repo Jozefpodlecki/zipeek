@@ -8,6 +8,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+zipeek-core = { path = "../zipeek-core" }
 prost.workspace = true
 serde.workspace = true
 thiserror.workspace = true

@@ -1,12 +1,12 @@
 # Docs Markdown renderer
 
-The `zipeek-docs` crate uses `pulldown-cmark =0.13.0` with the `html` feature and no default CLI features. The existing Yew application calls it through Rust/WASM directly; there is no separate browser JS parser or WASM module.
+The `zipeek-docs` crate uses `pulldown-cmark` with manifest version requirement `0.13.0` with the `html` feature and no default CLI features. The existing Yew application calls it through Rust/WASM directly; there is no separate browser JS parser or WASM module.
 
 ## Syntax and security
 
 CommonMark nested lists, fenced code, links and references, GFM tables, task lists, strikethrough and footnotes are supported. Rust emits deterministic unique heading IDs and exposes the same headings to the Docs TOC. Raw HTML becomes escaped text. Links are checked against a safe external-scheme and docs-root policy, including reference-style destinations. Invalid image targets render a placeholder.
 
-All files in `docs/` remain published. `#/docs/` links and `/zipeek/` asset base behavior are preserved. Links to headings in another Markdown document use `#/docs/<encoded-path>?heading=<heading-id>` so the hash router receives one valid route. The Docs page scrolls to the heading after rendering, including direct links and reloads. Same-document `#heading-id` anchors remain local to the article.
+All files in `docs/` remain published. `#/docs/` links and `/zipeek/` asset base behavior are preserved. Links to headings in another Markdown document use `#/docs/<tilde-separated-path>?heading=<heading-id>` so the hash router receives one valid route; the renderer replaces path slashes with `~`. The Docs page scrolls to the heading after rendering, including direct links and reloads. Same-document `#heading-id` anchors remain local to the article.
 
 ## Acceptance
 
@@ -34,7 +34,7 @@ Regenerate both assets after editing documentation. `cargo make docs-validate` c
 
 ## Document transport
 
-`DocumentService` owns the resolved Docs asset base and HTTP transport for catalogue, search and Markdown requests. The `use_document_service()` hook resolves it from the browser document base URI; it does not require a separate provider. Resource hooks retain lazy search loading, retry state and stale-response protection. `DocumentError` distinguishes URL, path, transport, HTTP status and response decoding failures. Components choose concise user-facing messages and log diagnostic details.
+`DocumentService` owns the resolved Docs asset base and HTTP transport for catalogue, search and Markdown requests. The `use_document_service()` hook resolves it from the browser document base URI; it does not require a separate provider. Resource hooks retain lazy search loading, retry state and stale-response protection. `DocumentError` distinguishes invalid paths, request failures, not-found responses, other HTTP statuses and decoding failures. Document responses are limited to 16 MiB and index responses to 64 MiB; retrieval uses browser caching. Components choose concise user-facing messages and log diagnostic details.
 
 ## Entry guides and topic navigation
 

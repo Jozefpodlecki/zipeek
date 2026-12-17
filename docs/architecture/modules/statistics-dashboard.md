@@ -2,7 +2,7 @@
 
 Portable activity grouping, checked aggregation, recognition distribution, history index/detail validation and home summary models belong to `zipeek-application::statistics`. Web retains dashboard state, Yew views, load scheduling and service calls. The browser-local learning-time capture adapter is `zipeek-browser::time::LearningClock`, gated by `learning-clock`; the portable `LearningTime` validation contract remains in pedagogy.
 
-**Status:** approved Statistics 2.0 architecture, partially implemented through R567. `stats/state.rs` now owns coupled UI transitions, `stats/context.rs` provides route-local state, and `stats/overview/mod.rs` owns the initial fixture-backed Chart.js plot and shortlist. The remaining structure below is the pending architecture plan, not an implementation claim. The product contract is [Statistics design](../../product-ux/pages/learning-statistics-preview.md); the acceptance plan is [Statistics design acceptance](../../testing-quality/e2e/statistics-dashboard-design-acceptance.md).
+**Status:** recorded-history source and portable statistics projections exist in the current source. `zipeek-web/src/statistics/dashboard/source.rs` owns recorded queries; `dashboard/view/` owns presentation state and loading. See [recognition and recorded statistics](../../learning-practice/pedagogy/recognition-projection.md) for the implemented evidence and query boundary. The historical preview design and proposed module maps below are retained as design context, not current file paths or implementation claims. Runtime acceptance remains open. The product contract is [Statistics design](../../product-ux/pages/learning-statistics-preview.md); the acceptance plan is [Statistics design acceptance](../../testing-quality/e2e/statistics-dashboard-design-acceptance.md).
 
 ## Ownership boundaries
 
@@ -215,7 +215,7 @@ R578 expands `SessionRecord` with `started_at` (a UTC ISO 8601 timestamp with a 
 | P1 | Validated 5,000/10,000 record **browser performance** and full keyboard accessibility are outstanding | Capture measurements and screenshots, not just authored unit tests |
 | P2 | Settings tile registry is functional but lacks tile previews and broader dashboard drag/keyboard layout choices | Use the existing typed registry and reducer; do not duplicate config state within each tile |
 
-**Audit outcome:** No new dependencies, global contexts, cross-crate state manager or second fixture access layer are justified. Continue to keep data-model generation out of view components. Technical debt is tracked in current TASKS rather than being described as complete or being buried in a historical release note.
+**Audit outcome:** No new dependencies, global contexts, cross-crate state manager or second fixture access layer are justified. Continue to keep data-model generation out of view components. Technical debt is tracked in the [active queue](../../todo/README.md) and current state rather than being described as complete or being buried in a historical release note.
 
 ## interaction and simulator ownership audit
 

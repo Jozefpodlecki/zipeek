@@ -4,11 +4,11 @@ This page describes the checked-in Rust/Yew implementation. Approved changes tha
 
 ## Bootstrap and theme
 
-`crates/zipeek-web/index.html` provides the static loading shell before WASM mounts. `src/setup.rs` (`crates/zipeek-web/src/app/bootstrap.rs`) applies the stored theme and appearance preferences before rendering `src/app.rs` (`crates/zipeek-web/src/app/root.rs`). A static bootstrap failure must be distinguished from a dictionary initialization failure after Yew starts.
+`crates/zipeek-web/index.html` provides the static loading shell before WASM mounts. `crates/zipeek-web/src/app/bootstrap.rs` applies the stored theme and appearance preferences before rendering `crates/zipeek-web/src/app/root.rs`. A static bootstrap failure must be distinguished from a dictionary initialization failure after Yew starts.
 
 ## Database ownership
 
-`DatabaseProvider` (`crates/zipeek-web/src/platform/database/provider.rs`) owns database state and retry commands. `DatabaseBoundary` (`crates/zipeek-web/src/platform/database/boundary.rs`) renders loading, ready, and failure states; the failure state includes a retry action. `route.rs` (`crates/zipeek-web/src/app/routing/mod.rs`) applies this boundary to database-dependent routes only. Docs, Settings, Stats, courses and several game routes are explicitly exempt, so the approved policy of blocking **the entire application** on essential dictionary failure is **not yet implemented**. A browser test is required before claiming startup recovery is complete.
+`DatabaseProvider` (`crates/zipeek-web/src/platform/database/provider.rs`) owns database state and retry commands. In `app/root.rs`, `OperationalApplication` wraps the operational providers, shell and route switch in `DatabaseBoundary`. The boundary renders loading, ready or failure content; operational routes (including Docs, Settings and Statistics) are not exempt in the current source. `EntryBoundary` separately controls onboarding; its enter callback requires ready status and a usable dictionary. The failure boundary exposes retry and a guarded dictionary WAL recovery action. Browser acceptance of startup and recovery remains outstanding. See [presentation lifecycle](ui-presentation-lifecycle.md) for ownership and publication limits.
 
 ## Navigation and practice shell
 

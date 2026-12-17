@@ -41,3 +41,7 @@ Generated JNI libraries, assets, Gradle build outputs and conventional signing f
 ## Acceptance
 
 The historical standalone ARM64 experiment passed SQL, Unicode and built-in FTS on Android 14. It has been retired; further acceptance uses the actual APK. Verify native compilation, packaging, offline startup, dictionary search, FTS, personal schema and progress persistence, app restart, abrupt termination and WAL recovery, upgrade without personal data loss, desktop regression and mobile layout. The pinned development DuckDB engine has not yet demonstrated compatibility with the production dictionary. Remote AI and Android file export are deferred. See [commands](commands.md) and [current state](../project-management/current.md).
+
+## Distribution boundary
+
+The Android tasks in `Makefile.toml` are Windows-only and delegate to `zipeek-cli android`. No Android release workflow is declared in `.github/workflows/`. Treat APK installation and bundle distribution as separate operations. Before distributing, verify the intended release artifact, signing identity, upgrade compatibility and device acceptance; the existing package verifier does not verify signing or ELF compatibility. Do not publish to a store or claim store readiness from a successful debug install. See [common release gates](deployment-targets.md).

@@ -110,7 +110,7 @@ const server = http.createServer(async (request, response) => {
       return send(response, 400, {error: 'Invalid chat/completions contract'});
     }
     const system = body.messages.find(message => message.role === 'system')?.content || '';
-    const structuredTranslation = system.includes('provide useful language-learning analysis');
+    const structuredTranslation = system.includes('Translate the submitted Mandarin/English sentence');
     const plainTranslation = system.includes('You are a careful Mandarin-English translator');
     if (structuredTranslation || plainTranslation) {
       const kind = structuredTranslation ? 'translator-analysis' : 'translator-fallback';
@@ -120,8 +120,7 @@ const server = http.createServer(async (request, response) => {
       }
       if (['translator-valid-analysis', 'translator-streaming'].includes(scenario) && structuredTranslation) {
         return sendCompletion(response, JSON.stringify({
-          translation: '简非常高兴。', alternatives: [], features: [], nuance: [],
-          estimated_hsk: null,
+          translations: [{language_code:'cmn', kind:'natural', text:'简非常高兴。'}], pronunciations: [], proficiency: [], alternatives: [], features: [], nuance: [],
           rationale: 'Short present-tense sentence.', vocabulary: [], grammar: [], notes: [],
         }), body.stream, scenario === 'translator-streaming');
       }

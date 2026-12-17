@@ -1,5 +1,7 @@
 # Data compiler acquisition and enrichment
 
+The database generator has a separate runtime ingestion and allocation path; see [lexical identity and ingestion boundaries](../../dictionary-data/schema/lexical-identity-ingestion.md). Compiler source verification checks counts and catalogue content, not raw snapshot hash equality in `sources.rs::verify_sources`.
+
 ## Source and candidate invariants
 
 Retrieval hints never assign editorial categories or override inclusion/exclusion policy. Directional source assertions and abbreviations do not establish shared lexical identity: resolve their complete chain and terminal sense scope before scheduling inference. Remove uncertain alias edges before propagating ordinary spelling conflicts. Definition-bearing records remain independently schedulable when optional targets are unresolved; do not import target senses. Source-record dependencies use the pinned index even when their lexical owner lies in a later scheduling window. Referenced records supply editorial context rather than additional owned provenance.

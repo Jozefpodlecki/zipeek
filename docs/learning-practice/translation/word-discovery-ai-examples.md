@@ -8,7 +8,7 @@ The new Settings AI connection diagnostics show an inspectable bounded transcrip
 
 The standalone About page retains licence and attribution information; Settings no longer duplicates that page. A legacy Themes deep link redirects to Settings. Debug is only rendered when `cfg!(debug_assertions)` is true and contains only non-secret runtime metadata. Release-build users see NotFound for the Debug route.
 
-The next milestone still needs real Rust/Yew compilation and browser/LM Studio acceptance. The `scripts/` directory and root images are deferred in the historical review.
+Rust/Yew compilation and browser/LM Studio acceptance remain outstanding. The retired root scripts are not part of the current workflow.
 
 ## Ordered meanings and metadata
 

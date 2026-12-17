@@ -10,7 +10,7 @@ in the relevant `docs/` file.
 - No `///` doc comments on functions, types, or modules.
 - No `//` explanatory comments above or inside code.
 - `// TODO:` and `// FIXME:` comments are also forbidden. If work is needed,
-  add a task to `TASKS.md` and reference it in the commit message or PR body.
+  record it through the [active queue](../../todo/README.md) under the [documentation maintenance policy](../../project-management/documentation-quality.md); do not create an extra active task outside the bounded queue.
 - Rationale and design decisions live in `docs/architecture/architecture.md`,
   `docs/games/round-generation.md`, `docs/dictionary-data/schema/db.md`, or the
   relevant decision record - not in the source tree.

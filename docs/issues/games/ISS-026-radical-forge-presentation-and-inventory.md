@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> poor UI/UX; maybe playable audio icon?; i dont think it covers all possible radicals
+The Radical Forge interface needs improvement. Could it include an audio playback icon? I do not think the game covers all possible radicals.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Improve layout, optional audio, audit radicals/components coverage precisely.
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/games/catalogue/mini_games/radical_page.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/mini_game_scenarios/radical.rs` (not executed in this reconciliation).
+- Remaining specific check: Portable radical state and shared game summary exist. Check actual authored radical inventory, readable progress and audio affordance; do not infer coverage of every radical.
 
 ## Resolution
 

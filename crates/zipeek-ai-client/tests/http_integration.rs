@@ -115,10 +115,10 @@ async fn complex_chinese_sentence_translation_and_analysis_match_contract() {
     let (url, requests, handle) =
         fixture_server(vec![completion(&analysis_json), completion(&f.plain)]);
     let client = AiClient::new(&url, "fixture-model").unwrap();
-    let messages = sentence_analysis::messages(&f.source, &f.direction);
+    let messages = sentence_analysis::mandarin::messages(&f.source, &f.direction);
     let raw = client.complete(messages, "test-only-key").await.unwrap();
-    let analysis = sentence_analysis::parse(&raw, &f.source, &f.direction).unwrap();
-    assert_eq!(analysis.translation, f.plain);
+    let analysis = sentence_analysis::mandarin::parse(&raw, &f.source, &f.direction).unwrap();
+    assert_eq!(sentence_analysis::mandarin::translation_text(&analysis, &f.direction).unwrap(), f.plain);
     assert_eq!(analysis.grammar.len(), 2);
     assert_eq!(analysis.vocabulary.len(), 3);
     let plain = client
@@ -153,11 +153,11 @@ async fn complex_english_sentence_translation_and_analysis_match_contract() {
         fixture_server(vec![completion(&analysis_json), completion(&f.plain)]);
     let client = AiClient::new(&url, "fixture-model").unwrap();
     let raw = client
-        .complete(sentence_analysis::messages(&f.source, &f.direction), "")
+        .complete(sentence_analysis::mandarin::messages(&f.source, &f.direction), "")
         .await
         .unwrap();
-    let analysis = sentence_analysis::parse(&raw, &f.source, &f.direction).unwrap();
-    assert_eq!(analysis.translation, f.plain);
+    let analysis = sentence_analysis::mandarin::parse(&raw, &f.source, &f.direction).unwrap();
+    assert_eq!(sentence_analysis::mandarin::translation_text(&analysis, &f.direction).unwrap(), f.plain);
     assert_eq!(analysis.grammar.len(), 2);
     assert_eq!(analysis.vocabulary.len(), 3);
     assert_eq!(

@@ -4,7 +4,7 @@ These documents describe approved requirements. Code and tests establish impleme
 
 | Area | Owner |
 | --- | --- |
-| Product and interface | [Current product policy](current-product-policy.md), [Web and UI](web-and-ui.md) |
+| Product and interface | [Current product policy](current-product-policy.md), [Web and UI decision index](web-and-ui.md), [shell and styling](web-shell.md), [Practice interface](practice-ui.md), [speech and services](audio-and-services.md), [Browse and Courses](browse-and-courses.md) |
 | AI Tutor (approved future feature) | [Product decisions AT-01–18](../../learning-practice/ai-tutor/product-specification.md); implementation deferred |
 | Domain and learning foundation | [Foundations](foundations.md) |
 | Deterministic generation | [Rounds and replay](rounds-and-replay.md) |

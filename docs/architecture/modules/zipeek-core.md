@@ -5,14 +5,17 @@ pinyin normalization, practice URL state, and the deterministic round builder.
 Part of the [architecture overview](../architecture.md). Approved shared-crate
 decision in [D01](../../project-management/decisions/foundations.md#d01-shared-crate).
 
+## Current public domain map
+
+`src/lib.rs` exports canonical identity types, `material`, `hanzi_composition`, `cedict`, `pinyin`, `practice`, `round`, `seeded_random`, `sentence_tiles`, `part_of_speech` and `personal_name_kind`, alongside HSK and Word types. See [linguistic material](core-material.md) for sentence identity, evidence and validation. The round and URL contracts below describe the core primitives, not the complete current Practice catalogue.
+
 ## Constraints
 
 `zipeek-core` must compile on both `wasm32-unknown-unknown` and native targets,
 and must not import `web_sys`, `js_sys`, or `wasm_bindgen`. It holds types and
 pure logic only; queries take data as arguments, never a database handle. Public
 API is versioned by the repository, not semver; breaking changes are acceptable
-during development (D10). The only dependency is approved `rand` 0.10.3 with
-`chacha` (D17).
+during development (D10). The manifest declares `rand` 0.10.3 with defaults disabled and `std`, `chacha` enabled, plus workspace `serde`. No database or platform dependency is declared.
 
 ## Shared domain modules (A02)
 
@@ -28,10 +31,9 @@ before insertion.
 case-insensitive source-code mapping. `from_source_codes` rejects the entire list
 on an unknown code, deduplicates recognized values and sorts by canonical token.
 The A03 importer catches the error and logs/drops the entire source entry before
-grouping or IDs. A08 implements tolerant URL filtering in `practice/query.rs`. No
-serde or database library was added to the shared crate.
+grouping or IDs. A08 implements tolerant URL filtering in `practice/query.rs`. No database library is declared; Serde is used by the newer identity and material contracts.
 
-Six unit tests include the 42-row mapping fixture; native schema fixtures test
+The original mapping fixture and domain tests provide regression coverage; native schema fixtures test
 exact columns, constraints and both indexes (schema test lives in db-gen, not
 here).
 
@@ -67,7 +69,7 @@ The dependency-free practice module separates:
 
 | File | Responsibility |
 | --- | --- |
-| `types.rs` | Six approved variants, filters and modes |
+| `types.rs` | Exercise mechanics, modalities, formats, variants, filters and modes |
 | `query.rs` | Decoded pairs and diagnostics |
 | `normalize.rs` | Word lookup, authoritative exclusions and seed disposition |
 | `canonical.rs` | v1 formatting and FNV-1a |
@@ -108,8 +110,7 @@ substituting filters or sorting rows. `RoundContent` exposes only playable cards
 `tests/support` loads a small TSV fixture and produces 18 full-round cases shared
 by native tests and the `replay_vectors` wasm example. The Node runner compares
 the wasm digest with the checked-in native fixture and rejects any host call.
-It needs no added dependency. Web has no exercise UI or DB connection yet at the
-time A07 landed.
+These are regression fixtures, not evidence of current execution.
 
 ### Module map
 
@@ -143,8 +144,6 @@ SQL construction and exclusion binding remain A06 responsibilities.
 
 - **Not a database client.** No `web_sys`, no `js_sys`, no DuckDB bindings.
 - **Not a UI library.** No Yew, no `Html`, no components.
-- **Not a domain-model owner.** That is `web`'s `models` module for UI-facing
-  types; `zipeek-core` types are the shared domain layer used by both `web` and
-  `db-gen`.
+- **Not a presentation-model owner.** Core owns portable domain values; UI-facing state and rendering belong to their presentation owners.
 - **Not an importer.** The importer lives in `db-gen`; core supplies shared types
   and pure algorithms (pinyin normalization, gloss serialization helpers).

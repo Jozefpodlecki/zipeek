@@ -4,18 +4,18 @@ Conventions for application code. Process rules live in the [agent workflow](../
 
 ## Standards index
 
-- [css ](css.md)
-- [data ](data.md)
-- [documentation ](documentation.md)
-- [javascript ](javascript.md)
-- [powershell ](powershell.md)
-- [protobuf ](protobuf.md)
-- [rust ](rust.md)
-- [sql ](sql.md)
-- [testing ](testing.md)
-- [toml ](toml.md)
-- [xml ](xml.md)
-- [yew ](yew.md)
+- [CSS](css.md)
+- [Data](data.md)
+- [Documentation](documentation.md)
+- [JavaScript](javascript.md)
+- [PowerShell](powershell.md)
+- [Protobuf](protobuf.md)
+- [Rust](rust.md)
+- [SQL](sql.md)
+- [Testing](testing.md)
+- [TOML](toml.md)
+- [XML](xml.md)
+- [Yew](yew.md) and [component structure and state decisions](yew-component-state.md)
 
 ## General principles
 

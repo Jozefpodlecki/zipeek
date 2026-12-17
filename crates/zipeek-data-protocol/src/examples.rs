@@ -9,12 +9,7 @@ pub enum SentenceSourceKind {
     AiGenerated = 2,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ModelProvenance {
-    pub provider: String,
-    pub model: String,
-}
+pub use zipeek_core::ModelProvenance;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

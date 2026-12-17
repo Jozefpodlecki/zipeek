@@ -36,6 +36,23 @@ impl PreparedVocabulary {
         options: VocabularyExerciseOptions,
         seed: u64,
     ) -> Result<Self, InsufficientVocabulary> {
+        Self::prepare(words, options, seed, false)
+    }
+
+    pub fn new_ranked(
+        words: Vec<Word>,
+        options: VocabularyExerciseOptions,
+        seed: u64,
+    ) -> Result<Self, InsufficientVocabulary> {
+        Self::prepare(words, options, seed, true)
+    }
+
+    fn prepare(
+        words: Vec<Word>,
+        options: VocabularyExerciseOptions,
+        seed: u64,
+        ranked: bool,
+    ) -> Result<Self, InsufficientVocabulary> {
         let words = words
             .into_iter()
             .filter(|word| options.accepts(word))
@@ -47,7 +64,7 @@ impl PreparedVocabulary {
                 needed: width.max(1),
             });
         }
-        let index = seed as usize % words.len();
+        let index = if ranked { 0 } else { (seed % words.len() as u64) as usize };
         Ok(match options {
             VocabularyExerciseOptions::TypeExercise(options) => Self::Type {
                 word: words[index].clone(),

@@ -19,7 +19,7 @@ Story Builder and Reading Comprehension use a shared requested 5–10 sentence p
 
 ## Phrase Builder (R816 WIP)
 
-Advanced AI vocabulary exercise for short natural lexical combinations, not full sentences. Assemble Hanzi, word or mixed tiles against an English cue, optionally using fixed or grouped slots, dictionary Pinyin and next-tile hints. The deterministic assessor accepts the generated reference phrase and leaves distractors unused. See [sentence exercise architecture](../../architecture/modules/sentence-exercises.md#phrase-builder-and-shared-answer-slots-r816-wip).
+Advanced AI vocabulary exercise for short natural lexical combinations, not full sentences. Assemble Hanzi, word or mixed tiles against an English cue, optionally using fixed or grouped slots, dictionary Pinyin and next-tile hints. The deterministic assessor accepts the generated reference phrase and leaves distractors unused. See [sentence exercise architecture](../../architecture/modules/sentence-exercises.md#phrase-builder-and-shared-answer-slots--r816-wip).
 
 ## Ambient Practice vocabulary
 

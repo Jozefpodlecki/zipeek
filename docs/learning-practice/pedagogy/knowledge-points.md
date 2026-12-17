@@ -3,6 +3,8 @@
 
 The approved decorative [Living Panorama](../../product-ux/foundation/living-panorama.md) must use this scoring authority and never lock catalogue content. [ZDF difficulty](difficulty-framework.md) is separate from KP and must not change scoring weights.
 
+For the implemented recognition and separate scoring engine boundaries, see [recognition and recorded statistics](recognition-projection.md). Recognition acquisition must not be treated as KP mastery.
+
 ## Canonical catalogue and access
 
 The catalogue is fixed and final, with no catalogue evolution, unlock mechanism or HSK-based vocabulary filtering. All vocabulary is exposed from the beginning. Every unique active canonical entity contributes one point to the global maximum, even if unseen. Course and HSK views are descriptive projections of the same globally unique entities, not separate awards.

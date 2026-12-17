@@ -402,29 +402,17 @@ fn game_dialogues() -> Value {
 }
 
 fn assess_sentence(body: &Value) -> Result<Value, String> {
-    let request: Value =
-        serde_json::from_str(message(body, "user")).map_err(|error| error.to_string())?;
-    let source = request["hanzi"].as_str().ok_or("Missing sentence")?;
-    let context = &request["intended_meaning"];
-    match source {
-        "我学校去。" => Ok(json!({
-            "source": source, "intended_meaning": context,
-            "verdict": "needs_correction", "explanation": "Put the destination after the verb.",
-            "suggested_revision": "我去学校。", "pinyin": null, "analysis": null
-        })),
-        "我去学校。" => Ok(json!({
-            "source": source, "intended_meaning": context,
-            "verdict": "natural", "explanation": "Natural statement.",
-            "suggested_revision": null, "pinyin": "Wǒ qù xuéxiào.",
-            "analysis": {"translation": "I go to school.", "alternatives": [], "features": [],
-                "nuance": [], "estimated_hsk": 1,
-                "rationale": "Basic verb phrase.", "vocabulary": [
-                    {"hanzi": "学校", "meaning": "school", "pinyin": "xuéxiào"}
-                ], "grammar": [{"pattern": "去 + destination", "explanation": "The destination follows the verb.",
-                    "example_fragment": "去学校"}], "notes": []}
-        })),
-        _ => Err("Unexpected fixture sentence".to_owned()),
+    let request: Value = serde_json::from_str(message(body, "user")).map_err(|error| error.to_string())?;
+    let source = request["forms"][0]["text"].as_str().ok_or("Missing sentence forms")?;
+    let context = request["intended_meaning"].clone();
+    if source == "\u{6211}\u{5b66}\u{6821}\u{53bb}\u{3002}" {
+        let mut revised = request["forms"].clone(); revised[0]["text"] = json!("\u{6211}\u{53bb}\u{5b66}\u{6821}\u{3002}");
+        return Ok(json!({"forms":request["forms"],"intended_meaning":context,"verdict":"needs_correction","explanation":{"language_code":"eng","text":"Put the destination after the verb."},"suggested_revision":{"forms":revised,"intended_meaning":context},"analysis":null}));
     }
+    if source != "\u{6211}\u{53bb}\u{5b66}\u{6821}\u{3002}" { return Err("Unexpected fixture sentence".into()); }
+    let mut response: Value = serde_json::from_str(r#"{"forms": [{"language_code": "cmn", "orthography_code": "simplified", "text": "\u6211\u53bb\u5b66\u6821\u3002"}], "intended_meaning": null, "verdict": "natural", "explanation": {"language_code": "eng", "text": "Natural statement."}, "suggested_revision": null, "analysis": {"pronunciations": [{"form_position": 0, "transcription": {"notation_code": "pinyin", "variety_code": null, "text": "W\u01d2 q\u00f9 xu\u00e9xi\u00e0o."}}], "translations": [{"language_code": "eng", "kind": "natural", "text": "I go to school."}], "proficiency": [{"framework_code": "hsk3", "level_code": "1"}], "alternatives": ["I am going to school."], "features": ["Subject verb object"], "nuance": ["Tense depends on context."], "rationale": "Basic verb phrase.", "vocabulary": [{"form_position": 0, "surface_text": "\u6211", "span": {"start": 0, "end": 1}, "meaning": {"language_code": "eng", "text": "I"}, "pronunciation": {"notation_code": "pinyin", "variety_code": null, "text": "w\u01d2"}, "lexical_reference": null}, {"form_position": 0, "surface_text": "\u53bb", "span": {"start": 1, "end": 2}, "meaning": {"language_code": "eng", "text": "go"}, "pronunciation": {"notation_code": "pinyin", "variety_code": null, "text": "q\u00f9"}, "lexical_reference": null}, {"form_position": 0, "surface_text": "\u5b66\u6821", "span": {"start": 2, "end": 4}, "meaning": {"language_code": "eng", "text": "school"}, "pronunciation": {"notation_code": "pinyin", "variety_code": null, "text": "xu\u00e9xi\u00e0o"}, "lexical_reference": null}], "grammar": [{"form_position": 0, "pattern": "destination", "explanation": {"language_code": "eng", "text": "The verb precedes the destination."}, "example_fragment": "\u53bb\u5b66\u6821", "span": {"start": 1, "end": 4}}], "notes": ["Use context to determine tense."]}}"#).map_err(|error| error.to_string())?;
+    response["forms"] = request["forms"].clone(); response["intended_meaning"] = context;
+    Ok(response)
 }
 
 fn generate(body: &Value) -> Result<Value, String> {
@@ -507,9 +495,9 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
             let system = message(&body, "system");
             let narrative = NarrativeKind::detect(&system);
             let assessment = system.contains(
-                "Assess the submitted Mandarin sentence for a personal language-learning library",
+                "Assess the submitted Mandarin sentence.",
             );
-            let analysis = system.contains("provide useful language-learning analysis");
+            let analysis = system.contains("Translate the submitted Mandarin/English sentence");
             let translator = system.contains("You are a careful Mandarin-English translator");
             let generation = system.contains(
                 "Do not provide Pinyin or romanization; the application resolves pronunciation separately.",
@@ -645,8 +633,8 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                     && ["translator-valid-analysis", "translator-streaming"]
                         .contains(&scenario.as_str())
                 {
-                    json!({"translation":"简非常高兴。", "alternatives": [], "features": [], "nuance": [],
-                        "estimated_hsk":null, "rationale":"Short present-tense sentence.",
+                    json!({"translations":[{"language_code":"cmn","kind":"natural","text":"简非常高兴。"}], "alternatives": [], "features": [], "nuance": [],
+                        "proficiency":[], "pronunciations":[], "rationale":"Short present-tense sentence.",
                         "vocabulary":[], "grammar":[], "notes":[]}).to_string()
                 } else {
                     "简非常高兴。".to_owned()

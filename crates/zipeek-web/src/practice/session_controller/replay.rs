@@ -36,15 +36,15 @@ impl SessionReplayer {
         let preferences = self.finalizer.capture()?;
         let requirements = request.requirements(self.database.exercise_definitions())?;
         self.preflight.check(&requirements).await?;
+        let seed = random_seed().map_err(SessionLaunchError::Randomness)?;
         if !requirements.graphics().is_empty() {
             let repository = PracticeRepository::new(&self.database);
             let selection = VocabularySelection::from_session(saved)?;
-            let words = selection.load_for_quiz(&repository).await?;
+            let words = selection.load_for_quiz(&repository, Some(seed)).await?;
             for coverage in repository.graphic_material_coverage(&words, &requirements).await? {
                 coverage.validate()?;
             }
         }
-        let seed = random_seed().map_err(SessionLaunchError::Randomness)?;
         let session = request.prepare(PracticeSessionId::generate(), seed)?;
         self.finalizer.persist(session, preferences).await
     }

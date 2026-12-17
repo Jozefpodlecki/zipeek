@@ -47,3 +47,5 @@ Stop the running application before regenerating or restaging its dictionary or 
 - [Engineering standards](../engineering/coding-standards/README.md): implementation rules.
 - [Testing guide](../testing-quality/acceptance/testing.md): acceptance and verification.
 - [Documentation index](../README.md): learner, developer, operator and curator guides, also available in the app.
+
+For symptom-based recovery, see [local troubleshooting](troubleshooting.md).

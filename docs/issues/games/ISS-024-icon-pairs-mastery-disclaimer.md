@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> "Local practice. Icon associations are curated and are not automatically treated as HSK mastery." pointless label
+The label “Local practice. Icon associations are curated and are not automatically treated as HSK mastery.” seems unnecessary.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Reduce visual noise without falsely implying that curated associations provide m
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/games/catalogue/icon_pairs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/icon_pairs_journey.rs` (not executed in this reconciliation).
+- Remaining specific check: Existing history/assistance journey is relevant. Verify absence of redundant gameplay disclaimer while score and consent remain separate from mastery.
 
 ## Resolution
 

@@ -2,19 +2,19 @@
 
 ## Current authority
 
-The application uses `localStorage` for settings, personal Word Sets, Pinyin-course progress, exclusions and temporary UUID Practice records. The keys and backup boundary are documented in [Personal Data](../personal/personal-data-storage.md). `PracticeSessionStore` saves unfinished work under `zipeek.practice.session.v1.<uuid-v7>`; completion removes that temporary record. The the historical source unverified checkpoint introduces a dedicated OPFS DuckDB outcome ledger, gated by a default-off recording preference. This requires browser validation before durability claims.
+The [Sentence Bank relational storage](sentence-bank-storage.md) article owns the current sentence-specific physical schema; the [core material contract](../../architecture/modules/core-material.md) owns portable validation. The historical and proposed learning-storage material below is not a substitute for those contracts.
 
-The Settings Personal Data page implements category-based JSON backup/preview/import/delete. It also exposes isolated OPFS/snapshot diagnostics and a writable DuckDB-WASM persistence **probe**. The probe uses its own database and does not migrate or replace user Word Sets, exclusions, course progress or Practice records. See `zipeek-db/src/wasm/probe.rs` (`crates/zipeek-db/src/wasm/probe.rs`) and `zipeek-web/src/platform/storage/personal_data/` (`crates/zipeek-web/src/platform/storage/personal_data`).
+The packaged dictionary is read-only in production. Personal learning, Word Sets and Sentence Bank use separate writable storage. Browser preferences, exclusions and temporary Practice sessions use localStorage; Word Sets use the personal repository. See [learner storage](../personal/personal-data-storage.md) for keys and UI policy, and [repository lifecycle](personal-repository-lifecycle.md) for execution and recovery contracts.
 
-## Not yet production-accepted
+## Active relational learning schema
 
-The inspected source describes an initial `zipeek-personal-learning-v1.duckdb` outcome table, a default-off opt-in and an exclusive Web Lock. There is still no production-accepted pedagogical-history writer, completed migration model, verified cross-tab locking and durable exercise-evidence schema beyond completed Practice outcome records. A successful OPFS probe does not imply any of those capabilities. Attempts/events in `zipeek-exercises` (`crates/zipeek-exercises/src`) are domain/test structures, not automatically persisted browser records.
+`crates/zipeek-db/src/learning/schema.rs` owns the shared initialization and erase SQL. The current schema includes `learning_events`, `learning_attempts`, `learning_observations`, `learning_games`, `learning_study_sets`, `learning_recognition`, `learning_analysis_sources`, `learning_analysis_checkpoints` and the material progress tables described below. The separate acquisition initializer creates `material_acquisitions`. The event payload is authoritative evidence; normalized rows and recognition projections are derived during recording. Source presence does not establish browser durability or pedagogical acceptance.
 
 ## recognition evidence table (approved WIP, not activated)
 
 The user explicitly approved a dedicated recognition-evidence table and Rust/WASM
 adapter on 2026-11-12. The WIP adapter is implemented in
-`zipeek-db/src/wasm/recognition_history.rs` and uses the existing personal OPFS
+`crates/zipeek-db/src/wasm/recognition_history/mod.rs` and uses the existing personal OPFS
 DuckDB file, the same exclusive Web Lock, and the existing DuckDB-WASM bridge.
 The table is created lazily on the first explicit append:
 
@@ -34,8 +34,7 @@ The versioned JSON payload includes `schema_version: 1`, `attempt_id`, a single
 identities, invalid fields, oversized records/batches and conflicting duplicate
 IDs. It inserts an entire batch in a transaction, checkpoints, reopens the
 database and verifies the exact stored JSON by attempt ID. Exact-match retries
-are idempotent. `PersonalLearningHistory::erase` now drops both learning
-history tables in one transaction.
+are idempotent. `PersonalLearningHistory::erase` executes the shared `ERASE` statements in a transaction. Those statements do not name `recognition_evidence`; do not assume this separate table is cleared by history erasure.
 
 The API provides `PersonalRecognitionHistory::append_verified` and `read_all`.
 The latter is bounded to two million records and is intended for replay and
@@ -57,9 +56,9 @@ pending; do not treat source-level tests as durability proof.
 4. Prove write, checkpoint, restart, cross-tab lock, failure recovery, export/import and corruption handling in real browsers for the approved DuckDB-WASM package.
 5. Only after durable-write verification, show a success confirmation; when disabled show a privacy notice, and on real write errors show an explicit failure.
 
-Historical exploratory steps and proposed tables are recorded in completed history and release history. They must not be read as a deployed learner database specification.
+The remaining gates are requirements, not claims of deployed behaviour.
 
-## Approved pedagogical evidence direction (not implemented)
+## Approved pedagogical eligibility requirements (acceptance outstanding)
 
 Persist Practice sessions as the evidence authority; derive attempt and skill observations linked to their original session/step, normalized word/Hanzi IDs, exercise kind, HSK/category labels and assessed grammar point. The approved eligibility floor is **seven distinct active local calendar days**, **at least ten qualifying scored encounters over three or more distinct Practice sessions**, a per-session counting cap, and separately successful evidence for recognition, listening, assessed speaking and sentence use. The per-session cap, exact modality thresholds, learner timezone policy and audio privacy/retention remain undecided; never grant mastery automatically on the tenth encounter. Inject a test clock so E2E can advance dates without altering the OS clock. Preserve a distinct irreversible grammar course-completion record once all required grammar-point assessments pass. See [learning evidence](../../learning-practice/practice/learning-evidence.md) and [future Courses spec](../../learning-practice/courses/courses-mosaic.md).
 
@@ -67,4 +66,4 @@ Persist Practice sessions as the evidence authority; derive attempt and skill ob
 
 The writable personal schema adds `word_set_repository` (activation marker), `word_sets` (stable identity, ordered name and optional course source) and `word_set_members` (unique set and dictionary reading ID). Repository writes validate the complete replacement and expected prior snapshot within a transaction. An active empty repository is distinct from an inactive repository. The dictionary artifact schema is unchanged.
 
-R818 derived material progress: `learning_material_progress` holds per-set learned/total counts and dictionary membership fingerprint; `learning_material_progress_dirty` holds typed changed identities; `learning_material_progress_state` guards projection publication with a revision. These are rebuildable from recognition and immutable dictionary membership, not independent learning evidence.
+Derived material progress: `learning_material_progress` holds per-set learned/total counts and dictionary membership fingerprint; `learning_material_progress_dirty` holds typed changed identities; `learning_material_progress_state` guards projection publication with a revision. These are rebuildable from recognition and immutable dictionary membership, not independent learning evidence.

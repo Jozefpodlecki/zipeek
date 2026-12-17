@@ -62,6 +62,16 @@ writing_identity!(OrthographyCode, |value: &str| !value.is_empty()
     && !value.ends_with('-')
     && !value.contains("--"));
 
+writing_identity!(NotationCode, registry_code);
+writing_identity!(LanguageVarietyCode, registry_code);
+writing_identity!(ProficiencyFrameworkCode, registry_code);
+writing_identity!(ProficiencyLevelCode, |value: &str| !value.is_empty() && value.len() <= 32 && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'));
+
+fn registry_code(value: &str) -> bool {
+    !value.is_empty() && value.len() <= 96 && value.as_bytes()[0].is_ascii_lowercase()
+        && value.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_')
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "WrittenFormInput")]
 pub struct WrittenForm {
@@ -126,12 +136,27 @@ pub struct OrthographyMetadata {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct RegistryEntry<T> { pub code: T, pub label: String }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProficiencyFrameworkMetadata {
+    pub code: ProficiencyFrameworkCode,
+    pub label: String,
+    pub levels: Vec<RegistryEntry<ProficiencyLevelCode>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DictionaryWritingProfile {
     pub language_code: LanguageCode,
     pub language_tag: String,
     pub name: String,
     pub native_name: String,
     pub orthographies: Vec<OrthographyMetadata>,
+    pub notations: Vec<RegistryEntry<NotationCode>>,
+    pub varieties: Vec<RegistryEntry<LanguageVarietyCode>>,
+    pub proficiency_frameworks: Vec<ProficiencyFrameworkMetadata>,
 }
 
 impl DictionaryWritingProfile {
@@ -147,6 +172,19 @@ impl DictionaryWritingProfile {
                 .any(|item| item.label.trim().is_empty() || !codes.insert(&item.code))
         {
             return Err("Invalid dictionary writing registry");
+        }
+        Ok(())
+    }
+    pub fn validate_analysis(&self, analysis: &super::SentenceAnalysis) -> Result<(), &'static str> {
+        let check = |value: &super::Transcription| {
+            self.notations.iter().any(|item| item.code == value.notation_code)
+                && value.variety_code.as_ref().is_none_or(|code| self.varieties.iter().any(|item| &item.code == code))
+        };
+        if analysis.pronunciations.iter().any(|item| !check(&item.transcription)) || analysis.vocabulary.iter().any(|item| item.pronunciation.as_ref().is_some_and(|value| !check(value))) {
+            return Err("Unregistered pronunciation notation or language variety");
+        }
+        if analysis.proficiency.iter().any(|item| !self.proficiency_frameworks.iter().any(|framework| framework.code == item.framework_code && framework.levels.iter().any(|level| level.code == item.level_code))) {
+            return Err("Unregistered proficiency framework/level pair");
         }
         Ok(())
     }
@@ -202,7 +240,7 @@ mod tests {
             assert!(
                 ValidatedSentence::new(draft, None)
                     .unwrap()
-                    .mandarin_assessment()
+                    .assessment()
                     .is_none()
             );
         }

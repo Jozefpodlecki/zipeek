@@ -65,7 +65,7 @@ async fn generate(
         | GenerationKind::ReadingComprehension
         | GenerationKind::ConversationPractice
         | GenerationKind::DialogueResponse => {
-            let words = services.practice.load_words(request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false, Some(request.seed))
                 .await
                 .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             let vocabulary =
@@ -97,7 +97,7 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTransformation => {
-            let words = services.practice.load_words(request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false, Some(request.seed))
                 .await
                 .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             let vocabulary =
@@ -133,7 +133,7 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::PhraseBuilder => {
-            let words = services.practice.load_words(request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false, Some(request.seed))
                 .await
                 .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             phrase::generate(
@@ -159,7 +159,7 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTranslation => {
-            let words = services.practice.load_words(request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false, Some(request.seed))
                 .await
                 .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             translation::generate(
@@ -178,7 +178,7 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::ImageVocabulary => {
-            let words = services.practice.load_words(request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false, Some(request.seed))
                 .await
                 .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             image::generate(

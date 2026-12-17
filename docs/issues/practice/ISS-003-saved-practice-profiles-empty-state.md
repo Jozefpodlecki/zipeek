@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> Saved Practice profiles - also isnt ui friendly
+The Saved Practice profiles section is also not user-friendly.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Display a useful empty state with direct next action and clear hierarchy.
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/practice/session_ui/setup/profiles.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/practice_profile_vocabulary.rs` (not executed in this reconciliation).
+- Remaining specific check: Saved profile restoration and rapid launch scenarios exist; the no-profiles view and action need a dedicated visual check.
 
 ## Resolution
 

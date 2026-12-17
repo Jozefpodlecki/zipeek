@@ -59,7 +59,7 @@ cargo run -p zipeek-cli -- dictionary check --dictionary "crates/zipeek-app/bina
 cargo run -p zipeek-cli -- dictionary check --dictionary "C:\path\to\hanzi.duckdb" --json
 ```
 
-Without an explicit path it uses `ZIPEEK_NATIVE_DICTIONARY` or the verified workspace bundle. Always pass the actual resource path when diagnosing an installed MSI or a refined/staged copy. The native startup override is `ZIPEEK_DICTIONARY_SCHEMA_VALIDATION=auto|strict|disabled` (set in the launching environment before startup); see [schema inspection and startup policy](../dictionary-data/schema/db.md#dictionary-schema-inspection-and-startup-policy-r827). No dictionary mutation, regeneration, inference or personal data operation is performed by inspection.
+Without an explicit path it uses `ZIPEEK_NATIVE_DICTIONARY` or the verified workspace bundle. Always pass the actual resource path when diagnosing an installed MSI or a refined/staged copy. The native startup override is `ZIPEEK_DICTIONARY_SCHEMA_VALIDATION=auto|strict|disabled` (set in the launching environment before startup); see [schema inspection and startup policy](../dictionary-data/schema/db.md#dictionary-schema-inspection-and-startup-policy--r827). No dictionary mutation, regeneration, inference or personal data operation is performed by inspection.
 
 For individual diagnostic acquisition, the prebuilt CLI still accepts `dictionary cedict`, `dictionary hsk`, `dictionary unicode` and `dictionary kaikki`. `dictionary prepare --reference-only` is used by CI when an approved database is already installed; it prepares HSK, Unicode, Hanzi Writer and CJK Decomposition without requesting the private CC-CEDICT snapshot or optional Kaikki. The CLI `db-install-approved --run-id ... --manifest-sha256 ...` is the release/CI artifact installation entry point, not a normal local setup requirement.
 
@@ -302,4 +302,8 @@ See [Android native DuckDB](android-native-duckdb.md). Windows host, ARM64 targe
 
 ## Android E2E commands
 
-`cargo make e2e-android` runs the ignored Rust Appium device scenarios against the selected existing development installation. `cargo make e2e-android-reset` destructively clears only that device's Zipeek application data and verifies fresh extraction. Configure the device, Appium installation, JDK and matching ChromeDriver using [Android E2E automation](../testing-quality/e2e/android-e2e.md). These tasks do not rebuild the APK or download automation tools.
+`e2e-android` (`cargo make e2e-android`) runs the ignored Rust Appium device scenarios against the selected existing development installation. `e2e-android-reset` (`cargo make e2e-android-reset`) destructively clears only that device's Zipeek application data and verifies fresh extraction. Configure the device, Appium installation, JDK and matching ChromeDriver using [Android E2E automation](../testing-quality/e2e/android-e2e.md). These tasks do not rebuild the APK or download automation tools.
+
+## Platform overrides
+
+The Linux executable overrides are nested under their parent tasks, not separate user-facing commands. They select the release CLI without the Windows `.exe` suffix. Overrides exist for `prepare-dictionary-sources`, `prepare-dictionary-sources-required`, `prepare-decompositions`, `web-install`, `prepare-assets`, `prepare-hanzi`, `verify-assets`, `desktop-resources`, `pack`, `unpack`, `pedagogy-worker`. The Android reset acceptance task is destructive and requires explicit approval and a selected test installation.

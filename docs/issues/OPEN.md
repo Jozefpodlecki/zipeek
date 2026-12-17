@@ -1,6 +1,6 @@
 # Open issues
 
-All entries below are **Open** and need verification in the current application. Approval for an implementation or a prior source patch is not an acceptance result.
+All 27 entries below remain **Open**. Each issue now identifies a current source entry point, related authored browser evidence and a specific remaining check. Related coverage is not proof of reproduction or acceptance. ISS-008, ISS-010 and ISS-011 also require reconciliation of original expectations with the current registry/material policy. Approval for an implementation or a prior source patch is not an acceptance result.
 
 | ID | Priority | Issue |
 | --- | --- | --- |

@@ -4,7 +4,6 @@
   "source": "Although the prototype passed every safety test, the engineers warned that deploying it before the independent review was finished could create risks that would be difficult to reverse.",
   "plain": "尽管原型通过了所有安全测试，工程师仍警告说，在独立审查完成之前部署它，可能会带来难以挽回的风险。",
   "analysis": {
-    "translation": "尽管原型通过了所有安全测试，工程师仍警告说，在独立审查完成之前部署它，可能会带来难以挽回的风险。",
     "alternatives": [
       "虽然原型通过了全部安全测试，但工程师警告，在独立审查结束前部署仍可能造成难以逆转的风险。"
     ],
@@ -16,59 +15,102 @@
     "nuance": [
       "仍 indicates that the warning stands despite the successful safety tests."
     ],
-    "estimated_hsk": null,
     "rationale": "The English source nests reported speech, temporal subordination, and a modal risk assessment.",
     "vocabulary": [
       {
-        "hanzi": "原型",
-        "meaning": "prototype",
-        "pinyin": "yuan2 xing2",
+        "meaning": {
+          "language_code": "eng",
+          "text": "prototype"
+        },
         "span": {
           "start": 2,
           "end": 4
-        }
+        },
+        "form_position": 0,
+        "surface_text": "原型",
+        "pronunciation": {
+          "notation_code": "pinyin",
+          "variety_code": null,
+          "text": "yuan2 xing2"
+        },
+        "lexical_reference": null
       },
       {
-        "hanzi": "审查",
-        "meaning": "review",
-        "pinyin": "shen3 cha2",
+        "meaning": {
+          "language_code": "eng",
+          "text": "review"
+        },
         "span": {
           "start": 25,
           "end": 27
-        }
+        },
+        "form_position": 0,
+        "surface_text": "审查",
+        "pronunciation": {
+          "notation_code": "pinyin",
+          "variety_code": null,
+          "text": "shen3 cha2"
+        },
+        "lexical_reference": null
       },
       {
-        "hanzi": "风险",
-        "meaning": "risk",
-        "pinyin": "feng1 xian3",
+        "meaning": {
+          "language_code": "eng",
+          "text": "risk"
+        },
         "span": {
           "start": 45,
           "end": 47
-        }
+        },
+        "form_position": 0,
+        "surface_text": "风险",
+        "pronunciation": {
+          "notation_code": "pinyin",
+          "variety_code": null,
+          "text": "feng1 xian3"
+        },
+        "lexical_reference": null
       }
     ],
     "grammar": [
       {
         "pattern": "尽管...仍...",
-        "explanation": "Concession followed by a continuing warning.",
+        "explanation": {
+          "language_code": "eng",
+          "text": "Concession followed by a continuing warning."
+        },
         "example_fragment": "尽管原型通过了所有安全测试",
         "span": {
           "start": 0,
           "end": 13
-        }
+        },
+        "form_position": 0
       },
       {
         "pattern": "在...之前",
-        "explanation": "Locates deployment before the completion of a review.",
+        "explanation": {
+          "language_code": "eng",
+          "text": "Locates deployment before the completion of a review."
+        },
         "example_fragment": "在独立审查完成之前",
         "span": {
           "start": 22,
           "end": 31
-        }
+        },
+        "form_position": 0
       }
     ],
     "notes": [
       "可能 signals possibility rather than certainty."
-    ]
+    ],
+    "translations": [
+      {
+        "language_code": "cmn",
+        "kind": "natural",
+        "text": "尽管原型通过了所有安全测试，工程师仍警告说，在独立审查完成之前部署它，可能会带来难以挽回的风险。"
+      }
+    ],
+    "pronunciations": [],
+    "proficiency": []
   }
 }

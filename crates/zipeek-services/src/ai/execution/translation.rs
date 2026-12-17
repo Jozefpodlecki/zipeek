@@ -2,9 +2,8 @@ use super::CompletionOptions;
 use zipeek_ai_client::ResponseFormat;
 
 use zipeek_ai_protocol::failure::*;
-use zipeek_ai_protocol::sentence_analysis::{
-    json_schema as sentence_analysis_schema, messages, parse, repair_messages,
-};
+use zipeek_ai_protocol::sentence_analysis::json_schema as sentence_analysis_schema;
+use zipeek_ai_protocol::sentence_analysis::mandarin::{messages, parse, repair_messages, translation_text};
 
 use super::*;
 use super::log_ai_failure;
@@ -154,7 +153,7 @@ impl AiRuntime {
         on_progress("Validating generated analysis", count);
         match parse(&raw, source, direction) {
             Ok(analysis) => Ok(TranslationOutcome {
-                text: analysis.translation.clone(),
+                text: translation_text(&analysis, direction).map_err(|error| AiFailure::new(AiFailureClass::InvalidResponse, error))?.to_owned(),
                 analysis: Some(analysis),
                 warning: None,
             }),
@@ -184,7 +183,7 @@ impl AiRuntime {
                     });
                 match repair_result {
                     Ok(analysis) => Ok(TranslationOutcome {
-                        text: analysis.translation.clone(),
+                        text: translation_text(&analysis, direction).map_err(|error| AiFailure::new(AiFailureClass::InvalidResponse, error))?.to_owned(),
                         analysis: Some(analysis),
                         warning: None,
                     }),

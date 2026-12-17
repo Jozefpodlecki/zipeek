@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> settings - missing option - play audio on hanzi click; settings - missing option - show pinyin; settings - missing option - font size
+Icon Pairs settings are missing options to play audio when Hanzi is clicked, show Pinyin and configure the font size.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Provide per-game audio, Pinyin and tile text-size controls.
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/games/catalogue/icon_pairs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/icon_pairs_journey.rs` (not executed in this reconciliation).
+- Remaining specific check: The feature crate owns settings as recorded below; verify saved Pinyin/audio/size controls, playback and layout in the current gallery and game.
 
 ## Resolution
 

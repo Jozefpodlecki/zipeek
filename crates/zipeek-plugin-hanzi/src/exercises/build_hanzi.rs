@@ -48,7 +48,7 @@ pub fn build_hanzi_exercise(props: &BuildHanziExerciseProps) -> Html {
                 loaded.set(None);
                 spawn_local(async move {
                     let result = async {
-                        let words = queries.load_words(&query, false).await.map_err(|error| error.to_string())?;
+                        let words = queries.load_words(&query, false, Some(seed)).await.map_err(|error| error.to_string())?;
                         let characters: BTreeSet<_> = words
                             .iter()
                             .flat_map(|word| word.simplified.chars())

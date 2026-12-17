@@ -1,9 +1,11 @@
+use serde::Deserialize;
+use std::collections::BTreeSet;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use thiserror::Error;
 #[cfg(target_arch = "wasm32")]
 use zipeek_browser::storage::*;
-use zipeek_core::material::DictionaryWritingProfile;
+use zipeek_core::material::*;
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
 use zipeek_db::contracts::*;
@@ -16,8 +18,6 @@ use zipeek_db::resource_settings::*;
 use zipeek_db::sentence_bank::*;
 #[cfg(target_arch = "wasm32")]
 use zipeek_db::wasm::*;
-#[cfg(target_arch = "wasm32")]
-use zipeek_db::wasm::*;
 use zipeek_db::word_sets::*;
 
 use crate::{
@@ -26,6 +26,9 @@ use crate::{
 };
 
 pub use zipeek_db::contracts::DatabaseStorageInfo;
+
+#[derive(Deserialize)]
+struct ReferenceCheck { valid: bool }
 
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum PersonalDatabaseUnavailable {
@@ -349,6 +352,15 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
+    pub async fn resolve_sentence_occurrences(&self, analysis: &mut SentenceAnalysis) -> Result<(), ServiceError> {
+        if analysis.vocabulary.is_empty() { return Ok(()); }
+        let plan = occurrence_references(analysis);
+        let rows: Vec<ResolvedOccurrenceReference> = self.query(&plan.sql, plan.parameters).await?;
+        let mut positions = BTreeSet::new();
+        for row in rows { if !positions.insert(row.position) { return Err(ServiceError::InvalidResponse("ambiguous lexical occurrence identity")); } row.apply(analysis).map_err(|_| ServiceError::InvalidResponse("lexical occurrence resolution"))?; }
+        Ok(())
+    }
+
     pub async fn dictionary_writing_profile(
         &self,
     ) -> Result<DictionaryWritingProfile, ServiceError> {
@@ -388,6 +400,17 @@ impl DatabaseService {
         &self,
         change: SentenceBankMutation,
     ) -> Result<SentenceBankResponse, ServiceError> {
+        if let Some((draft, assessment)) = change.content() {
+            let profile = self.dictionary_writing_profile().await?;
+            if draft.forms().iter().any(|form| !profile.admits(form)) { return Err(ServiceError::InvalidResponse("sentence writing registry")); }
+            if let Some(assessment) = assessment {
+                profile.validate_analysis(&assessment.analysis).map_err(|_| ServiceError::InvalidResponse("linguistic assessment registry"))?;
+                let references = assessment.analysis.vocabulary.iter().filter_map(|item| item.lexical_reference.as_ref()).collect::<Vec<_>>();
+                let plan = lexical_reference_check(&references);
+                let rows: Vec<ReferenceCheck> = self.query(&plan.sql, plan.parameters).await?;
+                if !matches!(rows.as_slice(), [row] if row.valid) { return Err(ServiceError::InvalidResponse("canonical lexical reference ownership")); }
+            }
+        }
         #[cfg(target_arch = "wasm32")]
         if !self.runtime().uses_native_database() {
             return Ok(PersonalSentenceBank::new(self.personal_database()?)

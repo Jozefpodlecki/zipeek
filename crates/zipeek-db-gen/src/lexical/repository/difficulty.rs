@@ -134,6 +134,7 @@ pub fn insert_difficulty(
                     sense_id.map(|id| id.get()),
                     None,
                 ),
+                DifficultyTarget::Sentence { .. } => return Err(LexicalImportError::Source("Personal sentence difficulty cannot be imported into a dictionary".into())),
                 DifficultyTarget::Grammar { pattern_id } => (
                     pattern_id.get().to_string(),
                     None,

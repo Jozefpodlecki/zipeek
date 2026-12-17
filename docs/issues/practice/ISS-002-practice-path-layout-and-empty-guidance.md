@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> practice -> path - there is weird empty panel and font color "Choose a practice path to continue to exercises." does not match theme, the label doesnt seem UI/UX friendly
+The Practice path contains an unexplained empty panel. The text colour of “Choose a practice path to continue to exercises.” does not match the theme, and the guidance does not seem user-friendly.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ No purposeless empty surface, theme-consistent instruction contrast, and clear p
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/practice/components/setup/path_selector.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/suites/practice/setup.rs` (not executed in this reconciliation).
+- Remaining specific check: Path selectors and staged setup are covered; inspect the actual empty-state space, contrast and keyboard focus on both paths.
 
 ## Resolution
 

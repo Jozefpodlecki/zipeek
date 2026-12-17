@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** D53
 
-## Original observation
+## Reported observation
 
-> UI/UX is terrible; tab already mentions Sentence Transformation then why additional header; grammar pattern, i expected custom autocomplete input not browser builtin with all these grammar pattern suggestions as in grammar course? it should display at most 5 when user is typing, grammar pattern should be humanized somehow, user can pick multiple grammar patterns but generated sentence can only have one of mentioned grammar patterns
+The Sentence Transformation setup needs a better layout. The tab already identifies the exercise, so an additional heading seems redundant. I expected a custom autocomplete control rather than the browser’s built-in suggestions, using the grammar patterns available in the grammar course. It should display at most five suggestions while the user types, with readable pattern labels. Users should be able to select multiple patterns, but each generated sentence should use only one of the selected patterns.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Remove duplicated heading; custom accessible pattern autocomplete at most five s
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/practice/components/setup/material/grammar_picker`.
+- Related authored E2E: `crates/zipeek-e2e/tests/suites/practice/setup.rs` (not executed in this reconciliation).
+- Remaining specific check: Grammar selection now belongs in Material. Existing setup assertions include pattern structure, example, pagination and selected ID. Verify multiple patterns, suggestion limit and exactly one target per generated question.
 
 ## Resolution
 

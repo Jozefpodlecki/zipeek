@@ -1,6 +1,6 @@
 # Personal storage integrity and acceptance
 
-Status: open (source and acceptance pending).
+Status: partial source implementation and existing test coverage; acceptance pending.
 
 ## Dependencies
 
@@ -27,3 +27,45 @@ Follow the approved scope, execution profile and data safety rules. Record defer
 Numeric identity creation and exact decimal transport compile in native services, Tauri and WASM frontend. Native Sentence Bank tests cover sequence allocation above JavaScript safe integer precision, ordered repeated-word spans, rollback, stale revisions, deletion and independent history erasure. Browser OPFS reopen, concurrent tabs, both deployment base paths and desktop flows remain unverified. Existing development stores require explicit backup/reset for changed DDL; never reset automatically. Continue auditing multiple-form and annotation ownership as tasks 02-07 evolve.
 
 Generic written forms: native tests now cover five languages, exact text/serde, ordered alternate forms, primary reordering, alternate lookup/search, language/orthography-scoped duplicate checks, secondary collisions, canonical dictionary registry projection and corrupt form read-back. Browser and desktop acceptance of the registry-driven editor and both base paths remain open.
+
+Current source also contains native fixtures `generic_assessment_preserves_alternate_occurrences_notations_translations_and_provenance`, `proficiency_supports_multiple_canonical_frameworks_without_independent_difficulty_labels` and `canonical_occurrence_resolution_is_batched_scope_checked_and_never_picks_an_ambiguous_entry`. Their execution against this archive is unverified. Audit service and repository boundaries, including direct native entry points; do not infer runtime integrity from fixture presence.
+
+## Detailed remaining-work contract
+
+**Objective:** Demonstrate integrity of personal storage independently of packaged dictionary storage.
+
+### Owning specifications
+
+- [personal-data-storage.md](../dictionary-data/personal/personal-data-storage.md)
+- [practice-session-storage.md](../architecture/modules/practice-session-storage.md)
+- [testing.md](../testing-quality/acceptance/testing.md)
+
+### Verified source entry paths
+
+- `crates/zipeek-db/src/native/sentence_bank/repository.rs`
+- `crates/zipeek-db/src/native/sentence_bank/tests.rs`
+- `crates/zipeek-db/src/sentence_bank/plan.rs`
+- `crates/zipeek-db/src/sentence_bank/sql.rs`
+
+### Implementation sequence and requirements
+
+1. Map transaction boundaries and mutation order for forms, analysis, annotations and memberships; compare native and WASM execution of shared plans.
+2. Audit revision checks, identity allocation and read-back corruption handling; verify failures do not leave partial rows or orphaned children.
+3. Exercise deletion and independent history erasure; preserve unrelated records.
+4. Document OPFS reopen and concurrent-tab scenarios, backup/reset prerequisites and actual DuckDB constraint behavior before proposing physical foreign keys.
+
+### Acceptance test matrix
+
+- [ ] Rollback after partial write.
+- [ ] stale revision.
+- [ ] concurrent allocation above JS safe integer range.
+- [ ] ordered memberships.
+- [ ] orphan/corrupt read-back.
+- [ ] deletion and independent history erasure.
+- [ ] OPFS reopen.
+- [ ] concurrent tabs.
+- [ ] desktop and both base paths.
+
+### Scope, decisions and closure
+
+No automatic reset, migration for obsolete formats, or physical FK change without evidence and applicable approval. Record changed paths, requirement-to-test evidence, actual commands/results and unresolved gates in the root handoff. Existing fixtures are not passing results. Apply the owning execution profile; no task closes until applicable acceptance is demonstrated.

@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** D56
 
-## Original observation
+## Reported observation
 
-> i just realized we dont have exercise which uses speech-to-text, i say something and verifies it
+There appears to be no exercise that uses speech-to-text to verify what I say.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Offer browser and configured local STT through an explicit privacy and availabil
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/speech`.
+- Related authored E2E: `crates/zipeek-e2e/tests/speaking_interactions.rs` (not executed in this reconciliation).
+- Remaining specific check: Fake microphone and permission/retry scenarios cover capture ownership. Transcript accuracy, selected STT backend and privacy require explicit current device/provider verification.
 
 ## Resolution
 

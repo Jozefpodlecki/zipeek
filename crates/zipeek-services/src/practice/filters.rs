@@ -1,4 +1,5 @@
 use zipeek_db::dictionary::*;
+use zipeek_db::practice::sql::*;
 
 use crate::dictionary::DbError;
 
@@ -85,9 +86,30 @@ impl PracticeRepository {
         &self,
         filters: &DictionaryFilters,
         limit: u32,
+        seed: Option<u64>,
+        exclusions: &BTreeSet<WordId>,
     ) -> Result<Vec<Word>, DbError> {
         let mut query = filtered_query(filters)?;
         validate_limit(limit)?;
+        if !exclusions.is_empty() {
+            query.filter(LexicalEntries::BROWSE_ID.not_in_values(
+                exclusions.iter().map(|id| json!(id.as_i32())),
+            ));
+        }
+        query.filter(SqlFragment::new(SAMPLE_WRITTEN_ELIGIBILITY, []));
+        query.filter(SqlFragment::new(
+            format!("trim(split_part({}, '|', 1)) <> ''", MeaningSelection::First.expression()),
+            [],
+        ));
+        // Rank the entire eligible population before applying the bound.
+        // Bind the seed as text to preserve all 64 bits across the JS bridge.
+        query.order_by(match seed {
+            Some(seed) => SqlFragment::new(
+                SEEDED_SAMPLE_ORDER,
+                [json!(seed.to_string())],
+            ),
+            None => SqlFragment::new("random()", []),
+        });
         query.order_by(LexicalEntries::BROWSE_ID.asc());
         query.limit(limit);
         self.eligible_words(query).await
@@ -213,17 +235,7 @@ impl PracticeRepository {
         let rows: Vec<PracticeCategoryChoice> = self
             .0
             .query(
-                r#"SELECT c.slug, c.label, p.label AS parent_label
-FROM categories AS c
-LEFT JOIN categories AS p ON p.id = c.parent_id
-WHERE c.status = 'active' AND EXISTS (
-    SELECT 1 FROM category_ancestry AS a
-    JOIN categories AS leaf ON leaf.slug = a.descendant_slug
-    JOIN lexical_sense_categories AS sc ON sc.category_id = leaf.id
-    WHERE a.ancestor_slug = c.slug
-)
-ORDER BY coalesce(p.label, c.label), c.label, c.slug
-LIMIT 4097"#,
+                CATEGORY_CATALOGUE,
                 vec![],
             )
             .await?;

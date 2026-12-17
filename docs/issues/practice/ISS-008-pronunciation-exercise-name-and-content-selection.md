@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** D53
 
-## Original observation
+## Reported observation
 
-> Pronunciation Practice - should be "Pronunciation"; config should specify whether we only pronounce hanzi or sentences, if sentences then it must utilize AI
+Rename Pronunciation Practice to “Pronunciation”. The configuration should allow users to choose whether to pronounce Hanzi or sentences. Sentence-based practice must use AI.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Rename to Pronunciation; configure word or AI sentence prompts, with unavailable
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/translation/pages/speaking.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/speaking_interactions.rs` (not executed in this reconciliation).
+- Remaining specific check: Current registry uses speaking; the desired naming and generated sentence selection must be reconciled with the current unscored Speaking contract. Do not relabel as calibrated pronunciation assessment.
 
 ## Resolution
 

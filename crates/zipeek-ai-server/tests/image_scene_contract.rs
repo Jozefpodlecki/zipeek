@@ -1,6 +1,6 @@
 use serde_json::Value;
 use tokio::net::TcpStream;
-use zipeek_ai_protocol::sentence_analysis::messages as sentence_analysis_messages;
+use zipeek_ai_protocol::sentence_analysis::mandarin::messages as sentence_analysis_messages;
 
 use std::path::Path;
 use std::process::id;

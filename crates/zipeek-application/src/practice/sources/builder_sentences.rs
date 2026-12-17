@@ -27,7 +27,7 @@ impl BuilderSentenceSnapshot {
         for (ordinal, record) in source.records().iter().enumerate() {
             let material = record.material().map_err(|error| error.to_string())?;
             let content = material.content();
-            let Some(assessment) = content.mandarin_assessment() else {
+            let Some(assessment) = content.assessment() else {
                 continue;
             };
             let Ok(sentence) = prepare_translation(content, TranslationDirection::EnglishToChinese)
@@ -44,7 +44,7 @@ impl BuilderSentenceSnapshot {
                     .analysis
                     .vocabulary
                     .iter()
-                    .any(|word| word.hanzi == text)
+                    .any(|word| word.form_position == 0 && word.surface_text == text)
             });
             if !has_lexical_segment && !all_segments_attested {
                 continue;
@@ -54,7 +54,7 @@ impl BuilderSentenceSnapshot {
                 sentence.english,
                 sentence.pinyin,
                 sentence.solution,
-                assessment.explanation.clone(),
+                assessment.explanation.text.clone(),
                 ordinal as u64,
             ) else {
                 continue;

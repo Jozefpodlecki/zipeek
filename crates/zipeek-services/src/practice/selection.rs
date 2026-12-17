@@ -11,6 +11,8 @@ use crate::dictionary::DbError;
 
 use super::PracticeRepository;
 
+const DICTIONARY_SAMPLE_LIMIT: u32 = 128;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VocabularySelection {
     Words(BTreeSet<WordId>),
@@ -65,13 +67,28 @@ impl VocabularySelection {
         }
     }
 
-    pub async fn load_for_quiz(&self, repository: &PracticeRepository) -> Result<Vec<Word>, DbError> {
+    pub async fn load_exact(&self, repository: &PracticeRepository) -> Result<Vec<Word>, DbError> {
         match self {
             Self::Words(ids) => repository.practice_eligible_words_by_ids(ids).await,
-            Self::Dictionary(filters) => repository.practice_eligible_words_for_filters(filters, 128).await,
+            Self::Dictionary(filters) => repository.practice_exact_pool_for_filters(filters, &BTreeSet::new()).await,
             Self::Composed { filters, words, combination: VocabularyCombination::Union } => {
                 let explicit = repository.practice_eligible_words_by_ids(words).await?;
-                let dictionary = repository.practice_eligible_words_for_filters(filters, 128).await?;
+                let dictionary = repository.practice_exact_pool_for_filters(filters, words).await?;
+                Ok(append_unique(explicit, dictionary))
+            }
+            Self::Composed { filters, words, combination: VocabularyCombination::FilterCollections } => {
+                repository.practice_eligible_words_in_filtered_set(filters, words).await
+            }
+        }
+    }
+
+    pub async fn load_for_quiz(&self, repository: &PracticeRepository, seed: Option<u64>) -> Result<Vec<Word>, DbError> {
+        match self {
+            Self::Words(ids) => repository.practice_eligible_words_by_ids(ids).await,
+            Self::Dictionary(filters) => repository.practice_eligible_words_for_filters(filters, DICTIONARY_SAMPLE_LIMIT, seed, &BTreeSet::new()).await,
+            Self::Composed { filters, words, combination: VocabularyCombination::Union } => {
+                let explicit = repository.practice_eligible_words_by_ids(words).await?;
+                let dictionary = repository.practice_eligible_words_for_filters(filters, DICTIONARY_SAMPLE_LIMIT, seed, words).await?;
                 Ok(append_unique(explicit, dictionary))
             }
             Self::Composed { filters, words, combination: VocabularyCombination::FilterCollections } => {
@@ -81,7 +98,7 @@ impl VocabularySelection {
     }
 
     pub async fn quiz_candidates(&self, repository: &PracticeRepository, seed: u64, visual: bool) -> Result<Vec<QuizWord>, DbError> {
-        let words = self.load_for_quiz(repository).await?;
+        let words = self.load_for_quiz(repository, Some(seed)).await?;
         if let Self::Composed { filters, words: explicit, combination: VocabularyCombination::Union } = self {
             let (explicit_words, dictionary_words): (Vec<_>, Vec<_>) = words.into_iter().partition(|word| explicit.contains(&word.id));
             let mut candidates = if explicit_words.is_empty() { Vec::new() } else {
@@ -96,8 +113,8 @@ impl VocabularySelection {
         repository.quiz_vocabulary(&words, self.filters(), seed, visual).await
     }
 
-    pub async fn load(&self, repository: &PracticeRepository, unique_meanings: bool) -> Result<Vec<Word>, DbError> {
-        Ok(distinct_eligible_words(self.load_for_quiz(repository).await?, unique_meanings))
+    pub async fn load(&self, repository: &PracticeRepository, unique_meanings: bool, seed: Option<u64>) -> Result<Vec<Word>, DbError> {
+        Ok(distinct_eligible_words(self.load_for_quiz(repository, seed).await?, unique_meanings))
     }
 }
 
@@ -114,7 +131,8 @@ impl PracticeRepository {
         &self,
         query: &HashMap<String, String>,
         unique_meanings: bool,
+        seed: Option<u64>,
     ) -> Result<Vec<Word>, VocabularyLoadError> {
-        Ok(VocabularySelection::from_query(query)?.load(self, unique_meanings).await?)
+        Ok(VocabularySelection::from_query(query)?.load(self, unique_meanings, seed).await?)
     }
 }

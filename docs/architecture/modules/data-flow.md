@@ -1,11 +1,28 @@
-# Dictionary and browser data flow
+# Application data flow and ownership
 
-The native generator (`crates/zipeek-db-gen`) ingests verified lexical inputs, produces and checks a compatible DuckDB file, and publishes a manifest and source notices. The installed files are under `crates/zipeek-web/static/`, including timestamped `hanzi-*.duckdb` and compressed `hanzi-*.duckdb.gz` assets. Generation and installation are explicit native tasks, not automatic Trunk build steps.
+Zipeek has two distinct durable data authorities: an installed read-only dictionary and learner-owned personal storage. Browser storage additionally carries preferences and transient recoverable sessions. Provider responses are neither dictionary truth nor accepted learning evidence merely because generation succeeded.
 
-The browser uses the pinned DuckDB-WASM assets to load the packaged dictionary read-only. Manifest metadata distinguishes the generator's engine/storage format from the running WASM engine. Typed Rust database services serve dictionary search, Word Sets lookup, Practice vocabulary queries and Debug storage statistics. A failed load must expose a recovery state; mounting the Yew component alone does not mean database readiness.
+## Dictionary preparation and query
 
-`crates/zipeek-web/index.html`, Trunk and `crates/zipeek-web/static/` provide the static page and bundled assets. The GitHub Pages mount is `/zipeek/`; local development serves the same application from `/`. E2E tests cover root and Pages URLs with a common route catalog.
+1. Pinned lexical sources and manually curated JSONL feed `zipeek-data-compiler`. The validated Protobuf representation belongs to `zipeek-data-protocol`.
+2. `zipeek-db-gen` builds normalized DuckDB and generated distribution metadata/assets. Generation and installation are explicit tasks, not automatic Trunk build steps. The physical dictionary schema version remains 1 in development.
+3. Browser runtime opens verified installed assets with DuckDB-WASM; desktop routes typed operations to the native read-only dictionary adapter. Debug refinement is an explicit exception, not a general write API.
+4. `zipeek-db` owns typed query plans/SQL; `zipeek-services::database` dispatches to the selected runtime. Application/use-case contracts and Web consumers receive typed results, not arbitrary SQL. Loading and failed readiness are distinct from a mounted page.
 
-Learner-generated information is separate from the read-only dictionary. Word Sets, Pinyin progress, exclusions and preferences have browser storage keys and explicit backup semantics. Temporary UUID Practice records can be resumed but are removed on completion. Private OPFS/DuckDB work is not an active pedagogical-history sink.
+See [compiler](data-compiler.md), [database schema](../../dictionary-data/schema/db.md), [browser DB](browser-db.md), [native database](tauri-native-database.md) and [regeneration](../../dictionary-data/schema/regeneration.md).
 
-For the exact pinned sources, regeneration steps, schema and current storage-version requirements, read [database schema](../../dictionary-data/schema/db.md), [generator](db-gen.md), [regeneration](../../dictionary-data/schema/regeneration.md) and [runtime](../../dictionary-data/schema/runtime.md). This overview is intentionally not another historical manifest or schema-version contract.
+## Practice and personal data
+
+The setup controller validates catalogue identity, selected material, capabilities and settings. Application owns the portable session workflow and persistence decisions; Exercises owns preparation and grading. Web composes the renderer and per-step resource lifecycle. A resumable UUID snapshot is stored separately from durable history. Optional history recording, assistance-aware learning evidence and consent are distinct. Successful completion must follow the owning commit/readback and cleanup order; Web Locks do not make multiple browser stores transactional.
+
+Word Sets, Sentence Bank, material ownership and learning history use the personal repository capability. Browser OPFS/DuckDB and desktop native repositories use shared typed database contracts; operation-scoped acquisition, transaction validation and cleanup remain platform responsibilities. Preferences and exclusions have their own browser keys and backup boundaries.
+
+See [Practice session storage](practice-session-storage.md), [application services](application-services.md), [personal repository lifecycle](../../dictionary-data/schema/personal-repository-lifecycle.md) and [personal data](../../dictionary-data/personal/personal-data-storage.md).
+
+## External services and assets
+
+Web composes services and provider preferences; Browser owns platform handles, cancellation and cleanup. AI Protocol declares output constraints, AI Client transports requests, AI Server owns local inference; validated results return through application admission before being persisted or shown. Speech and image availability are distinct capabilities. Stale responses are fenced by owning workflow and identity; a dropped future does not guarantee provider cancellation.
+
+Static page, Trunk and the source asset root `crates/zipeek-web/static/` serve local root and hosted `/zipeek/`. Generated Docs and dictionary assets follow independent installation tasks. Never place private learner records or provider secrets in public assets.
+
+See [AI client](ai-client.md), [AI server](ai-server.md), [browser speech](browser-speech.md), [web assets](web-assets.md) and [capability ownership](../crate-responsibilities.md). Runtime acceptance must cover both bases and the configured desktop runtime; this is a source-level ownership description.

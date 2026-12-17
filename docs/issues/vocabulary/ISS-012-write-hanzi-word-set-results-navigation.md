@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> write hanzi -> vocabulary market -my word sets - missing either vertical scroll or pagination
+In Write Hanzi, the My Word Sets section of Vocabulary Market needs either vertical scrolling or pagination.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Provide reachable results using scroll containment or pagination and keyboard na
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/practice/session_ui/local_session/registry`.
+- Related authored E2E: `crates/zipeek-e2e/tests/writing_interactions.rs` (not executed in this reconciliation).
+- Remaining specific check: Hosted and standalone writing journeys exist. Verify long Word Set selection lists, scroll/focus and results navigation against plugin writing UI.
 
 ## Resolution
 

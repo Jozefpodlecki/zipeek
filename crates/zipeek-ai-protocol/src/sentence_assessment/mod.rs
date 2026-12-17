@@ -1,178 +1,147 @@
-mod prompt;
+mod mandarin;
+mod capability;
+mod registration;
+pub use capability::*;
+pub use registration::*;
 mod schema;
 
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
+use serde_json::Value;
 use zipeek_core::material::*;
+use zipeek_core::ModelProvenance;
 
-use crate::sentence_analysis::SentenceAnalysis;
-
-pub use prompt::messages;
 pub use schema::json_schema;
 
-pub const SCHEMA_VERSION: u32 = 1;
+pub fn schema_for(request: &SentenceAssessmentRequest<'_>) -> Value {
+    let mut schema = json_schema();
+    schema["properties"]["explanation"]["properties"]["language_code"]["enum"] = serde_json::json!([request.explanation_language]);
+    let analysis = &mut schema["properties"]["analysis"]["anyOf"][0];
+    analysis["properties"]["translations"]["items"]["properties"]["language_code"]["enum"] = serde_json::json!(request.translation_languages);
+    if request.translation_languages.is_empty() { analysis["properties"]["translations"]["maxItems"] = serde_json::json!(0); }
+    if request.pronunciation_notations.is_empty() { analysis["properties"]["pronunciations"]["maxItems"] = serde_json::json!(0); }
+    analysis["properties"]["pronunciations"]["items"]["properties"]["transcription"]["properties"]["notation_code"]["enum"] = serde_json::json!(request.pronunciation_notations);
+    let frameworks = request.registry.proficiency_frameworks.iter().filter(|item| request.proficiency_frameworks.contains(&item.code)).map(|item| serde_json::json!({
+        "type":"object", "additionalProperties":false,"required":["framework_code","level_code"],"properties":{
+            "framework_code":{"type":"string","enum":[item.code]},"level_code":{"type":"string","enum":item.levels.iter().map(|level| &level.code).collect::<Vec<_>>()}
+        }
+    })).collect::<Vec<_>>();
+    if frameworks.is_empty() { analysis["properties"]["proficiency"]["maxItems"] = serde_json::json!(0); }
+    else { analysis["properties"]["proficiency"]["items"] = serde_json::json!({"anyOf":frameworks}); }
+    schema
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Verdict {
-    Natural,
-    Acceptable,
-    NeedsContext,
-    NeedsCorrection,
-    Invalid,
-}
+pub enum Verdict { Natural, Acceptable, NeedsContext, NeedsCorrection, Invalid }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SentenceAssessment {
     Accepted(Box<ValidatedSentence>),
-    NeedsContext {
-        explanation: String,
-    },
-    NeedsCorrection {
-        explanation: String,
-        suggested_revision: SentenceDraft,
-    },
-    Invalid {
-        explanation: String,
-    },
+    NeedsContext { explanation: String },
+    NeedsCorrection { explanation: String, suggested_revision: SentenceDraft },
+    Invalid { explanation: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AssessmentError {
-    ResponseTooLarge,
-    UnsupportedLanguage,
-    InvalidDraft,
-    InvalidJson(String),
-    SourceMismatch,
-    ContextMismatch,
-    InvalidExplanation,
-    InvalidVerdictPayload,
-    InvalidPinyin,
-    InvalidRevision,
-    InvalidAnalysis(String),
+    ResponseTooLarge, UnsupportedLanguage, AmbiguousCapability, InvalidDraft, InvalidJson(String), SourceMismatch,
+    ContextMismatch, InvalidExplanation, InvalidVerdictPayload, InvalidPinyin, InvalidRevision, InvalidAnalysis(String),
+}
+
+pub struct SentenceAssessmentRequest<'a> {
+    pub draft: &'a SentenceDraft,
+    pub registry: &'a DictionaryWritingProfile,
+    pub sentence_revision: Revision,
+    pub explanation_language: LanguageCode,
+    pub translation_languages: Vec<LanguageCode>,
+    pub pronunciation_notations: Vec<NotationCode>,
+    pub proficiency_frameworks: Vec<ProficiencyFrameworkCode>,
+    pub provenance: Option<ModelProvenance>,
+    pub methodology: &'static str,
+}
+
+pub trait SentenceLanguageCapability: Sync {
+    fn language_code(&self) -> &'static str;
+    fn request<'a>(&self, draft: &'a SentenceDraft, registry: &'a DictionaryWritingProfile, revision: Revision, provenance: Option<ModelProvenance>) -> Result<SentenceAssessmentRequest<'a>, AssessmentError>;
+    fn admit(&self, draft: &SentenceDraft) -> Result<(), AssessmentError>;
+    fn messages(&self, request: &SentenceAssessmentRequest<'_>) -> Vec<Value>;
+    fn validate(&self, analysis: &SentenceAnalysis, draft: &SentenceDraft) -> Result<(), AssessmentError>;
+}
+
+pub fn capability(language: &LanguageCode) -> Result<&'static dyn SentenceLanguageCapability, AssessmentError> {
+    Ok(product_registry().for_language(language)?.implementation)
+}
+
+pub fn prepare<'a>(draft: &'a SentenceDraft, registry: &'a DictionaryWritingProfile, revision: Revision, provenance: Option<ModelProvenance>) -> Result<SentenceAssessmentRequest<'a>, AssessmentError> {
+    let capability = capability(draft.primary_form().language_code())?;
+    capability.admit(draft)?;
+    if draft.forms().iter().any(|form| !registry.admits(form)) { return Err(AssessmentError::InvalidDraft); }
+    capability.request(draft, registry, revision, provenance)
+}
+
+pub fn messages(request: &SentenceAssessmentRequest<'_>) -> Result<Vec<Value>, AssessmentError> {
+    let capability = capability(request.draft.primary_form().language_code())?;
+    capability.admit(request.draft)?;
+    Ok(capability.messages(request))
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WireAssessment {
-    source: String,
-    #[serde(deserialize_with = "required_nullable")]
+    forms: Vec<WrittenForm>,
     intended_meaning: Option<String>,
     verdict: Verdict,
-    explanation: String,
-    #[serde(deserialize_with = "required_nullable")]
-    suggested_revision: Option<String>,
-    #[serde(deserialize_with = "required_nullable")]
-    pinyin: Option<String>,
-    #[serde(deserialize_with = "required_nullable")]
+    explanation: LocalizedText,
+    suggested_revision: Option<SentenceDraft>,
     analysis: Option<SentenceAnalysis>,
 }
 
-fn required_nullable<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    Option::<T>::deserialize(deserializer)
-}
-
-fn meaningful(value: &str, max_chars: usize) -> bool {
-    !value.trim().is_empty()
-        && value.chars().count() <= max_chars
-        && !value.chars().any(char::is_control)
-}
-
-pub fn validate_request(draft: &SentenceDraft) -> Result<(), AssessmentError> {
-    if draft.primary_form().language_code().as_str() != "cmn" {
-        return Err(AssessmentError::UnsupportedLanguage);
-    }
-    SentenceDraft::new_mandarin(draft.text(), draft.intended_meaning())
-        .map_err(|_| AssessmentError::InvalidDraft)?;
-    Ok(())
-}
-
-pub fn parse(raw: &str, draft: &SentenceDraft) -> Result<SentenceAssessment, AssessmentError> {
-    validate_request(draft)?;
-    if raw.len() > 40_000 {
-        return Err(AssessmentError::ResponseTooLarge);
-    }
-    let response: WireAssessment = serde_json::from_str(raw)
-        .map_err(|error| AssessmentError::InvalidJson(error.to_string()))?;
-    if response.source != draft.text() {
-        return Err(AssessmentError::SourceMismatch);
-    }
-    if response.intended_meaning.as_deref() != draft.intended_meaning() {
-        return Err(AssessmentError::ContextMismatch);
-    }
-    if !meaningful(&response.explanation, 600) {
-        return Err(AssessmentError::InvalidExplanation);
-    }
-    let WireAssessment {
-        verdict,
-        explanation,
-        suggested_revision,
-        pinyin,
-        analysis,
-        ..
-    } = response;
-    match verdict {
+pub fn parse(raw: &str, request: &SentenceAssessmentRequest<'_>) -> Result<SentenceAssessment, AssessmentError> {
+    let capability = capability(request.draft.primary_form().language_code())?;
+    capability.admit(request.draft)?;
+    if raw.len() > 80_000 { return Err(AssessmentError::ResponseTooLarge); }
+    let response: WireAssessment = serde_json::from_str(raw).map_err(|error| AssessmentError::InvalidJson(error.to_string()))?;
+    if response.forms != request.draft.forms() { return Err(AssessmentError::SourceMismatch); }
+    if response.intended_meaning.as_deref() != request.draft.intended_meaning() { return Err(AssessmentError::ContextMismatch); }
+    if response.explanation.language_code != request.explanation_language || !meaningful(&response.explanation.text, 600) { return Err(AssessmentError::InvalidExplanation); }
+    match response.verdict {
         Verdict::Natural | Verdict::Acceptable => {
-            if suggested_revision.is_some() {
-                return Err(AssessmentError::InvalidVerdictPayload);
+            if response.suggested_revision.is_some() { return Err(AssessmentError::InvalidVerdictPayload); }
+            let analysis = response.analysis.ok_or(AssessmentError::InvalidVerdictPayload)?;
+            request.registry.validate_analysis(&analysis).map_err(|error| AssessmentError::InvalidAnalysis(error.into()))?;
+            if analysis.translations.iter().any(|item| !request.translation_languages.contains(&item.language_code) || item.kind == TranslationKind::Intended)
+                || analysis.pronunciations.iter().any(|item| !request.pronunciation_notations.contains(&item.transcription.notation_code))
+                || analysis.proficiency.iter().any(|item| !request.proficiency_frameworks.contains(&item.framework_code)) {
+                return Err(AssessmentError::InvalidAnalysis("Response exceeded requested language/notation/framework capabilities".into()));
             }
-            let pinyin = pinyin.ok_or(AssessmentError::InvalidPinyin)?;
-            let analysis = analysis.ok_or(AssessmentError::InvalidVerdictPayload)?;
-            let acceptability = if verdict == Verdict::Natural {
-                Acceptability::Natural
-            } else {
-                Acceptability::Acceptable
-            };
-            let sentence = ValidatedSentence::new_mandarin(
-                draft.clone(),
-                acceptability,
-                explanation,
-                pinyin,
+            if analysis.vocabulary.iter().any(|item| item.meaning.as_ref().is_some_and(|meaning| meaning.language_code != request.explanation_language)) || analysis.grammar.iter().any(|item| item.explanation.language_code != request.explanation_language) {
+                return Err(AssessmentError::InvalidAnalysis("Response used an unrequested explanation language".into()));
+            }
+            capability.validate(&analysis, request.draft)?;
+            let assessment = LinguisticAssessment {
+                sentence_revision: request.sentence_revision,
+                acceptability: Some(if response.verdict == Verdict::Natural { Acceptability::Natural } else { Acceptability::Acceptable }),
+                explanation: response.explanation,
+                provenance: request.provenance.clone(),
+                methodology: Some(request.methodology.to_owned()),
                 analysis,
-            )
-            .map_err(|error| match error {
-                SentenceValidationError::InvalidExplanation => AssessmentError::InvalidExplanation,
-                SentenceValidationError::InvalidPinyin => AssessmentError::InvalidPinyin,
-                SentenceValidationError::InvalidAnalysis(error) => {
-                    AssessmentError::InvalidAnalysis(error)
-                }
-            })?;
-            Ok(SentenceAssessment::Accepted(Box::new(sentence)))
+            };
+            let content = ValidatedSentence::new(request.draft.clone(), Some(assessment)).map_err(|error| AssessmentError::InvalidAnalysis(format!("{error:?}")))?;
+            Ok(SentenceAssessment::Accepted(Box::new(content)))
         }
         Verdict::NeedsCorrection => {
-            if pinyin.is_some() || analysis.is_some() {
-                return Err(AssessmentError::InvalidVerdictPayload);
-            }
-            let revision = suggested_revision.ok_or(AssessmentError::InvalidRevision)?;
-            let form = WrittenForm::new(
-                draft.primary_form().language_code().clone(),
-                draft.primary_form().orthography_code().clone(),
-                revision,
-            )
-            .map_err(|_| AssessmentError::InvalidRevision)?;
-            let suggested_revision = SentenceDraft::new(vec![form], draft.intended_meaning())
-                .map_err(|_| AssessmentError::InvalidRevision)?;
-            validate_request(&suggested_revision).map_err(|_| AssessmentError::InvalidRevision)?;
-            if suggested_revision == *draft {
-                return Err(AssessmentError::InvalidRevision);
-            }
-            Ok(SentenceAssessment::NeedsCorrection {
-                explanation,
-                suggested_revision,
-            })
+            if response.analysis.is_some() { return Err(AssessmentError::InvalidVerdictPayload); }
+            let revision = response.suggested_revision.ok_or(AssessmentError::InvalidRevision)?;
+            if revision == *request.draft || revision.primary_form().language_code() != request.draft.primary_form().language_code()
+                || revision.primary_form().orthography_code() != request.draft.primary_form().orthography_code()
+                || revision.intended_meaning() != request.draft.intended_meaning() { return Err(AssessmentError::InvalidRevision); }
+            capability.admit(&revision)?;
+            Ok(SentenceAssessment::NeedsCorrection { explanation: response.explanation.text, suggested_revision: revision })
         }
         Verdict::NeedsContext | Verdict::Invalid => {
-            if suggested_revision.is_some() || pinyin.is_some() || analysis.is_some() {
-                return Err(AssessmentError::InvalidVerdictPayload);
-            }
-            if verdict == Verdict::NeedsContext {
-                Ok(SentenceAssessment::NeedsContext { explanation })
-            } else {
-                Ok(SentenceAssessment::Invalid { explanation })
-            }
+            if response.analysis.is_some() || response.suggested_revision.is_some() { return Err(AssessmentError::InvalidVerdictPayload); }
+            if response.verdict == Verdict::NeedsContext { Ok(SentenceAssessment::NeedsContext { explanation: response.explanation.text }) }
+            else { Ok(SentenceAssessment::Invalid { explanation: response.explanation.text }) }
         }
     }
 }

@@ -2,7 +2,7 @@ mod analysis;
 mod collection;
 mod derivation;
 mod identity;
-mod mandarin;
+pub mod mandarin;
 mod sentence;
 mod span;
 mod validated;
@@ -13,7 +13,7 @@ pub use span::TextSpan;
 pub use world::*;
 pub use written_form::*;
 
-pub use analysis::{GrammarObservation, SentenceAnalysis, VocabularyObservation};
+pub use analysis::*;
 pub use collection::{Collection, CollectionError};
 pub use derivation::{DerivationKey, SentenceDerivation};
 pub use identity::{MaterialId, MaterialKind, Revision, SentenceId, SentenceSetId};

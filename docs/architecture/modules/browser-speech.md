@@ -1,9 +1,10 @@
-## Typed transport follow-up
+# Browser speech integration
+
+## Typed transport and resource ownership
 
 `zipeek-browser` shares one scoped `ObjectUrl` resource implementation between ordinary audio playback, local speech playback, browser microphone recorder playback, live worklet startup and pedagogy worker startup. Owned playback URLs are released after the audio element is detached. The microphone recorder retains the scoped URL until discard/disposal (or owner drop). The native browser microphone recorder and local/live speech capture now share the same track-stop implementation in `microphone::tracks`. Prepared speech now retains immutable, reference-counted Blob data and waveform metadata instead of transferring object URL strings. Playback creates its own scoped URL on demand; discarded preparation results need no manual disposal. Full microphone state consolidation and runtime acceptance remain open.
 The internal speech transport now returns a typed `web_sys::Response` for both the browser HTTP request and the Tauri IPC response adapter. Speech consumers use typed `Response::text`, `Response::blob`, and `Response::array_buffer` instead of reflective property/method dispatch. Fetching local object URLs uses typed `Window::fetch_with_str`. Dynamic JavaScript invocation remains where the Tauri bridge, high-resolution clock, and custom AudioWorklet boundary need it. The change addresses four user-reported compiler errors but requires a fresh wasm32 build and live speech-path verification before acceptance.
 
-# Browser speech integration
 
 ## Resource and measurement invariants
 
@@ -112,7 +113,7 @@ Native CPU acoustic measurements use the separate [native speech](tts-stt.md#des
 
 The managed speech transport uses HTTPS and WSS; see [local service TLS](../local-service-tls.md). Speech 429 continues to represent busy admission or live-session capacity, not a certificate failure.
 
-## Pronunciation export (R838 WIP)
+## Pronunciation export
 
 ListenButton and PreparedAudioPlayer use the shared context menu for playback and download commands. Web resolves the existing pronunciation request and selected playback source without selecting a different voice just for export; prepared playback reuses its existing audio. A service-owned request ticket admits one download at a time, independent of playback ownership. Browser file helpers inspect the original Blob header for WAV, FLAC or MP3 and download unchanged bytes under a sanitized Unicode filename with matching extension. Browser speech synthesis exposes no audio file; prepared multi-clip audio is not exported as one file. For unprepared pronunciation the synchronous availability hint may be superseded by asynchronous resolution. Download errors are reported through the notification service. Format and browser interaction test sources are provided, but execution remains pending. Existing browser TTS failure-reason and notification limitations are unchanged.
 

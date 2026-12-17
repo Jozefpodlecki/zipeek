@@ -1,44 +1,42 @@
-# Practice exercise browser coverage inventory -
+# Practice exercise browser coverage
 
-The authoritative registry is `crates/zipeek-exercises/src/definition/mod.rs` (`DEFINITIONS`).
-These entries describe **observed test scope**, not a claim that every behavior is passing in Chrome.
-An exercise appearing in a setup selector or route test does not establish a completed answer,
-recovery, score, persistence, or accessibility contract.
+The owning registry is `crates/zipeek-exercises/src/definition/mod.rs` (DEFINITIONS and PRACTICE_PLAYLIST_ORDER), with definitions in `definition/catalogue.rs`. There are 22 release definitions and one debug-only Test Exercise. Registration, database catalogue admission, a visible setup option and an executable renderer are distinct. See [catalogue schema](../../dictionary-data/schema/exercise-catalogue.md) and [admission task](../../todo/10-practice-catalogue.md).
 
-| Exercise | Browser evidence located | Missing depth |
+The table records authored source evidence, not test passes. Paths are relative to `crates/zipeek-e2e/tests/`. A journey for one configuration does not prove every variant, provider, source population, restoration or evidence pathway.
+
+| Registry ID | Authored browser evidence | Additional acceptance focus |
 | --- | --- | --- |
-| Matching | Dedicated matching scenarios, round navigation | UUID history persistence and cross-tab duplicate launch |
-| Multiple Choice | Setup and learner journey references | Dedicated answer, correction, resume and completion journey |
-| Type Pinyin | Wrong-answer retry, settings, resume | Completed answer and history journey |
-| Character Builder | Tile interaction, preferences, refresh, resume | Completion and history journey |
-| Word Mosaics | Setup selection | Tile answer, finish, restore |
-| Sentence Translation | Deterministic translation fixture | All directions, UUID history error/retry |
-| Listening Choice | Route/interactions, prerequisites | Answer, recover, completion |
-| Image Vocabulary | Selection interaction | Full scored result and recovery |
-| Speaking | Dedicated standalone interactions | Audio lifecycle under UUID host and unscored evidence |
-| Character Hunt | Hint/interactions and learner journey | Complete rounds, restore, history |
-| Fill Blank | Setup selection | Answer, feedback, resume and finish |
-| Audio Dictation | No exercise-specific browser scenario located | Full journey |
-| Sentence Builder | Setup selection | Tile correctness, recovery, completion |
-| Sentence Transformation | No exercise-specific browser scenario located | Grammar alternatives, feedback, recovery |
-| Spot Mistake | Setup selection | Detection + correction journey |
-| Handwriting Recall | Setup selection | Draw/reveal, restore, unscored completion |
+| matching | suites/practice/matching.rs; practice_session_matching_ui.rs | Three variants, first-attempt accounting, UUID history and concurrent launch |
+| multiple-choice | suites/practice/mcq.rs, fixed_mcq.rs; practice_session_mcq_ui.rs | Three variants, answer leakage, audio replay, UUID completion |
+| type | practice_answer_options.rs; type_pinyin_input.rs; type_hanzi_input.rs | Input/IME, assistance, correction and history |
+| character-builder | practice_answer_options.rs | Position feedback, automatic grading/retry, refresh and completion |
+| word-mosaics | suites/practice/word_mosaics.rs | Eight-pair journey, wrong pair, visible selection/deselection, hints, live feedback and reduced motion, UUID restoration |
+| character-hunt | exercise_interactions.rs; suites/practice/setup.rs | Hint, complete rounds, restore and recorded evidence |
+| listening-choice | exercise_interactions.rs; suites/practice/setup.rs | Insufficient Word Set, replay, answer and device failure |
+| sentence-translation | translation_fixture.rs | Fixture generation, grading, bad responses, abandon, resume and finish; real provider and all directions |
+| phrase-builder | exercise_type_journeys.rs provides setup inventory; no dedicated full journey located in this pass | Generated phrase, ordering, evaluation, restore and completion |
+| story-builder | narrative_practice.rs (story_gaps_require_a_complete_answer) | Fixture failure, scored results and restoration |
+| reading-comprehension | narrative_practice.rs (reading_answers_and_restores) | Incorrect and correct answers, evidence and completion |
+| conversation-practice | narrative_practice.rs (conversation_reply_advances) | Generation failure, reply alternatives, session completion |
+| dialogue-response | narrative_practice.rs (chat_two_replies, chat_three_replies) | Complete the Chat, incorrect/correct reply, alternate fixture and recovery |
+| speaking | speaking_interactions.rs | Fake microphone permission, ownership and retry; physical device and UUID unscored outcome |
+| image-vocabulary | exercise_interactions.rs | Current selectable and fixture-reachable scenario; full image loading, approval, grading, regenerate and recovery still require explicit journey verification |
+| fill-blank | exercise_type_journeys.rs; authored_session_completion.rs | Correct/incorrect, review and full session; history failure and retry |
+| audio-dictation | exercise_type_journeys.rs; authored_session_completion.rs | Playback gating, grading and continuation; provider failure/retry |
+| sentence-builder | exercise_type_journeys.rs; sentence_builder_state.rs; authored_session_completion.rs | Undo/clear, tile reorder, automatic/manual grading and completion; accessibility and alternative valid orders |
+| sentence-transformation | exercise_type_journeys.rs; authored_session_completion.rs | Tile recovery, completion, grammar-specific alternatives and generated provider integration |
+| spot-mistake | exercise_type_journeys.rs; authored_session_completion.rs | Detection and repair, practice-only evidence; alternative corrections |
+| write-hanzi | writing_interactions.rs | Reference checks, guide, stroke ownership and resume; unscored completion |
+| build-hanzi | narrative_practice.rs (build_hanzi_placement_and_reset) | Placement/reset; complete round, restore and appropriate evidence |
 
-`practice_answer_options.rs` now additionally tests that an existing UUID Practice session
-blocks setup and remains resumable. This does not establish a cross-tab atomicity guarantee:
-`localStorage` provides synchronous individual operations, not a compare-and-swap transaction.
+The debug-only test exercise is not a learner release feature. The old Handwriting Recall label is not a current registry ID; do not equate a future unaided recall proposal with the implemented Write Hanzi activity.
 
-## Required release coverage
+## Session-wide acceptance
 
-For each type, test a representative launch, incorrect/correct or unscored action,
-completion, and any applicable refresh/recovery. Test browser recording opt-in/out and
-failure retry separately. Generated AI types need deterministic fixture cases; a live
-model remains an optional integration run. Keep route smoke checks as a separate layer.
+- Test launch, correct/incorrect or unscored action, feedback, completion, and refresh/recovery for each admitted configuration. Validate unsupported material and rejected catalogue contracts.
+- Separate fixed and endless hosts. Only Matching, Multiple Choice, Type, Character Builder, Word Mosaics and Character Hunt have the registry's fixed-and-endless capability.
+- Verify session configuration snapshots, saved profiles, generation interruption, stale callbacks, optional history and assistance-aware evidence. Test duplicate session launches and cross-tab contention; an individual localStorage operation is not a cross-store transaction.
+- Use deterministic AI and image fixtures for generated exercises. Exercise-specific settings snapshot completeness remains open: Type Pinyin hints and Character Builder retry/automatic grading do not establish a full per-type configuration inventory. A real model, physical microphone, browser IME candidate window and native shell require separate integration or manual evidence.
+- Run both root and Pages scenarios where the suite provides them. Compare actual manifests, checkpoints and browser artifacts against [verification policy](../acceptance/testing.md).
 
-## Practice options acceptance (pending Chrome)
-
-The new Type Pinyin preference exposes the expected Pinyin as a placeholder when guided hints are enabled. The hint is not evidence of independent recall. Character Builder offers optional automatic validation when the bank fills, including red incorrect-feedback and reset when retries are enabled. The browser suite now exercises configuration independence, the configured hint on launch and refresh, automatic answer submission, and same-tab restoration of `/practice` after the reminder discards a session. These additions are unverified until the Windows Chrome run completes.
-
-The persistent `PracticeExerciseOptions` model contains configurable options for Character Builder and Type Pinyin only. It is not a statement that every option of all sixteen exercise types is snapshotted there. Other configuration fields (for example Matching variants, translation direction, and Character Hunt difficulty) are stored in the session's step metadata or vocabulary map where implemented. The remaining per-type option completeness audit is open.
-
-R818 WIP source coverage: Sentence Builder scenarios assert authored-only Material, absent tile arrows, keyboard and pointer reorder, optional placement audio, final-feedback sentence audio and persisted settings. Transformation journeys select grammar from Material and check absence in Configure. Portable material planning and stored-session codec regression sources cover authored-only sessions and mixed grammar requirements. These tests have not been executed in the limited-toolchain checkpoint.
+See [Practice session storage](../../architecture/modules/practice-session-storage.md), [shared exercise foundation](../../learning-practice/practice/shared-exercise-foundation.md), and [requirements-to-test matrix](e2e-requirements-matrix.md) for cross-cutting contracts. Do not duplicate this exercise inventory in other articles.

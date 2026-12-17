@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> Sentence Transformation - "Select Chinese tiles below" not needed label
+The “Select Chinese tiles below” label in Sentence Transformation is unnecessary.
 
 ## Expected behavior
 
@@ -25,6 +25,12 @@ No specific screenshot supplied for this observation.
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/practice/session_ui/sentence_transformation.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/exercise_type_journeys.rs` (not executed in this reconciliation).
+- Remaining specific check: Exercise journey covers tile restoration; check absence of redundant instruction in rendered prompt while preserving accessible name.
 
 ## Resolution
 

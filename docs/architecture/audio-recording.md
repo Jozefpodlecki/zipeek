@@ -22,21 +22,21 @@ legacy status strings only when invoking the Yew callback.
 `BlobEvent::data()` returns `Option<Blob>` in the pinned `web-sys`; missing or
 empty blobs are ignored rather than unwrapped before adding chunks. It retains the original `idle`, `requesting`, `recording`, `processing`, `ready` and `error` states. The permission request starts only from a user gesture. Late permission grants are rejected using an increasing generation token; tracks from obsolete grants are stopped immediately. Unmount/discard releases MediaRecorder handlers, audio context, animation frame, deadline and object URL.
 
-The previous `crates/zipeek-web/src/services/microphone.js` has been removed. `scripts/translation.test.cjs` asserts the Rust contracts; actual permission denial, capture and stop/discard behavior still need browser validation.
+The recorder is implemented in Rust. `crates/zipeek-e2e/tests/speaking_interactions.rs` contains target selection, accessibility, permission denial/retry, capture, playback and discard scenarios. These scenarios have not been executed in this checkpoint.
 
 ## Microphone-to-waveform pipeline
 
 1. Ask for microphone access only after pressing Record; support permission
    denial, unavailable devices, insecure origins and concurrent recording.
 2. Attach the `MediaStream` to a Web Audio `AudioContext` and `AnalyserNode`
-   with a small FFT window. Sample time-domain data with
-   `getFloatTimeDomainData`; calculate windowed RMS or peak amplitude.
-3. At `requestAnimationFrame` cadence, append an amplitude observation to a
-   bounded ring buffer. Render vertical bars centered on a baseline, with
-   approximate 20-40 updates per second. This is an **amplitude waveform**,
+   with a 1024-sample FFT size. Sample time-domain data with
+   `getFloatTimeDomainData`; calculate RMS, multiply by six and clamp to one.
+3. At `requestAnimationFrame` cadence, sample no more often than every 50 ms
+   (at most 20 updates per second). Rotate the fixed 40-element amplitude array
+   and render vertical bars centered on a baseline. This is an **amplitude waveform**,
    not an FFT/spectrogram (frequency visualization is different).
-4. Capture audio separately through `MediaRecorder`, with runtime MIME support
-   detection and a bounded recording duration. `MediaRecorder` and Web Audio
+4. Capture audio separately through `MediaRecorder`, using the browser-selected MIME type and a 30-second recording deadline. The
+   current constructor does not negotiate a list of preferred MIME types. `MediaRecorder` and Web Audio
    may share the same `MediaStream`, but their lifecycles are independent.
 5. On Stop, navigate-away or component unmount, stop media tracks and release
    the recorder/audio context/animation frame. Do not assume cancelling a

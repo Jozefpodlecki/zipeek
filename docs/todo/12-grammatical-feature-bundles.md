@@ -17,3 +17,38 @@ Inspect existing feature and registry contracts and E5 ownership. Add typed dime
 ## Compilation and acceptance
 
 Compile protocol, compiler, generator and database consumers and affected test targets. Run focused bundle/ownership fixtures, including lexical gender versus agreement and role-specific Swahili features. If dictionary DDL changes, regenerate/install and inspect the actual dictionary structure. Record remaining realization and runtime acceptance separately; productive morphology is a later E6 package.
+
+## Detailed remaining-work contract
+
+**Objective:** Implement checked canonical feature bundles after E5 foundations are settled.
+
+### Owning specifications
+
+- [linguistic-blueprint.md](../dictionary-data/schema/linguistic-blueprint.md)
+- [linguistic-architecture-roadmap.md](../project-management/linguistic-architecture-roadmap.md)
+
+### Verified source entry paths
+
+- `crates/zipeek-db-gen/tests/fixtures/linguistic-blueprint/domains.sql`
+- `crates/zipeek-db/src/dictionary/schema.sql`
+
+### Implementation sequence and requirements
+
+1. Inventory existing dimension/value/role definitions and E5 ownership; map blueprint fixtures to protocol types before changing storage.
+2. Implement typed dimensions, values, roles and validated bundles; reject mismatched ownership, duplicate and conflicting assignments while preserving unknown versus absent.
+3. Trace serialization, compiler materialization, generator and readers; activate storage only in accordance with the blueprint and retain schema version 1.
+
+### Acceptance test matrix
+
+- [ ] Polish lexical gender versus agreement.
+- [ ] role-specific Swahili features.
+- [ ] wrong dimension/value.
+- [ ] invalid role.
+- [ ] duplicate/conflicting assignment.
+- [ ] unknown versus absent.
+- [ ] empty optional Mandarin domain.
+- [ ] wire/read-back parity.
+
+### Scope, decisions and closure
+
+E5-A1 alone is not sufficient prerequisite; productive morphology and later E6 applicability work are excluded. Record changed paths, requirement-to-test evidence, actual commands/results and unresolved gates in the root handoff. Existing fixtures are not passing results. Apply the owning execution profile; no task closes until applicable acceptance is demonstrated.

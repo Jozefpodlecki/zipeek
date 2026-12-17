@@ -3,7 +3,7 @@
 Approved round-construction, URL, and RNG decisions. Each entry links back to
 the [index](index.md) and to its owning document. Bodies are the approved
 requirement as recorded on the date shown; they do not imply the feature is
-implemented.
+implemented. The [current product policy](current-product-policy.md) supersedes historic URL replay/reset and Fixed summary details; current session behavior belongs to [Practice session storage](../../architecture/modules/practice-session-storage.md).
 
 ---
 
@@ -12,7 +12,7 @@ implemented.
 **Status:** Approved 2026-10-26; refined by D17 and D19.
 **Owner:** [ROUND_GENERATION](../../games/round-generation.md),
 [DB](../../dictionary-data/schema/db.md), [TESTING](../../testing-quality/e2e/round-builder.md).
-**Index row:** [D12](index.md#approved-decisions).
+**Index row:** [D12](index.md#current-approved-policies).
 
 Pure `CandidatePool` function; three exclusion-clean SQL-ordered nested views;
 canonical `zipeek-round-v1` string and FNV-1a to named `ChaCha12Rng`; no `StdRng`.
@@ -50,7 +50,7 @@ the only format.
 **Status:** Approved 2026-10-26; refined by D15.
 **Owner:** [PRODUCT](../../product-ux/product.md), [DB](../../dictionary-data/schema/db.md),
 TESTING.
-**Index row:** [D13](index.md#approved-decisions).
+**Index row:** [D13](index.md#current-approved-policies).
 
 Fixed 5/10/20, default 10, no custom count. Canonical HSK/level and optional PoS
 set, exclusions, offset or Endless seed in URLs. Generate exclusions from

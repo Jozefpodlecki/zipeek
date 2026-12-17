@@ -1,9 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
-use zipeek_core::material::TextSpan;
-use zipeek_core::material::*;
 
 use serde_json::{Value, from_value, json, to_value};
-use zipeek_core::material::*;
 use zipeek_core::*;
 use zipeek_db::sentence_bank::SentenceRecord;
 use zipeek_exercises::material::*;
@@ -473,52 +470,7 @@ fn older_material_defaults_to_authored_builder() {
 
 #[test]
 fn saved_builder_preparation_survives_storage_and_replay() {
-    let record = SentenceRecord {
-        id: "1".into(),
-        revision: "1".into(),
-        origin: SentenceOrigin::Manual,
-        draft: SentenceDraft::new_mandarin(
-            "\u{6211}\u{53bb}\u{5b66}\u{6821}\u{3002}",
-            Some("I go to school."),
-        )
-        .unwrap(),
-        mandarin_assessment: Some(MandarinSentenceAssessment {
-            acceptability: Acceptability::Natural,
-            explanation: "Natural statement.".into(),
-            pinyin: "Wǒ qù xuéxiào.".into(),
-            analysis: SentenceAnalysis {
-                translation: "I go to school.".into(),
-                alternatives: vec!["I am going to school.".into()],
-                features: vec!["Subject–verb–object".into()],
-                nuance: vec!["The tense depends on context.".into()],
-
-                estimated_hsk: Some(1),
-                rationale: "Basic verb phrase.".into(),
-                vocabulary: [
-                    ("我", "wǒ", "I"),
-                    ("去", "qù", "go"),
-                    ("学校", "xuéxiào", "school"),
-                ]
-                .into_iter()
-                .enumerate()
-                .map(
-                    |(position, (hanzi, pinyin, meaning))| VocabularyObservation {
-                        span: TextSpan::new(
-                            position as u32,
-                            position as u32 + hanzi.chars().count() as u32,
-                        )
-                        .unwrap(),
-                        hanzi: hanzi.into(),
-                        pinyin: pinyin.into(),
-                        meaning: meaning.into(),
-                    },
-                )
-                .collect(),
-                grammar: vec![],
-                notes: vec!["Use context for tense.".into()],
-            },
-        }),
-    };
+    let record: SentenceRecord = serde_json::from_str(r#"{"id":"1","revision":"1","origin":"manual","draft":{"forms":[{"language_code":"cmn","orthography_code":"simplified","text":"\u6211\u53bb\u5b66\u6821\u3002"}],"intended_meaning":"I go to school."},"assessment":{"sentence_revision":"1","acceptability":"natural","explanation":{"language_code":"eng","text":"Natural statement."},"provenance":null,"analysis":{"pronunciations":[{"form_position":0,"transcription":{"notation_code":"pinyin","variety_code":null,"text":"W\u01d2 q\u00f9 xu\u00e9xi\u00e0o."}}],"translations":[{"language_code":"eng","kind":"natural","text":"I go to school."}],"proficiency":[{"framework_code":"hsk3","level_code":"1"}],"alternatives":["I am going to school."],"features":["Subject verb object"],"nuance":["Tense depends on context."],"rationale":"Basic verb phrase.","vocabulary":[{"form_position":0,"surface_text":"\u6211","span":{"start":0,"end":1},"meaning":{"language_code":"eng","text":"I"},"pronunciation":{"notation_code":"pinyin","variety_code":null,"text":"w\u01d2"},"lexical_reference":null},{"form_position":0,"surface_text":"\u53bb","span":{"start":1,"end":2},"meaning":{"language_code":"eng","text":"go"},"pronunciation":{"notation_code":"pinyin","variety_code":null,"text":"q\u00f9"},"lexical_reference":null},{"form_position":0,"surface_text":"\u5b66\u6821","span":{"start":2,"end":4},"meaning":{"language_code":"eng","text":"school"},"pronunciation":{"notation_code":"pinyin","variety_code":null,"text":"xu\u00e9xi\u00e0o"},"lexical_reference":null}],"grammar":[{"form_position":0,"pattern":"destination","explanation":{"language_code":"eng","text":"The verb precedes the destination."},"example_fragment":"\u53bb\u5b66\u6821","span":{"start":1,"end":4}}],"notes":["Use context to determine tense."]}}}"#).unwrap();
     let source = SentenceSnapshot::new(vec![record]).unwrap();
     let snapshot = BuilderSentenceSnapshot::prepare(&source).unwrap().unwrap();
     let challenge = snapshot.challenge(0, 0).unwrap();

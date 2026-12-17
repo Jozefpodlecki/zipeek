@@ -195,18 +195,19 @@ fn aligned_pinyin(chinese: &str, analysis: &SentenceAnalysis) -> Option<String> 
     let mut previous = 0;
     let mut readings = Vec::new();
     for word in observations {
+        if word.form_position != 0 { continue; }
         let start = word.span.start() as usize;
         let end = word.span.end() as usize;
         if start < previous
             || end > characters.len()
-            || word.pinyin.trim().is_empty()
-            || !word.span.matches(chinese, &word.hanzi)
+            || word.pronunciation.as_ref().is_none_or(|value| value.notation_code.as_str() != "pinyin" || value.text.trim().is_empty())
+            || !word.span.matches(chinese, &word.surface_text)
             || !characters[previous..start].iter().all(separator)
         {
             return None;
         }
         previous = end;
-        readings.push(word.pinyin.as_str());
+        readings.push(word.pronunciation.as_ref()?.text.as_str());
     }
     if readings.is_empty() || !characters[previous..].iter().all(separator) {
         return None;

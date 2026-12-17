@@ -1,11 +1,11 @@
 # Deterministic round generation (D12)
 
-These approved requirements are implemented by A07 in `zipeek-core/round`. See
+The portable legacy D12 round-builder contract lives in `zipeek-core/src/round/`. See
 [PRODUCT](../product-ux/product.md) for the four-pair exercise and
 [DECISIONS](../project-management/decisions/index.md) for approved source contracts (D18)
 and the resolved v1 replay contract (D19). The pure builder and native/wasm golden
 fixtures exist; A21 integrates database queries/normalization and calls the
-builder. Playable UI remains A09/A10 work.
+builder. Current Practice uses a persisted UUID session host and its own exercise admission/preparation contracts; this legacy builder document is not a current URL replay or host specification. See [Practice session storage](../architecture/modules/practice-session-storage.md) and [current product policy](../project-management/decisions/current-product-policy.md).
 
 ## Pure builder and candidate bundle
 

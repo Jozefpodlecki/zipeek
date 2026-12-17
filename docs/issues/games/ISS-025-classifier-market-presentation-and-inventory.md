@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> poor UI/UX; terrible progress bar; hint to play audio?; i dont think it contains all possible classifiers
+The Classifier Market interface needs improvement, particularly the progress bar. Could the hint play audio? I do not think the game includes all possible classifiers.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Redesign feedback/progress, consider audio, audit classifier coverage against th
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/games/catalogue/mini_games/classifier_page.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/mini_game_scenarios/classifier.rs` (not executed in this reconciliation).
+- Remaining specific check: Starter uses CLASSIFIER_QUESTIONS and selected vocabulary filters question indices; count is not complete classifier coverage. Audit authored inventory and requested layout/audio separately.
 
 ## Resolution
 

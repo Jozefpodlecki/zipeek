@@ -1,22 +1,26 @@
-# Ui State Ownership
+# UI state ownership
 
 > **Current approved target behavior:** [Shared visitation boundaries](../dictionary-data/vocabulary/vocabulary-visitation.md). Older implementation descriptions below record prior contracts and may not match the latest approved behavior or verified source.
 
+
+Current composition and request publication limits are documented in [UI presentation lifecycle](modules/ui-presentation-lifecycle.md). In particular, component request fencing is not provider cancellation.
 
 ## State ownership
 
 | State | Authority and lifetime | Access and status |
 | --- | --- | --- |
 | Theme | App lifetime; existing approved saved preference | Implemented ThemeProvider, read/command hooks and persistence effect |
-| Motion preference | App lifetime; live prefers-reduced-motion value | MotionProvider publishes a small preference snapshot; no new saved setting proposed |
+| Motion preference | Browser media preference; read by consuming features | `zipeek-browser/src/motion.rs` queries matchMedia; CSS media rules and feature-local consumers handle motion. No MotionProvider implementation found. |
 | Database client | One app-owned runtime session | Implemented stable Dictionary context; typed read-only Database facade |
-| Database readiness | App lifetime, independent of routes | Implemented status context, typed Retry command and pure reducer |
+| Database readiness | Routed application lifetime, above operational routes; storage lifecycle can remove it | Implemented status context, typed Retry command and pure reducer |
 | HSK, PoS, mode, count, seed, offset and URL exclusions | Current URL, normalized by A08 | Route adapter produces immutable typed inputs; no second writable global filter store |
 | Saved and pending exclusions | Explicit user actions, approved D13 lifecycle | A11 local setup hook validates saved IDs and exposes Retry/Reset; generation only, never union into loaded URLs. Shared feature commands can follow their first consumers. |
-| Browse request/results/pagination | Browse feature scope | Feature reducer plus cancellable query effect; URL authority follows approved UX |
+| Browse request/results/pagination | Browse feature scope | Feature reducer plus abortable Rust query future and generation fencing; full URL authority is an approved target, not current implementation |
 | Practice round, guesses, mistakes and progress | Practice session scope | Feature reducer; A07 builds round data, core FixedProgress tracks completion |
 | Drawer expansion | AppShell; current reload-reset behaviour | Keep local unless another component actually needs shared commands |
 | Hover, temporary focus and individual animated values | Owning component/controller | Local state/refs; never broadcast every frame through app context |
+
+The [component and state decision standard](../engineering/coding-standards/yew-component-state.md) owns the hook-selection rules. A local reducer needs no provider; a provider may expose a simple shared service without a reducer.
 
 Do not create one application-wide reducer containing every result list, input
 and animation tick. A provider belongs at the nearest shared ownership boundary.

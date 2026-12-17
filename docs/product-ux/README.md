@@ -9,6 +9,7 @@ Product behavior, navigation and presentation are documented here; implementatio
 - [UX principles](ux.md)
 - [Presentation settings](pages/ux-presentation.md)
 - [Living Panorama](foundation/living-panorama.md)
+- [Implemented presentation lifecycle](../architecture/modules/ui-presentation-lifecycle.md)
 - [Shared UI architecture](../architecture/ui-architecture.md)
 - [Learner guide](../getting-started/README.md)
 

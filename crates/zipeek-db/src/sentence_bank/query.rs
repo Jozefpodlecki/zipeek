@@ -85,8 +85,8 @@ impl SentenceBankQuery {
                 check_limit(*limit)?;
                 (
                     SENTENCES,
-                    "WHERE EXISTS (SELECT 1 FROM sentence_forms matching WHERE matching.sentence_id = s.id AND contains(lower(matching.text || ' ' || coalesce(pronunciation.transcription, '') || ' ' || coalesce(translation.text, '')), lower(?))) ORDER BY s.created_at DESC, s.id LIMIT ? OFFSET ?",
-                    vec![json!(search.trim()), json!(limit), json!(offset)],
+                    "WHERE (EXISTS (SELECT 1 FROM sentence_forms matching WHERE matching.sentence_id = s.id AND contains(lower(matching.text), lower(?))) OR EXISTS (SELECT 1 FROM sentence_translations t WHERE t.sentence_id = s.id AND contains(lower(t.text), lower(?))) OR EXISTS (SELECT 1 FROM sentence_pronunciations p WHERE p.sentence_id = s.id AND contains(lower(p.transcription), lower(?)))) ORDER BY s.created_at DESC, s.id LIMIT ? OFFSET ?",
+                    vec![json!(search.trim()), json!(search.trim()), json!(search.trim()), json!(limit), json!(offset)],
                     QueryKind::Sentences,
                 )
             }
@@ -194,21 +194,9 @@ struct SentenceRow {
     origin: SentenceOrigin,
     intended_meaning: Option<String>,
     forms_json: String,
-    analysis_revision: Option<String>,
+    assessment_json: Option<String>,
+    invalid_assessment_order: bool,
     has_assessment_rows: bool,
-    invalid_annotation_form: bool,
-    acceptability: Option<Acceptability>,
-    explanation: Option<String>,
-    pinyin: Option<String>,
-    translation: Option<String>,
-    estimated_hsk: Option<String>,
-    rationale: Option<String>,
-    alternatives_json: String,
-    features_json: String,
-    nuance_json: String,
-    notes_json: String,
-    vocabulary_json: String,
-    grammar_json: String,
 }
 
 impl SentenceRow {
@@ -233,50 +221,15 @@ impl SentenceRow {
             .collect::<Result<Vec<_>, SentenceBankError>>()?;
         let draft =
             SentenceDraft::new(forms, self.intended_meaning.as_deref()).map_err(invalid_debug)?;
-        let mandarin_assessment = match self.analysis_revision {
-            Some(analysis_revision) => {
-                if analysis_revision != self.revision || self.invalid_annotation_form {
-                    return Err(SentenceBankError::Invalid(
-                        "Stale or incorrectly owned assessment".into(),
-                    ));
-                }
-                Some(MandarinSentenceAssessment {
-                    acceptability: self.acceptability.ok_or(SentenceBankError::ReadBack)?,
-                    explanation: self.explanation.ok_or(SentenceBankError::ReadBack)?,
-                    pinyin: self.pinyin.ok_or(SentenceBankError::ReadBack)?,
-                    analysis: SentenceAnalysis {
-                        translation: self.translation.ok_or(SentenceBankError::ReadBack)?,
-                        alternatives: serde_json::from_str(&self.alternatives_json)?,
-                        features: serde_json::from_str(&self.features_json)?,
-                        nuance: serde_json::from_str(&self.nuance_json)?,
-                        estimated_hsk: self
-                            .estimated_hsk
-                            .as_deref()
-                            .map(str::parse::<u8>)
-                            .transpose()
-                            .map_err(invalid_debug)?,
-                        rationale: self.rationale.ok_or(SentenceBankError::ReadBack)?,
-                        vocabulary: serde_json::from_str(&self.vocabulary_json)?,
-                        grammar: serde_json::from_str(&self.grammar_json)?,
-                        notes: serde_json::from_str(&self.notes_json)?,
-                    },
-                })
-            }
-            None => {
-                if self.has_assessment_rows {
-                    return Err(SentenceBankError::Invalid(
-                        "Annotations without an owning assessment".into(),
-                    ));
-                }
-                None
-            }
-        };
+        if self.invalid_assessment_order { return Err(SentenceBankError::Invalid("Invalid assessment collection order".into())); }
+        let assessment: Option<LinguisticAssessment> = self.assessment_json.as_deref().map(serde_json::from_str).transpose()?;
+        if assessment.is_none() && self.has_assessment_rows { return Err(SentenceBankError::Invalid("Annotations without an owning assessment".into())); }
         let record = SentenceRecord {
             id: self.id,
             revision: self.revision,
             origin: self.origin,
             draft,
-            mandarin_assessment,
+            assessment,
         };
         record.material()?;
         Ok(record)

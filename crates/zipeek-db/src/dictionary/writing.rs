@@ -1,12 +1,6 @@
 use serde::Deserialize;
 use zipeek_core::material::*;
 
-pub const DICTIONARY_WRITING_PROFILE: &str = r#"
-SELECT language_code, language_tag, name, native_name,
-    COALESCE((SELECT to_json(list(struct_pack(code := o.code, label := o.label) ORDER BY o.code))::VARCHAR
-    FROM orthographies o), '[]') AS orthographies_json
-FROM dictionary_language WHERE id = 1
-"#;
 
 #[derive(Deserialize)]
 pub struct DictionaryWritingProfileRow {
@@ -15,6 +9,9 @@ pub struct DictionaryWritingProfileRow {
     name: String,
     native_name: String,
     orthographies_json: String,
+    notations_json: String,
+    varieties_json: String,
+    proficiency_json: String,
 }
 
 impl DictionaryWritingProfileRow {
@@ -24,6 +21,9 @@ impl DictionaryWritingProfileRow {
             language_tag: self.language_tag,
             name: self.name,
             native_name: self.native_name,
+            notations: serde_json::from_str(&self.notations_json).map_err(|error| error.to_string())?,
+            varieties: serde_json::from_str(&self.varieties_json).map_err(|error| error.to_string())?,
+            proficiency_frameworks: serde_json::from_str(&self.proficiency_json).map_err(|error| error.to_string())?,
             orthographies: serde_json::from_str(&self.orthographies_json)
                 .map_err(|error| error.to_string())?,
         };

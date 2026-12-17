@@ -242,13 +242,7 @@ pub struct GrammarLink {
     pub note: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct LexicalReference {
-    pub entry_id: LexicalEntryId,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub sense_id: Option<SenseId>,
-}
+pub use zipeek_core::LexicalReference;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

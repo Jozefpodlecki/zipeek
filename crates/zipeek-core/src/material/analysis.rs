@@ -1,22 +1,79 @@
-use super::TextSpan;
-use super::mandarin::contains_han;
+use super::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+use crate::LexicalReference;
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct LocalizedText {
+    pub language_code: LanguageCode,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Transcription {
+    pub notation_code: NotationCode,
+    pub variety_code: Option<LanguageVarietyCode>,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct SentencePronunciation {
+    pub form_position: u32,
+    pub transcription: Transcription,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TranslationKind { Natural, Literal, Intended }
+
+impl TranslationKind {
+    pub const fn code(self) -> &'static str {
+        match self { Self::Natural => "natural", Self::Literal => "literal", Self::Intended => "intended" }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct SentenceTranslation {
+    pub language_code: LanguageCode,
+    pub kind: TranslationKind,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ProficiencyAssessment {
+    pub framework_code: ProficiencyFrameworkCode,
+    pub level_code: ProficiencyLevelCode,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct DictionaryLexicalReference {
+    pub target: LexicalReference,
+    pub dictionary_sha256: String,
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct VocabularyObservation {
-    pub hanzi: String,
+    pub form_position: u32,
+    pub surface_text: String,
     pub span: TextSpan,
-    pub meaning: String,
-    pub pinyin: String,
+    pub meaning: Option<LocalizedText>,
+    pub pronunciation: Option<Transcription>,
+    pub lexical_reference: Option<DictionaryLexicalReference>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct GrammarObservation {
+    pub form_position: u32,
     pub pattern: String,
-    pub explanation: String,
+    pub explanation: LocalizedText,
     pub example_fragment: String,
     pub span: TextSpan,
 }
@@ -24,84 +81,69 @@ pub struct GrammarObservation {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct SentenceAnalysis {
-    pub translation: String,
+    pub pronunciations: Vec<SentencePronunciation>,
+    pub translations: Vec<SentenceTranslation>,
+    pub proficiency: Vec<ProficiencyAssessment>,
     pub alternatives: Vec<String>,
     pub features: Vec<String>,
     pub nuance: Vec<String>,
-    pub estimated_hsk: Option<u8>,
     pub rationale: String,
     pub vocabulary: Vec<VocabularyObservation>,
     pub grammar: Vec<GrammarObservation>,
     pub notes: Vec<String>,
 }
 
-fn meaningful(value: &str, max: usize) -> bool {
+pub fn meaningful(value: &str, max: usize) -> bool {
     !value.trim().is_empty() && value.chars().count() <= max && !value.chars().any(char::is_control)
 }
 
+impl Transcription {
+    pub fn validate(&self) -> Result<(), String> {
+        if !meaningful(&self.text, 4000) { return Err("Invalid transcription".into()); }
+        Ok(())
+    }
+}
+
 impl SentenceAnalysis {
-    pub fn validate(&self, source: &str, direction: &str) -> Result<(), String> {
-        if !matches!(direction, "zh-en" | "en-zh") || source.trim().is_empty() {
-            return Err("Invalid source or translation direction".to_owned());
+    pub fn translation(&self, language: &LanguageCode, kind: TranslationKind) -> Option<&str> {
+        self.translations.iter().find(|item| &item.language_code == language && item.kind == kind).map(|item| item.text.as_str())
+    }
+    pub fn pronunciation(&self, form_position: u32, notation: &NotationCode) -> Option<&Transcription> {
+        self.pronunciations.iter().find(|item| item.form_position == form_position && &item.transcription.notation_code == notation).map(|item| &item.transcription)
+    }
+    pub fn validate(&self, forms: &[WrittenForm]) -> Result<(), String> {
+        if !meaningful(&self.rationale, 600) || self.vocabulary.len() > 256 || self.grammar.len() > 128
+            || self.notes.len() > 32 || self.alternatives.len() > 16 || self.features.len() > 32 || self.nuance.len() > 32 {
+            return Err("Invalid or oversized linguistic analysis".into());
         }
-        if !meaningful(&self.translation, 4000)
-            || !meaningful(&self.rationale, 600)
-            || self
-                .estimated_hsk
-                .is_some_and(|level| !(1..=9).contains(&level))
-            || self.vocabulary.len() > 24
-            || self.grammar.len() > 8
-            || self.notes.len() > 8
-        {
-            return Err("AI analysis contained invalid or oversized fields".to_owned());
+        for item in &self.pronunciations {
+            if forms.get(item.form_position as usize).is_none() { return Err("Pronunciation has no owning written form".into()); }
+            item.transcription.validate()?;
         }
-        if self.alternatives.len() > 3
-            || self.features.len() > 8
-            || self.nuance.len() > 6
-            || self.alternatives.iter().any(|item| {
-                !meaningful(item, 4000)
-                    || item.trim() == self.translation.trim()
-                    || (direction == "en-zh" && !contains_han(item))
-            })
-            || self.features.iter().any(|item| !meaningful(item, 80))
-            || self.nuance.iter().any(|item| !meaningful(item, 400))
-        {
-            return Err("AI returned invalid alternatives or sentence insights".to_owned());
+        for item in &self.translations {
+            if !meaningful(&item.text, 4000) { return Err("Invalid translation".into()); }
         }
-        if direction == "en-zh" && !contains_han(&self.translation) {
-            return Err("AI translation did not contain Chinese text".to_owned());
-        }
-        let chinese_sentence = if direction == "zh-en" {
-            source
-        } else {
-            &self.translation
-        };
-        let mut words = BTreeSet::new();
+        let mut frameworks = BTreeSet::new();
+        if self.proficiency.iter().any(|item| !frameworks.insert(&item.framework_code)) { return Err("Duplicate proficiency framework".into()); }
+        let mut occurrences = BTreeSet::new();
         for word in &self.vocabulary {
-            if !meaningful(&word.hanzi, 20)
-                || !contains_han(&word.hanzi)
-                || !word.span.matches(chinese_sentence, &word.hanzi)
-                || !meaningful(&word.meaning, 200)
-                || !meaningful(&word.pinyin, 120)
-                || !words.insert(word.span)
-            {
-                return Err("AI vocabulary did not match the Chinese sentence".to_owned());
+            let form = forms.get(word.form_position as usize).ok_or("Vocabulary has no owning written form")?;
+            if !word.span.matches(form.text(), &word.surface_text) || !occurrences.insert((word.form_position, word.span))
+                || word.meaning.as_ref().is_some_and(|value| !meaningful(&value.text, 1000)) {
+                return Err("Vocabulary occurrence does not match exact written text".into());
+            }
+            if let Some(value) = &word.pronunciation { value.validate()?; }
+            if let Some(reference) = &word.lexical_reference {
+                if reference.dictionary_sha256.len() != 64 || !reference.dictionary_sha256.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) { return Err("Lexical reference requires its canonical dictionary fingerprint".into()); }
             }
         }
-        for pattern in &self.grammar {
-            if !meaningful(&pattern.pattern, 120)
-                || !meaningful(&pattern.explanation, 500)
-                || !meaningful(&pattern.example_fragment, 160)
-                || !pattern
-                    .span
-                    .matches(chinese_sentence, &pattern.example_fragment)
-            {
-                return Err("AI grammar evidence did not match the Chinese sentence".to_owned());
+        for grammar in &self.grammar {
+            let form = forms.get(grammar.form_position as usize).ok_or("Grammar has no owning written form")?;
+            if !meaningful(&grammar.pattern, 120) || !meaningful(&grammar.explanation.text, 1000) || !grammar.span.matches(form.text(), &grammar.example_fragment) {
+                return Err("Grammar occurrence does not match exact written text".into());
             }
         }
-        if self.notes.iter().any(|note| !meaningful(note, 400)) {
-            return Err("AI returned an invalid learning note".to_owned());
-        }
+        if self.alternatives.iter().chain(&self.features).chain(&self.nuance).chain(&self.notes).any(|item| !meaningful(item, 4000)) { return Err("Invalid analysis note".into()); }
         Ok(())
     }
 }

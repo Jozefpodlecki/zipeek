@@ -73,6 +73,16 @@ personal_id!(SentenceSetId);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Revision(NonZeroU64);
 
+impl Serialize for Revision {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> { serializer.serialize_str(&self.get().to_string()) }
+}
+impl<'de> Deserialize<'de> for Revision {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        value.parse::<u64>().ok().filter(|number| number.to_string() == value).and_then(Self::new).ok_or_else(|| D::Error::custom("Invalid revision"))
+    }
+}
+
 impl Revision {
     pub const INITIAL: Self = Self(NonZeroU64::MIN);
 

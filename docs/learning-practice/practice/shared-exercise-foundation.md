@@ -198,3 +198,8 @@ Gallery review examples can switch between local and AI presentation. Browser pr
 ### Database-backed configuration foundation (R845-D3)
 
 The [canonical exercise catalogue](../../dictionary-data/schema/exercise-catalogue.md) now stores parameter metadata, admitted options, defaults, scoped dependencies and optional presets for the current Mandarin activities. Application has a typed configuration resolver using the existing execution structs and shared validation. Practice setup and session launch remain on their existing contracts until coordinated catalogue admission and cutover; personal profile persistence, scoring, and seeded session behavior are unchanged.
+
+
+### Assessment-aware vocabulary sampling
+
+See the [selection and admission contract](vocabulary-selection.md) for exact versus sampled loading, ranking, distinctness, preparation and outstanding cache/exposure requirements.

@@ -96,10 +96,9 @@ The Pages suite registers all 21 existing scenarios directly with the harness.
 `Harness::run` accumulates failures while isolating each browser session;
 `Harness::finish` reports the aggregate outcome. Do not wrap calls in a
 fail-fast result chain. Page-object helpers live in the E2E library
-`src/page_objects/`, not under individual integration targets. The root Node
-test `scripts/e2e-module-contract.test.cjs` checks that explicit Rust `#[path]`
-module references resolve and that test targets do not duplicate shared page
-objects. This is a static check, not a replacement for Cargo compilation.
+`src/page_objects/`, not under individual integration targets. The former Node source-contract checks have been retired. Verify explicit Rust
+module references and shared page-object ownership by source inspection and
+Cargo compilation; browser scenarios require separate execution.
 
 ## Stable DOM selector contract
 
@@ -178,10 +177,10 @@ The source-level improvements do not establish a successful Chrome/CDP/FFmpeg ex
 ## exercise-type and Pinyin course scenarios
 
 `cargo make e2e-exercise-types-and-courses` runs the focused exercise and
-course suites. `exercise_type_journeys.rs` checks that all sixteen authored
+course suites. `exercise_type_journeys.rs` checks that the registered
 Practice exercise definitions are selectable in Advanced mode and have an
 accessible, individually selectable configuration tab. It also verifies the
-exact eight-exercise Quick subset and runs isolated authored interactions for
+exact ten-exercise Quick subset and runs isolated authored interactions for
 Fill in the Blank, Audio Dictation, Sentence Builder, Sentence Transformation,
 and Spot the Mistake. These journeys assert input gates, answer feedback and
 selection recovery; they do not constitute verified mastery evidence or

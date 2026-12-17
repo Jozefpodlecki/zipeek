@@ -17,7 +17,7 @@ implemented.
 
 **Status:** Approved 2026-10-26.
 **Owner:** TESTING, [agent workflow](../../engineering/agent-workflow.md).
-**Index row:** [D09](index.md#approved-decisions).
+**Index row:** [D09](index.md#current-approved-policies).
 
 Harness owns a Trunk child and one managed Chrome WebDriver session per test
 binary.
@@ -50,7 +50,7 @@ owns its separate prefix build and Node static server. Both are verified in Chro
 **Status:** Approved 2026-10-27.
 **Owner:** [agent workflow](../../engineering/agent-workflow.md), [TESTING](../../testing-quality/acceptance/testing.md),
 [CI](../../build-deployment/ci.md).
-**Index row:** [D27](index.md#approved-decisions).
+**Index row:** [D27](index.md#current-approved-policies).
 
 Track the existing root `Cargo.lock` and remove its ignore entry, preserving
 the current resolved graph. Under A19:
@@ -77,7 +77,7 @@ unresolved.
 **Status:** Proposed 2026-10-27; concrete A15 scope approved and implemented
 2026-10-28. No dependency additions or upgrades.
 **Owner:** TESTING.
-**Index row:** [D28](index.md#approved-decisions).
+**Index row:** [D28](index.md#current-approved-policies).
 
 The user's 2026-10-27 review identified e2e/tests/smoke.rs as a dumping ground.
 A15 implements the layout in testing/e2e.md,
@@ -114,7 +114,7 @@ retaining the Zipeek text assertion and user branding without app changes.
 approved; concrete crate name, dependency moves, and migration require explicit
 approval before A33 starts.
 **Owner:** [ARCHITECTURE](../../architecture/architecture.md).
-**Index row:** [D30](index.md#approved-decisions).
+**Index row:** [D30](index.md#current-approved-policies).
 
 Extract the A06 browser adapter into a dedicated crate
 `crates/zipeek-db-wasm` (package `zipeek-db-wasm`). Detailed proposal at
@@ -188,7 +188,7 @@ the existing facade meanwhile.
 **Status:** User acceptance recorded 2026-10-28; existing ReDoS answer reconfirmed
 and extended to the POSIX advisory during A37.
 **Owner:** [CI](../../build-deployment/ci.md).
-**Index row:** [D33](index.md#approved-decisions).
+**Index row:** [D33](index.md#current-approved-policies).
 
 Accept picomatch 2.3.1's CVE-2026-33671 (extglob ReDoS) and CVE-2026-33672
 (POSIX character-class matching) under the condition that it remains a build-tool
@@ -252,7 +252,7 @@ Approved by the user in this session: separate desktop database/assets first. Th
 This scope reuses the existing dictionary and Practice-history IPC handlers. Remaining personal storage and speech commands require separate scopes. No migration, data deletion or model integration is approved by this decision. Owners: [native database](../../architecture/modules/tauri-native-database.md) and [web assets](../../architecture/modules/web-assets.md).
 
 ## Confirmed Settings reset
-The user explicitly approved **Settings > Reset app > Clear all data and start over** after reviewing the permanent data-deletion scope. Delete Zipeek-owned preferences, progress, Word Sets, exclusions, saved sessions and personal snapshots in browser/WebView storage and native Tauri learning history. Preserve dictionary/model files, exported backups and unrelated origin data. Require an explicit in-app confirmation, isolate cleanup from normal providers, block conflicting active app sessions, and return to fresh landing/onboarding only after complete success. Show partial failures with Retry. No dependency addition, migration or broader native storage adapter is approved by this change. Owner: [personal storage](../../dictionary-data/personal/personal-data-storage.md#confirmed-app-reset-2026-11-26).
+The user explicitly approved **Settings > Reset app > Clear all data and start over** after reviewing the permanent data-deletion scope. Delete Zipeek-owned preferences, progress, Word Sets, exclusions, saved sessions and personal snapshots in browser/WebView storage and native Tauri learning history. Preserve dictionary/model files, exported backups and unrelated origin data. Require an explicit in-app confirmation, isolate cleanup from normal providers, block conflicting active app sessions, and return to fresh landing/onboarding only after complete success. Show partial failures with Retry. No dependency addition, migration or broader native storage adapter is approved by this change. Owner: [personal storage](../../dictionary-data/personal/personal-data-storage.md#confirmed-app-reset).
 
 
 ## Desktop shutdown screen

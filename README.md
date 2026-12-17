@@ -28,7 +28,7 @@ cd zipeek
 
 ## Project documentation
 
-[Documentation index](docs/README.md) · [Development commands](docs/build-deployment/commands.md) · [Architecture and crate ownership](docs/architecture/crate-responsibilities.md) · [Engineering standards](docs/engineering/coding-standards.md) · [Testing](docs/testing-quality/acceptance/testing.md)
+[Documentation index](docs/README.md) · [Development commands](docs/build-deployment/commands.md) · [Architecture and crate ownership](docs/architecture/crate-responsibilities.md) · [Engineering standards](docs/engineering/coding-standards/README.md) · [Testing](docs/testing-quality/acceptance/testing.md)
 
 For automated contributors, begin with [AGENTS.md](AGENTS.md). See [current state](docs/project-management/current.md) for outstanding work and root [RELEASE_NOTES.md](RELEASE_NOTES.md) for the current source checkpoint.
 

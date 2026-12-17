@@ -48,7 +48,7 @@ async fn complex_sentences_against_live_model() {
         let mut reasoning_report = 0_usize;
         let analysis_raw = client
             .complete_with_updates(
-                sentence_analysis::messages(source, direction),
+                sentence_analysis::mandarin::messages(source, direction),
                 &key,
                 |update| match update {
                     StreamUpdate::Content(delta) => {
@@ -68,14 +68,14 @@ async fn complex_sentences_against_live_model() {
             .unwrap();
         println!("\nReceived {received} bytes of analysis.");
         let analysis =
-            sentence_analysis::parse(&analysis_raw, source, direction).unwrap_or_else(|error| {
+            sentence_analysis::mandarin::parse(&analysis_raw, source, direction).unwrap_or_else(|error| {
                 panic!(
                     "invalid structured analysis for {direction}: {error}; reply: {}",
                     analysis_raw.chars().take(800).collect::<String>()
                 )
             });
         assert!(!analysis.rationale.is_empty());
-        assert!(!analysis.translation.is_empty());
+        assert!(!analysis.translations.is_empty());
         assert!(
             !analysis.grammar.is_empty(),
             "model returned no grammar evidence for complex {direction} sentence"

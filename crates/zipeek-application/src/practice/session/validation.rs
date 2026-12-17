@@ -132,11 +132,10 @@ impl PracticeSession {
                             self.sentences.as_ref().is_some_and(|snapshot| {
                                 !snapshot.records().iter().any(|record| {
                                     record.draft.text() == sentence.chinese
-                                        && record.mandarin_assessment.as_ref().is_some_and(
+                                        && record.assessment.as_ref().is_some_and(
                                             |assessment| {
-                                                assessment.pinyin == sentence.pinyin
-                                                    && assessment.analysis.translation
-                                                        == sentence.english
+                                                assessment.analysis.pronunciations.iter().any(|item| item.form_position == 0 && item.transcription.notation_code.as_str() == "pinyin" && item.transcription.text == sentence.pinyin)
+                                                    && assessment.analysis.translations.iter().any(|item| item.language_code.as_str() == "eng" && item.kind.code() == "natural" && item.text == sentence.english)
                                             },
                                         )
                                 })
@@ -157,11 +156,10 @@ impl PracticeSession {
                                             !snapshot.records().iter().any(|record| {
                                                 record.draft.text() == content.original
                                                     && record
-                                                        .mandarin_assessment
+                                                        .assessment
                                                         .as_ref()
                                                         .is_some_and(|assessment| {
-                                                            assessment.pinyin
-                                                                == content.original_pinyin
+                                                            assessment.analysis.pronunciations.iter().any(|item| item.form_position == 0 && item.transcription.notation_code.as_str() == "pinyin" && item.transcription.text == content.original_pinyin)
                                                         })
                                             })
                                         })

@@ -34,7 +34,7 @@ pub fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html {
             state.dispatch(HuntAction::Begin(vocabulary.clone()));
             spawn_local(async move {
                 let result = async {
-                    let selected = match word_queries.load_words(&vocabulary, false).await {
+                    let selected = match word_queries.load_words(&vocabulary, false, None).await {
                         Ok(words) => targets_from_words(words),
                         Err(error) => {
                             warn_1(

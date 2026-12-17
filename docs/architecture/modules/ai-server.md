@@ -1,5 +1,7 @@
 # Local AI server boundary
 
+`server.rs::AiServer::new` requires a nonempty model identifier and positive concurrency limit. The router exposes GET `/v1/models`, POST `/v1/chat/completions`, GET `/v1/realtime` and shared service control routes. `router()` disables control operations by default; `router_with_control` explicitly selects them. The default exact origin list covers local development ports 1420/1421 and Tauri origins; custom origins are validated before replacement. The generic `run` helper binds the supplied address and serves HTTP; do not confuse this helper with the managed HTTPS executable or assume it enforces loopback binding itself.
+
 The native `zipeek-ai-server` executable uses the Git-locked `mistralrs` GGUF backend. It accepts `--bind 127.0.0.1:1430` and rejects non-loopback binds. The existing Tauri Services manager owns the `ai` sidecar.
 
 ## Model selection and inference

@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> Data tools is awful, why right side widget is not utilized
+The Data tools layout needs improvement. Why is the right-hand panel not being used?
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Simplify backup and restore access without nested clutter; use available workspa
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/word_sets/page.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/personal_storage.rs` (not executed in this reconciliation).
+- Remaining specific check: Snapshot round-trip and failure cases are separate from Word Sets JSON tools. Verify actual backup/import entry placement, category consent and error handling without modifying private data.
 
 ## Resolution
 

@@ -1,3 +1,4 @@
+use zipeek_ai_protocol::sentence_analysis::mandarin::translation_text;
 use std::slice::from_ref;
 use yew::prelude::*;
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
@@ -20,10 +21,11 @@ pub struct TranslatorInsightsProps {
 #[function_component(TranslatorInsights)]
 pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
     let analysis = &props.analysis;
+    let Ok(translated) = translation_text(analysis, props.direction.code()) else { return html! { <p role="status">{"Requested translation is unavailable."}</p> }; };
     let chinese = if props.direction == TranslationDirection::ChineseToEnglish {
         props.source.as_str()
     } else {
-        analysis.translation.as_str()
+        translated
     };
     let coverage = lexical_coverage(analysis, props.verified.as_ref());
 
@@ -63,7 +65,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                                             }};
             html! {
                                         <div
-                                            data-vocabulary-observation={word.hanzi.clone()}
+                                            data-vocabulary-observation={word.surface_text.clone()}
                                             data-span-start={word.span.start().to_string()}
                                             data-span-end={word.span.end().to_string()}
                                             class="rounded-xl border border-line bg-raised p-3"
@@ -72,18 +74,18 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                                                 class="flex flex-wrap items-baseline gap-2"
                                             >
                                                 <strong>
-                                                    {word.hanzi.clone()}
+                                                    {word.surface_text.clone()}
                                                 </strong>
                                                 <span
                                                     class={Typography::Caption.class()}
                                                 >
-                                                    {word.pinyin.clone()}
+                                                    {word.pronunciation.as_ref().map(|value| value.text.clone())}
                                                 </span>
                                             </div>
                                             <p
                                                 class="mt-1 text-sm"
                                             >
-                                                {word.meaning.clone()}
+                                                {word.meaning.as_ref().map(|value| value.text.clone())}
                                             </p>
                                             {matched_dictionary_entry}
                                         </div>
@@ -151,7 +153,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                             <p
                                 class="mt-1 text-sm text-muted"
                             >
-                                {item.explanation.clone()}
+                                {item.explanation.text.clone()}
                             </p>
                             <p
                                 class="mt-1 text-sm"
@@ -208,18 +210,10 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
     } else {
         Html::default()
     };
-    let estimated_hsk_badge = {
-        if let Some(level) = analysis.estimated_hsk {
-            html! {
-                <span
-                    class="rounded-lg border border-line px-3 py-2 text-sm"
-                >
-                    {format!("Estimated HSK {level}")}
-                </span>
-            }
-        } else {
-            Html::default()
-        }
+    let proficiency_badges = html! {
+        <>{for analysis.proficiency.iter().map(|item| html! {
+            <span class="rounded-lg border border-line px-3 py-2 text-sm">{format!("{} {}", item.framework_code, item.level_code)}</span>
+        })}</>
     };
     html! {
         <div
@@ -245,7 +239,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                             {feature.clone()}
                         </span>
                     })}
-                    {estimated_hsk_badge}
+                    {proficiency_badges}
                 </div>
                 <p
                     class="mt-4 text-sm text-muted"

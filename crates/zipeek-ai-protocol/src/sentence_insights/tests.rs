@@ -1,11 +1,12 @@
 use super::*;
 use crate::sentence_analysis::GrammarObservation;
-use zipeek_core::material::TextSpan;
+use zipeek_core::material::{TextSpan, LocalizedText};
 
 fn grammar(pattern: &str, fragment: &str, start: u32) -> GrammarObservation {
     GrammarObservation {
+        form_position: 0,
         pattern: pattern.into(),
-        explanation: "Example".into(),
+        explanation: LocalizedText { language_code: "eng".parse().unwrap(), text: "Example".into() },
         example_fragment: fragment.into(),
         span: TextSpan::new(start, start + fragment.chars().count() as u32).unwrap(),
     }
@@ -75,8 +76,9 @@ fn coverage_notes_do_not_claim_complete_segmentation() {
 fn collects_multiple_families_and_occurrences() {
     let sentence = "如果他把书拿来了，如果他把书拿来了";
     let mut observations = vec![GrammarObservation {
+        form_position: 0,
         pattern: "如果…把…了".into(),
-        explanation: "Example".into(),
+        explanation: LocalizedText { language_code: "eng".parse().unwrap(), text: "Example".into() },
         example_fragment: "如果他把书拿来了".into(),
         span: TextSpan::new(0, 8).unwrap(),
     }];

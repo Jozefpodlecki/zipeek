@@ -1,3 +1,4 @@
+use zipeek_core::material::{SentenceId, Revision};
 mod vocabulary;
 pub use vocabulary::*;
 
@@ -14,6 +15,7 @@ pub enum DifficultyEntity {
     Hanzi,
     Vocabulary,
     Grammar,
+    Sentence,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -102,6 +104,10 @@ pub enum DifficultyTarget {
     Grammar {
         pattern_id: GrammarPatternId,
     },
+    Sentence {
+        sentence_id: SentenceId,
+        sentence_revision: Revision,
+    },
 }
 
 impl DifficultyTarget {
@@ -110,6 +116,7 @@ impl DifficultyTarget {
             Self::Hanzi { .. } => DifficultyEntity::Hanzi,
             Self::Vocabulary { .. } => DifficultyEntity::Vocabulary,
             Self::Grammar { .. } => DifficultyEntity::Grammar,
+            Self::Sentence { .. } => DifficultyEntity::Sentence,
         }
     }
 }
@@ -161,6 +168,12 @@ impl DifficultyDataset {
             .iter()
             .find(|definition| definition.entity_type == entity)
             .ok_or(DifficultyError::Entity)
+    }
+
+    pub fn sentence_score(&self, sentence_id: SentenceId, sentence_revision: Revision, assessment: Option<&DifficultyAssessment>) -> Result<Option<DifficultyScore>, DifficultyError> {
+        let Some(assessment) = assessment else { return Ok(None); };
+        if assessment.target != (DifficultyTarget::Sentence { sentence_id, sentence_revision }) { return Err(DifficultyError::Assessment("stale or incorrectly owned sentence assessment")); }
+        self.assessment_score(assessment).map(Some)
     }
 
     pub fn assessment_score(
@@ -435,7 +448,7 @@ pub fn validate_difficulty_methodology(
             return Err(DifficultyError::Entity);
         }
     }
-    if entities.len() != 3 {
+    if ![DifficultyEntity::Hanzi, DifficultyEntity::Vocabulary, DifficultyEntity::Grammar].iter().all(|entity| entities.contains_key(entity)) {
         return Err(DifficultyError::Entity);
     }
     if calibration.status != "illustrative_not_validated" || calibration.examples.is_empty() {
@@ -503,4 +516,11 @@ mod tests {
             assert_eq!(stroke_difficulty(Some(strokes)).unwrap(), Some(expected));
         }
     }
+    #[test]
+    fn sentence_target_uses_exact_revision_and_unknown_difficulty_remains_unassessed() {
+        let dataset = DifficultyDataset { framework: DifficultyFramework { id: "zipeek-difficulty".into(), version: 1, reference_population: "fixture".into(), status: "provisional".into(), minimum: 1, maximum: 10, minimum_weight_coverage: 100, aggregation: "weighted_mean".into(), rounding: "nearest_integer_half_up".into(), weight_unit: "integer_percent".into(), missing_policy: "null; no overall score until all weighted metrics are known".into() }, levels: vec![], definitions: vec![], calibration: DifficultyCalibration { status: "illustrative_not_validated".into(), examples: vec![] }, assessments: vec![] };
+        assert!(dataset.sentence_score("9007199254740993".parse().unwrap(), Revision::INITIAL, None).unwrap().is_none());
+        assert!(dataset.definition(DifficultyEntity::Sentence).is_err());
+    }
+
 }

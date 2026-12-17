@@ -85,7 +85,7 @@ impl MaterialResolver {
             return Ok(resolution);
         }
         let selection = VocabularySelection::from_vocabulary(&resolution.vocabulary)?;
-        let pool = selection.load_for_quiz(&self.practice).await?;
+        let pool = selection.load_for_quiz(&self.practice, Some(0)).await?;
         resolution.resolve_word_candidates(spec.plan(), spec.request().options(), &pool)?;
         for coverage in self.practice.graphic_material_coverage(&pool, requirements).await? {
             if let Err(error) = coverage.validate() {

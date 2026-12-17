@@ -1,3 +1,4 @@
+#[cfg(all(target_arch = "wasm32", feature = "practice"))]
 use crate::practice::ExerciseRenderRequest;
 use yew::Html;
 use yew_icons::IconData;

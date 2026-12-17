@@ -1,5 +1,9 @@
 # Sentence Relay
 
+## Current source boundary
+
+The exported page is `games/catalogue/mini_games/ai_sentence_page.rs`, not the separate authored sentence page module. It requests AI generation and runs `zipeek-exercises::mini_games::GeneratedSentenceState`; the gallery description still calls the sentences authored, which does not describe the exported implementation. `ai_game_journeys.rs` authors answers through all rounds, invalid-generation and service-failure journeys. Keep the approved UX contract below distinct from the current source and runtime evidence.
+
 ## Product contract
 
 Sentence Relay is a Chinese word-order game. The player assembles a Chinese sentence matching an English prompt, receives contextual correction feedback, and progresses through the configured number of sentences. These are approved target requirements, not claims about the currently shipped implementation.

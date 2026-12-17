@@ -29,3 +29,11 @@ Store global exclusions and visitation locally through the established applicati
 ## Planned assessed-image candidate retrieval
 
 Apply source membership, exclusions and reviewed sense-level visual eligibility before candidate limits. Preserve entry-level learning priority and deterministic sense selection, and search further eligible pages when necessary to form compatible grids. See the [visual representation contract](../schema/visual-representation.md) for the proposed schema and initial policy. The current bounded heuristic path remains implemented until the coordinated cutover.
+
+## Bounded Practice dictionary sampling (R857 WIP)
+
+The bounded Practice repository ranks all matching entries with an available first meaning before applying the 128-entry dictionary limit. Seeded exercise requests use a hash of the decimal instance seed and lexical ID, with lexical ID as a tie-breaker. The seed is bound as text to preserve its full 64-bit value across the browser database bridge. Non-session decorative and standalone image requests use database random ordering. Explicit collections remain intact; union sampling excludes explicit IDs before applying the dictionary limit. The uncapped exact pool and learning-history ranking are unchanged.
+
+This is pseudorandom sampling, reproducible for a fixed dictionary and DuckDB implementation, not a guarantee of unique words across sessions. Exercise-specific suitability, sense selection and deduplication still occur after sampling; exact admission and rare-candidate backfill remain outstanding. Setup uses a fixed diagnostic seed; it does not guarantee that every subsequent instance sample satisfies a restrictive exercise. Runtime distribution, SQL compatibility and performance remain unverified.
+
+R858 adds non-empty written form, Pinyin and first-gloss SQL predicates before bounded sampling. Rust deduplication reserves identities only for accepted candidates. Exercise-specific eligibility and deduplication before the bound remain open.

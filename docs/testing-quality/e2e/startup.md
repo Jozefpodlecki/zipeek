@@ -5,7 +5,7 @@
 Static loading shell, handoff, and database readiness coverage. Part of the
 [testing index](../acceptance/testing.md). Approved requirement in
 [D26](../../project-management/decisions/web-and-ui.md#d26-persistent-landscape-and-loading-presentation);
-product contract in [PRODUCT](../../product-ux/product.md#startup-loading-experience).
+product contract in [PRODUCT](../../product-ux/product.md#user-journeys).
 
 ## Required coverage
 
@@ -28,7 +28,7 @@ not establish the loading-state lifecycle.
 ## Related runtime requirements
 
 The startup lifecycle is defined in
-[ARCHITECTURE §Startup](../../architecture/modules/web-shell.md#startup-static-loading-shell-and-yew-loading-state)
+[ARCHITECTURE §Startup](../../architecture/modules/web-shell.md#bootstrap-and-theme)
 and implemented by A06, with A31 pure readiness reducer/provider and
 DatabaseBoundary separation. The visual
 presentation (landscape outside `#root`, centered spinner, reduced-motion) is

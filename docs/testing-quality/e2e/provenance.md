@@ -10,7 +10,7 @@ Source contract: `zipeek-assets/inputs` (`crates/zipeek-assets/src/inputs`), `cr
 4. Validate normalized schema relations in addition to the ten-column `words` compatibility projection: senses, HSK/PoS membership, categories, identities, characters, source-explicit character readings and sense relationships.
 5. Verify an exported candidate against the in-memory snapshot, then reopen it read-only and compare again. Never hand-edit database bytes.
 6. Verify the generated manifest, diagnostic report, native engine `v2.0.0`, storage format `v2.0.0`, browser package `1.33.1-dev114.0` and installed bundle file hashes.
-7. **Open validation gate:** the source manifest lists `character_readings`, but the source archive omits the binary `.duckdb` and gzip assets. Verify actual file hashes, open the database and query the relation before asserting installed data integrity.
+7. **Open validation gate:** the source archive omits the generated manifest and binary `.duckdb` and gzip assets. The schema declares `character_readings`; this is not evidence of an installed relation. Verify actual file hashes, open the database and query the relation before asserting installed data integrity.
 
 Run the generator's locked Rust tests on the native toolchain and follow [regeneration](../../dictionary-data/schema/regeneration.md) for explicit, approved output generation and installation. This is not triggered by ordinary website serving.
 

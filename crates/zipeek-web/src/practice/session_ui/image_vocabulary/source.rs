@@ -82,7 +82,7 @@ impl ImageSource {
         }
         match self {
             Self::Invalid(message) => Err(message.clone()),
-            Self::Composed(selection) => selection.load(practice, false).await.map_err(|error| error.to_string()),
+            Self::Composed(selection) => selection.load(practice, false, None).await.map_err(|error| error.to_string()),
             Self::Hsk { standard, level } => words
                 .game_words_for_hsk(*standard, *level)
                 .await
@@ -90,7 +90,7 @@ impl ImageSource {
             Self::Filters(encoded) => {
                 let filters = decode_vocabulary_filter(encoded)?;
                 practice
-                    .practice_eligible_words_for_filters(&filters, 128)
+                    .practice_eligible_words_for_filters(&filters, 128, None, &BTreeSet::new())
                     .await
                     .map_err(|error| error.to_string())
             }

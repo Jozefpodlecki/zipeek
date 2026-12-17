@@ -1,4 +1,4 @@
-use super::mandarin::contains_han;
+use crate::ModelProvenance;
 use super::*;
 use serde::{Deserialize, Serialize};
 
@@ -12,94 +12,45 @@ pub enum Acceptability {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SentenceValidationError {
     InvalidExplanation,
-    InvalidPinyin,
     InvalidAnalysis(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct MandarinSentenceAssessment {
-    pub acceptability: Acceptability,
-    pub explanation: String,
-    pub pinyin: String,
+pub struct LinguisticAssessment {
+    pub sentence_revision: Revision,
+    pub acceptability: Option<Acceptability>,
+    pub explanation: LocalizedText,
+    pub provenance: Option<ModelProvenance>,
+    pub methodology: Option<String>,
     pub analysis: SentenceAnalysis,
 }
 
-impl MandarinSentenceAssessment {
+impl LinguisticAssessment {
     pub fn validate(&self, draft: &SentenceDraft) -> Result<(), SentenceValidationError> {
-        if draft.primary_form().language_code().as_str() != "cmn"
-            || !contains_han(draft.text())
-            || draft.text().chars().count() > 500
-        {
-            return Err(SentenceValidationError::InvalidAnalysis(
-                "Mandarin assessment requires bounded Mandarin Han text".into(),
-            ));
+        if !meaningful(&self.explanation.text, 600) { return Err(SentenceValidationError::InvalidExplanation); }
+        if self.provenance.as_ref().is_some_and(|item| !meaningful(&item.provider, 2000) || !meaningful(&item.model, 256)) {
+            return Err(SentenceValidationError::InvalidAnalysis("Invalid provider/model provenance".into()));
         }
-        let meaningful = |value: &str, max_chars: usize| {
-            !value.trim().is_empty()
-                && value.chars().count() <= max_chars
-                && !value.chars().any(char::is_control)
-        };
-        if !meaningful(&self.explanation, 600) {
-            return Err(SentenceValidationError::InvalidExplanation);
-        }
-        if !meaningful(&self.pinyin, 2000)
-            || !self.pinyin.chars().any(|character| {
-                character.is_ascii_alphabetic()
-                    || (('\u{00c0}'..='\u{024f}').contains(&character) && character.is_alphabetic())
-            })
-            || contains_han(&self.pinyin)
-        {
-            return Err(SentenceValidationError::InvalidPinyin);
-        }
-        self.analysis
-            .validate(draft.text(), "zh-en")
-            .map_err(SentenceValidationError::InvalidAnalysis)
+        if self.methodology.as_ref().is_some_and(|value| !meaningful(value, 96)) { return Err(SentenceValidationError::InvalidAnalysis("Invalid assessment methodology identity".into())); }
+        self.analysis.validate(draft.forms()).map_err(SentenceValidationError::InvalidAnalysis)
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValidatedSentence {
     draft: SentenceDraft,
-    mandarin_assessment: Option<MandarinSentenceAssessment>,
+    assessment: Option<LinguisticAssessment>,
 }
 
 impl ValidatedSentence {
-    pub fn new(
-        draft: SentenceDraft,
-        mandarin_assessment: Option<MandarinSentenceAssessment>,
-    ) -> Result<Self, SentenceValidationError> {
-        if let Some(assessment) = &mandarin_assessment {
-            assessment.validate(&draft)?;
-        }
-        Ok(Self {
-            draft,
-            mandarin_assessment,
-        })
+    pub fn new(draft: SentenceDraft, assessment: Option<LinguisticAssessment>) -> Result<Self, SentenceValidationError> {
+        if let Some(assessment) = &assessment { assessment.validate(&draft)?; }
+        Ok(Self { draft, assessment })
     }
-    pub fn new_mandarin(
-        draft: SentenceDraft,
-        acceptability: Acceptability,
-        explanation: String,
-        pinyin: String,
-        analysis: SentenceAnalysis,
-    ) -> Result<Self, SentenceValidationError> {
-        Self::new(
-            draft,
-            Some(MandarinSentenceAssessment {
-                acceptability,
-                explanation,
-                pinyin,
-                analysis,
-            }),
-        )
-    }
-    pub fn draft(&self) -> &SentenceDraft {
-        &self.draft
-    }
-    pub fn mandarin_assessment(&self) -> Option<&MandarinSentenceAssessment> {
-        self.mandarin_assessment.as_ref()
-    }
+    pub fn into_parts(self) -> (SentenceDraft, Option<LinguisticAssessment>) { (self.draft, self.assessment) }
+    pub fn draft(&self) -> &SentenceDraft { &self.draft }
+    pub fn assessment(&self) -> Option<&LinguisticAssessment> { self.assessment.as_ref() }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

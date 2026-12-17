@@ -54,11 +54,11 @@ pub fn reconcile_vocabulary(
     observations
         .iter()
         .map(|observation| {
-            let mut candidates = grouped.get(&observation.hanzi).cloned().unwrap_or_default();
-            let reported = normalized_pinyin(&observation.pinyin);
+            let mut candidates = grouped.get(&observation.surface_text).cloned().unwrap_or_default();
+            let reported = observation.pronunciation.as_ref().filter(|item| item.notation_code.as_str() == "pinyin").map(|item| normalized_pinyin(&item.text));
             candidates.sort_by_key(|entry| {
                 (
-                    normalized_pinyin(&entry.pinyin) != reported,
+                    reported.as_ref().is_none_or(|value| normalized_pinyin(&entry.pinyin) != *value),
                     entry.frequency.is_none(),
                     entry.frequency.unwrap_or(i32::MAX),
                     entry.id,
@@ -81,7 +81,7 @@ impl DictionaryRepository<'_> {
     ) -> Result<Vec<VerifiedVocabulary>, DbError> {
         let distinct: BTreeSet<&str> = observations
             .iter()
-            .map(|item| item.hanzi.as_str())
+            .map(|item| item.surface_text.as_str())
             .collect();
         if distinct.is_empty() {
             return Ok(reconcile_vocabulary(observations, vec![]));

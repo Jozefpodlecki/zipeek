@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> Answer method - should be button group to make it horizontal instead of 3 radio buttons
+The Answer method control should use a horizontal button group instead of three radio buttons.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Provide a horizontal accessible segmented control that wraps on narrow screens.
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/practice/session_ui/sentence_transformation.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/exercise_type_journeys.rs` (not executed in this reconciliation).
+- Remaining specific check: Tile recovery journey exists. Verify actual Configure control semantics, horizontal wrapping, saved value and keyboard selection.
 
 ## Resolution
 

@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> wordsets - UI/UX is terrible - there is no vertical scroll in right side widget
+The Word Sets layout needs improvement. The right-hand panel has no vertical scrolling.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ All words must be reachable through a single predictable scroll model; use empty
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/word_sets/page.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/practice_profile_vocabulary.rs` (not executed in this reconciliation).
+- Remaining specific check: Word Sets has a dedicated page/controller; profile test exercises collection membership, not long-list layout. Check nested scrolling, overflow and narrow width directly.
 
 ## Resolution
 

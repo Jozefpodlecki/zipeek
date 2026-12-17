@@ -78,7 +78,7 @@ fn practice_ambient_field(props: &AmbientVocabularyProps) -> Html {
                             .await
                             .map_err(|error| error.to_string())
                     } else {
-                        practice.load_words(&vocabulary, false)
+                        practice.load_words(&vocabulary, false, None)
                             .await
                             .map_err(|error| error.to_string())
                             .map(|words| words.into_iter().map(|word| word.simplified).collect())

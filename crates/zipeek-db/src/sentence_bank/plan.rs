@@ -97,6 +97,14 @@ impl MutationPlan {
 }
 
 impl SentenceBankMutation {
+    pub fn content(&self) -> Option<(&SentenceDraft, Option<&LinguisticAssessment>)> {
+        match self {
+            Self::InsertSentence { sentence, .. } => Some((&sentence.draft, sentence.assessment.as_ref())),
+            Self::ReplaceSentence { sentence, .. } => Some((&sentence.draft, sentence.assessment.as_ref())),
+            _ => None,
+        }
+    }
+
     pub(crate) fn allocation(&self) -> Option<Statement> {
         let sequence = match self {
             Self::InsertSentence { .. } => "sentence_ids",
@@ -482,43 +490,21 @@ fn write_analysis(
     writes: &mut Vec<Statement>,
     sentence: &SentenceRecord,
 ) -> Result<(), SentenceBankError> {
-    let Some(assessment) = &sentence.mandarin_assessment else {
+    let Some(assessment) = &sentence.assessment else {
         return Ok(());
     };
     let a = &assessment.analysis;
-    writes.push(Statement::new(
-        sql::INSERT_ANALYSIS,
-        vec![
-            json!(sentence.id),
-            json!(sentence.revision),
-            json!(acceptability_key(assessment.acceptability)),
-            json!(assessment.explanation),
-            json!(a.rationale),
-        ],
-    ));
-    writes.push(Statement::new(
-        "INSERT INTO sentence_pronunciations VALUES (CAST(? AS BIGINT), 'pinyin', 0, ?)",
-        vec![json!(sentence.id), json!(assessment.pinyin)],
-    ));
-    writes.push(Statement::new(
-        "INSERT INTO sentence_translations VALUES (CAST(? AS BIGINT), 'eng', 'natural', 0, ?)",
-        vec![json!(sentence.id), json!(a.translation)],
-    ));
-    if let Some(level) = a.estimated_hsk {
-        let canonical_level = if level >= 7 {
-            "7-9".to_owned()
-        } else {
-            level.to_string()
-        };
-        writes.push(Statement::new(
-            "INSERT INTO sentence_proficiency VALUES (CAST(? AS BIGINT), 'hsk3', ?, ?)",
-            vec![
-                json!(sentence.id),
-                json!(canonical_level),
-                json!(level.to_string()),
-            ],
-        ));
-    }
+    writes.push(Statement::new(sql::INSERT_ANALYSIS, vec![
+        json!(sentence.id), json!(assessment.sentence_revision.get().to_string()), json!(assessment.acceptability.map(acceptability_key)),
+        json!(assessment.explanation.text), json!(assessment.explanation.language_code), json!(assessment.methodology),
+        json!(assessment.provenance.as_ref().map(|item| &item.provider)), json!(assessment.provenance.as_ref().map(|item| &item.model)), json!(a.rationale),
+    ]));
+    let pronunciations = a.pronunciations.iter().enumerate().map(|(position, item)| vec![json!(sentence.id), json!(position), json!(item.form_position), json!(item.transcription.notation_code), json!(item.transcription.variety_code), json!(item.transcription.text)]).collect();
+    batch_insert(writes, sql::INSERT_PRONUNCIATIONS_PREFIX, 6, pronunciations);
+    let translations = a.translations.iter().enumerate().map(|(position, item)| vec![json!(sentence.id), json!(position), json!(item.language_code), json!(item.kind.code()), json!(item.text)]).collect();
+    batch_insert(writes, sql::INSERT_TRANSLATIONS_PREFIX, 5, translations);
+    let proficiency = a.proficiency.iter().enumerate().map(|(position, item)| vec![json!(sentence.id), json!(position), json!(item.framework_code), json!(item.level_code)]).collect();
+    batch_insert(writes, sql::INSERT_PROFICIENCY_PREFIX, 4, proficiency);
     for (kind, values) in [
         ("alternative", &a.alternatives),
         ("feature", &a.features),
@@ -539,44 +525,15 @@ fn write_analysis(
             .collect();
         batch_insert(writes, sql::INSERT_ANNOTATIONS_PREFIX, 4, rows);
     }
-    let vocabulary = a
-        .vocabulary
-        .iter()
-        .enumerate()
-        .map(|(position, word)| {
-            vec![
-                json!(sentence.id),
-                json!(position),
-                json!(0),
-                json!(word.span.start()),
-                json!(word.span.end()),
-                json!(word.hanzi),
-                json!(word.pinyin),
-                json!(word.meaning),
-                json!("pinyin"),
-                json!("eng"),
-            ]
-        })
-        .collect();
-    batch_insert(writes, sql::INSERT_VOCABULARY_PREFIX, 10, vocabulary);
-    let grammar = a
-        .grammar
-        .iter()
-        .enumerate()
-        .map(|(position, pattern)| {
-            vec![
-                json!(sentence.id),
-                json!(position),
-                json!(0),
-                json!(pattern.span.start()),
-                json!(pattern.span.end()),
-                json!(pattern.pattern),
-                json!(pattern.explanation),
-                json!(pattern.example_fragment),
-            ]
-        })
-        .collect();
-    batch_insert(writes, sql::INSERT_GRAMMAR_PREFIX, 8, grammar);
+    let vocabulary = a.vocabulary.iter().enumerate().map(|(position, word)| vec![
+        json!(sentence.id), json!(position), json!(word.form_position), json!(word.span.start()), json!(word.span.end()), json!(word.surface_text),
+        json!(word.pronunciation.as_ref().map(|item| &item.text)), json!(word.pronunciation.as_ref().map(|item| &item.notation_code)), json!(word.pronunciation.as_ref().and_then(|item| item.variety_code.as_ref())),
+        json!(word.meaning.as_ref().map(|item| &item.text)), json!(word.meaning.as_ref().map(|item| &item.language_code)),
+        json!(word.lexical_reference.as_ref().map(|item| item.target.entry_id)), json!(word.lexical_reference.as_ref().and_then(|item| item.target.sense_id)), json!(word.lexical_reference.as_ref().map(|item| &item.dictionary_sha256)),
+    ]).collect();
+    batch_insert(writes, sql::INSERT_VOCABULARY_PREFIX, 14, vocabulary);
+    let grammar = a.grammar.iter().enumerate().map(|(position, item)| vec![json!(sentence.id), json!(position), json!(item.form_position), json!(item.span.start()), json!(item.span.end()), json!(item.pattern), json!(item.explanation.text), json!(item.explanation.language_code), json!(item.example_fragment)]).collect();
+    batch_insert(writes, sql::INSERT_GRAMMAR_PREFIX, 9, grammar);
     Ok(())
 }
 

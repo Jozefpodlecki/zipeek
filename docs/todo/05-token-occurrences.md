@@ -1,8 +1,8 @@
 # Occurrence-based lexical and grammar annotations
 
-Status: in progress (partial source implementation; acceptance pending).
+Status: partial source implementation; acceptance pending.
 
-Core and AI observations now require checked nonempty half-open Unicode scalar spans. Shared native/WASM SQL preserves offsets and form position; repeated surfaces are supported and validated at write/read boundaries. Grammar evidence uses the reported occurrence; UI vocabulary keys use spans. Multiple written forms now survive transport; the existing Mandarin assessment explicitly targets primary form zero. Remaining: annotations on alternate forms, canonical optional lexical/sense references coordinated with 09, analysis identity and provenance from 04. The current adapter owns primary form zero only.
+Core observations already carry form positions and checked Unicode scalar spans. Vocabulary observations optionally carry entry/sense references and dictionary fingerprint. Shared SQL stores and projects these fields; `dictionary/lexical_reference.rs` implements batched resolution and fingerprint/entry/sense ownership checks, with service mutation admission. Native fixtures cover alternate-form occurrences, ambiguous resolution and wrong fingerprint/sense ownership. The Mandarin adapter remains primary-form oriented.
 
 ## Dependencies
 
@@ -16,10 +16,47 @@ Paths below are relative to `crates/` unless prefixed with `docs/`. Inspect actu
 
 ## Implementation
 
-Replace unique word observations with analysis-owned ordered spans referencing written forms. Specify Unicode scalar offsets and validate boundaries against exact text. Store contextual meaning, optional stable lexical/sense IDs and grammar spans. Do not reference replaceable dictionary row IDs.
+Verify occurrence and reference admission across native/WASM boundaries, including alternate forms and repeated surfaces. Complete alternate-form provider annotation production and coordinate analysis lifecycle with 04. Coordinate stable rebuild identity and reference reconciliation with the E5 roadmap (09 is the inventory prerequisite, not the entire identity cutover). Do not use replaceable row IDs or guess ambiguous references.
 
 ## Acceptance criteria
 
 Repeated identical words retained separately; supplementary Unicode offsets valid; invalid spans rejected; grammar can span multiple tokens.
 
 Follow the approved scope, execution profile and data safety rules. Record deferred checks without claiming acceptance.
+
+## Detailed remaining-work contract
+
+**Objective:** Preserve exact form-owned occurrences and avoid guessing dictionary identity.
+
+### Owning specifications
+
+- [linguistic-blueprint.md](../dictionary-data/schema/linguistic-blueprint.md)
+- [linguistic-architecture-roadmap.md](../project-management/linguistic-architecture-roadmap.md)
+
+### Verified source entry paths
+
+- `crates/zipeek-core/src/material/analysis.rs`
+- `crates/zipeek-db/src/dictionary/lexical_reference.rs`
+- `crates/zipeek-db/src/sentence_bank/plan.rs`
+- `crates/zipeek-db/src/native/sentence_bank/tests.rs`
+
+### Implementation sequence and requirements
+
+1. Trace scalar spans against the owning form, including surface matching and grammar fragments; retain separate repeated occurrences.
+2. Audit batch resolution and entry/sense/fingerprint ownership at mutation and read-back boundaries; ambiguous candidates remain unresolved.
+3. Extend provider production to alternate forms only through registered capabilities; fence results against the assessed revision.
+4. Use 09 inventory to identify rebuild hazards; defer stable identity cutover to the subsequent approved E5 packages.
+
+### Acceptance test matrix
+
+- [ ] Repeated identical surface at different offsets.
+- [ ] supplementary scalar.
+- [ ] out-of-range or wrong-form span.
+- [ ] multi-token grammar.
+- [ ] ambiguous reference.
+- [ ] wrong sense owner or fingerprint.
+- [ ] alternate-form round-trip.
+
+### Scope, decisions and closure
+
+Do not invent a rebuild mapping or treat E5-A1 as canonical identity settlement. Record changed paths, requirement-to-test evidence, actual commands/results and unresolved gates in the root handoff. Existing fixtures are not passing results. Apply the owning execution profile; no task closes until applicable acceptance is demonstrated.

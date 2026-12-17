@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> china map challenge - "Map asset has an invalid schema: expected value at line 1 column 1"
+China Map Challenge displays the error “Map asset has an invalid schema: expected value at line 1 column 1”.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Install valid generated geography assets and verify both root and /zipeek/ paths
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/games/catalogue/province_quest`.
+- Related authored E2E: `crates/zipeek-e2e/tests/province_quest_gameplay.rs` (not executed in this reconciliation).
+- Remaining specific check: Dedicated setup/gallery and complete/endless game journeys exist. Verify actual generated geography schema, asset installation, root and Pages delivery and no successful start with malformed asset.
 
 ## Resolution
 

@@ -28,6 +28,8 @@ The successful WSL development launch does not establish CI or Linux package acc
 
 ## Entry points and validation
 
+Both Windows jobs bootstrap the release CLI and install an approved dictionary candidate using `ZIPEEK_DICTIONARY_RUN_ID` and `ZIPEEK_DICTIONARY_MANIFEST_SHA256` repository variables. The validate job prepares pinned reference sources with `dictionary prepare --reference-only`, installs wasm-bindgen CLI 0.2.130, builds the pedagogy worker and prepares native DuckDB. The separate E2E job runs selected Rust browser suites serially. These declarations do not establish successful CI execution.
+
 .github/workflows/ci.yml handles pushes to master, pull requests and manual runs.
 Its Windows validate job selects Rust 1.100.1 with rustfmt, Clippy and the wasm32
 target, Node 22 and the existing Trunk installation action. It verifies installed
@@ -38,9 +40,9 @@ The current `.github/workflows/ci.yml` does **not** run the retired Node source-
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --workspace --exclude zipeek-web --exclude zipeek-browser --exclude zipeek-pedagogy-worker --exclude zipeek-ai-server --exclude zipeek-image-server --exclude zipeek-tts-stt --all-targets -- -D warnings
-cargo test --workspace --exclude zipeek-web --exclude zipeek-browser --exclude zipeek-pedagogy-worker --exclude zipeek-ai-server --exclude zipeek-image-server --exclude zipeek-tts-stt
-cargo check --target wasm32-unknown-unknown -p zipeek-web
+cargo clippy --workspace --exclude zipeek-web --exclude zipeek-pedagogy-worker --exclude zipeek-browser --exclude zipeek-ai-server --exclude zipeek-image-server --exclude zipeek-tts-stt --all-targets --locked -- -D warnings
+cargo test --workspace --exclude zipeek-web --exclude zipeek-pedagogy-worker --exclude zipeek-browser --exclude zipeek-ai-server --exclude zipeek-image-server --exclude zipeek-tts-stt --locked --no-fail-fast
+cargo check --target wasm32-unknown-unknown -p zipeek-web --locked
 ```
 
 ```powershell

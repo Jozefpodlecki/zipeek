@@ -1,6 +1,6 @@
 # Issue library
 
-The issue pages are the authoritative location for user-reported UI, gameplay and service defects. Reports reflect user observation, not verified failing tests.
+The issue pages are the authoritative location for user-reported UI, gameplay and service defects. Reports reflect user observation, not verified failing tests. Reported observations are edited for clarity and grammar without changing their intent or status; the original source snapshot preserves verbatim wording.
 
 ## Workflow
 

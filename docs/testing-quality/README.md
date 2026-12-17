@@ -5,6 +5,8 @@ Use focused checks for routine work and the owning acceptance contract for compl
 ## Start here
 
 - [Testing guide](acceptance/testing.md)
+- [Practice exercise coverage](e2e/practice-exercise-matrix.md)
+- [Requirements-to-test matrix](e2e/e2e-requirements-matrix.md)
 - [Approved behavior acceptance](acceptance/approved-behavior-acceptance.md)
 - [E2E architecture](e2e/e2e-architecture.md)
 - [Android E2E automation](e2e/android-e2e.md)

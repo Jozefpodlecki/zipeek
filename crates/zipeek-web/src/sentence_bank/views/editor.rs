@@ -149,7 +149,7 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
                 Some(Review::Assessed(SentenceAssessment::Accepted(content))) => html! {
                     <SentenceDetails
                         draft={content.draft().clone()}
-                        assessment={content.mandarin_assessment().cloned()}
+                        assessment={content.assessment().cloned()}
                         profile={profile.clone()}
                     />
                 },
@@ -190,7 +190,7 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
                         </p>
                         <SentenceDetails
                             draft={sentence.draft.clone()}
-                            assessment={sentence.mandarin_assessment.clone()}
+                            assessment={sentence.assessment.clone()}
                             profile={profile.clone()}
                         />
                     </div>

@@ -1,50 +1,291 @@
 pub(super) const SENTENCES: &str = r#"
-SELECT CAST(s.id AS VARCHAR) AS id, s.language_code, CAST(s.revision AS VARCHAR) AS revision, s.origin, s.intended_meaning,
-       COALESCE((SELECT to_json(list(struct_pack(position := form.position, language_code := form.language_code,
-           orthography_code := form.orthography_code, text := form.text, normalized_text := form.normalized_text)
-           ORDER BY form.position))::VARCHAR FROM sentence_forms form WHERE form.sentence_id = s.id), '[]') AS forms_json,
-       CAST(a.sentence_revision AS VARCHAR) AS analysis_revision,
-       a.acceptability, a.explanation, pronunciation.transcription AS pinyin, translation.text AS translation,
-       proficiency.reported_level AS estimated_hsk, a.rationale,
-       (EXISTS (SELECT 1 FROM sentence_pronunciations p WHERE p.sentence_id = s.id)
-        OR EXISTS (SELECT 1 FROM sentence_translations t WHERE t.sentence_id = s.id)
-        OR EXISTS (SELECT 1 FROM sentence_proficiency p WHERE p.sentence_id = s.id)
-        OR EXISTS (SELECT 1 FROM sentence_vocabulary v WHERE v.sentence_id = s.id)
-        OR EXISTS (SELECT 1 FROM sentence_grammar g WHERE g.sentence_id = s.id)
-        OR EXISTS (SELECT 1 FROM sentence_annotations n WHERE n.sentence_id = s.id)) AS has_assessment_rows,
-       (EXISTS (SELECT 1 FROM sentence_vocabulary v WHERE v.sentence_id = s.id AND v.form_position <> 0)
-        OR EXISTS (SELECT 1 FROM sentence_grammar g WHERE g.sentence_id = s.id AND g.form_position <> 0)) AS invalid_annotation_form,
-       COALESCE((SELECT to_json(list(n.text ORDER BY n.position))::VARCHAR
-                 FROM sentence_annotations n WHERE n.sentence_id = s.id AND n.kind = 'alternative'), '[]') AS alternatives_json,
-       COALESCE((SELECT to_json(list(n.text ORDER BY n.position))::VARCHAR
-                 FROM sentence_annotations n WHERE n.sentence_id = s.id AND n.kind = 'feature'), '[]') AS features_json,
-       COALESCE((SELECT to_json(list(n.text ORDER BY n.position))::VARCHAR
-                 FROM sentence_annotations n WHERE n.sentence_id = s.id AND n.kind = 'nuance'), '[]') AS nuance_json,
-       COALESCE((SELECT to_json(list(n.text ORDER BY n.position))::VARCHAR
-                 FROM sentence_annotations n WHERE n.sentence_id = s.id AND n.kind = 'note'), '[]') AS notes_json,
-       COALESCE((SELECT to_json(list(struct_pack(hanzi := v.surface_text, pinyin := v.transcription,
-                       span := struct_pack(start := v.start_offset, "end" := v.end_offset),
-                       meaning := v.meaning) ORDER BY v.position))::VARCHAR
-                 FROM sentence_vocabulary v WHERE v.sentence_id = s.id), '[]') AS vocabulary_json,
-       COALESCE((SELECT to_json(list(struct_pack(pattern := g.pattern, explanation := g.explanation,
-                       span := struct_pack(start := g.start_offset, "end" := g.end_offset),
-                       example_fragment := g.example_fragment) ORDER BY g.position))::VARCHAR
-                 FROM sentence_grammar g WHERE g.sentence_id = s.id), '[]') AS grammar_json
-FROM sentences s LEFT JOIN sentence_forms f ON f.sentence_id = s.id AND f.position = 0
-LEFT JOIN sentence_analyses a ON a.sentence_id = s.id
-LEFT JOIN sentence_pronunciations pronunciation ON pronunciation.sentence_id = s.id
-    AND pronunciation.notation_code = 'pinyin' AND pronunciation.position = 0
-LEFT JOIN sentence_translations translation ON translation.sentence_id = s.id
-    AND translation.language_code = 'eng' AND translation.kind = 'natural' AND translation.position = 0
-LEFT JOIN sentence_proficiency proficiency ON proficiency.sentence_id = s.id
-    AND proficiency.framework_code = 'hsk3'
+SELECT
+    CAST(s.id AS VARCHAR) AS id,
+    s.language_code,
+    CAST(s.revision AS VARCHAR) AS revision,
+    s.origin,
+    s.intended_meaning,
+    COALESCE(
+        (
+            SELECT to_json(
+                list(
+                    struct_pack(
+                        position := f.position,
+                        language_code := f.language_code,
+                        orthography_code := f.orthography_code,
+                        text := f.text,
+                        normalized_text := f.normalized_text
+                    )
+                    ORDER BY f.position
+                )
+            )::VARCHAR
+            FROM sentence_forms f
+            WHERE f.sentence_id = s.id
+        ),
+        '[]'
+    ) AS forms_json,
+    CASE WHEN a.sentence_id IS NULL THEN NULL ELSE to_json(
+        struct_pack(
+            sentence_revision := CAST(a.sentence_revision AS VARCHAR),
+            acceptability := a.acceptability,
+            explanation := struct_pack(
+                language_code := a.explanation_language_code,
+                text := a.explanation
+            ),
+            methodology := a.methodology,
+            provenance := CASE WHEN a.provider IS NULL THEN NULL ELSE struct_pack(
+                provider := a.provider,
+                model := a.model
+            ) END,
+            analysis := struct_pack(
+                pronunciations := COALESCE(
+                    (
+                        SELECT list(
+                            struct_pack(
+                                form_position := p.form_position,
+                                transcription := struct_pack(
+                                    notation_code := p.notation_code,
+                                    variety_code := p.variety_code,
+                                    text := p.transcription
+                                )
+                            )
+                            ORDER BY p.position
+                        )
+                        FROM sentence_pronunciations p
+                        WHERE p.sentence_id = s.id
+                    ),
+                    []
+                ),
+                translations := COALESCE(
+                    (
+                        SELECT list(
+                            struct_pack(
+                                language_code := t.language_code,
+                                kind := t.kind,
+                                text := t.text
+                            )
+                            ORDER BY t.position
+                        )
+                        FROM sentence_translations t
+                        WHERE t.sentence_id = s.id
+                    ),
+                    []
+                ),
+                proficiency := COALESCE(
+                    (
+                        SELECT list(
+                            struct_pack(
+                                framework_code := p.framework_code,
+                                level_code := p.level_code
+                            )
+                            ORDER BY p.position
+                        )
+                        FROM sentence_proficiency p
+                        WHERE p.sentence_id = s.id
+                    ),
+                    []
+                ),
+                vocabulary := COALESCE(
+                    (
+                        SELECT list(
+                            struct_pack(
+                                form_position := v.form_position,
+                                surface_text := v.surface_text,
+                                span := struct_pack(
+                                    start := v.start_offset,
+                                    "end" := v.end_offset
+                                ),
+                                meaning := CASE WHEN v.meaning IS NULL THEN NULL ELSE struct_pack(
+                                    language_code := v.meaning_language_code,
+                                    text := v.meaning
+                                ) END,
+                                pronunciation := CASE WHEN v.transcription IS NULL THEN NULL ELSE struct_pack(
+                                    notation_code := v.notation_code,
+                                    variety_code := v.variety_code,
+                                    text := v.transcription
+                                ) END,
+                                lexical_reference := CASE WHEN v.lexical_entry_id IS NULL THEN NULL ELSE struct_pack(
+                                    target := struct_pack(
+                                        entry_id := v.lexical_entry_id,
+                                        sense_id := v.sense_id
+                                    ),
+                                    dictionary_sha256 := v.dictionary_sha256
+                                ) END
+                            )
+                            ORDER BY v.position
+                        )
+                        FROM sentence_vocabulary v
+                        WHERE v.sentence_id = s.id
+                    ),
+                    []
+                ),
+                grammar := COALESCE(
+                    (
+                        SELECT list(
+                            struct_pack(
+                                form_position := g.form_position,
+                                pattern := g.pattern,
+                                explanation := struct_pack(
+                                    language_code := g.explanation_language_code,
+                                    text := g.explanation
+                                ),
+                                example_fragment := g.example_fragment,
+                                span := struct_pack(
+                                    start := g.start_offset,
+                                    "end" := g.end_offset
+                                )
+                            )
+                            ORDER BY g.position
+                        )
+                        FROM sentence_grammar g
+                        WHERE g.sentence_id = s.id
+                    ),
+                    []
+                ),
+                alternatives := COALESCE(
+                    (
+                        SELECT list(
+                            n.text
+                            ORDER BY n.position
+                        )
+                        FROM sentence_annotations n
+                        WHERE n.sentence_id = s.id AND n.kind = 'alternative'
+                    ),
+                    []
+                ),
+                features := COALESCE(
+                    (
+                        SELECT list(
+                            n.text
+                            ORDER BY n.position
+                        )
+                        FROM sentence_annotations n
+                        WHERE n.sentence_id = s.id AND n.kind = 'feature'
+                    ),
+                    []
+                ),
+                nuance := COALESCE(
+                    (
+                        SELECT list(
+                            n.text
+                            ORDER BY n.position
+                        )
+                        FROM sentence_annotations n
+                        WHERE n.sentence_id = s.id AND n.kind = 'nuance'
+                    ),
+                    []
+                ),
+                notes := COALESCE(
+                    (
+                        SELECT list(
+                            n.text
+                            ORDER BY n.position
+                        )
+                        FROM sentence_annotations n
+                        WHERE n.sentence_id = s.id AND n.kind = 'note'
+                    ),
+                    []
+                ),
+                rationale := a.rationale
+            )
+        )
+    )::VARCHAR END AS assessment_json,
+    ((
+        SELECT count(*) <> COALESCE(
+            max(p.position),
+            -1
+        ) + 1
+        FROM sentence_pronunciations p
+        WHERE p.sentence_id = s.id
+    ) OR (
+        SELECT count(*) <> COALESCE(
+            max(t.position),
+            -1
+        ) + 1
+        FROM sentence_translations t
+        WHERE t.sentence_id = s.id
+    ) OR (
+        SELECT count(*) <> COALESCE(
+            max(p.position),
+            -1
+        ) + 1
+        FROM sentence_proficiency p
+        WHERE p.sentence_id = s.id
+    ) OR (
+        SELECT count(*) <> COALESCE(
+            max(v.position),
+            -1
+        ) + 1
+        FROM sentence_vocabulary v
+        WHERE v.sentence_id = s.id
+    ) OR (
+        SELECT count(*) <> COALESCE(
+            max(g.position),
+            -1
+        ) + 1
+        FROM sentence_grammar g
+        WHERE g.sentence_id = s.id
+    ) OR EXISTS (
+        SELECT 1
+        FROM sentence_annotations n
+        WHERE n.sentence_id = s.id
+        GROUP BY kind
+        HAVING count(*) <> max(position) + 1
+    )) AS invalid_assessment_order,
+    (EXISTS (
+        SELECT 1
+        FROM sentence_pronunciations p
+        WHERE p.sentence_id = s.id
+    ) OR EXISTS (
+        SELECT 1
+        FROM sentence_translations t
+        WHERE t.sentence_id = s.id
+    ) OR EXISTS (
+        SELECT 1
+        FROM sentence_proficiency p
+        WHERE p.sentence_id = s.id
+    ) OR EXISTS (
+        SELECT 1
+        FROM sentence_vocabulary v
+        WHERE v.sentence_id = s.id
+    ) OR EXISTS (
+        SELECT 1
+        FROM sentence_grammar g
+        WHERE g.sentence_id = s.id
+    ) OR EXISTS (
+        SELECT 1
+        FROM sentence_annotations n
+        WHERE n.sentence_id = s.id
+    )) AS has_assessment_rows
+FROM sentences s
+LEFT JOIN sentence_analyses a
+    ON a.sentence_id = s.id
 "#;
 pub(super) const SETS: &str = r#"
-SELECT CAST(t.id AS VARCHAR) AS id, CAST(t.revision AS VARCHAR) AS revision, t.name,
-       COALESCE((SELECT to_json(list(CAST(m.sentence_id AS VARCHAR) ORDER BY m.position))::VARCHAR
-                 FROM sentence_set_members m WHERE m.set_id = t.id), '[]') AS members_json,
-       EXISTS (SELECT 1 FROM sentence_set_members m LEFT JOIN sentences s ON s.id = m.sentence_id
-               WHERE m.set_id = t.id AND s.id IS NULL) AS orphaned
+SELECT
+    CAST(t.id AS VARCHAR) AS id,
+    CAST(t.revision AS VARCHAR) AS revision,
+    t.name,
+    COALESCE(
+        (
+            SELECT to_json(
+                list(
+                    CAST(m.sentence_id AS VARCHAR)
+                    ORDER BY m.position
+                )
+            )::VARCHAR
+            FROM sentence_set_members m
+            WHERE m.set_id = t.id
+        ),
+        '[]'
+    ) AS members_json,
+    EXISTS (
+        SELECT 1
+        FROM sentence_set_members m
+        LEFT JOIN sentences s
+            ON s.id = m.sentence_id
+        WHERE m.set_id = t.id AND s.id IS NULL
+    ) AS orphaned
 FROM sentence_sets t
 "#;
 
@@ -209,17 +450,12 @@ DELETE FROM sentence_analyses
 WHERE sentence_id = CAST(? AS BIGINT)
 "#;
 
-pub(super) const INSERT_ANALYSIS: &str = r#"
-INSERT INTO sentence_analyses (
-    sentence_id, sentence_revision, acceptability, explanation,
-    explanation_language_code, rationale
-)
-VALUES (CAST(? AS BIGINT), CAST(? AS UBIGINT), ?, ?, 'eng', ?)
-"#;
-
-pub(super) const INSERT_VOCABULARY_PREFIX: &str = "INSERT INTO sentence_vocabulary (sentence_id, position, form_position, start_offset, end_offset, surface_text, transcription, meaning, notation_code, meaning_language_code) VALUES ";
-
-pub(super) const INSERT_GRAMMAR_PREFIX: &str = "INSERT INTO sentence_grammar (sentence_id, position, form_position, start_offset, end_offset, pattern, explanation, example_fragment) VALUES ";
+pub(super) const INSERT_ANALYSIS: &str = "INSERT INTO sentence_analyses (sentence_id, sentence_revision, acceptability, explanation, explanation_language_code, methodology, provider, model, rationale) VALUES (CAST(? AS BIGINT), CAST(? AS UBIGINT), ?, ?, ?, ?, ?, ?, ?)";
+pub(super) const INSERT_PRONUNCIATIONS_PREFIX: &str = "INSERT INTO sentence_pronunciations (sentence_id, position, form_position, notation_code, variety_code, transcription) VALUES ";
+pub(super) const INSERT_TRANSLATIONS_PREFIX: &str = "INSERT INTO sentence_translations (sentence_id, position, language_code, kind, text) VALUES ";
+pub(super) const INSERT_PROFICIENCY_PREFIX: &str = "INSERT INTO sentence_proficiency (sentence_id, position, framework_code, level_code) VALUES ";
+pub(super) const INSERT_VOCABULARY_PREFIX: &str = "INSERT INTO sentence_vocabulary (sentence_id, position, form_position, start_offset, end_offset, surface_text, transcription, notation_code, variety_code, meaning, meaning_language_code, lexical_entry_id, sense_id, dictionary_sha256) VALUES ";
+pub(super) const INSERT_GRAMMAR_PREFIX: &str = "INSERT INTO sentence_grammar (sentence_id, position, form_position, start_offset, end_offset, pattern, explanation, explanation_language_code, example_fragment) VALUES ";
 
 pub(super) const DELETE_ANNOTATIONS: &str = r#"
 DELETE FROM sentence_annotations WHERE sentence_id = CAST(? AS BIGINT)

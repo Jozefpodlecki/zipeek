@@ -31,10 +31,8 @@ pub fn saved_sentences(props: &BankViewProps) -> Html {
                             >
                                 {sentence.draft.text()}
                             </p>
-                            if let Some(assessment) = &sentence.mandarin_assessment {
-                                <p class={Typography::BodyMuted.class()}>
-                                    {&assessment.analysis.translation}
-                                </p>
+                            if let Some(assessment) = &sentence.assessment {
+                                {for assessment.analysis.translations.iter().take(1).map(|item| html! { <p lang={item.language_code.to_string()} class={Typography::BodyMuted.class()}>{&item.text}</p> })}
                             }
                         </Button>
                     }
@@ -70,7 +68,7 @@ pub fn saved_sentences(props: &BankViewProps) -> Html {
                 if let Some(sentence) = state.inspected_sentence() {
                     <SentenceDetails
                         draft={sentence.draft.clone()}
-                        assessment={sentence.mandarin_assessment.clone()}
+                        assessment={sentence.assessment.clone()}
                         profile={snapshot.writing_profile.clone()}
                     />
                 } else {

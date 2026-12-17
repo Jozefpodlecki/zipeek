@@ -51,7 +51,7 @@ impl ListeningRequest {
         repository: &PracticeRepository,
         speech: &SpeechService,
     ) -> Result<PreparedListening, PreparationError> {
-        let words = self.selection.load(repository, false).await?;
+        let words = self.selection.load(repository, false, Some(self.seed)).await?;
         let candidates = words
             .iter()
             .map(|word| ListeningWord {

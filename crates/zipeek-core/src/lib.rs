@@ -24,3 +24,6 @@ pub use pinyin::{
 };
 pub use practice::ExerciseVariant;
 pub use word::{Word, WordId, WordIdError};
+
+mod canonical_identity;
+pub use canonical_identity::*;

@@ -26,9 +26,17 @@ pub fn distinct_eligible_words(words: Vec<Word>, unique_meanings: bool) -> Vec<W
     words
         .into_iter()
         .filter(eligible)
-        .filter(|word| hanzi.insert(word.simplified.trim().to_owned()))
         .filter(|word| {
-            !unique_meanings || meanings.insert(meaning(word).unwrap_or_default().to_lowercase())
+            let written = word.simplified.trim();
+            let gloss = meaning(word).unwrap_or_default().to_lowercase();
+            if hanzi.contains(written) || (unique_meanings && meanings.contains(&gloss)) {
+                return false;
+            }
+            hanzi.insert(written.to_owned());
+            if unique_meanings {
+                meanings.insert(gloss);
+            }
+            true
         })
         .collect()
 }

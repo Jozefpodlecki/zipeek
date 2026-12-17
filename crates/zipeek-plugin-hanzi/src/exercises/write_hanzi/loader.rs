@@ -95,7 +95,7 @@ pub fn use_writing_word(
             let active = Rc::new(Cell::new(true));
             let live = active.clone();
             spawn_local(async move {
-                let preparation = match request.repository.load_words(&request.vocabulary, false)
+                let preparation = match request.repository.load_words(&request.vocabulary, false, Some(request.seed))
                     .await
                 {
                     Ok(words) => {

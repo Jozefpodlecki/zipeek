@@ -21,6 +21,8 @@ Source-level review of the production Practice catalog and debug simulator, not 
 | spot-mistake | Authored questions | Local detection and repair; catalog still declares PracticeOnly while host supports assessed outcomes |
 | sentence-transformation | AI-generated from sampled selected vocabulary, HSK metadata and grammar focus | Local matching against validated model-provided accepted answers |
 | sentence-translation | AI-generated bilingual sentences | AI translation evaluator |
+| phrase-builder | AI-generated phrase material | Local evaluation of validated content |
+| dialogue-response | AI-generated dialogue and reply choices | Local assessment of generated choices |
 | story-builder | AI-generated passage | Local assessment against generated content |
 | reading-comprehension | AI-generated passage/questions | Local assessment against generated content |
 | conversation-practice | AI-generated dialogue | Local assessment against generated content |

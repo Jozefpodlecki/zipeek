@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** D54
 
-## Original observation
+## Reported observation
 
-> i have pedagogical data enabled therefore everything should be hidden as system does not know how much things i unlocked/acquired
+With pedagogical data enabled, I expect all course tiles to be hidden initially because the system does not yet know how much content I have unlocked or acquired.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Show locked, dimmed tiles without claiming mastery until evidence is established
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/courses/illumination.rs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/full_run_pedagogical.rs` (not executed in this reconciliation).
+- Remaining specific check: Illumination has its own presentation module; current Course evidence and ownership are distinct. Verify unassessed/locked state and opacity with empty and seeded personal stores.
 
 ## Resolution
 

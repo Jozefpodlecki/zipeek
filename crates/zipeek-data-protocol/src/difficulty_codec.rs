@@ -1,3 +1,4 @@
+use zipeek_core::material::Revision;
 use std::collections::BTreeMap;
 use wire::difficulty_target::Entity;
 
@@ -26,7 +27,7 @@ macro_rules! difficulty_enum {
     };
 }
 
-difficulty_enum!(DifficultyEntity, Hanzi = 1, Vocabulary = 2, Grammar = 3);
+difficulty_enum!(DifficultyEntity, Hanzi = 1, Vocabulary = 2, Grammar = 3, Sentence = 4);
 difficulty_enum!(AssessmentMethod, Deterministic = 1, EditorialOrAi = 2);
 difficulty_enum!(
     DifficultyAssessmentOrigin,
@@ -311,6 +312,7 @@ impl From<model::DifficultyTarget> for wire::DifficultyTarget {
             model::DifficultyTarget::Grammar { pattern_id } => {
                 Entity::GrammarPatternId(pattern_id.get())
             }
+            model::DifficultyTarget::Sentence { sentence_id, sentence_revision } => Entity::Sentence(wire::SentenceDifficultyTarget { sentence_id: sentence_id.to_string(), sentence_revision: sentence_revision.get().to_string() }),
         };
         Self {
             entity: Some(entity),
@@ -339,6 +341,11 @@ impl TryFrom<wire::DifficultyTarget> for model::DifficultyTarget {
                 entry_id: LexicalEntryId::new(target.entry_id)?,
                 sense_id: target.sense_id.map(SenseId::new).transpose()?,
             }),
+            Entity::Sentence(target) => {
+                let sentence_id = target.sentence_id.parse().map_err(|_| CodecError::Difficulty("invalid sentence identity"))?;
+                let revision = target.sentence_revision.parse::<u64>().ok().filter(|value| value.to_string() == target.sentence_revision).and_then(Revision::new).ok_or(CodecError::Difficulty("invalid sentence revision"))?;
+                Ok(Self::Sentence { sentence_id, sentence_revision: revision })
+            }
             Entity::GrammarPatternId(pattern_id) => Ok(Self::Grammar {
                 pattern_id: GrammarPatternId::new(pattern_id),
             }),
@@ -420,4 +427,12 @@ mod tests {
         let decoded = wire::DifficultyAssessment::decode(wire.encode_to_vec().as_slice()).unwrap();
         assert_eq!(model::DifficultyAssessment::try_from(decoded).unwrap(), assessment);
     }
+    #[test]
+    fn personal_sentence_target_round_trips_exact_decimal_identity_and_revision() {
+        let target = model::DifficultyTarget::Sentence { sentence_id: "9007199254740993".parse().unwrap(), sentence_revision: Revision::new(9).unwrap() };
+        let wire = wire::DifficultyTarget::from(target.clone());
+        let decoded = wire::DifficultyTarget::decode(wire.encode_to_vec().as_slice()).unwrap();
+        assert_eq!(model::DifficultyTarget::try_from(decoded).unwrap(), target);
+    }
+
 }

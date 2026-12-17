@@ -10,7 +10,7 @@ as recorded on the date shown; they do not imply the feature is implemented.
 
 **Status:** Approved 2026-10-26.
 **Owner:** [ARCHITECTURE](../../architecture/architecture.md).
-**Index row:** [D01](index.md#approved-decisions).
+**Index row:** [D01](index.md#current-approved-policies).
 
 Use `zipeek-core` for shared domain/query types. The old `zipseek-core`
 reference is a typo; implementation and dependency changes remain separate work.
@@ -31,7 +31,7 @@ SQL query and playable exercise integration remain future work.
 
 **Status:** Approved 2026-10-26; amended by D12 and D13.
 **Owner:** [PRODUCT](../../product-ux/product.md), [ROUND_GENERATION](../../games/round-generation.md).
-**Index row:** [D02](index.md#approved-decisions).
+**Index row:** [D02](index.md#current-approved-policies).
 
 Originally random correct four from HSK + PoS; **D13 supersedes unseeded selection
 with deterministic ordered slices.** The following remain in force:
@@ -52,7 +52,7 @@ unfiltered escape hatch) also apply.
 
 **Status:** Approved 2026-10-26.
 **Owner:** [PRODUCT](../../product-ux/product.md).
-**Index row:** [D03](index.md#approved-decisions).
+**Index row:** [D03](index.md#current-approved-policies).
 
 Offer Endless and Fixed on setup.
 
@@ -68,7 +68,7 @@ Offer Endless and Fixed on setup.
 
 **Status:** Approved 2026-10-26; amended by D12.
 **Owner:** [PRODUCT](../../product-ux/product.md), [ROUND_GENERATION](../../games/round-generation.md).
-**Index row:** [D04](index.md#approved-decisions).
+**Index row:** [D04](index.md#current-approved-policies).
 
 Shared generator, random variant and whole-DB seed, seed-anchored HSK/PoS,
 ignore remembered filters, always Endless.
@@ -85,7 +85,7 @@ implementation.
 **Status:** Approved 2026-10-26; parameters fixed by D14.
 **Owner:** [PRODUCT](../../product-ux/product.md), [DB](../../dictionary-data/schema/db.md),
 [TESTING](../../testing-quality/e2e/word-of-the-day.md).
-**Index row:** [D05](index.md#approved-decisions).
+**Index row:** [D05](index.md#current-approved-policies).
 
 Full-pool pick using browser-local `yyyy-mm-dd`, date hash modulo count,
 deterministic SQL ordering, neutral empty state, load-failure retry, and
@@ -114,7 +114,7 @@ D14 fixes FNV-1a exactly and forbids `DefaultHasher` here.
 
 **Status:** Approved 2026-10-26.
 **Owner:** [agent workflow](../../engineering/agent-workflow.md), [DB](../../dictionary-data/schema/db.md).
-**Index row:** [D10](index.md#approved-decisions).
+**Index row:** [D10](index.md#current-approved-policies).
 
 Breaking changes are acceptable during development; regenerate data/artifacts.
 No app/database versioning or backward-compatibility requirement for old
@@ -136,7 +136,7 @@ COMPLETED history preservation, or the rule against hand-editing DuckDB files.
 **Status:** Approved 2026-10-26.
 **Owner:** [PRODUCT](../../product-ux/product.md), [DB](../../dictionary-data/schema/db.md),
 [ARCHITECTURE](../../architecture/architecture.md).
-**Index row:** [D11](index.md#approved-decisions).
+**Index row:** [D11](index.md#current-approved-policies).
 
 Distinct HSK 2.0 (1-6) and HSK 3.0 (1-6 plus advanced tier 7-9) memberships.
 A word may be in both at different levels, or only one.

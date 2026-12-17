@@ -7,6 +7,8 @@ Zipeek uses a consistent violet visual system, accessible controls, and a Chines
 
 ## Global visual system
 
+- [Information density and icon-first controls](foundation/information-density.md): compact layout, labels, status and action selection.
+
 - [Interface and platform policy](foundation/interface-and-platform-policy.md): navigation, copy, startup recovery, SEO and settings.
 - [Accessibility](foundation/ux-accessibility.md) and [appearance](foundation/ux-appearance.md): readable text, keyboard support, system theme and reduced motion.
 - [Header and learning progress](foundation/header-and-dragon.md): current HSK-target ribbon and approved [Living Panorama](foundation/living-panorama.md) replacement.

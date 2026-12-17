@@ -29,7 +29,7 @@ pub async fn transformation(
     for offset in 0..records.len().min(MAX_TRANSFORMATION_ATTEMPTS) {
         let record = &records[(start + offset) % records.len()];
         let material = record.material().map_err(|error| error.to_string())?;
-        if material.content().mandarin_assessment().is_none() {
+        if material.content().assessment().is_none() {
             continue;
         }
         let request = TransformationRequest {

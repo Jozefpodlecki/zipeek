@@ -1,87 +1,24 @@
 use serde_json::{Value, json};
 
-fn span_schema() -> Value {
-    json!({
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["start", "end"],
-        "properties": {
-            "start": {"type": "integer", "minimum": 0},
-            "end": {"type": "integer", "minimum": 1}
-        }
-    })
+fn object(properties: Value) -> Value {
+    let required = properties.as_object().map(|fields| fields.keys().cloned().collect::<Vec<_>>()).unwrap_or_default();
+    json!({"type":"object", "additionalProperties":false, "required":required, "properties":properties})
 }
+fn string() -> Value { json!({"type":"string"}) }
+fn array(items: Value) -> Value { json!({"type":"array", "items":items}) }
+fn nullable(value: Value) -> Value { json!({"anyOf":[value,{"type":"null"}]}) }
+fn language_text() -> Value { object(json!({"language_code":string(),"text":string()})) }
+fn transcription() -> Value { object(json!({"notation_code":string(),"variety_code":{"type":["string","null"]},"text":string()})) }
+fn span() -> Value { object(json!({"start":{"type":"integer","minimum":0},"end":{"type":"integer","minimum":1}})) }
 
 pub fn json_schema() -> Value {
-    let string = || json!({"type": "string"});
-    let string_array = || json!({"type":"array", "items":{"type":"string"}});
-    json!({
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["translation", "alternatives", "features", "nuance", "estimated_hsk", "rationale", "vocabulary", "grammar", "notes"],
-        "properties": {
-            "translation": string(),
-            "alternatives": string_array(),
-            "features": string_array(),
-            "nuance": string_array(),
-            "estimated_hsk": {"type": ["integer", "null"]},
-            "rationale": string(),
-            "vocabulary": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["hanzi", "meaning", "pinyin", "span"],
-                    "properties": {
-                        "hanzi": string(),
-                        "meaning": string(),
-                        "pinyin": string(),
-                        "span": span_schema()
-                    }
-                }
-            },
-            "grammar": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["pattern", "explanation", "example_fragment", "span"],
-                    "properties": {
-                        "pattern": string(),
-                        "explanation": string(),
-                        "example_fragment": string(),
-                        "span": span_schema()
-                    }
-                }
-            },
-            "notes": string_array()
-        }
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn contract_requires_all_nine_properties_and_disallows_extras() {
-        let schema = json_schema();
-        let properties = schema["properties"].as_object().unwrap();
-        let required = schema["required"].as_array().unwrap();
-        assert_eq!(required.len(), 9);
-        assert_eq!(properties.len(), required.len());
-        assert_eq!(schema["additionalProperties"], false);
-        assert_eq!(
-            schema["properties"]["vocabulary"]["items"]["additionalProperties"],
-            false
-        );
-        assert_eq!(
-            schema["properties"]["grammar"]["items"]["additionalProperties"],
-            false
-        );
-        assert_eq!(
-            schema["properties"]["estimated_hsk"]["type"],
-            json!(["integer", "null"])
-        );
-    }
+    object(json!({
+        "pronunciations":array(object(json!({"form_position":{"type":"integer","minimum":0},"transcription":transcription()}))),
+        "translations":array(object(json!({"language_code":string(),"kind":{"type":"string","enum":["natural","literal","intended"]},"text":string()}))),
+        "proficiency":array(object(json!({"framework_code":string(),"level_code":string()}))),
+        "alternatives":array(string()),"features":array(string()),"nuance":array(string()),"rationale":string(),
+        "vocabulary":array(object(json!({"form_position":{"type":"integer","minimum":0},"surface_text":string(),"span":span(),"meaning":nullable(language_text()),"pronunciation":nullable(transcription()),"lexical_reference":{"type":"null"}}))),
+        "grammar":array(object(json!({"form_position":{"type":"integer","minimum":0},"pattern":string(),"explanation":language_text(),"example_fragment":string(),"span":span()}))),
+        "notes":array(string())
+    }))
 }

@@ -409,8 +409,16 @@ pub(super) struct DifficultyDataset {
 }
 
 #[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct SentenceDifficultyTarget {
+    #[prost(string, tag = "1")]
+    pub(super) sentence_id: String,
+    #[prost(string, tag = "2")]
+    pub(super) sentence_revision: String,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub(super) struct DifficultyTarget {
-    #[prost(oneof = "difficulty_target::Entity", tags = "1, 2, 3")]
+    #[prost(oneof = "difficulty_target::Entity", tags = "1, 2, 3, 4")]
     pub(super) entity: Option<difficulty_target::Entity>,
 }
 
@@ -423,6 +431,8 @@ pub(super) mod difficulty_target {
         Vocabulary(super::VocabularyDifficultyTarget),
         #[prost(uint32, tag = "3")]
         GrammarPatternId(u32),
+        #[prost(message, tag = "4")]
+        Sentence(super::SentenceDifficultyTarget),
     }
 }
 

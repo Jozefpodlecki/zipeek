@@ -6,9 +6,9 @@
 **Reported:** 2026-11-17  
 **Decision:** None recorded
 
-## Original observation
+## Reported observation
 
-> selected hsk6 and got - "Unable to start this HSK level"
+After selecting HSK 6, I received the error “Unable to start this HSK level”.
 
 ## Expected behavior
 
@@ -27,6 +27,12 @@ Provide enough curated pairs or clearly disable unsupported levels with counts a
 - [ ] Verify behavior in Chrome with relevant service and data conditions.
 - [ ] Verify keyboard navigation, accessible feedback, narrow viewport and the `/zipeek/` deployment path where relevant.
 - [ ] Record release, verification command and observed result before marking this issue resolved.
+
+## Current source review
+
+- Source entry point: `crates/zipeek-web/src/games/catalogue/icon_pairs`.
+- Related authored E2E: `crates/zipeek-e2e/tests/icon_pairs_journey.rs` (not executed in this reconciliation).
+- Remaining specific check: Curated round and assistance journeys do not prove HSK 6 coverage. Run actual dictionary availability check; distinguish insufficient compatible board from service error.
 
 ## Resolution
 
