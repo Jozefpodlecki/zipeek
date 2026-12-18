@@ -66,6 +66,7 @@ pub fn use_quiz_images(
                                     entry_id: word.id,
                                     sense_id,
                                     prompt,
+                                    representation_id: word.assessed.as_ref().map(|visual| visual.representation_id.clone()),
                                 },
                                 VocabularyImageAdmission::Essential,
                                 refresh,

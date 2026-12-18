@@ -25,7 +25,7 @@ pub fn visual_assessments_sql() -> String {
     format!(r#"
 WITH selected AS (
     SELECT a.*, o.code AS outcome
-    FROM visual_assessments a JOIN visual_assessment_outcomes o ON o.id = a.outcome_id
+    FROM visual_assessments a JOIN visual_assessment_results result USING (methodology_id, version, sense_id) JOIN visual_assessment_outcomes o ON o.id = result.outcome_id
     WHERE a.methodology_id = $1 AND a.version = $2 AND a.entry_id = $3
         AND ($4 IS NULL OR a.sense_id = $4)
 ), selected_links AS (
@@ -124,12 +124,15 @@ FROM visual_methodologies m WHERE m.methodology_id = $1 AND m.version = $2
 
 pub const VISUAL_COVERAGE_SQL: &str = r#"
 WITH selected AS (
-    SELECT * FROM visual_assessments WHERE methodology_id = $1 AND version = $2
+    SELECT a.*, result.outcome_id FROM visual_assessments a JOIN visual_assessment_results result USING (methodology_id, version, sense_id) WHERE a.methodology_id = $1 AND a.version = $2
 ), totals AS (
     SELECT (SELECT count(*) FROM lexical_senses) AS sense_targets,
         count(*) FILTER (WHERE input_current AND review_status = 'pending') AS current_pending,
         count(*) FILTER (WHERE input_current AND review_status = 'reviewed') AS current_reviewed,
         count(*) FILTER (WHERE NOT input_current) AS stale,
+        count(*) FILTER (WHERE input_current AND outcome_id=1) AS current_representable,
+        count(*) FILTER (WHERE input_current AND outcome_id=2) AS current_not_representable,
+        count(*) FILTER (WHERE NOT input_current AND review_status='reviewed') AS stale_reviewed,
         count(*) AS assessment_count
     FROM selected
 ), usable_links AS (
@@ -145,7 +148,52 @@ WITH selected AS (
 SELECT to_json(struct_pack(sense_targets := t.sense_targets, current_pending := t.current_pending,
     current_reviewed := t.current_reviewed, stale := t.stale,
     missing := t.sense_targets - t.assessment_count,
-    reviewed_representation_links := u.reviewed_representation_links))::VARCHAR AS payload
+    reviewed_representation_links := u.reviewed_representation_links,
+    current_representable := t.current_representable,
+    current_not_representable := t.current_not_representable,
+    stale_reviewed := t.stale_reviewed))::VARCHAR AS payload
 FROM totals t CROSS JOIN usable_links u
 WHERE EXISTS (SELECT 1 FROM visual_methodologies WHERE methodology_id = $1 AND version = $2)
 "#;
+
+/// Strict standalone image admission. Entry/source filters precede this query;
+/// no row limit is applied before assessment and dependency checks.
+const ASSESSED_VISUAL_ROWS_SQL: &str = r#"
+SELECT a.entry_id,a.sense_id,r.representation_id,r.visual_subject AS subject,
+    list_sort((SELECT list(m.family_id) FROM visual_family_members m
+        WHERE m.representation_id=r.representation_id)) AS family_ids,
+    false AS contextual
+FROM visual_assessments a
+JOIN visual_assessment_results result USING(methodology_id,version,sense_id)
+JOIN visual_assessment_outcomes o ON o.id=result.outcome_id
+JOIN visual_assessment_representations l USING(methodology_id,version,sense_id)
+JOIN visual_interpretation_types i ON i.id=l.interpretation_id
+JOIN visual_representations r USING(representation_id)
+JOIN visual_representation_kinds k ON k.id=r.kind_id
+JOIN difficulty_assessment_details d ON d.entry_id=a.entry_id AND d.sense_id=a.sense_id
+    AND d.framework_id='zipeek-difficulty' AND d.version=1 AND d.entity_type='vocabulary'
+JOIN difficulty_assessment_values v ON v.framework_id=d.framework_id AND v.version=d.version
+    AND v.entity_type=d.entity_type AND v.target_key=d.target_key AND v.metric_id='visual'
+WHERE a.methodology_id='zipeek-visual-representation' AND a.version=3
+    AND a.input_current AND a.review_status='reviewed' AND o.code='representable'
+    AND l.review_status='reviewed' AND i.code='standalone' AND r.review_status='reviewed'
+    AND k.code IN ('object','action','attribute','scene')
+    AND d.input_current AND d.review_status='reviewed' AND v.score BETWEEN 1 AND 3
+    AND EXISTS (SELECT 1 FROM visual_family_members m WHERE m.representation_id=r.representation_id)
+    AND NOT EXISTS (SELECT 1 FROM visual_family_members m JOIN visual_families f USING(family_id)
+        WHERE m.representation_id=r.representation_id AND f.review_status <> 'reviewed')
+    AND EXISTS (SELECT 1 FROM lexical_glosses g WHERE g.sense_id=a.sense_id AND length(trim(g.gloss)) BETWEEN 1 AND 160)
+"#;
+
+pub fn assessed_visual_candidates_sql() -> String {
+    format!("{ASSESSED_VISUAL_ROWS_SQL} AND a.entry_id IN (SELECT unnest(json_extract_string($1,'$[*]'))::UINTEGER) ORDER BY a.entry_id,a.sense_id,l.rank,r.representation_id")
+}
+
+pub fn assessed_visual_entry_membership_sql() -> String {
+    format!(r#"EXISTS ({ASSESSED_VISUAL_ROWS_SQL} AND a.entry_id=w.id
+        AND (json_array_length(?)=0 OR EXISTS (SELECT 1 FROM lexical_sense_categories sc
+            JOIN categories c ON c.id=sc.category_id JOIN category_ancestry ancestry ON ancestry.descendant_slug=c.slug
+            WHERE sc.sense_id=a.sense_id AND ancestry.ancestor_slug IN (SELECT unnest(json_extract_string(?,'$[*]')))))
+        AND (json_array_length(?)=0 OR EXISTS (SELECT 1 FROM lexical_sense_pos pos
+            WHERE pos.sense_id=a.sense_id AND pos.code IN (SELECT unnest(json_extract_string(?,'$[*]'))))))"#)
+}

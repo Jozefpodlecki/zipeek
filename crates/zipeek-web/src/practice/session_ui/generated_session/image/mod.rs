@@ -80,6 +80,7 @@ pub fn image_practice(props: &ImagePracticeProps) -> Html {
         .choices
         .iter()
         .map(|choice| VisualWord {
+            assessed: choice.assessed.clone(),
             id: choice.id,
             hanzi: choice.hanzi.clone(),
             english: choice.english.clone(),

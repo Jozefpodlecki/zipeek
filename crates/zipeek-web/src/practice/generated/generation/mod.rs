@@ -178,8 +178,9 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::ImageVocabulary => {
-            let words = services.practice.load_words(request.vocabulary, false, Some(request.seed))
-                .await
+            let selection=zipeek_services::practice::VocabularySelection::from_query(request.vocabulary)
+                .map_err(|error|GenerationError::Workflow(error.to_string()))?;
+            let words = selection.quiz_candidates(services.practice,request.seed,true).await
                 .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             image::generate(
                 ai,
@@ -187,7 +188,7 @@ async fn generate(
                 &config.model,
                 services.image,
                 services.preferences,
-                &words,
+                &words.into_iter().map(|word|word.into_visual_word()).collect::<Vec<_>>(),
                 request.seed,
                 request.image_options,
                 policy,

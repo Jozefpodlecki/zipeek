@@ -2,6 +2,8 @@ mod capability;
 mod difficulty;
 pub use difficulty::*;
 pub use capability::{RefinementCapability, RefinementTarget};
+pub use zipeek_data_protocol::visual::{VisualAssessmentDraft, VisualAssessmentOutcome};
+pub use zipeek_data_protocol::{ReviewStatus, visual::VISUAL_INPUT_CONTRACT};
 
 use serde::{Deserialize, Serialize};
 use zipeek_data_protocol::*;
@@ -77,6 +79,15 @@ pub enum RefinementRequest {
     Initialize,
     Prepare,
     PrepareDifficulty,
+    PrepareVisual,
+    VisualResearch { claim: Claim },
+    CommitVisual {
+        claim: Claim,
+        input_sha256: String,
+        draft: VisualAssessmentDraft,
+        attribution: Attribution,
+        latency_ms: u64,
+    },
     DifficultyResearch { claim: Claim },
     CommitDifficulty {
         claim: Claim,
@@ -413,6 +424,7 @@ pub struct QueueStatus {
     pub totals: Option<QueueTotals>,
     #[serde(default)]
     pub difficulty_coverage: Option<VocabularyDifficultyCoverage>,
+    pub visual_coverage: Option<crate::dictionary::VisualCoverage>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

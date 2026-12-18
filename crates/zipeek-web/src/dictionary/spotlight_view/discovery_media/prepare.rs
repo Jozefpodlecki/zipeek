@@ -46,6 +46,7 @@ pub(super) async fn prepare_media(
                     return None;
                 }
                 let request = VocabularyImageRequest {
+                    representation_id: None,
                     entry_id: key.word.id.as_i32(),
                     sense_id,
                     prompt: scene.prompt,

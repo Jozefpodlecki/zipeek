@@ -773,7 +773,7 @@ fn claim_rejects_noncanonical_job_key() {
     ).unwrap()["state"], "pending");
 }
 
-fn seed_vocabulary_methodology(repository: &RefinementRepository<'_>) {
+pub(super) fn seed_vocabulary_methodology(repository: &RefinementRepository<'_>) {
     let framework: DifficultyFramework = serde_json::from_str(include_str!("../../../../zipeek-data-compiler/data/difficulty/framework.json")).unwrap();
     let levels: Vec<DifficultyLevel> = serde_json::from_str(include_str!("../../../../zipeek-data-compiler/data/difficulty/scale.json")).unwrap();
     let vocabulary: DifficultyMetrics = serde_json::from_str(include_str!("../../../../zipeek-data-compiler/data/difficulty/vocabulary.json")).unwrap();
@@ -817,7 +817,7 @@ fn seed_vocabulary_methodology(repository: &RefinementRepository<'_>) {
     }
 }
 
-fn difficulty_drafts(research: &DifficultyResearch) -> DifficultyMetricDrafts {
+pub(super) fn difficulty_drafts(research: &DifficultyResearch) -> DifficultyMetricDrafts {
     research.context.methodology.definition.metrics.iter()
         .filter(|metric| metric.assessment_method == AssessmentMethod::EditorialOrAi)
         .map(|metric| (metric.id.clone(), DifficultyMetricDraft {
@@ -827,7 +827,7 @@ fn difficulty_drafts(research: &DifficultyResearch) -> DifficultyMetricDrafts {
         .collect()
 }
 
-fn difficulty_attribution() -> Attribution {
+pub(super) fn difficulty_attribution() -> Attribution {
     Attribution {
         contract: VOCABULARY_DIFFICULTY_CONTRACT.into(),
         ..attribution()
@@ -893,7 +893,7 @@ fn lexical_revision_requeues_stale_difficulty_without_overwriting_reviewed_sense
         let research = repository.difficulty_research(&claim).unwrap();
         repository.commit_difficulty(&claim, &research.input_sha256, difficulty_drafts(&research), difficulty_attribution(), 10).unwrap();
     }
-    repository.execute("UPDATE difficulty_assessments SET review_status = 'reviewed' WHERE sense_id = 1", QueryParameters::EMPTY).unwrap();
+    repository.execute("UPDATE difficulty_assessment_results SET review_status = 'reviewed' WHERE target_key IN (SELECT target_key FROM difficulty_assessments WHERE sense_id = 1)", QueryParameters::EMPTY).unwrap();
     let before = repository.difficulty_details("difficulty:sense:1:1").unwrap().unwrap();
     let lexical: Claim = serde_json::from_value(repository.claim(RefinementCapability::Lexical, 3).unwrap()).unwrap();
     repository.commit(&lexical, changes(database.connection()), attribution(), 10).unwrap();

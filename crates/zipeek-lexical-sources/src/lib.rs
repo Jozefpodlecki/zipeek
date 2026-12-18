@@ -28,7 +28,7 @@ pub use evidence::{
 pub use kaikki::{IndexManifest, IndexStatus};
 pub use provider::{LookupRequest, Provider};
 pub use remote::RemoteEnabled;
-pub use tools::{register_lookup_tool, register_observed_lookup_tool};
+pub use tools::{LookupEvent, register_lookup_tool, register_observed_lookup_tool};
 
 use kaikki::KaikkiIndex;
 use remote::RemoteSource;
@@ -44,6 +44,7 @@ struct Inner {
     lookup_gate: Arc<Semaphore>,
     indexing: AtomicBool,
     bytes_indexed: AtomicU64,
+    local_lookup_count: AtomicU64,
 }
 
 impl LexicalSources {
@@ -61,6 +62,7 @@ impl LexicalSources {
             lookup_gate: Arc::new(Semaphore::new(4)),
             indexing: AtomicBool::new(false),
             bytes_indexed: AtomicU64::new(0),
+            local_lookup_count: AtomicU64::new(0),
         }))
     }
 
@@ -91,6 +93,9 @@ impl LexicalSources {
                 kaikki,
                 taiwan_mandarin_enabled: this.0.taiwan_mandarin.enabled(),
                 shufa_enabled: this.0.shufa.enabled(),
+                local_lookup_count: this.0.local_lookup_count.load(Ordering::Relaxed),
+                taiwan_request_count: this.0.taiwan_mandarin.request_count(),
+                shufa_request_count: this.0.shufa.request_count(),
             })
         })
         .await
@@ -165,6 +170,7 @@ impl LexicalSources {
                         .as_ref()
                         .ok_or(SourceError::MissingSource)?;
                     let index = KaikkiIndex::open(path, &this.0.config.cache_dir.join("kaikki"))?;
+                    this.0.local_lookup_count.fetch_add(1, Ordering::Relaxed);
                     index.lookup(&query)
                 })
                 .await

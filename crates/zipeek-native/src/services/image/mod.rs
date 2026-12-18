@@ -5,6 +5,7 @@ mod model;
 
 pub use error::ImageError;
 pub use model::StoredImage;
+pub use zipeek_local_tls::service::ServiceHealth;
 
 #[derive(Default)]
 pub struct NativeImage;
@@ -14,7 +15,7 @@ impl NativeImage {
         Self
     }
 
-    pub async fn health(&self) -> Result<String, ImageError> {
+    pub async fn health(&self) -> Result<ServiceHealth, ImageError> {
         tokio::task::spawn_blocking(generation::health)
             .await
             .map_err(|_| ImageError::TaskFailed)?

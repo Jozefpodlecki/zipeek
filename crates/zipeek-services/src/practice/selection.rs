@@ -98,7 +98,8 @@ impl VocabularySelection {
     }
 
     pub async fn quiz_candidates(&self, repository: &PracticeRepository, seed: u64, visual: bool) -> Result<Vec<QuizWord>, DbError> {
-        let words = self.load_for_quiz(repository, Some(seed)).await?;
+        let words = if visual { self.load_for_visual_quiz(repository,seed).await? }
+            else { self.load_for_quiz(repository, Some(seed)).await? };
         if let Self::Composed { filters, words: explicit, combination: VocabularyCombination::Union } = self {
             let (explicit_words, dictionary_words): (Vec<_>, Vec<_>) = words.into_iter().partition(|word| explicit.contains(&word.id));
             let mut candidates = if explicit_words.is_empty() { Vec::new() } else {
@@ -111,6 +112,20 @@ impl VocabularySelection {
             return Ok(candidates);
         }
         repository.quiz_vocabulary(&words, self.filters(), seed, visual).await
+    }
+
+    pub async fn load_for_visual_quiz(&self, repository: &PracticeRepository, seed: u64) -> Result<Vec<Word>,DbError> {
+        let empty=BTreeSet::new();
+        match self {
+            Self::Words(ids) => repository.visual_words(None,Some(ids),&empty,seed).await,
+            Self::Dictionary(filters) => repository.visual_words(Some(filters),None,&empty,seed).await,
+            Self::Composed { filters,words,combination:VocabularyCombination::FilterCollections } => repository.visual_words(Some(filters),Some(words),&empty,seed).await,
+            Self::Composed { filters,words,combination:VocabularyCombination::Union } => {
+                let explicit=repository.visual_words(None,Some(words),&empty,seed).await?;
+                let dictionary=repository.visual_words(Some(filters),None,words,seed).await?;
+                Ok(append_unique(explicit,dictionary))
+            }
+        }
     }
 
     pub async fn load(&self, repository: &PracticeRepository, unique_meanings: bool, seed: Option<u64>) -> Result<Vec<Word>, DbError> {

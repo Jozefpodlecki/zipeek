@@ -2,6 +2,8 @@
 
 Status: partial R859 source implementation; acceptance pending.
 
+The assessed-image cutover is explicitly approved and coordinated with TODO-11 and the visual representation specification. It remains incomplete: native outcome-changing reassessment has a reproduced DuckDB foreign-key transaction blocker. Retain the existing image path until coordinated current reviewed-assessment admission, exact sense/representation transport, family compatibility and cache identity are implemented and accepted. Do not count existing gloss/POS eligibility as assessed-image implementation.
+
 Type, Character Builder and Word Mosaics use exact population loading, suitability and deduplication before the 128-candidate bound, prior assessed vocabulary counts and seeded ranking; ranked preparation avoids a second random offset. This does not cover all exercise paths or presentation-only exposure.
 
 ## Dependencies

@@ -13,7 +13,6 @@ use std::{
 use thread::JoinHandle;
 use zipeek_ai_client::ContextBudget;
 use zipeek_ai_client::*;
-use zipeek_ai_protocol::tool_calling::*;
 use zipeek_ai_tools::*;
 
 struct Reply {
@@ -78,6 +77,36 @@ async fn malformed_final_json_requests_a_constrained_tool_free_turn() {
 
 fn calls(ids: &[(&str, u32)]) -> Reply {
     Reply { body: json!({"choices":[{"message":{"role":"assistant","content":null,"tool_calls":ids.iter().map(|(id, value)| json!({"id":id,"type":"function","function":{"name":"lookup","arguments":json!({"id":value}).to_string()}})).collect::<Vec<_>>()},"finish_reason":"tool_calls"}]}).to_string(), content_type: "application/json" }
+}
+
+#[tokio::test]
+async fn unavailable_lookup_can_retry_and_only_success_is_reused() {
+    let (client, requests, worker) = server(vec![calls(&[("a", 1)]), calls(&[("b", 1)]), final_reply()]);
+    let attempts = Rc::new(Cell::new(0));
+    let counter = attempts.clone();
+    let mut registry = ToolRegistry::default();
+    registry.register_with_rejections(definition(), move |_| {
+        counter.set(counter.get() + 1);
+        let attempt = counter.get();
+        async move {
+            Ok(if attempt == 1 {
+                ToolOutcome::Unavailable(json!({"status":"unavailable"}))
+            } else {
+                ToolOutcome::Success(json!({"meaning":"recovered evidence"}))
+            })
+        }
+    }).unwrap();
+    let (_, cancellation) = ToolCancellation::new();
+    let result = ToolExecutor::new(client).run(request(&registry, ToolExecutionLimits::default()), cancellation,
+        tokio::time::sleep(Duration::from_secs(5)), parse_final).await.unwrap();
+    assert_eq!(attempts.get(), 2);
+    assert_eq!(result.tool_calls, 1);
+    assert_eq!(result.rejected_calls, 1);
+    requests.recv().unwrap();
+    requests.recv().unwrap();
+    let final_request = requests.recv().unwrap();
+    assert!(final_request["messages"].to_string().contains("recovered evidence"));
+    worker.join().unwrap();
 }
 
 fn final_reply() -> Reply {

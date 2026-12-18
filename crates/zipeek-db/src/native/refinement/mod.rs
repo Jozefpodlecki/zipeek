@@ -12,3 +12,5 @@ pub use visual::VisualResearch;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod constraint_tests;

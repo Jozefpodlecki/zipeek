@@ -16,7 +16,6 @@ use zipeek_ai_client::ResponseFormat;
 use zipeek_ai_client::ToolRole;
 use zipeek_ai_client::*;
 use zipeek_ai_protocol::tool_calling::validate_tools;
-use zipeek_ai_protocol::tool_calling::*;
 
 type Handler = Rc<dyn Fn(Value) -> LocalBoxFuture<'static, Result<ToolOutcome, AiClientError>>>;
 
@@ -613,6 +612,7 @@ where
         }
         messages.push(turn.message);
         for (id, name, arguments, dispatch) in pending {
+            let signature = (name.clone(), canonical_arguments(arguments.clone()).to_string());
             let outcome = match dispatch {
                 Ok(handler) => {
                     tracing::info!(tool = %name, argument_bytes = arguments.to_string().len(), "Executing tool");
@@ -625,8 +625,9 @@ where
                 }
                 Err(error) => ToolOutcome::Rejected(error),
             };
+            let unavailable = matches!(outcome, ToolOutcome::Unavailable(_));
             let outcome = match outcome {
-                ToolOutcome::Success(value) => {
+                ToolOutcome::Success(value) | ToolOutcome::Unavailable(value) => {
                     if ToolRejection::is_result(&value) {
                         return Err(AiClientError::Message(format!(
                             "tool {name} used reserved tool_error property in a successful result"
@@ -638,6 +639,8 @@ where
                             actual: size,
                             limit: limits.max_result_bytes,
                         })
+                    } else if unavailable {
+                        ToolOutcome::Unavailable(value)
                     } else {
                         ToolOutcome::Success(value)
                     }
@@ -646,6 +649,10 @@ where
             };
             let (value, success) = match outcome {
                 ToolOutcome::Success(value) => (value, true),
+                ToolOutcome::Unavailable(value) => {
+                    seen_requests.remove(&signature);
+                    (value, false)
+                }
                 ToolOutcome::Rejected(error) => {
                     if policy == CompletionPolicy::FinalText && !matches!(error, ToolRejection::RepeatedLookup) {
                         return Err(AiClientError::Message(format!(

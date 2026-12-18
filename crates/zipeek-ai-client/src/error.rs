@@ -122,7 +122,7 @@ impl AiClientError {
     pub fn class(&self) -> AiFailureClass {
         match self {
             Self::Provider(failure) => failure.class,
-            Self::Transport(source) if source.is_timeout() => AiFailureClass::Deadline,
+            Self::Transport(source) if source.is_timeout() => AiFailureClass::TransportTimeout,
             Self::Transport(source) if source.is_builder() => AiFailureClass::Permanent,
             Self::Transport(_) => AiFailureClass::Unavailable,
             Self::Cancelled => AiFailureClass::Cancelled,
@@ -188,5 +188,25 @@ mod tests {
             AiClientError::Provider(AiFailure::http(403, "denied")).class(),
             AiFailureClass::AuthenticationRequired
         );
+    }
+
+    #[tokio::test]
+    async fn transport_timeout_is_distinct_from_session_deadline_through_tool_context() {
+        use std::time::Duration;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let client = reqwest::Client::builder().timeout(Duration::from_millis(25)).build().unwrap();
+        let request = client.get(format!("http://{address}/")).send();
+        let (result, accepted) = tokio::join!(request, listener.accept());
+        let _socket = accepted.unwrap();
+        let error = AiClientError::ToolRound {
+            round: 2,
+            source: Box::new(request_error(result.unwrap_err())),
+        };
+        assert_eq!(error.class(), AiFailureClass::TransportTimeout);
+        assert!(error.failure().retryable());
+        assert!(error.to_string().contains("timeout=true"));
+        assert_eq!(AiClientError::Deadline.class(), AiFailureClass::Deadline);
+        assert_ne!(error.class(), AiClientError::Deadline.class());
     }
 }

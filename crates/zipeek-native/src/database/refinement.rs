@@ -1,6 +1,7 @@
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use zipeek_db::native::refinement::VisualResearch;
 use zipeek_db::refinement::*;
 
 use super::NativeDatabase;
@@ -119,6 +120,18 @@ impl NativeDatabase {
 
     pub async fn prepare_difficulty_refinement(&self) -> Result<(), RefinementError> {
         self.refinement(RefinementRequest::PrepareDifficulty).await.map(|_| ())
+    }
+    pub async fn prepare_visual_refinement(&self) -> Result<(), RefinementError> {
+        self.refinement(RefinementRequest::PrepareVisual).await.map(|_| ())
+    }
+
+    pub async fn visual_research(&self, claim: &Claim) -> Result<VisualResearch, RefinementError> {
+        self.refinement_result(RefinementRequest::VisualResearch { claim: claim.clone() }).await
+    }
+
+    pub async fn commit_visual_refinement(&self, claim: &Claim, input_sha256: String,
+        draft: VisualAssessmentDraft, attribution: Attribution, latency_ms: u64) -> Result<(), RefinementError> {
+        self.refinement(RefinementRequest::CommitVisual { claim: claim.clone(), input_sha256, draft, attribution, latency_ms }).await.map(|_| ())
     }
 
     pub async fn difficulty_research(&self, claim: &Claim) -> Result<DifficultyResearch, RefinementError> {

@@ -128,6 +128,14 @@ pub fn queue_summary(props: &Props) -> Html {
             if let Some(queue) = queue.filter(|_| initialized) {
                 if props.show_progress {
                     {QueueProgress::from_queue(queue).view()}
+                    if let Some(coverage) = &queue.visual_coverage {
+                        <p class="text-xs text-muted" data-refinement-visual-coverage="">
+                            {format!("Visual assessments: {} missing · {} current pending · {} current reviewed · {} stale ({} reviewed) · {} current representable · {} current non-representable · {} reviewed depiction links",
+                                grouped_count(coverage.missing),grouped_count(coverage.current_pending),grouped_count(coverage.current_reviewed),
+                                grouped_count(coverage.stale),grouped_count(coverage.stale_reviewed),grouped_count(coverage.current_representable),
+                                grouped_count(coverage.current_not_representable),grouped_count(coverage.reviewed_representation_links))}
+                        </p>
+                    }
                 }
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                     {for states.into_iter().map(|state| {

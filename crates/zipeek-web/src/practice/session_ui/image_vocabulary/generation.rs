@@ -2,12 +2,12 @@ use crate::platform::ai::AiRuntime;
 use crate::platform::ai::ai_failure_message;
 use zipeek_services::image::ImageService;
 
-use zipeek_core::Word;
+use zipeek_exercises::image_questions::VisualWord;
 use zipeek_exercises::image_questions::{
-    ImageQuestion, ImageQuestionMode, candidates_from_dictionary, prepare,
+    ImageQuestion, ImageQuestionMode, prepare_assessed as prepare,
 };
 
-use crate::shared::randomness::random_seed;
+
 use zipeek_ai_protocol::image_scene;
 use zipeek_services::image_generation;
 
@@ -18,7 +18,8 @@ pub struct GeneratedQuestion {
 }
 
 pub async fn generate(
-    words: &[Word],
+    words: &[VisualWord],
+    seed: u64,
     mode: ImageQuestionMode,
     api_url: &str,
     image: &ImageService,
@@ -26,9 +27,8 @@ pub async fn generate(
     mut progress: impl FnMut(&'static str, usize),
 ) -> Result<GeneratedQuestion, String> {
     progress("Preparing eligible HSK vocabulary", 0);
-    let candidates = candidates_from_dictionary(words);
-    let seed = random_seed()?;
-    let question = prepare(&candidates, mode, seed)
+    let candidates = words;
+    let question = prepare(candidates, mode, seed)
         .map_err(|error| format!("Cannot prepare visual vocabulary: {error}"))?;
     question.validate().map_err(|error| error.to_string())?;
 

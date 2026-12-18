@@ -15,6 +15,10 @@ struct ConfiguredSources {
 }
 
 impl NativeLexicalSources {
+    #[cfg(test)]
+    pub(crate) fn refinement_fixture(sources: LexicalSources, data_root: PathBuf) -> Self {
+        Self(Ok(ConfiguredSources { sources, data_root }))
+    }
     pub fn new(data_root: Result<PathBuf, String>) -> Self {
         let configured = (|| {
             let data_root = data_root?;

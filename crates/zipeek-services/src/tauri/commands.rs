@@ -11,7 +11,7 @@ use zipeek_db::resource_settings::*;
 use zipeek_db::sentence_bank::SentenceBankQuery;
 use zipeek_db::sentence_bank::*;
 use zipeek_db::word_sets::ReplaceWordSets;
-use zipeek_local_tls::service::ServiceStatus;
+use zipeek_local_tls::service::{ServiceStatus, ServiceHealth};
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
@@ -167,7 +167,7 @@ command!(AiComplete, "ai_complete", Value, String);
 command!(AiModels, "ai_models", Value, Vec<String>);
 command!(AiProbe, "ai_probe", Value, crate::ai::AiHealthReport);
 command!(RevealAiModel, "reveal_ai_model", (), ());
-command!(ImageHealth, "image_health", Value, String);
+command!(ImageHealth, "image_health", Value, ServiceHealth);
 command!(ImageGenerate, "image_generate", Value, Value);
 command!(Load, "load", (), ());
 command!(DatabaseOpen, "database_open", (), DatabaseInfo);

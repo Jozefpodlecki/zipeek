@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::watch;
 use tracing::{info, warn};
 use zipeek_ai_client::*;
+use zipeek_ai_protocol::failure::HTTP_COMPLETION_DEADLINE;
 use zipeek_db::refinement::*;
 
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
@@ -205,6 +206,10 @@ pub async fn run(
                         }
                     } else {
                         match error.class() {
+                            AiFailureClass::TransportTimeout => format!(
+                                "AI transport timeout (request budget {}s; session budget {}s; elapsed {}ms; attempt {}): {error}",
+                                HTTP_COMPLETION_DEADLINE.as_secs(), config.deadline_seconds, elapsed_ms(started), claim.attempt
+                            ),
                             AiFailureClass::Deadline => format!(
                                 "AI deadline exceeded (session budget {}s; elapsed {}ms; attempt {}): {error}",
                                 config.deadline_seconds,

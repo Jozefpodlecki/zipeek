@@ -2,10 +2,10 @@ use crate::platform::ai::ai_failure_message;
 use web_sys::console::info_1;
 use zipeek_ai_protocol::image_scene::{messages as image_scene_messages, validate_scene};
 use zipeek_application::practice::*;
-use zipeek_core::Word;
+use zipeek_exercises::image_questions::VisualWord;
 use zipeek_exercises::image_questions::{
-    ImageQuestionMode, ImageVocabularyOptions, candidates_from_dictionary,
-    prepare as prepare_image_question,
+    ImageQuestionMode, ImageVocabularyOptions,
+    prepare_assessed as prepare_image_question,
 };
 use zipeek_local_tls::IMAGE_URL;
 use zipeek_services::image::ImageService;
@@ -22,13 +22,13 @@ pub async fn generate(
     model: &str,
     image: &ImageService,
     preferences: &PreferencesService,
-    words: &[Word],
+    words: &[VisualWord],
     seed: u64,
     options: ImageVocabularyOptions,
     policy: GenerationRetryPolicy,
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
-    let candidates = candidates_from_dictionary(words);
+    let candidates = words;
     info_1(
         &format!(
             "[ai.scene] eligible_visual_words={} requested_choices={} depicted_subjects={}",
@@ -51,7 +51,7 @@ pub async fn generate(
     for attempt in 0..u64::from(policy.max_attempts()) {
         let attempt_seed = seed.wrapping_add(attempt.wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let question =
-            prepare_image_question(&candidates, ImageQuestionMode::Grid(options), attempt_seed)
+            prepare_image_question(candidates, ImageQuestionMode::Grid(options), attempt_seed)
                 .map_err(|error| {
                     format!(
                         "{error} ({} visual candidates from {} sampled words; {} choices required)",
@@ -125,6 +125,7 @@ pub async fn generate(
             .options
             .into_iter()
             .map(|choice| GeneratedImageChoice {
+            assessed: choice.assessed,
                 id: choice.id,
                 hanzi: choice.hanzi,
                 english: choice.english,

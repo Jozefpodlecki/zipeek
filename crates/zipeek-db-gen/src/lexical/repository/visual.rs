@@ -75,19 +75,22 @@ pub fn insert(connection: &Connection, dictionary: &Dictionary) -> Result<(), Le
     }
     for chunk in data.assessments.chunks(BULK_ROWS) {
         let mut assessments = Vec::new();
+        let mut results = Vec::new();
         let mut links = Vec::new();
         for assessment in chunk {
             let mut fields = row![id, version, assessment.entry_id.get(), assessment.sense_id.get(),
-                assessment.outcome as u32, &assessment.rationale, &assessment.input_sha256,
+                &assessment.rationale, &assessment.input_sha256,
                 !stale.contains(&assessment.sense_id)];
             fields.extend(provenance_fields(&assessment.provenance, assessment.review_status)?);
             assessments.push(fields);
+            results.push(row![id, version, assessment.sense_id.get(), assessment.outcome as u32]);
             for link in &assessment.representations {
                 links.push(row![id, version, assessment.sense_id.get(), &link.representation_id,
                     link.interpretation as u32, &link.rationale, link.rank, link.review_status]);
             }
         }
         insert_rows(connection, "visual_assessments", &assessments)?;
+        insert_rows(connection, "visual_assessment_results", &results)?;
         insert_rows(connection, "visual_assessment_representations", &links)?;
     }
     Ok(())

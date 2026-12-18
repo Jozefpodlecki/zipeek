@@ -4,7 +4,7 @@ use super::error::CommandError;
 use zipeek_native::services::image::*;
 
 #[command]
-pub async fn image_health(service: State<'_, NativeImage>) -> Result<String, CommandError> {
+pub async fn image_health(service: State<'_, NativeImage>) -> Result<ServiceHealth, CommandError> {
     Ok(service.health().await?)
 }
 

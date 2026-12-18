@@ -56,10 +56,22 @@ pub async fn generate_contextual(
     generate(image, api_url, prompt).await.map(Some)
 }
 
-#[derive(serde::Deserialize)]
-struct ImageHealth {
-    status: String,
-    backend: String,
+use zipeek_local_tls::service::{ServiceHealth, ServiceKind};
+
+pub(super) async fn renderer_identity(image: &ImageService, api_url: &str) -> Result<String,String> {
+    let health=if image.desktop_mode() {
+        image.health_profile().await.map_err(|error| error.to_string())?
+    } else {
+        let base=validate_api_url(api_url).map_err(str::to_owned)?;
+        let response=Request::get(&format!("{base}/health")).send().await.map_err(|error|error.to_string())?;
+        if !response.ok() { return Err(format!("Image service health check returned HTTP {}",response.status())); }
+        response.json::<ServiceHealth>().await.map_err(|error|error.to_string())?
+    };
+    if !health.is_ready_for(ServiceKind::Image) { return Err("Image service is not ready or compatible".into()); }
+    describe_backend(&health.backend)?;
+    // Each image backend loads its model and generation settings once at startup.
+    // The service instance partitions these immutable configurations conservatively.
+    Ok(format!("image-renderer-v1:{}:{}:{}:512x512",health.backend,health.identity.version,health.identity.instance_id.as_str()))
 }
 
 pub fn describe_backend(backend: &str) -> Result<String, String> {
@@ -88,11 +100,11 @@ pub(super) async fn require_image_backend(
                 response.status()
             ));
         }
-        let health: ImageHealth = response
+        let health: ServiceHealth = response
             .json()
             .await
             .map_err(|error| format!("Invalid image service health response: {error}"))?;
-        if health.status != "ok" {
+        if !health.is_ready_for(ServiceKind::Image) {
             return Err("Image service is not ready".into());
         }
         health.backend

@@ -66,16 +66,19 @@ fn question() -> ImageQuestion {
         mode: ImageQuestionMode::SelectAll,
         options: vec![
             VisualWord {
+            assessed: None,
                 id: 1,
                 hanzi: "猫".into(),
                 english: "cat".into(),
             },
             VisualWord {
+            assessed: None,
                 id: 2,
                 hanzi: "狗".into(),
                 english: "dog".into(),
             },
             VisualWord {
+            assessed: None,
                 id: 3,
                 hanzi: "车".into(),
                 english: "car".into(),

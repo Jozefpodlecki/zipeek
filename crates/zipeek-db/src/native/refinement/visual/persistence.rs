@@ -113,16 +113,22 @@ impl RefinementRepository<'_> {
         let sense_id = assessment.sense_id.get();
         if replace {
             self.execute(sql::DELETE_PENDING_LINKS, QueryParameters::new(&[method, &version, &sense_id]))?;
-            self.execute(sql::REPLACE_PENDING, QueryParameters::new(&[
+            self.execute(sql::REPLACE_OUTCOME, QueryParameters::new(&[
                 method, &version, &sense_id, &(assessment.outcome as u32),
+            ]))?;
+            self.execute(sql::REPLACE_PENDING, QueryParameters::new(&[
+                method, &version, &sense_id,
                 &assessment.rationale, &assessment.input_sha256, &model.provider, &model.model,
                 &proposal.proposal_sha256,
             ]))?;
         } else {
             self.execute(sql::INSERT_ASSESSMENT, QueryParameters::new(&[
                 method, &version, &assessment.entry_id.get(), &sense_id,
-                &(assessment.outcome as u32), &assessment.rationale, &assessment.input_sha256,
+                &assessment.rationale, &assessment.input_sha256,
                 &model.provider, &model.model, &proposal.proposal_sha256,
+            ]))?;
+            self.execute(sql::INSERT_RESULT, QueryParameters::new(&[
+                method, &version, &sense_id, &(assessment.outcome as u32),
             ]))?;
         }
         for link in &assessment.representations {

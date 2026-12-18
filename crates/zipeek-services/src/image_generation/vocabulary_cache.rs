@@ -10,12 +10,15 @@ pub struct VocabularyImageRequest {
     pub entry_id: i32,
     pub sense_id: u32,
     pub prompt: String,
+    pub representation_id: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct CacheKey {
     endpoint: String,
     request: VocabularyImageRequest,
+    renderer_identity: String,
+    purpose: VocabularyImageAdmission,
 }
 
 impl CacheKey {
@@ -23,6 +26,8 @@ impl CacheKey {
         image: &ImageService,
         endpoint: &str,
         request: &VocabularyImageRequest,
+        renderer_identity: String,
+        purpose: VocabularyImageAdmission,
     ) -> Result<Self, ImageGenerationError> {
         let endpoint = if image.desktop_mode() {
             DEFAULT_URL
@@ -32,6 +37,8 @@ impl CacheKey {
         Ok(Self {
             endpoint: endpoint.to_owned(),
             request: request.clone(),
+            renderer_identity,
+            purpose,
         })
     }
 }
@@ -58,7 +65,7 @@ impl VocabularyImageCache {
 
     pub(crate) fn forget(&mut self, key: &CacheKey, url: &str) {
         self.0
-            .retain(|(candidate, cached)| candidate != key || cached != url);
+            .retain(|(candidate, cached)| candidate.endpoint != key.endpoint || candidate.request != key.request || cached != url);
     }
 }
 
@@ -75,7 +82,12 @@ pub async fn resolve_vocabulary(
     admission: VocabularyImageAdmission,
     refresh: bool,
 ) -> Result<Option<String>, ImageGenerationError> {
-    let key = CacheKey::new(image, endpoint, request)?;
+    let renderer=match super::renderer_identity(image,endpoint).await {
+        Ok(identity)=>identity,
+        Err(_) if admission==VocabularyImageAdmission::Optional=>return Ok(None),
+        Err(error)=>return Err(ImageGenerationError::Unavailable(error)),
+    };
+    let key = CacheKey::new(image, endpoint, request,renderer,admission)?;
     if !refresh {
         if let Some(url) = image.cached_vocabulary_image(&key) {
             return Ok(Some(url));
@@ -101,7 +113,7 @@ pub fn forget_vocabulary_image(
     request: &VocabularyImageRequest,
     url: &str,
 ) {
-    if let Ok(key) = CacheKey::new(image, endpoint, request) {
+    if let Ok(key) = CacheKey::new(image, endpoint, request,String::new(),VocabularyImageAdmission::Essential) {
         image.forget_vocabulary_image(&key, url);
     }
 }
@@ -113,7 +125,10 @@ mod tests {
     fn key(sense_id: u32) -> CacheKey {
         CacheKey {
             endpoint: DEFAULT_URL.to_owned(),
+            renderer_identity: "fixture-renderer".into(),
+            purpose: VocabularyImageAdmission::Essential,
             request: VocabularyImageRequest {
+                representation_id: None,
                 entry_id: 1,
                 sense_id,
                 prompt: "apple".to_owned(),

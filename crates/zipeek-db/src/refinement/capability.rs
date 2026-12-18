@@ -50,7 +50,7 @@ impl RefinementCapability {
     }
 
     pub const fn implemented(self) -> bool {
-        matches!(self, Self::Lexical | Self::Difficulty)
+        matches!(self, Self::Lexical | Self::Difficulty | Self::VisualRepresentation)
     }
 
     const fn prefix(self) -> &'static str {
@@ -193,9 +193,10 @@ mod tests {
             RefinementCapability::Lexical,
             RefinementCapability::Lexical
         ]));
-        assert!(!RefinementCapability::valid_selection(&[
+        assert!(RefinementCapability::valid_selection(&[
             RefinementCapability::VisualRepresentation
         ]));
+        assert!(!RefinementCapability::valid_selection(&[RefinementCapability::Examples]));
     }
 
     #[test]

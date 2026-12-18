@@ -116,6 +116,7 @@ pub fn candidates_from_dictionary(words: &[Word]) -> Vec<VisualWord> {
         .filter_map(|word| {
             let english = visual_name(word.english.as_deref()?)?;
             Some(VisualWord {
+            assessed: None,
                 id: word.id.as_i32(),
                 hanzi: word.simplified.clone(),
                 english,
@@ -166,9 +167,13 @@ pub(super) fn eligible_words(words: &[VisualWord]) -> Result<Vec<VisualWord>, Im
                 return None;
             }
             Some(VisualWord {
+            assessed: word.assessed.clone(),
                 id: word.id,
                 hanzi: word.hanzi.trim().to_owned(),
-                english: visual_name(&word.english)?,
+                english: if let Some(visual) = &word.assessed {
+                    if !visual.standalone() || word.english.trim().is_empty() || word.english.chars().count() > 160 { return None; }
+                    word.english.trim().to_owned()
+                } else { visual_name(&word.english)? },
             })
         })
         .collect::<Vec<_>>();

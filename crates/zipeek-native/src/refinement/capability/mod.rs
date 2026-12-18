@@ -1,5 +1,6 @@
 mod difficulty;
 mod lexical;
+mod visual;
 
 use super::{NativeRefinement, RunOptions, session};
 use tokio::sync::watch;
@@ -34,12 +35,18 @@ pub async fn prepare(
             return Ok(None);
         }
     }
+    if config.enabled_capabilities.contains(&RefinementCapability::VisualRepresentation) {
+        worker.event("initializing", "Reconciling missing and stale sense visual assessments");
+        worker.0.database.prepare_visual_refinement().await?;
+        if *cancel.borrow() { return Ok(None); }
+    }
     Ok(Some(PreparedCapabilities { lexical_sources }))
 }
 
 pub enum Proposal {
     Lexical(session::Proposal),
     Difficulty(difficulty::Proposal),
+    Visual(visual::Proposal),
 }
 
 pub struct Settlement {
@@ -69,6 +76,7 @@ pub async fn research(
         RefinementCapability::Difficulty => {
             difficulty::research(worker, client, config, claim, options).await.map(Proposal::Difficulty)
         }
+        RefinementCapability::VisualRepresentation => visual::research(worker, client, config, claim, options).await.map(Proposal::Visual),
         _ => Err(AiClientError::Message(
             "Refinement capability has no execution contract".into(),
         )),
@@ -88,6 +96,7 @@ pub async fn settle(
         (RefinementCapability::Difficulty, Proposal::Difficulty(proposal)) => {
             difficulty::settle(worker, claim, proposal, latency_ms).await
         }
+        (RefinementCapability::VisualRepresentation, Proposal::Visual(proposal)) => visual::settle(worker, claim, proposal, latency_ms).await,
         _ => Err(RefinementError::Invalid(
             "Proposal capability does not match claim".into(),
         )),

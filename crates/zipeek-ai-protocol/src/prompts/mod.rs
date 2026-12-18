@@ -18,3 +18,4 @@ pub mod phrase_builder;
 pub mod difficulty_assessment;
 
 pub mod visual_representation;
+pub mod image_scene;

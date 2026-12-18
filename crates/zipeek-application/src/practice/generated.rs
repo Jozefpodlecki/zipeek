@@ -17,6 +17,8 @@ pub struct GeneratedImageChoice {
     pub id: i32,
     pub hanzi: String,
     pub english: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assessed: Option<zipeek_exercises::image_questions::AssessedVisual>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]

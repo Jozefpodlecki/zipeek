@@ -1,6 +1,7 @@
 mod activity;
 mod capability_select;
 mod configuration;
+mod run_configuration;
 mod controller;
 mod errors;
 mod events;
@@ -25,6 +26,7 @@ mod tabs;
 use crate::platform::ai::use_ai_runtime;
 use errors::DiagnosticIssue;
 use provider::use_refinement_task;
+use run_configuration::{RunConfiguration, RunConfigurationAction};
 use web_sys::{HtmlElement, HtmlInputElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -44,12 +46,6 @@ const FIELD: &str = "min-h-9 rounded-lg border border-line bg-surface px-3 text-
 fn field_change(value: UseStateHandle<String>) -> Callback<InputEvent> {
     Callback::from(move |event: InputEvent| {
         value.set(event.target_unchecked_into::<HtmlInputElement>().value())
-    })
-}
-
-fn number_change(value: UseStateHandle<String>) -> Callback<Option<u32>> {
-    Callback::from(move |next: Option<u32>| {
-        value.set(next.map(|number| number.to_string()).unwrap_or_default())
     })
 }
 
@@ -83,60 +79,37 @@ pub fn refinement_diagnostics() -> Html {
     let visited = use_state_eq(|| Tab::Activity.bit());
     let report_error = task.error_callback();
     let clear_issue = task.clear_issue_callback();
-    let context_tokens = use_state_eq(|| "20000".to_owned());
-    let deadline_seconds = use_state_eq(|| DEFAULT_REFINEMENT_DEADLINE_SECONDS.to_string());
-    let capabilities = use_state_eq(|| vec![RefinementCapability::Lexical]);
+    let run_config = use_reducer_eq(RunConfiguration::default);
     let on_capability = {
-        let capabilities = capabilities.clone();
-        Callback::from(move |(capability, enabled): (RefinementCapability, bool)| {
-            if !capability.implemented() { return; }
-            capabilities.set(RefinementCapability::ALL.into_iter().filter(|candidate| {
-                if *candidate == capability { enabled } else { capabilities.contains(candidate) }
-            }).collect());
+        let state = run_config.clone();
+        Callback::from(move |(capability, enabled)| {
+            state.dispatch(RunConfigurationAction::Capability(capability, enabled));
         })
     };
     let start = {
         let task = task.clone();
         let tab = tab.clone();
         let activity_target = activity_target.clone();
-        let tokens = context_tokens.clone();
-        let deadline = deadline_seconds.clone();
-        let capabilities = capabilities.clone();
+        let run_config = run_config.clone();
         let config = config.clone();
         let ai = ai.clone();
         let report_error = report_error.clone();
         Callback::from(move |_: MouseEvent| {
-            if !RefinementCapability::valid_selection(&capabilities) {
-                return;
-            }
-            let Ok(context_tokens) = tokens.parse::<u32>() else {
-                report_error.emit(DiagnosticIssue::new(
-                    "REFINEMENT_ACTION",
-                    "Invalid context window",
-                    "Enter a valid context window".into(),
-                ));
-                return;
+            let (context_tokens, deadline_seconds) = match run_config.validate() {
+                Ok(values) => values,
+                Err(reason) => {
+                    report_error.emit(DiagnosticIssue::new(
+                        "REFINEMENT_ACTION",
+                        "Invalid refinement configuration",
+                        reason.into(),
+                    ));
+                    return;
+                }
             };
-            if !(4096..=131072).contains(&context_tokens) {
-                report_error.emit(DiagnosticIssue::new(
-                    "REFINEMENT_ACTION",
-                    "Invalid context window",
-                    "Context window must be between 4096 and 131072 tokens".into(),
-                ));
-                return;
-            }
-            let Ok(deadline_seconds) = deadline.parse::<u32>() else {
-                return;
-            };
-            if !(MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS)
-                .contains(&deadline_seconds)
-            {
-                return;
-            }
             activity_target.set(None);
             tab.set(Tab::Activity);
             task.start(WorkerConfig {
-                enabled_capabilities: (*capabilities).clone(),
+                enabled_capabilities: run_config.capabilities.clone(),
                 endpoint: config.url.clone(),
                 model: config.model.clone(),
                 key: ai.key_for_endpoint(&config.url),
@@ -185,25 +158,14 @@ pub fn refinement_diagnostics() -> Html {
         Some("Checking dictionary availability.")
     } else if !available {
         Some("The development dictionary is not available.")
-    } else if !RefinementCapability::valid_selection(&capabilities) {
-        Some("Select an implemented refinement capability in Configuration.")
     } else if config.model.trim().is_empty() {
         Some("Select an AI model in Settings before starting.")
     } else if config.model.len() > 256 {
         Some("The configured AI model name exceeds 256 bytes.")
     } else if config.url.trim().is_empty() {
         Some("Configure an AI endpoint in Settings before starting.")
-    } else if !context_tokens
-        .parse::<u32>()
-        .is_ok_and(|value| (4096..=131072).contains(&value))
-    {
-        Some("Set a context window between 4096 and 131072 tokens in Configuration.")
-    } else if !deadline_seconds.parse::<u32>().is_ok_and(|value| {
-        (MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS).contains(&value)
-    }) {
-        Some("Set an AI execution deadline between 60 and 1800 seconds in Configuration.")
     } else {
-        None
+        run_config.validate().err()
     };
     let can_start = !active && pending.is_none() && blocker.is_none();
     let can_stop = view.can_stop();
@@ -341,9 +303,15 @@ pub fn refinement_diagnostics() -> Html {
             }
             if *tab == Tab::Configuration {
                 <configuration::ConfigurationPanel endpoint={config.url.clone()} model={config.model.clone()}
-                    tokens={context_tokens.parse::<u32>().ok()} oninput={number_change(context_tokens.clone())}
-                    deadline={deadline_seconds.parse::<u32>().ok()} on_deadline={number_change(deadline_seconds.clone())}
-                    capabilities={(*capabilities).clone()} on_capability={on_capability.clone()}
+                    tokens={run_config.context_tokens} oninput={{
+                        let state = run_config.clone();
+                        Callback::from(move |value| state.dispatch(RunConfigurationAction::ContextTokens(value)))
+                    }}
+                    deadline={run_config.deadline_seconds} on_deadline={{
+                        let state = run_config.clone();
+                        Callback::from(move |value| state.dispatch(RunConfigurationAction::DeadlineSeconds(value)))
+                    }}
+                    capabilities={run_config.capabilities.clone()} on_capability={on_capability.clone()}
                     disabled={active || pending.is_some() || poll_error.is_some()} />
                 if let Some(reason) = blocker.filter(|_| !active && pending.is_none()) {
                     <p role="status" class="text-sm text-muted">{reason}</p>

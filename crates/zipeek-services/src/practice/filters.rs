@@ -33,6 +33,26 @@ fn ordered_query() -> SelectQuery {
 }
 
 impl PracticeRepository {
+    pub(super) async fn visual_words(&self, filters: Option<&DictionaryFilters>,
+        ids: Option<&BTreeSet<WordId>>, exclusions: &BTreeSet<WordId>, seed: u64) -> Result<Vec<Word>,DbError> {
+        if ids.is_some_and(BTreeSet::is_empty) { return Ok(Vec::new()); }
+        let mut query=if let Some(filters)=filters { filtered_query(filters)? } else { SelectQuery::from_table(LexicalEntries::BROWSE) };
+        if let Some(ids)=ids {
+            query.filter(LexicalEntries::BROWSE_ID.in_values(ids.iter().map(|id| json!(id.as_i32()))));
+        }
+        if !exclusions.is_empty() {
+            query.filter(LexicalEntries::BROWSE_ID.not_in_values(exclusions.iter().map(|id| json!(id.as_i32()))));
+        }
+        let empty=BTreeSet::new();
+        let categories=json!(filters.map_or(&empty,|filters| &filters.categories)).to_string();
+        let pos=json!(filters.map_or(&empty,|filters| &filters.parts_of_speech)).to_string();
+        query.filter(SqlFragment::new(assessed_visual_entry_membership_sql(),[json!(categories),json!(categories),json!(pos),json!(pos)]));
+        query.order_by(SqlFragment::new(SEEDED_SAMPLE_ORDER,[json!(seed.to_string())]));
+        query.order_by(LexicalEntries::BROWSE_ID.asc());
+        query.limit(zipeek_exercises::image_questions::ASSESSED_VISUAL_SEARCH_LIMIT as u32);
+        self.eligible_words(query).await
+    }
+
     async fn eligible_words(&self, query: SelectQuery) -> Result<Vec<Word>, DbError> {
         let statement = eligible_query(query).select("w.*");
         self.0

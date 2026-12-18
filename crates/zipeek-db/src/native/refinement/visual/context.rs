@@ -8,13 +8,16 @@ use crate::native::QueryParameters;
 use super::super::{NativeRefinementError, RefinementRepository, error::invalid, sql as refinement_sql};
 use super::sql;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, Deserialize)]
 pub struct VisualResearch {
     pub entry: LexicalEntry,
     pub methodology: VisualMethodology,
     pub input_sha256: String,
     pub revision: u64,
     pub existing: Option<VisualAssessmentDetails>,
+    pub input: serde_json::Value,
+    pub discovery: serde_json::Value,
+    pub family_ids: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -105,7 +108,26 @@ impl RefinementRepository<'_> {
         if let Some(assessment) = &mut existing {
             assessment.input_current = assessment.input_sha256 == input_sha256;
         }
-        Ok(VisualResearch { entry, methodology, input_sha256, revision, existing })
+        let input = VisualInput::from_entry(&entry, sense_id, &methodology, normalize_pronunciation)?;
+        let mut families = std::collections::BTreeMap::new();
+        for term in input.family_search_text().split_whitespace().filter(|word| word.chars().count() >= 3).take(4) {
+            let query = VisualFamilySearch::new(term).map_err(invalid)?;
+            for family in self.read_visual_records::<VisualFamily>(&visual_family_search_sql(), QueryParameters::new(&[&query.text(), &(VISUAL_FAMILY_SEARCH_LIMIT as u32)]))? {
+                if families.len() < VISUAL_FAMILY_SEARCH_LIMIT {
+                    families.insert(family.family_id.clone(), family);
+                }
+            }
+        }
+        let ids = serde_json::to_string(&families.keys().collect::<Vec<_>>())?;
+        let representations = self.read_visual_records(&visual_representations_by_id_sql(),
+            QueryParameters::new(&[&serde_json::to_string(&self.read::<serde_json::Value>(
+                sql::DISCOVER_SUBJECT_IDS, QueryParameters::new(&[&ids]))?.iter()
+                .filter_map(|row| row["representation_id"].as_str()).collect::<Vec<_>>())?]))?;
+        let registry = VisualDataset { methodology: methodology.clone(), families: families.into_values().collect(), representations, assessments: Vec::new() };
+        let discovered = registry.discover(&input)?;
+        let family_ids = discovered.families.iter().map(|family| family.family_id.to_owned()).collect();
+        let discovery = serde_json::to_value(&discovered)?;
+        Ok(VisualResearch { entry, methodology, input_sha256, revision, existing, input: serde_json::to_value(&input)?, discovery, family_ids })
     }
 
 }

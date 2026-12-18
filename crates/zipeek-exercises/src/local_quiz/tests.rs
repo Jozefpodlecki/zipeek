@@ -6,6 +6,7 @@ use super::*;
 fn words() -> Vec<QuizWord> {
     (1..=10)
         .map(|id| QuizWord {
+            assessed: None,
             id,
             hanzi: format!("字{id}"),
             meaning: format!("meaning {id}"),
@@ -97,6 +98,10 @@ fn every_quiz_format_presents_the_approved_prompt_and_option_fields() {
                 word.meaning = meaning.into();
                 word.sense_id = Some(1);
                 word.parts_of_speech = vec!["noun".into()];
+                word.assessed = Some(AssessedVisual {
+                    sense_id: 1, representation_id: format!("{:064x}", word.id), subject: meaning.into(),
+                    family_ids: vec![format!("{:064x}",word.id+1000)], contextual: false,
+                });
             }
         }
         let round = prepare_for_format(&candidates, 41, format).unwrap();
@@ -330,6 +335,10 @@ fn required_media_respects_direction_and_visual_senses() {
         word.meaning = meaning.into();
         word.sense_id = Some(1);
         word.parts_of_speech = vec!["noun".into()];
+                word.assessed = Some(AssessedVisual {
+                    sense_id: 1, representation_id: format!("{:064x}", word.id), subject: meaning.into(),
+                    family_ids: vec![format!("{:064x}",word.id+1000)], contextual: false,
+                });
     }
     let image_to_audio =
         prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceImageAudio, 3)

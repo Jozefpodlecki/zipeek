@@ -23,6 +23,7 @@ fn words() -> Vec<VisualWord> {
         .into_iter()
         .enumerate()
         .map(|(index, (hanzi, english))| VisualWord {
+            assessed: None,
             id: index as i32 + 1,
             hanzi: hanzi.to_owned(),
             english: english.to_owned(),
@@ -203,6 +204,7 @@ fn ineligible_overlong_hanzi_cannot_enter_image_question() {
 fn configured_grid_sizes_and_answer_counts_are_deterministic() {
     let pool = (1..=24)
         .map(|id| VisualWord {
+            assessed: None,
             id,
             hanzi: format!("字{id}"),
             english: format!("object {}", char::from(b'a' + (id - 1) as u8)),
@@ -260,11 +262,13 @@ fn nonvisual_idioms_and_abstract_concepts_are_not_picture_answers() {
 fn confusable_targets_and_distractors_are_not_selected_together() {
     let mut pool = words();
     pool.push(VisualWord {
+            assessed: None,
         id: 99,
         hanzi: "小狗".into(),
         english: "puppy".into(),
     });
     pool.push(VisualWord {
+            assessed: None,
         id: 100,
         hanzi: "小猫".into(),
         english: "kitten".into(),

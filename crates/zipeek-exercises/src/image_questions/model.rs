@@ -3,6 +3,29 @@ use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
+pub const ASSESSED_VISUAL_SEARCH_LIMIT: usize = 512;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AssessedVisual {
+    pub sense_id: u32,
+    pub representation_id: String,
+    pub subject: String,
+    pub family_ids: Vec<String>,
+    pub contextual: bool,
+}
+
+impl AssessedVisual {
+    pub fn standalone(&self) -> bool {
+        let checksum=|value: &str| value.len()==64 && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+        self.sense_id > 0 && !self.contextual && checksum(&self.representation_id)
+            && !self.subject.trim().is_empty() && self.subject.chars().count() <= 240
+            && self.subject.split_whitespace().collect::<Vec<_>>().join(" ")==self.subject
+            && !self.subject.chars().any(char::is_control) && !self.family_ids.is_empty()
+            && self.family_ids.len()<=16 && self.family_ids.iter().all(|id| checksum(id))
+            && self.family_ids.iter().collect::<BTreeSet<_>>().len()==self.family_ids.len()
+    }
+}
 
 use serde::{Deserialize, Serialize};
 
@@ -11,6 +34,13 @@ pub struct VisualWord {
     pub id: i32,
     pub hanzi: String,
     pub english: String,
+    pub assessed: Option<AssessedVisual>,
+}
+
+impl VisualWord {
+    pub fn subject(&self) -> &str {
+        self.assessed.as_ref().map_or(self.english.as_str(), |visual| visual.subject.as_str())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -92,6 +122,7 @@ pub enum ImageQuestionError {
     DuplicateWordId,
     InvalidSelection,
     InvalidQuestion,
+    SearchBudgetExhausted,
 }
 
 impl Display for ImageQuestionError {
@@ -103,6 +134,7 @@ impl Display for ImageQuestionError {
             Self::DuplicateWordId => "The selected vocabulary contains duplicate word identifiers",
             Self::InvalidSelection => "Select valid picture answers before checking",
             Self::InvalidQuestion => "Generated image question is not internally consistent",
+            Self::SearchBudgetExhausted => "Visual choice search reached its limit; the dictionary may contain further compatible depictions",
         };
         f.write_str(text)
     }

@@ -108,7 +108,9 @@ impl RefinementRepository<'_> {
         let states = queue_counts(aggregate);
         let totals = self.one(sql::JOB_TOTALS, QueryParameters::EMPTY)?;
         let difficulty_coverage = self.difficulty_coverage()?;
-        Ok(json!({"available":true,"initialized":true,"states":states,"capability_states":capability_states,"totals":totals,"difficulty_coverage":difficulty_coverage}))
+        let visual_rows: Vec<crate::dictionary::VisualCoverage> = crate::dictionary::decode_visual_rows(self.read(crate::dictionary::VISUAL_COVERAGE_SQL, QueryParameters::new(&[&zipeek_data_protocol::visual::VISUAL_METHODOLOGY_ID, &zipeek_data_protocol::visual::VISUAL_METHODOLOGY_VERSION]))?)?;
+        let visual_coverage = visual_rows.into_iter().next();
+        Ok(json!({"available":true,"initialized":true,"states":states,"capability_states":capability_states,"totals":totals,"difficulty_coverage":difficulty_coverage,"visual_coverage":visual_coverage}))
     }
 
     pub(super) fn history(&self, request: HistoryRequest) -> Result<Value, NativeRefinementError> {

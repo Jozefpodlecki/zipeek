@@ -38,6 +38,9 @@ pub struct VisualCoverage {
     pub stale: u64,
     pub missing: u64,
     pub reviewed_representation_links: u64,
+    pub current_representable: u64,
+    pub current_not_representable: u64,
+    pub stale_reviewed: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]

@@ -1,6 +1,7 @@
 mod context;
 mod persistence;
 mod sql;
+mod queue;
 
 pub use context::VisualResearch;
 
@@ -41,6 +42,7 @@ impl RefinementRepository<'_> {
                 ]))?;
             }
         }
+        self.reconcile_visual_jobs(Some(entry_id.get()))?;
         Ok(())
     }
 }

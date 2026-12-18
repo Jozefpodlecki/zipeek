@@ -21,7 +21,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_exercises::image_questions::ImageQuestionMode;
 
-use crate::dictionary::use_word_query_service;
+use crate::shared::randomness::random_seed;
 use generation_status::GenerationStatus;
 use mode_selector::ModeSelector;
 use page_actions::PageActions;
@@ -31,7 +31,6 @@ use state::{Action, ImageVocabularyState};
 
 #[function_component(ImageVocabularyPage)]
 pub fn image_vocabulary_page() -> Html {
-    let word_queries = use_word_query_service();
     let practice = use_practice_repository();
     let cap_ai = use_ai_runtime();
     let cap_native_image = use_native_image();
@@ -46,7 +45,6 @@ pub fn image_vocabulary_page() -> Html {
     let active = use_mut_ref(|| 0u64);
 
     {
-        let word_queries = word_queries.clone();
         let practice = practice.clone();
         let image_server = image_server.clone();
         let image = image.clone();
@@ -70,12 +68,14 @@ pub fn image_vocabulary_page() -> Html {
                 let generation_session = session.clone();
                 spawn_local(async move {
                     let result = async {
-                        let words = source.load(&word_queries, &practice).await?;
+                        let seed=random_seed()?;
+                        let words = source.load(&practice,seed).await?;
                         if !pending.get() || *generation_active.borrow() != ticket {
                             return Err("Generation superseded".to_owned());
                         }
                         generation::generate(
                             &words,
+                            seed,
                             mode,
                             &image_server,
                             &image,

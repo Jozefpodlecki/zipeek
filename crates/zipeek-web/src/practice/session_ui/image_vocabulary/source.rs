@@ -1,11 +1,12 @@
 use zipeek_services::practice::PracticeRepository;
-use zipeek_exercises::practice_draft::HskBand;
+use zipeek_exercises::practice_draft::{HskBand,DictionaryFilters};
 
 use std::collections::{BTreeSet, HashMap};
 
-use zipeek_core::*;
+use zipeek_core::WordId;
+use zipeek_exercises::image_questions::VisualWord;
 
-use crate::dictionary::WordQueryService;
+
 use zipeek_application::practice::*;
 use zipeek_services::practice::VocabularySelection;
 
@@ -72,41 +73,20 @@ impl ImageSource {
         Self::Hsk { standard, level }
     }
 
-    pub async fn load(
-        &self,
-        words: &WordQueryService,
-        practice: &PracticeRepository,
-    ) -> Result<Vec<Word>, String> {
-        if let Self::Invalid(message) = self {
-            return Err(message.clone());
-        }
-        match self {
-            Self::Invalid(message) => Err(message.clone()),
-            Self::Composed(selection) => selection.load(practice, false, None).await.map_err(|error| error.to_string()),
-            Self::Hsk { standard, level } => words
-                .game_words_for_hsk(*standard, *level)
-                .await
-                .map_err(|error| error.to_string()),
-            Self::Filters(encoded) => {
-                let filters = decode_vocabulary_filter(encoded)?;
-                practice
-                    .practice_eligible_words_for_filters(&filters, 128, None, &BTreeSet::new())
-                    .await
-                    .map_err(|error| error.to_string())
+    pub async fn load(&self, practice:&PracticeRepository,seed:u64)->Result<Vec<VisualWord>,String> {
+        let selection=match self {
+            Self::Invalid(message)=>return Err(message.clone()),
+            Self::Composed(selection)=>selection.clone(),
+            Self::Hsk { standard,level }=>VocabularySelection::Dictionary(DictionaryFilters {
+                hsk:BTreeSet::from([HskBand::new(*standard,*level).map_err(|_|"Invalid HSK band".to_owned())?]),
+                categories:BTreeSet::new(),parts_of_speech:BTreeSet::new(),
+            }),
+            Self::Filters(encoded)=>VocabularySelection::Dictionary(decode_vocabulary_filter(encoded)?),
+            Self::WordSet(ids)=>{
+                if ids.is_empty() { return Err("The selected Word Set contains no words".into()); }
+                VocabularySelection::Words(ids.iter().map(|id|WordId::try_from(i64::from(*id)).map_err(|error|error.to_string())).collect::<Result<BTreeSet<_>,_>>()?)
             }
-            Self::WordSet(ids) => {
-                if ids.is_empty() {
-                    return Err("The selected Word Set contains no words".to_owned());
-                }
-                let ids = ids
-                    .iter()
-                    .map(|id| WordId::try_from(i64::from(*id)).map_err(|error| error.to_string()))
-                    .collect::<Result<BTreeSet<_>, _>>()?;
-                practice
-                    .practice_eligible_words_by_ids(&ids)
-                    .await
-                    .map_err(|error| error.to_string())
-            }
-        }
+        };
+        Ok(selection.quiz_candidates(practice,seed,true).await.map_err(|error|error.to_string())?.into_iter().map(|word|word.into_visual_word()).collect())
     }
 }

@@ -116,6 +116,7 @@ pub fn insert_difficulty(
     let methodology = data.vocabulary_methodology()?;
     for chunk in data.assessments.chunks(BULK_ROWS) {
         let mut assessments: Vec<Row> = Vec::new();
+        let mut results: Vec<Row> = Vec::new();
         let mut values: Vec<Row> = Vec::new();
         for assessment in chunk {
             let entity = assessment.target.entity();
@@ -164,6 +165,8 @@ pub fn insert_difficulty(
                 entry_id,
                 sense_id,
                 pattern_id,
+            ]);
+            results.push(row![id, version, entity, &target_key,
                 assessment.origin,
                 assessment
                     .model_provenance
@@ -195,6 +198,7 @@ pub fn insert_difficulty(
             }
         }
         insert_rows(connection, "difficulty_assessments", &assessments)?;
+        insert_rows(connection, "difficulty_assessment_results", &results)?;
         insert_rows(connection, "difficulty_assessment_values", &values)?;
     }
     Ok(())

@@ -139,3 +139,95 @@ fn visual_digest_preserves_binary_bytes() {
     assert_eq!(repository.visual_digest(b"abc").unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     assert_eq!(repository.visual_digest(&[0, 255, 128]).unwrap(), "f742b965f156c10374bc23aea96e3a8aff8facd6fc079defeaa30219ad86f211");
 }
+
+#[test]
+fn assessed_image_query_requires_current_reviewed_exact_sense_dependencies() {
+    use super::super::tests::{seed_vocabulary_methodology, difficulty_drafts, difficulty_attribution};
+    use crate::dictionary::assessed_visual_candidates_sql;
+    let database=fixture();
+    let repository=RefinementRepository::new(database.connection());
+    seed_visual_methodology(&repository);
+    seed_vocabulary_methodology(&repository);
+    repository.prepare_difficulty().unwrap();
+    for _ in 0..2 {
+        let claim: Claim=serde_json::from_value(repository.claim(RefinementCapability::Difficulty,3).unwrap()).unwrap();
+        let research=repository.difficulty_research(&claim).unwrap();
+        repository.commit_difficulty(&claim,&research.input_sha256,difficulty_drafts(&research),difficulty_attribution(),1).unwrap();
+    }
+    let research=repository.visual_research(LexicalEntryId::new(1).unwrap(),SenseId::new(1).unwrap()).unwrap();
+    let mut candidate=proposal(&repository,&research);
+    candidate.draft.representations[0].interpretation=VisualInterpretation::Standalone;
+    candidate.draft.representations[0].representation_kind=RepresentationKind::Object;
+    candidate.draft.representations[0].visual_subject="A brush".into();
+    let mut bytes=serde_json::to_vec_pretty(&candidate.draft).unwrap();bytes.push(b'\n');
+    candidate.proposal_sha256=repository.visual_digest(&bytes).unwrap();
+    repository.commit_visual_proposal(research.revision,&candidate).unwrap();
+    let query=|| repository.rows(&assessed_visual_candidates_sql(),QueryParameters::new(&[&"[1]"])).unwrap();
+    assert!(query().is_empty());
+    for sql in ["UPDATE visual_assessments SET review_status='reviewed'",
+        "UPDATE visual_representations SET review_status='reviewed'",
+        "UPDATE visual_families SET review_status='reviewed'",
+        "UPDATE visual_assessment_representations SET review_status='reviewed'",
+        "UPDATE difficulty_assessment_results SET review_status='reviewed'"] {
+        repository.execute(sql,QueryParameters::EMPTY).unwrap();
+    }
+    let admitted=query();assert_eq!(admitted.len(),1);assert_eq!(admitted[0]["sense_id"],1);
+    assert_eq!(admitted[0]["subject"],"A brush");
+    let membership=crate::dictionary::assessed_visual_entry_membership_sql();
+    let sql=format!("SELECT w.id FROM lexical_entry_proficiency_projection w WHERE {membership} LIMIT 1");
+    assert_eq!(repository.rows(&sql,QueryParameters::new(&[&"[]",&"[]",&"[]",&"[]"])).unwrap().len(),1);
+    assert!(repository.rows(&sql,QueryParameters::new(&[&"[\"unmatched\"]",&"[\"unmatched\"]",&"[]",&"[]"])).unwrap().is_empty());
+    repository.execute("UPDATE visual_assessments SET input_current=false",QueryParameters::EMPTY).unwrap();
+    assert!(query().is_empty());
+    repository.execute("UPDATE visual_assessments SET input_current=true",QueryParameters::EMPTY).unwrap();
+    repository.execute("UPDATE difficulty_assessment_values SET score=4 WHERE metric_id='visual'",QueryParameters::EMPTY).unwrap();
+    assert!(query().is_empty());
+}
+
+#[test]
+fn visual_capability_jobs_commit_and_retain_current_assessments() {
+    let database = fixture();
+    let repository = RefinementRepository::new(database.connection());
+    seed_visual_methodology(&repository);
+    repository.handle(RefinementRequest::PrepareVisual).unwrap();
+    let claim: Claim = serde_json::from_value(repository.claim(RefinementCapability::VisualRepresentation, 3).unwrap()).unwrap();
+    assert_eq!(claim.target, "visual:sense:1:1");
+    let research = repository.visual_claim_research(&claim).unwrap();
+    let mut attribution = attribution();
+    attribution.contract = VISUAL_INPUT_CONTRACT.into();
+    repository.handle(RefinementRequest::CommitVisual {
+        claim: claim.clone(), input_sha256: research.input_sha256.clone(),
+        draft: proposal(&repository, &research).draft, attribution, latency_ms: 10,
+    }).unwrap();
+    assert!(repository.claim(RefinementCapability::VisualRepresentation, 3).unwrap().is_null());
+    repository.execute("UPDATE refinement_jobs SET state='pending' WHERE target=$1", QueryParameters::new(&[&claim.target])).unwrap();
+    let retained: Claim = serde_json::from_value(repository.claim(RefinementCapability::VisualRepresentation, 3).unwrap()).unwrap();
+    repository.handle(RefinementRequest::Finish { claim: retained, state: JobOutcome::Completed, decision: None, error: None, retry_after_ms: 0, latency_ms: 1 }).unwrap();
+    assert!(repository.visual_research(research.entry.id, research.entry.senses[0].id).unwrap().existing.unwrap().input_current);
+}
+
+#[test]
+fn visual_reassessment_can_change_representability() {
+    let database = fixture();
+    let repository = RefinementRepository::new(database.connection());
+    seed_visual_methodology(&repository);
+    let entry_id = LexicalEntryId::new(1).unwrap();
+    let sense_id = SenseId::new(1).unwrap();
+    let research = repository.visual_research(entry_id, sense_id).unwrap();
+    repository.commit_visual_proposal(research.revision, &proposal(&repository, &research)).unwrap();
+    repository.execute("UPDATE lexical_glosses SET gloss = 'an abstract concept' WHERE sense_id = 1", QueryParameters::EMPTY).unwrap();
+    repository.transaction(|| repository.invalidate_visual(1)).unwrap();
+    let research = repository.visual_research(entry_id, sense_id).unwrap();
+    let mut revised = proposal(&repository, &research);
+    revised.draft.outcome = VisualAssessmentOutcome::NotRepresentable;
+    revised.draft.rationale = "No unambiguous depiction establishes this abstract meaning.".into();
+    revised.draft.representations.clear();
+    let mut bytes = serde_json::to_vec_pretty(&revised.draft).unwrap();
+    bytes.push(b'\n');
+    revised.proposal_sha256 = repository.visual_digest(&bytes).unwrap();
+    repository.commit_visual_proposal(research.revision, &revised).unwrap();
+    let after = repository.visual_research(entry_id, sense_id).unwrap().existing.unwrap();
+    assert!(after.input_current);
+    assert_eq!(after.outcome, VisualAssessmentOutcome::NotRepresentable);
+    assert!(after.representations.is_empty());
+}

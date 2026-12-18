@@ -36,6 +36,10 @@ impl ImageService {
     }
 
     pub async fn health(&self) -> Result<String, ServiceError> {
+        Ok(self.health_profile().await?.backend)
+    }
+
+    pub async fn health_profile(&self) -> Result<zipeek_local_tls::service::ServiceHealth, ServiceError> {
         Ok(self
             .0
             .desktop_native()?

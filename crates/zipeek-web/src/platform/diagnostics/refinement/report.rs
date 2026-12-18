@@ -76,6 +76,11 @@ pub fn refinement_execution_report(props: &RefinementExecutionReportProps) -> Ht
         ReportSection::Overview => html! {
             <>
                 <QueueSummary queue={props.queue.clone()} stale={props.queue_stale} show_progress={true} />
+                if let Some(source) = &props.source {
+                    <p class="text-xs text-muted" data-refinement-provider-counts="">
+                        {format!("Provider service snapshot: {} local index lookups · {} Taiwan Mandarin HTTP requests · {} Shufa HTTP requests. Counts cover the service lifetime; cache hits and disabled-provider attempts do not add requests.",source.local_lookup_count,source.taiwan_request_count,source.shufa_request_count)}
+                    </p>
+                }
                 <ActivityPanel
                     worker={worker.clone()}
                     queue={props.queue.clone()}

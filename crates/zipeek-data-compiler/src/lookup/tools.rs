@@ -146,6 +146,7 @@ pub fn invoke(index: &SourceIndex, name: &str, args: Value) -> Result<Value, AiC
     validate_value(&definition.function.parameters, &args).map_err(AiClientError::Contract)?;
     match invoke_validated(index, name, args)? {
         ToolOutcome::Success(value) => Ok(value),
+        ToolOutcome::Unavailable(_) => Err(AiClientError::Message("Lookup provider is unavailable".into())),
         ToolOutcome::Rejected(error) => Err(AiClientError::Message(error.message())),
     }
 }

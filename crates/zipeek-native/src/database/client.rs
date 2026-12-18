@@ -26,6 +26,24 @@ pub struct NativeDatabase {
 }
 
 impl NativeDatabase {
+    #[cfg(all(test, feature = "refinement", debug_assertions))]
+    pub(crate) fn refinement_fixture(seed: impl FnOnce(&zipeek_db::native::Connection) + Send + 'static) -> Self {
+        let (tx, mut rx) = mpsc::channel(64);
+        thread::spawn(move || {
+            let connection = super::connections::memory_connection(None).unwrap();
+            seed(&connection);
+            while let Some(request) = rx.blocking_recv() {
+                if let Request::Refinement(request, reply) = request {
+                    let result = zipeek_db::native::refinement::RefinementRepository::new(&connection)
+                        .handle(request).map_err(RefinementError::from);
+                    let _ = reply.send(result);
+                } else { panic!("Unexpected non-refinement fixture request"); }
+            }
+        });
+        Self { tx, personal_path: None, search_scopes: Arc::new(DictionarySearchScopes::default()),
+            search_deadlines: QueryDeadlines::from_environment().unwrap() }
+    }
+
     async fn request<T>(
         &self,
         make: impl FnOnce(oneshot::Sender<Result<T, String>>) -> Request,

@@ -10,6 +10,8 @@ mod schema;
 mod session;
 mod state;
 mod tools;
+#[cfg(test)]
+mod integration_tests;
 
 use std::{
     sync::{Arc, Condvar, Mutex},

@@ -709,6 +709,19 @@ CREATE TABLE difficulty_assessments (
     entry_id UINTEGER REFERENCES lexical_entries(id),
     sense_id UINTEGER,
     pattern_id INTEGER REFERENCES grammar_patterns(id),
+    PRIMARY KEY (framework_id, version, entity_type, target_key),
+    FOREIGN KEY (framework_id, version) REFERENCES difficulty_frameworks(framework_id, version),
+    FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id),
+    CHECK ((entity_type = 'hanzi' AND character IS NOT NULL AND entry_id IS NULL AND sense_id IS NULL AND pattern_id IS NULL AND target_key = character) OR
+           (entity_type = 'vocabulary' AND character IS NULL AND entry_id IS NOT NULL AND pattern_id IS NULL AND target_key = CAST(entry_id AS VARCHAR) || ':' || CAST(coalesce(sense_id, 0) AS VARCHAR)) OR
+           (entity_type = 'grammar' AND character IS NULL AND entry_id IS NULL AND sense_id IS NULL AND pattern_id IS NOT NULL AND target_key = CAST(pattern_id AS VARCHAR)))
+);
+
+CREATE TABLE difficulty_assessment_results (
+    framework_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    entity_type VARCHAR NOT NULL,
+    target_key VARCHAR NOT NULL,
     origin VARCHAR NOT NULL CHECK (origin IN ('deterministic', 'editorial', 'ai_assisted')),
     model_provider VARCHAR,
     model_name VARCHAR,
@@ -721,17 +734,20 @@ CREATE TABLE difficulty_assessments (
     score_hundredths USMALLINT CHECK (score_hundredths BETWEEN 100 AND 1000),
     level UTINYINT CHECK (level BETWEEN 1 AND 10),
     PRIMARY KEY (framework_id, version, entity_type, target_key),
-    FOREIGN KEY (framework_id, version) REFERENCES difficulty_frameworks(framework_id, version),
+    FOREIGN KEY (framework_id, version, entity_type, target_key)
+        REFERENCES difficulty_assessments(framework_id, version, entity_type, target_key),
     FOREIGN KEY (framework_id, version, level) REFERENCES difficulty_levels(framework_id, version, level),
-    FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id),
-    CHECK ((entity_type = 'hanzi' AND character IS NOT NULL AND entry_id IS NULL AND sense_id IS NULL AND pattern_id IS NULL AND target_key = character) OR
-           (entity_type = 'vocabulary' AND character IS NULL AND entry_id IS NOT NULL AND pattern_id IS NULL AND target_key = CAST(entry_id AS VARCHAR) || ':' || CAST(coalesce(sense_id, 0) AS VARCHAR)) OR
-           (entity_type = 'grammar' AND character IS NULL AND entry_id IS NULL AND sense_id IS NULL AND pattern_id IS NOT NULL AND target_key = CAST(pattern_id AS VARCHAR))),
     CHECK ((model_provider IS NULL AND model_name IS NULL) OR
            (origin = 'ai_assisted' AND model_provider IS NOT NULL AND model_name IS NOT NULL AND length(trim(model_provider)) > 0 AND length(trim(model_name)) > 0)),
     CHECK ((assessed_weight = 100 AND score_hundredths IS NOT NULL AND level IS NOT NULL AND level = CAST(floor((score_hundredths + 50) / 100.0) AS INTEGER)) OR
            (assessed_weight < 100 AND score_hundredths IS NULL AND level IS NULL))
 );
+
+CREATE VIEW difficulty_assessment_details AS
+SELECT a.*, r.origin,r.model_provider,r.model_name,r.proposal_sha256,r.input_sha256,
+    r.input_current,r.editorial_note,r.review_status,r.assessed_weight,r.score_hundredths,r.level
+FROM difficulty_assessments a JOIN difficulty_assessment_results r
+    USING (framework_id,version,entity_type,target_key);
 
 CREATE TABLE difficulty_assessment_values (
     framework_id VARCHAR NOT NULL,
@@ -1239,7 +1255,6 @@ CREATE TABLE visual_assessments (
     version UINTEGER NOT NULL,
     entry_id UINTEGER NOT NULL,
     sense_id UINTEGER NOT NULL,
-    outcome_id UTINYINT NOT NULL REFERENCES visual_assessment_outcomes(id),
     rationale VARCHAR NOT NULL,
     input_sha256 VARCHAR NOT NULL CHECK (length(input_sha256) = 64),
     input_current BOOLEAN NOT NULL,
@@ -1252,6 +1267,16 @@ CREATE TABLE visual_assessments (
     FOREIGN KEY (methodology_id, version) REFERENCES visual_methodologies(methodology_id, version),
     FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id),
     CHECK ((origin = 'editorial' AND model_provider IS NULL AND model_name IS NULL AND proposal_sha256 IS NULL) OR (origin = 'ai_assisted' AND model_provider IS NOT NULL AND model_name IS NOT NULL AND proposal_sha256 IS NOT NULL))
+);
+
+CREATE TABLE visual_assessment_results (
+    methodology_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    sense_id UINTEGER NOT NULL,
+    outcome_id UTINYINT NOT NULL REFERENCES visual_assessment_outcomes(id),
+    PRIMARY KEY (methodology_id, version, sense_id),
+    FOREIGN KEY (methodology_id, version, sense_id)
+        REFERENCES visual_assessments(methodology_id, version, sense_id)
 );
 
 CREATE TABLE visual_assessment_representations (

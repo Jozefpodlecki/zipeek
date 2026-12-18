@@ -37,5 +37,6 @@ impl ToolRejection {
 
 pub enum ToolOutcome {
     Success(Value),
+    Unavailable(Value),
     Rejected(ToolRejection),
 }

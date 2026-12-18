@@ -113,9 +113,7 @@ impl RefinementRepository<'_> {
         if !research.existing.is_some_and(|assessment| assessment.input_current) {
             return Err(NativeRefinementError::Conflict);
         }
-        let (entry_id, sense_id) = claim.target_identity.entry_sense_ids()
-            .ok_or(NativeRefinementError::Conflict)?;
-        self.execute(sql::SET_CURRENT, QueryParameters::new(&[&true, &entry_id, &sense_id]))
+        Ok(())
     }
 
     pub(in crate::native::refinement) fn commit_difficulty(
@@ -163,8 +161,9 @@ impl RefinementRepository<'_> {
                     &assessment.input_sha256, &assessment.editorial_note, &weight, &hundredths, &level,
                 ]))?;
             } else {
+                self.execute(sql::INSERT_IDENTITY, QueryParameters::new(&[&key, &entry_id, &sense_id]))?;
                 self.execute(sql::INSERT_ASSESSMENT, QueryParameters::new(&[
-                    &key, &entry_id, &sense_id, &attribution.provider, &attribution.model,
+                    &key, &attribution.provider, &attribution.model,
                     &assessment.proposal_sha256, &assessment.input_sha256, &assessment.editorial_note,
                     &weight, &hundredths, &level,
                 ]))?;

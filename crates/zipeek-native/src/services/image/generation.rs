@@ -42,8 +42,8 @@ pub fn generate(prompt: &str) -> Result<StoredImage, ImageError> {
     Err(ImageError::Timeout)
 }
 
-pub fn health() -> Result<String, ImageError> {
-    Ok(ImageClient.health()?.backend)
+pub fn health() -> Result<zipeek_local_tls::service::ServiceHealth, ImageError> {
+    ImageClient.health()
 }
 
 fn require_inference_backend(backend: &str) -> Result<(), ImageError> {

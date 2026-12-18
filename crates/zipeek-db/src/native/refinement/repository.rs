@@ -199,6 +199,13 @@ impl<'a> RefinementRepository<'a> {
                 self.prepare_difficulty()?;
                 Ok(Value::Null)
             }
+            RefinementRequest::PrepareVisual => {
+                self.prepare_visual()?;
+                Ok(Value::Null)
+            }
+            RefinementRequest::VisualResearch { claim } => Ok(serde_json::to_value(self.visual_claim_research(&claim)?)?),
+            RefinementRequest::CommitVisual { claim, input_sha256, draft, attribution, latency_ms } =>
+                self.commit_visual_job(&claim, &input_sha256, draft, attribution, latency_ms),
             RefinementRequest::DifficultyResearch { claim } => Ok(serde_json::to_value(self.difficulty_research(&claim)?)?),
             RefinementRequest::CommitDifficulty { claim, input_sha256, drafts, attribution, latency_ms } => {
                 self.commit_difficulty(&claim, &input_sha256, drafts, attribution, latency_ms)
@@ -262,9 +269,17 @@ impl<'a> RefinementRepository<'a> {
                 self.claim_matches(&claim)?;
                 let retained_difficulty = claim.capability == RefinementCapability::Difficulty
                     && matches!(state, JobOutcome::Completed) && decision.is_none();
+                let retained_visual = claim.capability == RefinementCapability::VisualRepresentation
+                    && matches!(state, JobOutcome::Completed) && decision.is_none();
+                if retained_visual {
+                    let research = self.visual_claim_research_in_transaction(&claim)?;
+                    if research.revision != claim.revision || !research.existing.is_some_and(|assessment| assessment.input_current) {
+                        return Err(NativeRefinementError::Conflict);
+                    }
+                }
                 if retained_difficulty {
                     self.confirm_current_difficulty(&claim)?;
-                } else {
+                } else if !retained_visual {
                     match (state, decision.as_ref().map(|decision| decision.outcome)) {
                         (JobOutcome::Completed, Some(RefinementOutcome::Unchanged))
                         | (JobOutcome::Deferred, Some(RefinementOutcome::Deferred))
@@ -275,7 +290,7 @@ impl<'a> RefinementRepository<'a> {
                         _ => {}
                     }
                 }
-                let outcome = if retained_difficulty {
+                let outcome = if retained_difficulty || retained_visual {
                     Some(RefinementOutcome::Unchanged.code())
                 } else {
                     decision.as_ref().map(|decision| decision.outcome.code())

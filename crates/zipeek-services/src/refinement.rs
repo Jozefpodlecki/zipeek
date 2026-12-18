@@ -24,6 +24,9 @@ pub struct SourceStatus {
     pub kaikki: KaikkiStatus,
     pub taiwan_mandarin_enabled: bool,
     pub shufa_enabled: bool,
+    pub local_lookup_count: u64,
+    pub taiwan_request_count: u64,
+    pub shufa_request_count: u64,
 }
 
 #[derive(Serialize)]

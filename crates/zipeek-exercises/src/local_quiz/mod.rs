@@ -27,12 +27,17 @@ pub struct QuizWord {
     pub parts_of_speech: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assessed: Option<AssessedVisual>,
 }
 
 impl QuizWord {
+    pub fn into_visual_word(self) -> VisualWord {
+        VisualWord { id:self.id,hanzi:self.hanzi,english:self.meaning,assessed:self.assessed }
+    }
     pub fn visual_subject(&self) -> Option<String> {
-        self.sense_id?;
-        visual_subject_for_gloss(&self.meaning, &self.parts_of_speech)
+        let visual = self.assessed.as_ref()?;
+        (Some(visual.sense_id) == self.sense_id && visual.standalone()).then(|| visual.subject.clone())
     }
 
     pub fn visual_prompt(&self) -> Option<String> {
@@ -143,6 +148,7 @@ pub fn compatible_candidates(
     let mut choices = BTreeSet::new();
     let mut subjects: Vec<String> = Vec::new();
     let mut spoken = BTreeSet::new();
+    let mut visual_families = BTreeSet::new();
     eligible.retain(|word| {
         let (prompt_kind, answer_kind) = format.modalities();
         let prompt = distinct_key(word, prompt_kind);
@@ -154,6 +160,8 @@ pub fn compatible_candidates(
             return false;
         }
         if format.needs_image() {
+            let Some(visual) = &word.assessed else { return false; };
+            if visual.family_ids.iter().any(|id| visual_families.contains(id)) { return false; }
             let Some(subject) = word.visual_subject() else {
                 return false;
             };
@@ -164,6 +172,7 @@ pub fn compatible_candidates(
                 return false;
             }
             subjects.push(subject);
+            visual_families.extend(visual.family_ids.iter().cloned());
         }
         if format.needs_audio() {
             spoken.insert(word.hanzi.clone());

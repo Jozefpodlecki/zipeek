@@ -84,6 +84,8 @@ Dictionary details can show optional compact sense-level difficulty, representat
 
 ## Ownership, implementation order and acceptance
 
+Native scheduling and the coordinated assessed-image cutover are approved work but remain incomplete. Same-outcome stale pending replacement no longer rewrites the unchanged indexed outcome column. Outcome-changing replacement remains blocked by a reproduced DuckDB foreign-key constraint error when associations are deleted and their referenced assessment's indexed outcome changes in the same transaction. The regression `visual_reassessment_can_change_representability` retains this failing gate. Do not split deletion and replacement across committed transactions or weaken reviewed-record protection. Resolve this prerequisite before activating native visual execution; the existing heuristic image path remains operational meanwhile.
+
 | Layer | Responsibility |
 | --- | --- |
 | `zipeek-data-protocol` | Canonical domain, shared proposal admission, fingerprints, discovery and typed wire mapping |

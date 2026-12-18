@@ -12,6 +12,7 @@ pub fn ai_failure_message(error: AiFailure) -> String {
     match error.class {
         AiFailureClass::Cancelled => "AI request cancelled.",
         AiFailureClass::Deadline => "The AI response timed out. Try again.",
+        AiFailureClass::TransportTimeout => "The AI connection timed out. Try again.",
         AiFailureClass::Busy => "The AI service is busy. Try again shortly.",
         AiFailureClass::Transient => "AI generation failed. Try again shortly.",
         AiFailureClass::Unavailable => {

@@ -10,6 +10,8 @@ Use `zipeek-data-compiler visual-enrich WORKSPACE FIRST_SENSE_ID COUNT` and `vis
 
 ## Sources and authority
 
+Native lexical refinement starts with canonical content and attached primary evidence; it does not prefetch Kaikki evidence for every entry. Supplementary tool calls require a concrete `evidence_gap`, and provider availability accompanies the initial request. Empty semantic category candidates alone do not justify supplementary lexical research. Successful results are cached within the tool session by normalized provider/query and current source availability. Cache hits do not emit duplicate executed-source provenance. Dispatch, completion elapsed time/origin, unavailable results and cache hits have distinct worker events. This source implementation does not certify live-model linguistic decisions or remote-provider availability.
+
 Read [source inventory](schema/sources.md) and [lexical protocol](schema/lexical-protocol.md). Inspect all relevant records from CC-CEDICT, proverbs, idioms, HSK evidence. Do not treat October classification ordinals as current CC-CEDICT line numbers. Preserve source record contents, ordering and locations; line-ending normalization is permitted. Recorded SHA-256 values are informational provenance. The manually reviewed JSONL takes precedence over source disagreements; Protobuf is its compiled representation and DuckDB its generated read model.
 
 ## Review procedure

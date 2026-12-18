@@ -17,6 +17,7 @@ use tokio::{
 
 use super::{RemoteEnabled, shufa, taiwan_mandarin};
 use crate::*;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 const MIN_REQUEST_SPACING: Duration = Duration::from_secs(5);
@@ -91,6 +92,7 @@ pub struct RemoteSource {
     enabled: RwLock<RemoteEnabled>,
     client: OnceCell<Client>,
     gate: Mutex<RequestGate>,
+    request_count: AtomicU64,
 }
 
 impl RemoteSource {
@@ -100,6 +102,7 @@ impl RemoteSource {
             enabled: RwLock::new(RemoteEnabled::new(enabled)),
             client: OnceCell::new(),
             gate: Mutex::new(RequestGate::default()),
+            request_count: AtomicU64::new(0),
         }
     }
 
@@ -109,6 +112,8 @@ impl RemoteSource {
             .unwrap_or_else(PoisonError::into_inner)
             .enabled()
     }
+
+    pub fn request_count(&self) -> u64 { self.request_count.load(Ordering::Relaxed) }
 
     pub async fn set_enabled(&self, enabled: bool, path: PathBuf) -> Result<(), SourceError> {
         let _gate = self.gate.lock().await;
@@ -159,6 +164,7 @@ impl RemoteSource {
         let url = self.request_url(query)?;
         let client = self.client().await?;
         gate.start();
+        self.request_count.fetch_add(1, Ordering::Relaxed);
         let response = client
             .get(url)
             .header(ACCEPT, "application/json")

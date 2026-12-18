@@ -15,6 +15,7 @@ pub enum AiFailureClass {
     Permanent,
     Cancelled,
     Deadline,
+    TransportTimeout,
     OutputLimit,
     ContextBudget,
     EmptyCompletion,
@@ -52,7 +53,7 @@ impl AiFailure {
     pub fn http(status: u16, detail: impl Into<String>) -> Self {
         let class = match status {
             401 | 403 => AiFailureClass::AuthenticationRequired,
-            408 | 504 => AiFailureClass::Deadline,
+            408 | 504 => AiFailureClass::TransportTimeout,
             429 => AiFailureClass::Busy,
             400 | 422 | 501 => AiFailureClass::RequestRejected,
             502 | 503 => AiFailureClass::Unavailable,
@@ -79,6 +80,7 @@ impl AiFailure {
                 | AiFailureClass::Unavailable
                 | AiFailureClass::Busy
                 | AiFailureClass::Deadline
+                | AiFailureClass::TransportTimeout
         )
     }
 
@@ -108,6 +110,7 @@ mod tests {
             AiFailure::http(429, "busy"),
             AiFailure::new(AiFailureClass::Cancelled, "cancelled"),
             AiFailure::new(AiFailureClass::Deadline, "timeout"),
+            AiFailure::new(AiFailureClass::TransportTimeout, "transport timeout"),
         ] {
             let value = serde_json::to_value(&failure).unwrap();
             assert_eq!(value["service"], "language_ai");

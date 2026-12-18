@@ -57,6 +57,7 @@ pub const TABLES: &[&str] = &[
     "difficulty_calibration_examples",
     "difficulty_calibration_values",
     "difficulty_assessments",
+    "difficulty_assessment_results",
     "difficulty_assessment_values",
     "visual_representation_kinds",
     "visual_interpretation_types",
@@ -68,5 +69,6 @@ pub const TABLES: &[&str] = &[
     "visual_representations",
     "visual_family_members",
     "visual_assessments",
+    "visual_assessment_results",
     "visual_assessment_representations",
 ];

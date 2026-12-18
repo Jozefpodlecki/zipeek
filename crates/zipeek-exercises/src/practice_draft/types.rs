@@ -326,6 +326,41 @@ pub enum DraftError {
     MissingExerciseFormat(String),
 }
 
+impl std::fmt::Display for DraftError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NoExercises => write!(f, "No exercises selected"),
+            Self::InvalidGrammarSelection => write!(f, "Invalid grammar selection"),
+            Self::InvalidSentenceSource => write!(f, "Invalid sentence source"),
+            Self::UnknownExercise(name) => write!(f, "Unknown exercise: {name}"),
+            Self::EmptyPersonalSetReference => write!(f, "Personal set reference cannot be empty"),
+            Self::NoDictionaryFilters => write!(f, "No dictionary filters selected"),
+            Self::UnsupportedRecallReviewExercise => {
+                write!(f, "Exercise is not supported for recall review")
+            }
+            Self::InvalidHskBand { system, level } => {
+                write!(f, "Invalid HSK band: system {system}, level {level}")
+            }
+            Self::EmptyCategory => write!(f, "Category cannot be empty"),
+            Self::InvalidSessionLength => write!(f, "Invalid session length"),
+            Self::UnsupportedAssessment(name) => {
+                write!(f, "Unsupported assessment: {name}")
+            }
+            Self::IncompatibleFormat(variant) => {
+                write!(f, "Incompatible exercise format: {variant:?}")
+            }
+            Self::DuplicateExerciseFormat(variant) => {
+                write!(f, "Duplicate exercise format: {variant:?}")
+            }
+            Self::MissingExerciseFormat(name) => {
+                write!(f, "Missing exercise format for: {name}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for DraftError {}
+
 #[cfg(test)]
 mod local_session_length_tests {
     use super::SessionLength;

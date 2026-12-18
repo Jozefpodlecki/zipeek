@@ -133,7 +133,7 @@ pub fn pending_reason(expected_stage: Stage, error: &CompilerError) -> Option<Pe
         }
         CompilerError::StructuredInference { stage, source } if *stage == expected_stage => {
             match source.class() {
-                AiFailureClass::Transient | AiFailureClass::Busy | AiFailureClass::Unavailable => {
+                AiFailureClass::Transient | AiFailureClass::Busy | AiFailureClass::Unavailable | AiFailureClass::TransportTimeout => {
                     Some(PendingReason::ProviderTransient)
                 }
                 AiFailureClass::Deadline => Some(PendingReason::Deadline),
