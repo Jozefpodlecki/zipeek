@@ -191,6 +191,9 @@ impl SpeechService {
 
     pub async fn require_waveform(&self) -> Result<(), SpeechError> {
         self.preferences.read_checked()?;
+        if self.mode == SpeechMode::Silent {
+            return Ok(());
+        }
         let local = self.local.synthesis_ready().await;
         SpeechOperation::Waveform
             .select(

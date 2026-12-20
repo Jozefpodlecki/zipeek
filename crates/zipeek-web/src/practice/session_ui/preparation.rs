@@ -2,6 +2,7 @@ use std::rc::Rc;
 use zipeek_exercises::vocabulary_round::PreparedVocabulary;
 
 use super::listening_session::*;
+use super::speaking_session::{PreparedSpeaking, SpeakingRequest};
 use zipeek_services::speech::*;
 use thiserror::Error;
 use zipeek_exercises::listening_choice::ListeningError;
@@ -25,6 +26,7 @@ pub enum PreparedExercise {
     Quiz(Rc<QuizRound>),
     Vocabulary(Rc<PreparedVocabulary>),
     Listening(Rc<PreparedListening>),
+    Speaking(Rc<PreparedSpeaking>),
     Direct(DirectExercise),
     Inactive,
 }
@@ -37,7 +39,6 @@ pub enum DirectExercise {
     Plugin,
     SentenceBuilder,
     SentenceTransformation,
-    Speaking,
     SpotMistake,
     #[cfg(debug_assertions)]
     Test,
@@ -48,6 +49,7 @@ pub enum PreparationRequest {
     Quiz(QuizRequest),
     Vocabulary(VocabularyRequest),
     Listening(ListeningRequest),
+    Speaking(SpeakingRequest),
     Direct(DirectExercise),
     Inactive,
 }
@@ -194,7 +196,9 @@ impl PreparationRequest {
             ExerciseConfiguration::SentenceTransformation(_) => {
                 Self::Direct(DirectExercise::SentenceTransformation)
             }
-            ExerciseConfiguration::Speaking(_) => Self::Direct(DirectExercise::Speaking),
+            ExerciseConfiguration::Speaking(options) => {
+                Self::Speaking(SpeakingRequest::from_session(saved, options.0)?)
+            }
             ExerciseConfiguration::CharacterHunt(_) => Self::Direct(DirectExercise::CharacterHunt),
             ExerciseConfiguration::FillBlank(_) | ExerciseConfiguration::AudioDictation(_) => {
                 Self::Direct(DirectExercise::Authored)
@@ -227,6 +231,11 @@ impl PreparationRequest {
                 .await
                 .map(Rc::new)
                 .map(PreparedExercise::Listening),
+            Self::Speaking(request) => request
+                .prepare(repository, speech)
+                .await
+                .map(Rc::new)
+                .map(PreparedExercise::Speaking),
             Self::Direct(exercise) => Ok(PreparedExercise::Direct(*exercise)),
             Self::Inactive => Ok(PreparedExercise::Inactive),
         }

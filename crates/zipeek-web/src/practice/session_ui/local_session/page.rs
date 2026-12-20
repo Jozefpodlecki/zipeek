@@ -1,4 +1,5 @@
 use super::contextual_images;
+use super::super::auto_continue::ContinuationAllowed;
 use std::{cell::Cell, rc::Rc};
 use zipeek_application::practice::session::SessionStateError;
 
@@ -148,6 +149,11 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         let lifecycle = lifecycle.clone();
         Callback::from(move |_: MouseEvent| lifecycle.dispatch(LifecycleAction::Retry))
     };
+    let exit_pending = use_state_eq(|| false);
+    let on_exit_pending = {
+        let exit_pending = exit_pending.clone();
+        Callback::from(move |value: bool| exit_pending.set(value))
+    };
     let exit_error = use_state(|| None::<PracticeSessionError>);
     let navigator = use_required_navigator();
     let on_pause = {
@@ -288,8 +294,9 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     html! {
         <SessionLayout {progress} {vocabulary} {state} {showing_summary}>
             if controls {
-                <SessionControls {on_pause} {on_discard} {on_finish_endless} {can_finish} {error} {history_error} on_retry_history={retry_history} />
+                <SessionControls {on_exit_pending} {on_pause} {on_discard} {on_finish_endless} {can_finish} {error} {history_error} on_retry_history={retry_history} />
             }
+            <ContextProvider<ContinuationAllowed> context={ContinuationAllowed(!*exit_pending && state.allows_interaction())}>
             <ExerciseTransition
                 {state}
                 {exchange}
@@ -299,6 +306,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
             >
                 {content}
             </ExerciseTransition>
+            </ContextProvider<ContinuationAllowed>>
             if let Some(failure) = failure {
                 <PreparationFailureView failure={failure.clone()} on_retry={retry_preparation} />
             }

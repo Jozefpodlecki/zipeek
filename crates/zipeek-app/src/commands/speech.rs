@@ -11,3 +11,8 @@ pub async fn speech_request(
 ) -> Result<SpeechReply, CommandError> {
     Ok(service.request(operation, bytes).await?)
 }
+
+#[command]
+pub async fn reveal_speech_cache(service: State<'_, NativeSpeech>) -> Result<(), CommandError> {
+    Ok(service.reveal_cache_directory().await?)
+}

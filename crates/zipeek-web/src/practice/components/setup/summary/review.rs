@@ -37,11 +37,11 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
         props.draft.exercise_ids.iter().cloned().collect()
     };
     let material = MaterialPlan::from_draft(&props.draft).ok();
-    let grammar_label = |selection: GrammarSelection| {
+    let grammar_label = |selection: &GrammarSelection| {
         if selection.all() {
             "All patterns".to_owned()
         } else {
-            format!("{} selected patterns", selection.effective().count())
+            format!("{} selected patterns", selection.len())
         }
     };
     html! {
@@ -159,6 +159,7 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                 if props.draft.has_exercise("sentence-builder") {
                     <p class="mt-2 text-sm font-medium text-ink" data-practice-summary-builder-source="">
                         {match &props.draft.material.builder_sentences {
+                            BuilderSentenceSource::GeneratedFromVocabulary => "Sentence Builder: generated from vocabulary".to_owned(),
                             BuilderSentenceSource::BuiltIn => "Sentence Builder: built-in sentences".to_owned(),
                             BuilderSentenceSource::Saved(SentenceSource::AllSaved) => "Sentence Builder: all saved sentences".to_owned(),
                             BuilderSentenceSource::Saved(SentenceSource::PersonalSet(_)) => "Sentence Builder: one Sentence Set".to_owned(),
@@ -258,12 +259,12 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                 }
                 if material.as_ref().is_some_and(MaterialPlan::requires_grammar) {
                     <p class="mt-2 text-sm text-ink">
-                        {format!("Transformation grammar: {}", grammar_label(props.draft.material.transformation_grammar))}
+                        {format!("Transformation grammar: {}", grammar_label(&props.draft.material.transformation_grammar))}
                     </p>
                 }
                 if material.as_ref().is_some_and(MaterialPlan::uses_narrative_grammar) {
                     <p class="mt-2 text-sm text-ink">
-                        {format!("Narrative grammar: {}", grammar_label(props.draft.material.narrative_grammar))}
+                        {format!("Narrative grammar: {}", grammar_label(&props.draft.material.narrative_grammar))}
                     </p>
                 }
                 if material.as_ref().is_some_and(MaterialPlan::has_authored_content) {

@@ -1,0 +1,5 @@
+id,slug,label,parent_id,taxonomy_version,status,description
+100001,coastal_birds,海鳥,80000,4,active,"Include: Coastal birds, such as gulls. Exclude: Inland birds."
+80000,birds,鳥,90000,4,active,Include: Birds. Exclude: Other animals.
+92000,waterways,水路,,4,retired,Include: Waterways. Exclude: Land routes.
+90000,wildlife,野生生物,,4,active,Include: Wild animals. Exclude: Domesticated animals.

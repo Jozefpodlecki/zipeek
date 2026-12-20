@@ -181,16 +181,6 @@ WHERE database_name = current_database()
 ORDER BY index_name
 "#;
 
-pub const GRAMMAR_CATEGORIES: &str =
-    "SELECT to_json(grammar_categories)::VARCHAR FROM grammar_categories ORDER BY id";
-
-pub const GRAMMAR_PATTERNS: &str =
-    "SELECT to_json(grammar_patterns)::VARCHAR FROM grammar_patterns ORDER BY id";
-
-pub const GRAMMAR_PATTERN_CATEGORIES: &str = "SELECT to_json(grammar_pattern_categories)::VARCHAR FROM grammar_pattern_categories ORDER BY pattern_id, category_id";
-
-pub const GRAMMAR_PATTERN_RELATIONS: &str = "SELECT to_json(grammar_pattern_relations)::VARCHAR FROM grammar_pattern_relations ORDER BY pattern_id, related_pattern_id, relation";
-
 pub const PARTS_OF_SPEECH: &str =
     "SELECT to_json(parts_of_speech)::VARCHAR FROM parts_of_speech ORDER BY code";
 
@@ -326,6 +316,107 @@ pub const EXERCISE_TABLES: &[(&str, &str)] = snapshot_queries!(
     "exercise_capability_requirements",
 );
 
+pub const GRAMMAR_CORE_TABLES: &[(&str, &str)] = &[
+    ("grammar_categories", "SELECT to_json(grammar_categories)::VARCHAR FROM grammar_categories ORDER BY id"),
+    ("grammar_patterns", "SELECT to_json(grammar_patterns)::VARCHAR FROM grammar_patterns ORDER BY id"),
+    ("grammar_pattern_categories", "SELECT to_json(grammar_pattern_categories)::VARCHAR FROM grammar_pattern_categories ORDER BY pattern_id, category_id"),
+];
+
+pub const GRAMMAR_DETAIL_TABLES: &[(&str, &str)] = &[
+    (
+        "grammar_pattern_notations",
+        "SELECT to_json(grammar_pattern_notations)::VARCHAR FROM grammar_pattern_notations ORDER BY ALL",
+    ),
+    (
+        "grammar_functions",
+        "SELECT to_json(grammar_functions)::VARCHAR FROM grammar_functions ORDER BY ALL",
+    ),
+    (
+        "grammar_pattern_functions",
+        "SELECT to_json(grammar_pattern_functions)::VARCHAR FROM grammar_pattern_functions ORDER BY ALL",
+    ),
+    (
+        "grammar_relation_types",
+        "SELECT to_json(grammar_relation_types)::VARCHAR FROM grammar_relation_types ORDER BY ALL",
+    ),
+    (
+        "grammar_pattern_relations",
+        "SELECT to_json(grammar_pattern_relations)::VARCHAR FROM grammar_pattern_relations ORDER BY ALL",
+    ),
+    (
+        "grammar_realizations",
+        "SELECT to_json(grammar_realizations)::VARCHAR FROM grammar_realizations ORDER BY ALL",
+    ),
+    (
+        "grammatical_feature_roles",
+        "SELECT to_json(grammatical_feature_roles)::VARCHAR FROM grammatical_feature_roles ORDER BY ALL",
+    ),
+    (
+        "grammatical_features",
+        "SELECT to_json(grammatical_features)::VARCHAR FROM grammatical_features ORDER BY ALL",
+    ),
+    (
+        "grammatical_feature_values",
+        "SELECT to_json(grammatical_feature_values)::VARCHAR FROM grammatical_feature_values ORDER BY ALL",
+    ),
+    (
+        "grammar_realization_slots",
+        "SELECT to_json(grammar_realization_slots)::VARCHAR FROM grammar_realization_slots ORDER BY ALL",
+    ),
+    (
+        "grammar_slot_feature_constraints",
+        "SELECT to_json(grammar_slot_feature_constraints)::VARCHAR FROM grammar_slot_feature_constraints ORDER BY ALL",
+    ),
+    (
+        "grammar_slot_agreements",
+        "SELECT to_json(grammar_slot_agreements)::VARCHAR FROM grammar_slot_agreements ORDER BY ALL",
+    ),
+    (
+        "grammar_usage_constraints",
+        "SELECT to_json(grammar_usage_constraints)::VARCHAR FROM grammar_usage_constraints ORDER BY ALL",
+    ),
+    (
+        "grammar_pattern_localizations",
+        "SELECT to_json(grammar_pattern_localizations)::VARCHAR FROM grammar_pattern_localizations ORDER BY ALL",
+    ),
+    (
+        "grammar_required_markers",
+        "SELECT to_json(grammar_required_markers)::VARCHAR FROM grammar_required_markers ORDER BY ALL",
+    ),
+    (
+        "grammar_marker_rules",
+        "SELECT to_json(grammar_marker_rules)::VARCHAR FROM grammar_marker_rules ORDER BY ALL",
+    ),
+    (
+        "grammar_teaching",
+        "SELECT to_json(grammar_teaching)::VARCHAR FROM grammar_teaching ORDER BY ALL",
+    ),
+    (
+        "grammar_example_transcriptions",
+        "SELECT to_json(grammar_example_transcriptions)::VARCHAR FROM grammar_example_transcriptions ORDER BY ALL",
+    ),
+    (
+        "grammar_example_translations",
+        "SELECT to_json(grammar_example_translations)::VARCHAR FROM grammar_example_translations ORDER BY ALL",
+    ),
+    (
+        "grammar_guided_questions",
+        "SELECT to_json(grammar_guided_questions)::VARCHAR FROM grammar_guided_questions ORDER BY ALL",
+    ),
+    (
+        "grammar_guided_choices",
+        "SELECT to_json(grammar_guided_choices)::VARCHAR FROM grammar_guided_choices ORDER BY ALL",
+    ),
+    (
+        "grammar_slot_order_constraints",
+        "SELECT to_json(grammar_slot_order_constraints)::VARCHAR FROM grammar_slot_order_constraints ORDER BY ALL",
+    ),
+    (
+        "grammar_example_realizations",
+        "SELECT to_json(grammar_example_realizations)::VARCHAR FROM grammar_example_realizations ORDER BY ALL",
+    ),
+];
+
 pub const WORLD_TABLES: &[(&str, &str)] = &[
     (
         "world_regions",
@@ -364,10 +455,6 @@ pub const WORLD_TABLES: &[(&str, &str)] = &[
         "SELECT to_json(pinyin_examples)::VARCHAR FROM pinyin_examples ORDER BY item_id, position",
     ),
     (
-        "grammar_teaching",
-        "SELECT to_json(grammar_teaching)::VARCHAR FROM grammar_teaching ORDER BY id",
-    ),
-    (
         "learning_targets",
         "SELECT to_json(learning_targets)::VARCHAR FROM learning_targets ORDER BY target_type, item_id",
     ),
@@ -400,3 +487,22 @@ pub const WORLD_TABLES: &[(&str, &str)] = &[
         "SELECT to_json(material_progress_manifest)::VARCHAR FROM material_progress_manifest ORDER BY set_id",
     ),
 ];
+
+// Only numeric IDs from the source table are aggregated for the copy statements.
+// Starting at roots avoids recursive expansion of an invalid disconnected cycle;
+// the logical snapshot comparison rejects any omitted rows before publication.
+pub(super) const CATEGORY_COPY_LEVELS: &str = r#"
+    WITH RECURSIVE hierarchy(id, depth) AS (
+        SELECT id, 0
+        FROM memory.categories
+        WHERE parent_id IS NULL
+        UNION ALL
+        SELECT category.id, hierarchy.depth + 1
+        FROM memory.categories AS category
+        JOIN hierarchy ON category.parent_id = hierarchy.id
+    )
+    SELECT string_agg(CAST(id AS VARCHAR), ',' ORDER BY id)
+    FROM hierarchy
+    GROUP BY depth
+    ORDER BY depth
+"#;

@@ -110,6 +110,7 @@ impl Reducible for RecorderState {
             RecorderAction::RecordingFinished(url) => next.audio_url = url,
             RecorderAction::Failed(message) => {
                 next.phase = RecordingPhase::Error;
+                next.audio_url.clear();
                 next.error = message;
             }
             RecorderAction::StartRequested => {

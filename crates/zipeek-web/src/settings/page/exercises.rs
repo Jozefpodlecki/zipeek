@@ -18,6 +18,31 @@ pub fn exercise_settings() -> Html {
     let retries = use_state(|| cap_preferences.read().generation_retries());
     let illustrations = use_state_eq(|| cap_preferences.read().illustrations);
     let error = use_state(|| None::<String>);
+    let auto_continue = use_state(|| cap_preferences.read().auto_continue_exercises);
+    let continuation_delay = use_state(|| cap_preferences.read().auto_continue_delay_seconds.min(2));
+    let toggle_auto_continue = {
+        let preferences = cap_preferences.clone();
+        let state = auto_continue.clone();
+        let error = error.clone();
+        Callback::from(move |value: bool| {
+            match preferences.update(|settings| settings.auto_continue_exercises = value) {
+                Ok(()) => { state.set(value); error.set(None); }
+                Err(message) => error.set(Some(message)),
+            }
+        })
+    };
+    let choose_continuation_delay = {
+        let preferences = cap_preferences.clone();
+        let state = continuation_delay.clone();
+        let error = error.clone();
+        Callback::from(move |value: u8| {
+            let value = value.min(2);
+            match preferences.update(|settings| settings.auto_continue_delay_seconds = value) {
+                Ok(()) => { state.set(value); error.set(None); }
+                Err(message) => error.set(Some(message)),
+            }
+        })
+    };
     let choose = {
         let preferences = cap_preferences.clone();
         let size = size.clone();
@@ -183,6 +208,16 @@ pub fn exercise_settings() -> Html {
                 </span>
                 <Checkbox state={CheckState::from(*ambient)} on_change={toggle_ambient} />
             </label>
+            <label class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+                <span>{"Automatically continue completed exercises"}</span>
+                <Checkbox state={CheckState::from(*auto_continue)} on_change={toggle_auto_continue} />
+            </label>
+            if *auto_continue {
+                <NumberPicker label="Continuation delay (seconds)"
+                    description="Matching and correct Multiple Choice answers advance automatically. Other exercises retain manual review."
+                    min={0} max={2} selected={*continuation_delay} on_change={choose_continuation_delay}
+                    marker={Some("data-auto-continue-delay")} />
+            }
             <NumberPicker
                 label="AI generation retries"
                 description="Retry invalid generated content before showing an error. Zero disables retries."

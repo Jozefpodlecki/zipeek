@@ -1,7 +1,6 @@
 use crate::courses::*;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_pedagogy::grammar::catalogue::pattern_by_id;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::input::ListOption;
 use zipeek_ui::typography::Typography;
@@ -12,8 +11,8 @@ pub struct GrammarSuggestionProps {
     pub selected: bool,
     pub active: bool,
     pub disabled: bool,
-    pub on_highlight: Callback<u16>,
-    pub on_select: Callback<u16>,
+    pub on_highlight: Callback<u32>,
+    pub on_select: Callback<u32>,
 }
 
 #[function_component(GrammarSuggestion)]
@@ -70,9 +69,9 @@ pub fn grammar_suggestion(props: &GrammarSuggestionProps) -> Html {
 fn suggestion_content(entry: &GrammarPatternRow, active: bool) -> Html {
     html! {
         <>
-            <span class="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-accent" title={entry.function.map(|function| function.key().replace('_', " ")).unwrap_or_else(|| "Grammar pattern".to_owned())}>
+            <span class="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-accent" title={if entry.function_labels.is_empty() { "Grammar pattern".to_owned() } else { entry.function_labels.clone() }}>
                 <Icon
-                    data={grammar_function_icon(entry.function)}
+                    data={grammar_function_icon(entry.icon_key.as_deref())}
                     width="22px"
                     height="22px"
                 />
@@ -82,11 +81,11 @@ fn suggestion_content(entry: &GrammarPatternRow, active: bool) -> Html {
                     <span class={Typography::Heading.class()}>
                         {entry.short_label.as_deref().unwrap_or(&entry.label)}
                     </span>
-                    if !entry.pinyin.is_empty() { <span class={Typography::Caption.class()}>{&entry.pinyin}</span> }
+                    if !entry.notation.is_empty() { <span class={Typography::Caption.class()}>{&entry.notation}</span> }
                 </span>
                 if entry.short_label.is_some() { <span class="block text-sm text-muted">{&entry.label}</span> }
                 if active {
-                    if let Some(pattern) = &entry.pattern {
+                    if let Some(pattern) = &entry.template {
                         <span
                             data-grammar-structure=""
                             class="block rounded-md border border-line bg-canvas px-2 py-1 text-sm text-accent"
@@ -94,13 +93,13 @@ fn suggestion_content(entry: &GrammarPatternRow, active: bool) -> Html {
                             {pattern}
                         </span>
                     }
-                    if let Some((hanzi, translation)) = pattern_by_id(entry.id).and_then(|pattern| pattern.example) {
+                    if let Some(example) = &entry.example {
                         <span data-grammar-example="" class="block border-l-2 border-accent pl-2">
                             <span class="block text-sm">
-                                {hanzi}
+                                {example}
                             </span>
                             <span class="block text-xs text-muted">
-                                {translation}
+                                {entry.translation.as_deref().unwrap_or_default()}
                             </span>
                         </span>
                     }

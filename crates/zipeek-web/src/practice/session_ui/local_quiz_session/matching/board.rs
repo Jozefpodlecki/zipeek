@@ -36,6 +36,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
     let playback_progress = board.playback.progress();
     let audio_mode = matches!(props.quiz_format.as_str(), "audio-hanzi" | "audio-meaning");
     let audio_hanzi = props.quiz_format == "audio-hanzi";
+    let pronunciation_safe = props.quiz_format == "hanzi-eng";
     let reverse = props.reverse_matching && !audio_mode;
     let all_matched = interaction.matched().len() == question.words.len();
     let answer_order = if audio_mode {
@@ -47,12 +48,13 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
         question
             .words
             .iter()
+            .enumerate()
             .cycle()
             .skip(offset)
             .take(question.words.len())
             .collect::<Vec<_>>()
     } else {
-        let mut answers = question.words.iter().collect::<Vec<_>>();
+        let mut answers = question.words.iter().enumerate().collect::<Vec<_>>();
         let mut rng = SeededRandom::new(props.seed ^ 0x9e3779b97f4a7c15);
         rng.shuffle(&mut answers);
         answers
@@ -66,7 +68,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
             </p>
             <div data-matching-board="" class="grid grid-cols-2 gap-x-2 gap-y-2 sm:gap-x-4" style={format!("grid-template-rows: repeat({}, minmax(5rem, auto));", question.words.len())}>
                 <div role="group" aria-label={first_label} class="grid min-w-0 grid-rows-subgrid gap-2" style={format!("grid-row: span {};", question.words.len())}>
-                    {for question.words.iter().map(|word| {
+                    {for question.words.iter().enumerate().map(|(pair_index, word)| {
                         let id = word.id;
                         let is_selected = interaction.selected() == Some(id);
                         let on_pick_prompt = on_pick_prompt.clone();
@@ -83,15 +85,22 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                             question.words.iter().position(|word| word.id == id)
                                 .and_then(|index| prepared_audio.as_ref().and_then(|value| value.as_ref().ok()).and_then(|items| items.get(index))).map(Clone::clone)
                         } else { None };
-                        let play_hanzi_audio = props.play_hanzi_audio && is_hanzi && !audio_mode;
+                        let play_hanzi_audio = props.play_hanzi_audio && pronunciation_safe && is_hanzi && !audio_mode;
                         let hanzi = word.hanzi.clone();
+                        let reading = word.pinyin.clone();
                         let speech = speech.clone();
                         let on_pick = Callback::from(move |_: MouseEvent| {
-                            if !disabled {
-                                on_pick_prompt.emit(id);
+                            if disabled {
+                                return;
                             }
+                            on_pick_prompt.emit(id);
                             if play_hanzi_audio {
-                                if let Err(error) = speech.speak_mandarin(&hanzi) {
+                                let result = if reading.is_empty() {
+                                    speech.speak_mandarin(&hanzi)
+                                } else {
+                                    speech.speak_mandarin_with_reading(&hanzi, &reading)
+                                };
+                                if let Err(error) = result {
                                     log::warn!("Matching Hanzi playback failed: {error}");
                                 }
                             }
@@ -100,7 +109,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                             }
                         });
                         html! {
-                            <Button key={id} class={matching_tile_classes(disabled, was_wrong, is_selected)} pressed={is_selected.to_string()} label={if audio_mode { format!("Play audio prompt {} and select it", question.words.iter().position(|item| item.id == id).unwrap_or(0) + 1) } else { (if reverse {question.option_for(word)} else {question.prompt_for(word)}).to_owned() }} disabled={disabled && !play_hanzi_audio} on_click={on_pick} data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}>
+                            <Button key={id} class={matching_tile_classes(disabled, was_wrong, is_selected, pair_index)} pressed={is_selected.to_string()} label={if audio_mode { format!("Play audio prompt {} and select it", question.words.iter().position(|item| item.id == id).unwrap_or(0) + 1) } else { (if reverse {question.option_for(word)} else {question.prompt_for(word)}).to_owned() }} disabled={disabled} on_click={on_pick} data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}>
                                 {matching_tile_indicator(disabled, is_selected, was_wrong)}
                                 {if audio_mode {
                                     let index = question.words.iter().position(|item| item.id == id).unwrap_or(0);
@@ -125,7 +134,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                                 categories={word.categories.clone()}
                                             />
                                         } } else { Html::default() }}
-                                        {if is_hanzi && props.show_pinyin { html! {
+                                        {if is_hanzi && pronunciation_safe && props.show_pinyin { html! {
                                             <span class="mt-1 block text-center text-sm text-muted">
                                                 {&word.pinyin}
                                             </span>
@@ -137,7 +146,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                     })}
                 </div>
                 <div role="group" aria-label={second_label} class="grid min-w-0 grid-rows-subgrid gap-2" style={format!("grid-row: span {};", question.words.len())}>
-                    {for answer_order.into_iter().map(|word| {
+                    {for answer_order.into_iter().map(|(pair_index, word)| {
                         let id = word.id;
                         let label = if reverse {
                             question.prompt_for(word)
@@ -153,28 +162,35 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                             _ => false,
                         }};
                         let on_pick_pair = on_pick_pair.clone();
-                        let play_hanzi_audio = props.play_hanzi_audio && is_hanzi;
+                        let play_hanzi_audio = props.play_hanzi_audio && pronunciation_safe && is_hanzi;
                         let hanzi = word.hanzi.clone();
+                        let reading = word.pinyin.clone();
                         let speech = speech.clone();
                         let on_pick = Callback::from(move |_: MouseEvent| {
-                            if !disabled {
-                                on_pick_pair.emit(id);
+                            if disabled {
+                                return;
                             }
+                            on_pick_pair.emit(id);
                             if play_hanzi_audio {
-                                if let Err(error) = speech.speak_mandarin(&hanzi) {
+                                let result = if reading.is_empty() {
+                                    speech.speak_mandarin(&hanzi)
+                                } else {
+                                    speech.speak_mandarin_with_reading(&hanzi, &reading)
+                                };
+                                if let Err(error) = result {
                                     log::warn!("Matching Hanzi playback failed: {error}");
                                 }
                             }
                         });
                         html! {
-                            <Button key={id} class={matching_tile_classes(disabled, was_wrong, is_selected)} pressed={is_selected.to_string()} disabled={disabled && !play_hanzi_audio} on_click={on_pick} data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}>{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
+                            <Button key={id} class={matching_tile_classes(disabled, was_wrong, is_selected, pair_index)} pressed={is_selected.to_string()} disabled={disabled} on_click={on_pick} data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}>{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
                                 {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", false) | ("eng-pinyin", true) | ("audio-meaning", false)) { html! {
                                     <SenseBadges
                                         codes={word.parts_of_speech.clone()}
                                         categories={word.categories.clone()}
                                     />
                                 } } else { Html::default() }}
-                                {if is_hanzi && props.show_pinyin { html! {
+                                {if is_hanzi && pronunciation_safe && props.show_pinyin { html! {
                                     <span class="mt-1 block text-center text-sm text-muted">
                                         {&word.pinyin}
                                     </span>

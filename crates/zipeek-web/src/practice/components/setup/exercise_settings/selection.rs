@@ -15,6 +15,9 @@ use zipeek_ui::input::*;
 pub struct SelectionSettingsProps {
     pub draft: PracticeDraft,
     pub counts: SelectionCounts,
+    pub show_pinyin: bool,
+    pub play_hanzi_audio: bool,
+    pub autoplay_audio: bool,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
@@ -90,6 +93,11 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                     </p>
                 }
             </fieldset>
+            <div class="space-y-2 border-t border-line pt-3">
+                <ConfigSwitch label="Show Pinyin" checked={props.show_pinyin} on_change={on_edit.reform(ExerciseOptionEdit::SetSelectionShowPinyin)} />
+                <ConfigSwitch label="Pronunciation audio" checked={props.play_hanzi_audio} on_change={on_edit.reform(ExerciseOptionEdit::SetSelectionPlayHanziAudio)} />
+                <ConfigSwitch label="Autoplay audio" checked={props.autoplay_audio} on_change={on_edit.reform(ExerciseOptionEdit::SetSelectionAutoplayAudio)} />
+            </div>
             <div class="space-y-3 border-t border-line pt-3">
                 <p class="font-semibold">
                     {"Answer counts"}

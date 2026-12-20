@@ -68,7 +68,7 @@ The native data compiler separates mandatory lexical acquisition from independen
 
 Courses owns one workspace at `/courses`. Database-backed world features, associations and typed material sets replace the track pages, mosaics and course progression routes. The core crate owns validated domain identities; the dictionary owns immutable content; the separate personal database owns idempotent set acquisition. The web repository queries inventory and on-demand content, and its reducer rejects stale feature results. The final SVG renderer and contextual panel remain subsequent integration work. See [Courses world](../learning-practice/courses/unified-world.md).
 
-The pedagogy crate still supplies pure grammar matching and exercise algorithms to existing non-Courses consumers. Courses runtime no longer validates or populates its catalogue from those static projections. Ownership is separate from practice evidence and recognition.
+The grammar domain is dictionary-owned. Material repositories query construction identities, categories, functions, realizations, examples and declarative recognition evidence; the pedagogy crate no longer builds or embeds a grammar catalogue. Portable selection and grading remain separate from catalogue storage and from practice evidence and recognition.
 
 Browser functionality follows the [Rust/WASM interoperability contract](modules/rust-wasm-interop.md): Rust owns application state and lifecycle, `zipeek-browser` owns reusable browser bindings, Yew owns presentation, and permitted JavaScript stays a thin vendor/host boundary.
 

@@ -221,9 +221,6 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                     {"Use dictionary only"}
                 </Button>
             }
-            <p class={Typography::Caption.class()}>
-                {"Duplicate word identities are removed. Dictionary filters remain query-backed; selected collection and individual words are limited to 1,000 distinct IDs per session."}
-            </p>
         </section>
     }
 }

@@ -32,7 +32,7 @@ Offer browser and configured local STT through an explicit privacy and availabil
 
 - Source entry point: `crates/zipeek-web/src/speech`.
 - Related authored E2E: `crates/zipeek-e2e/tests/speaking_interactions.rs` (not executed in this reconciliation).
-- Remaining specific check: Fake microphone and permission/retry scenarios cover capture ownership. Transcript accuracy, selected STT backend and privacy require explicit current device/provider verification.
+- R901 source WIP automatically invokes the trusted local recorded-audio STT path after each Practice recording; compact feedback and auto-continuation are restricted to text recognition. Discover still uses explicit checks. Fake microphone permission/retry and fixed/endless progression are authored, not executed. Real transcript accuracy, service failure, privacy and calibrated pronunciation assessment still require verification.
 
 ## Resolution
 

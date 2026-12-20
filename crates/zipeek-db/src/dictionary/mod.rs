@@ -12,6 +12,7 @@ pub use schema::*;
 pub use tables::*;
 pub use visual::*;
 pub mod detail_sql;
+pub mod grammar_sql;
 mod parameters;
 pub mod search_sql;
 pub mod vocabulary_sql;

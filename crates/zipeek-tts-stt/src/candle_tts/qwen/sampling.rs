@@ -1,4 +1,5 @@
 use std::process::id;
+use zipeek_tts_stt_client::SynthesisProfile;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -21,6 +22,39 @@ impl Default for GenerationSampling {
     }
 }
 
+/// Provider-specific policy. Keep the cache identity synchronized with policy changes.
+#[derive(Clone, Copy, Debug)]
+pub struct SynthesisPolicy {
+    pub sampling: GenerationSampling,
+    pub fixed_seed: Option<u64>,
+}
+
+impl SynthesisPolicy {
+    pub fn for_profile(profile: SynthesisProfile) -> Self {
+        match profile {
+            SynthesisProfile::Pronunciation => Self {
+                sampling: GenerationSampling {
+                    temperature: 0.4,
+                    top_k: 20,
+                    top_p: 0.9,
+                    repetition_penalty: 1.05,
+                },
+                fixed_seed: Some(659),
+            },
+            SynthesisProfile::Expressive => Self {
+                sampling: GenerationSampling::default(),
+                fixed_seed: None,
+            },
+        }
+    }
+
+    pub fn cache_identity(self) -> String {
+        format!("sampling-v1:t={}:k={}:p={}:r={}:seed={:?}",
+            self.sampling.temperature, self.sampling.top_k,
+            self.sampling.top_p, self.sampling.repetition_penalty, self.fixed_seed)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct SamplingRng {
     state: u64,
@@ -34,10 +68,14 @@ impl SamplingRng {
     }
 
     pub fn from_entropy() -> Self {
+        Self::seeded(Self::entropy_seed())
+    }
+
+    pub fn entropy_seed() -> u64 {
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |duration| duration.as_nanos() as u64);
-        Self::seeded(nanos ^ (id() as u64).rotate_left(17))
+        nanos ^ (id() as u64).rotate_left(17)
     }
 
     fn unit_f64(&mut self) -> f64 {

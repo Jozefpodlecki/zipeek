@@ -1,5 +1,22 @@
 #![allow(unused)]
 #![allow(unused_imports)]
+/// Purpose of a synthesis request, independent of language and model.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SynthesisProfile {
+    #[default]
+    Pronunciation,
+    Expressive,
+}
+
+impl SynthesisProfile {
+    pub const fn path(self) -> &'static str {
+        match self {
+            Self::Pronunciation => "/v1/tts",
+            Self::Expressive => "/v1/tts/expressive",
+        }
+    }
+}
+
 pub mod acoustic_protocol;
 pub mod cache_protocol;
 pub mod live_protocol;
@@ -8,7 +25,7 @@ use acoustic_protocol::{
     ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH, AcousticMeasurements, MAX_ANALYSIS_BYTES,
 };
 use cache_protocol::{
-    CACHE_CONTENT_TYPE, CACHE_PATH, CacheAction, CacheStatus, MAX_CACHE_STATUS_BYTES,
+    CACHE_CONTENT_TYPE, CACHE_PATH, CACHE_PAGE_PATH, CACHE_AUDIO_PATH, CacheAction, CachePage, CachePageRequest, CacheStatus, MAX_CACHE_STATUS_BYTES, MAX_CACHE_AUDIO_BYTES, MAX_CACHE_PAGE_REQUEST_BYTES, valid_cache_digest,
 };
 
 use std::error::Error as StdError;
@@ -115,6 +132,14 @@ impl SpeechClient {
     }
 
     pub fn synthesize(&self, text: &str) -> Result<Vec<u8>, SpeechClientError> {
+        self.synthesize_with_profile(text, SynthesisProfile::Pronunciation)
+    }
+
+    pub fn synthesize_with_profile(
+        &self,
+        text: &str,
+        profile: SynthesisProfile,
+    ) -> Result<Vec<u8>, SpeechClientError> {
         if text.trim().is_empty()
             || text.len() > MAX_TEXT_BYTES
             || text.chars().any(char::is_control)
@@ -125,7 +150,7 @@ impl SpeechClient {
         }
         let wav = self.request(
             "POST",
-            "/v1/tts",
+            profile.path(),
             Some("text/plain; charset=utf-8"),
             text.as_bytes(),
             MAX_RESPONSE_BYTES,
@@ -192,6 +217,23 @@ impl SpeechClient {
             CACHE_CONTENT_TYPE,
         )?;
         CacheStatus::decode(&body).ok_or(SpeechClientError::Protocol("invalid TTS cache status"))
+    }
+
+    pub fn tts_cache_page(&self, request: &CachePageRequest) -> Result<CachePage, SpeechClientError> {
+        let bytes = postcard::to_allocvec(request)
+            .map_err(|_| SpeechClientError::InvalidInput("invalid cache page request"))?;
+        if bytes.len() > MAX_CACHE_PAGE_REQUEST_BYTES || request.query.chars().count() > 160 {
+            return Err(SpeechClientError::InvalidInput("cache page request too large"));
+        }
+        let body = self.request("POST", CACHE_PAGE_PATH, Some(CACHE_CONTENT_TYPE), &bytes, MAX_CACHE_STATUS_BYTES, CACHE_CONTENT_TYPE)?;
+        CachePage::decode(&body).ok_or(SpeechClientError::Protocol("invalid TTS cache page"))
+    }
+
+    pub fn cached_tts_audio(&self, digest: &str) -> Result<Vec<u8>, SpeechClientError> {
+        if !valid_cache_digest(digest.as_bytes()) {
+            return Err(SpeechClientError::InvalidInput("invalid cache identity"));
+        }
+        self.request("POST", CACHE_AUDIO_PATH, Some(CACHE_CONTENT_TYPE), digest.as_bytes(), MAX_CACHE_AUDIO_BYTES, "audio/wav")
     }
 
     fn request(

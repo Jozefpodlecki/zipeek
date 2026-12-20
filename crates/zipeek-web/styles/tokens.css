@@ -40,6 +40,8 @@
     --color-brand-action: var(--brand-action);
     --color-brand-hover: var(--brand-hover);
     --color-card-tint: var(--card-tint);
+    --color-pair-surface: color-mix(in srgb, var(--matching-pair-color, var(--accent)) 15%, var(--surface));
+    --color-pair-border: color-mix(in srgb, var(--matching-pair-color, var(--accent)) 55%, var(--border));
     --color-practice-correct: var(--practice-correct);
     --color-practice-incorrect: var(--practice-incorrect);
     --color-practice-partial: var(--practice-partial);
@@ -218,6 +220,29 @@
 :root.dark[data-theme-preset="lavender"] { --province-map-fill: #59477d; --province-map-stroke: #b6a1e0; }
 :root[data-theme-preset="maple"] { --province-map-fill: #e8bfc4; --province-map-stroke: #9a4b60; }
 :root.dark[data-theme-preset="maple"] { --province-map-fill: #71404e; --province-map-stroke: #e7a3a9; }
+
+/* Categorical colours follow the active theme accent and mode. */
+:root {
+    --categorical-1: var(--accent);
+    --categorical-2: var(--feedback-success);
+    --categorical-3: var(--feedback-warning);
+    --categorical-4: var(--matching-mismatch);
+    --categorical-5: var(--feedback-danger);
+    --categorical-6: color-mix(in srgb, var(--accent) 50%, var(--feedback-success));
+    --categorical-7: color-mix(in srgb, var(--accent) 50%, var(--feedback-warning));
+}
+
+@supports (color: oklch(from red l c calc(h + 60))) {
+    :root {
+        --categorical-1: oklch(from var(--accent) l clamp(0.07, c, 0.12) h);
+        --categorical-2: oklch(from var(--accent) l clamp(0.07, c, 0.12) calc(h + 103));
+        --categorical-3: oklch(from var(--accent) l clamp(0.07, c, 0.12) calc(h + 206));
+        --categorical-4: oklch(from var(--accent) l clamp(0.07, c, 0.12) calc(h + 309));
+        --categorical-5: oklch(from var(--accent) l clamp(0.07, c, 0.12) calc(h + 52));
+        --categorical-6: oklch(from var(--accent) l clamp(0.07, c, 0.12) calc(h + 155));
+        --categorical-7: oklch(from var(--accent) l clamp(0.07, c, 0.12) calc(h + 257));
+    }
+}
 
 :root {
     --matching-mismatch: #a97592;

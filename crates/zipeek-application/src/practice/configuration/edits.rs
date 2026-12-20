@@ -29,6 +29,9 @@ pub enum ExerciseOptionEdit {
     SetMosaic(MosaicEdit),
     SetAuthored(AuthoredEdit),
     SetMatchingShowPinyin(bool),
+    SetSelectionShowPinyin(bool),
+    SetSelectionPlayHanziAudio(bool),
+    SetSelectionAutoplayAudio(bool),
     SetMatchingPlayHanziAudio(bool),
     SetWritingGuidance(WritingGuidance),
     SetWritingMode(WritingMode),
@@ -198,6 +201,9 @@ impl PracticeExerciseOptions {
             ExerciseOptionEdit::SetDialogueTurns(count) => {
                 self.narrative.set_dialogue_turns(count);
             }
+            ExerciseOptionEdit::SetSelectionShowPinyin(enabled) => self.selection_show_pinyin = enabled,
+            ExerciseOptionEdit::SetSelectionPlayHanziAudio(enabled) => self.selection_play_hanzi_audio = enabled,
+            ExerciseOptionEdit::SetSelectionAutoplayAudio(enabled) => self.selection_autoplay_audio = enabled,
             ExerciseOptionEdit::SetMatchingShowPinyin(enabled) => {
                 self.matching_show_pinyin = enabled;
             }

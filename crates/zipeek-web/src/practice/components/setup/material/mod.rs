@@ -43,13 +43,13 @@ pub fn grammar_material(props: &GrammarMaterialProps) -> Html {
     };
     let (selection, on_change, label, key) = match group {
         GrammarGroup::Transformation => (
-            props.material.transformation_grammar,
+            props.material.transformation_grammar.clone(),
             props.on_edit.reform(GrammarMaterialEdit::Transformation),
             "Sentence Transformation",
             "transformation",
         ),
         GrammarGroup::Narrative => (
-            props.material.narrative_grammar,
+            props.material.narrative_grammar.clone(),
             props.on_edit.reform(GrammarMaterialEdit::Narrative),
             "Stories, reading and conversations",
             "narrative",

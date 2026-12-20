@@ -1,10 +1,7 @@
 use super::DatabaseError;
 use std::path;
 #[cfg(target_os = "windows")]
-use std::{
-    ffi::OsString,
-    path::{Component, Prefix},
-};
+use crate::desktop_paths::explorer_path;
 use std::{
     fs::{Metadata, metadata},
     io::ErrorKind,
@@ -87,31 +84,6 @@ pub(super) fn reveal(path: &Path) -> Result<(), DatabaseError> {
         .map_err(|error| DatabaseError::Operation(error.to_string()))
 }
 
-#[cfg(target_os = "windows")]
-fn explorer_path(path: &Path) -> PathBuf {
-    let mut components = path.components();
-    let Some(Component::Prefix(prefix)) = components.next() else {
-        return path.to_path_buf();
-    };
-    let mut ordinary = match prefix.kind() {
-        Prefix::VerbatimDisk(letter) => PathBuf::from(format!("{}:\\", char::from(letter))),
-        Prefix::VerbatimUNC(server, share) => {
-            let mut root = OsString::from(r"\\");
-            root.push(server);
-            root.push(r"\");
-            root.push(share);
-            root.push(r"\");
-            PathBuf::from(root)
-        }
-        _ => return path.to_path_buf(),
-    };
-    for component in components {
-        if !matches!(component, Component::RootDir) {
-            ordinary.push(component.as_os_str());
-        }
-    }
-    ordinary
-}
 
 #[cfg(test)]
 mod tests {

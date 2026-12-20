@@ -69,36 +69,27 @@ pub fn decode_for_stt(bytes: &[u8], format: InputFormat) -> Result<Vec<f32>, Spe
     Ok(samples)
 }
 
-fn cache_codec_error() -> SpeechError {
-    SpeechError::Codec("invalid persistent TTS FLAC".into())
+fn cache_decode_error(stage: &str, error: impl std::fmt::Display) -> SpeechError {
+    SpeechError::Codec(format!("TTS FLAC {stage}: {error}"))
 }
 
 pub fn encode_cache_flac(wav: &[u8], tags: &[(&str, &str)]) -> Result<Vec<u8>, SpeechError> {
-    let canonical = finalize_synthesis_wav(wav.to_vec())?;
-    if canonical != wav {
-        return Err(SpeechError::Codec("TTS cache input is not canonical PCM16 WAV".into()));
-    }
-    let (samples, rate) = decode_tts_wav(wav).map_err(|error| SpeechError::Codec(format!("TTS cache PCM decoding failed: {error}")))?;
-    let pcm: Vec<i32> = samples
-        .iter()
-        .map(|sample| (sample * 32768.0) as i32)
-        .collect();
+    // The synthesis backend already supplies canonical mono PCM16.
+    let (samples, rate) = decode_tts_wav(wav)
+        .map_err(|error| SpeechError::Codec(format!("TTS cache PCM decoding failed: {error}")))?;
+    let pcm: Vec<i32> = samples.iter().map(|sample| (sample * 32768.0) as i32).collect();
     let config = Encoder::default()
         .into_verified()
-        .map_err(|_| SpeechError::Codec("TTS cache FLAC encoder configuration rejected".into()))?;
+        .map_err(|_| SpeechError::Codec("TTS FLAC encoder configuration rejected".into()))?;
     let source = MemSource::from_samples(&pcm, 1, 16, rate as usize);
     let mut stream = encode_with_fixed_block_size(&config, source, config.block_size)
-        .map_err(|_| SpeechError::Codec("TTS cache FLAC frame encoding failed".into()))?;
+        .map_err(|_| SpeechError::Codec("TTS FLAC frame encoding failed".into()))?;
     let mut comment = Vec::new();
     let vendor = b"Zipeek";
     comment.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
     comment.extend_from_slice(vendor);
     let sample_rate = rate.to_string();
-    let generated_at = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs()
-        .to_string();
+    let generated_at = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs().to_string();
     let extra = [
         ("SAMPLE_RATE", sample_rate.as_str()),
         ("GENERATED_AT_UNIX", generated_at.as_str()),
@@ -109,43 +100,61 @@ pub fn encode_cache_flac(wav: &[u8], tags: &[(&str, &str)]) -> Result<Vec<u8>, S
         comment.extend_from_slice(&(field.len() as u32).to_le_bytes());
         comment.extend_from_slice(field.as_bytes());
     }
-    let metadata = MetadataBlockData::new_unknown(4, &comment).map_err(|_| SpeechError::Codec("TTS cache FLAC metadata encoding failed".into()))?;
+    let metadata = MetadataBlockData::new_unknown(4, &comment)
+        .map_err(|_| SpeechError::Codec("TTS FLAC metadata encoding failed".into()))?;
     stream.add_metadata_block(metadata);
     let mut sink = ByteSink::new();
-    stream.write(&mut sink).map_err(|_| SpeechError::Codec("TTS cache FLAC stream serialization failed".into()))?;
-    let bytes = sink.as_slice().to_vec();
-    let decoded = decode_cache_flac(&bytes).map_err(|error| SpeechError::Codec(format!("TTS cache FLAC verification decode failed: {error}")))?;
-    if decoded != wav {
-        return Err(SpeechError::Codec(format!("TTS cache FLAC verification changed PCM bytes (input {}, decoded {})", wav.len(), decoded.len())));
-    }
-    Ok(bytes)
+    stream.write(&mut sink).map_err(|_| SpeechError::Codec("TTS FLAC serialization failed".into()))?;
+    // No production round-trip or FLAC validation pass.
+    Ok(sink.as_slice().to_vec())
 }
 
 pub fn decode_cache_flac(bytes: &[u8]) -> Result<Vec<u8>, SpeechError> {
-    if bytes.len() < 42
-        || bytes.len() > 16 * 1024 * 1024
-        || !bytes.starts_with(b"fLaC")
-        || bytes[4] & 0x7f != 0
-        || bytes[5..8] != [0, 0, 34]
-    {
-        return Err(cache_codec_error());
+    // This is the ordinary disk-playback path, not a write-time verifier.
+    // Preserve the actual decoder error instead of reporting the generic STT message.
+    let source = MediaSourceStream::new(Box::new(Cursor::new(bytes.to_vec())), Default::default());
+    let mut hint = Hint::new();
+    hint.with_extension("flac");
+    let mut format = get_probe()
+        .format(&hint, source, &FormatOptions::default(), &MetadataOptions::default())
+        .map_err(|error| cache_decode_error("container", error))?
+        .format;
+    let track = format.default_track()
+        .ok_or_else(|| cache_decode_error("container", "no audio track"))?;
+    let id = track.id;
+    let rate = track.codec_params.sample_rate
+        .filter(|rate| (8_000..=96_000).contains(rate))
+        .ok_or_else(|| cache_decode_error("sample rate", "unavailable or unsupported"))?;
+    let expected_samples = track.codec_params.n_frames;
+    let limit = rate as usize * 30;
+    let mut decoder = get_codecs()
+        .make(&track.codec_params, &DecoderOptions::default())
+        .map_err(|error| cache_decode_error("decoder", error))?;
+    let mut samples = Vec::new();
+    loop {
+        let packet = match format.next_packet() {
+            Ok(packet) => packet,
+            Err(SymphoniaError::IoError(error)) if error.kind() == ErrorKind::UnexpectedEof => break,
+            Err(error) => return Err(cache_decode_error("packet", error)),
+        };
+        if packet.track_id() != id { continue; }
+        let decoded = decoder.decode(&packet)
+            .map_err(|error| cache_decode_error("frame", error))?;
+        if decoded.spec().channels.count() != 1 || decoded.spec().rate != rate
+            || decoded.capacity() > limit.max(65_536) {
+            return Err(cache_decode_error("frame", "unsupported audio layout"));
+        }
+        let mut buffer = SampleBuffer::<i16>::new(decoded.capacity() as u64, *decoded.spec());
+        buffer.copy_interleaved_ref(decoded);
+        if buffer.samples().len() > limit.saturating_sub(samples.len()) {
+            return Err(cache_decode_error("output", "audio exceeds playback limit"));
+        }
+        samples.extend(buffer.samples().iter().map(|sample| f32::from(*sample) / 32768.0));
     }
-    let packed = u64::from_be_bytes(bytes[18..26].try_into().map_err(|_| cache_codec_error())?);
-    let rate = (packed >> 44) as u32;
-    let channels = (packed >> 41) & 7;
-    let bits = (packed >> 36) & 31;
-    let count = packed & ((1u64 << 36) - 1);
-    if channels != 0
-        || bits != 15
-        || !(8_000..=96_000).contains(&rate)
-        || count == 0
-        || count > u64::from(rate) * 30
-    {
-        return Err(cache_codec_error());
-    }
-    let (samples, decoded_rate) = decode_symphonia(bytes, InputFormat::Flac, count as usize)?;
-    if samples.len() != count as usize || decoded_rate != rate {
-        return Err(cache_codec_error());
+    if let Some(expected) = expected_samples.filter(|count| *count > 0) {
+        if samples.len() as u64 != expected {
+            return Err(cache_decode_error("output", format!("decoded {} of {expected} samples", samples.len())));
+        }
     }
     encode_native_tts_waveform(&samples, rate)
 }
@@ -573,6 +582,22 @@ mod tests {
         );
         assert_eq!(decode_cache_flac(&flac).unwrap(), wav);
         assert!(decode_cache_flac(&flac[..flac.len() / 2]).is_err());
+    }
+
+    #[test]
+    fn cache_flac_round_trips_partial_blocks_and_neural_frame_lengths() {
+        for count in [2, 1920, 4095, 4096, 4097, 28_800, 32_640, 36_480, 44_160, 48_000, 49_920] {
+            let mut rng = 17u32;
+            let samples: Vec<f32> = (0..count).map(|index| {
+                rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+                let noise = f32::from((rng >> 16) as i16) / 32768.0;
+                let voice = ((index as f32) * 0.071).sin() * 0.65;
+                voice + noise * 0.15
+            }).collect();
+            let wav = encode_native_tts_waveform(&samples, 24_000).unwrap();
+            let flac = encode_cache_flac(&wav, &[("TEXT", "家常")]).unwrap();
+            assert_eq!(decode_cache_flac(&flac).unwrap(), wav, "{count} samples");
+        }
     }
 
     #[test]

@@ -39,6 +39,12 @@ impl ExerciseRenderContext<'_> {
             configuration,
             step_id: &self.step.id,
             seed: self.step.instance_seed,
+            session_seed: self.saved.scheduling_seed,
+            configuration_ordinal: self.saved.steps.iter()
+                .take_while(|step| step.id != self.step.id)
+                .filter(|step| step.exercise_id == self.step.exercise_id
+                    && step.configuration_id == self.step.configuration_id)
+                .count(),
             vocabulary: self.vocabulary_query(),
             on_assessed: self.assessment_callback(),
             on_ready_change: self.on_ready_change.clone(),
@@ -87,6 +93,7 @@ pub fn render_registered(context: &ExerciseRenderContext<'_>, prepared: &Prepare
         PreparedExercise::Listening(exercise) => {
             listening_choice::render(context, exercise.clone())
         }
+        PreparedExercise::Speaking(exercise) => speaking::render(context, exercise.clone()),
         PreparedExercise::Direct(exercise) => match exercise {
             DirectExercise::Authored => authored::render(context),
             DirectExercise::Plugin => context.render_plugin(),
@@ -94,7 +101,6 @@ pub fn render_registered(context: &ExerciseRenderContext<'_>, prepared: &Prepare
             DirectExercise::Generated => generated::render(context),
             DirectExercise::SentenceBuilder => sentence_builder::render(context),
             DirectExercise::SentenceTransformation => sentence_transformation::render(context),
-            DirectExercise::Speaking => speaking::render(context),
             DirectExercise::SpotMistake => spot_mistake::render(context),
             #[cfg(debug_assertions)]
             DirectExercise::Test => test_exercise::render(context),

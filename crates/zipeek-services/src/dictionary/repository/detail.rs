@@ -69,9 +69,9 @@ pub struct DictionaryForm {
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct DictionaryGrammarLink {
     pub sense_order: i32,
-    pub pattern_id: u16,
+    pub pattern_id: u32,
     pub label: String,
-    pub region: usize,
+    pub region: Option<u32>,
     pub role: String,
     pub note: Option<String>,
 }

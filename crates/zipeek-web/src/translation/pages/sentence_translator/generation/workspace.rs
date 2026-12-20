@@ -32,7 +32,7 @@ pub fn generation_controls(props: &GenerationControlsProps) -> Html {
     let grammar_count = if configuration.grammar.all() {
         0
     } else {
-        configuration.grammar.effective().count()
+        configuration.grammar.len()
     };
     html! {
         <section data-component="sentence-generation" data-generation-step={props.active.key()}
@@ -44,7 +44,7 @@ pub fn generation_controls(props: &GenerationControlsProps) -> Html {
                     {on_target} />
             </div>
             <div hidden={props.active != GenerationTab::Grammar}>
-                <GrammarCatalogue selected={configuration.grammar} busy={props.busy}
+                <GrammarCatalogue selected={configuration.grammar.clone()} busy={props.busy}
                     catalogue={catalogue.clone()} on_retry={on_retry.clone()} on_select={on_grammar} on_clear={on_clear_grammar} />
             </div>
             if props.active == GenerationTab::Generate {

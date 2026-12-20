@@ -32,7 +32,7 @@ pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
         };
     };
     let content = match GeneratedInstance::decode(raw, &step.exercise_id) {
-        Ok(GeneratedInstance::SentenceTransformation { content }) => content,
+        Ok(GeneratedInstance::SentenceTransformation { content, .. }) => content,
         Ok(_) => {
             log::warn!("Generated transformation has an unexpected exercise type");
             return html! {

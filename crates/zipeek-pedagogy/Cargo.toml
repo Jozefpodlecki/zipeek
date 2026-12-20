@@ -1,5 +1,6 @@
 [package]
 name = "zipeek-pedagogy"
+build = false
 description.workspace = true
 version.workspace = true
 edition.workspace = true

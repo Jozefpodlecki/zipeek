@@ -13,7 +13,7 @@ use crate::platform::ai::AiRuntime;
 use zipeek_services::practice::PracticeRepository;
 use crate::settings::PreferencesService;
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct GenerationRequest<'a> {
     pub exercise_id: &'a str,
     pub vocabulary: &'a HashMap<String, String>,
@@ -44,6 +44,7 @@ pub enum GenerationKind {
     ConversationPractice,
     DialogueResponse,
     SentenceTranslation,
+    SentenceBuilder,
     PhraseBuilder,
     SentenceTransformation,
     ImageVocabulary,
@@ -59,6 +60,7 @@ impl TryFrom<&str> for GenerationKind {
             "conversation-practice" => Ok(Self::ConversationPractice),
             "dialogue-response" => Ok(Self::DialogueResponse),
             "sentence-transformation" => Ok(Self::SentenceTransformation),
+            "sentence-builder" => Ok(Self::SentenceBuilder),
             "sentence-translation" => Ok(Self::SentenceTranslation),
             "phrase-builder" => Ok(Self::PhraseBuilder),
             "image-vocabulary" => Ok(Self::ImageVocabulary),

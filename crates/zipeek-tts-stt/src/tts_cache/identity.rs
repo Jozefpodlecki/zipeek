@@ -1,4 +1,6 @@
 use sha2::{Digest, Sha256};
+use zipeek_tts_stt_client::SynthesisProfile;
+use crate::candle_tts::qwen::sampling::SynthesisPolicy;
 use std::time::Instant;
 use std::{fs, io, io::Read, path::Path};
 
@@ -28,7 +30,7 @@ pub struct CacheKey {
     filename_stem: String,
     text: String,
     backend_label: &'static str,
-    contract: &'static str,
+    contract: String,
     asset_identity: Option<String>,
     identity_issue: Option<String>,
 }
@@ -47,7 +49,7 @@ impl CacheKey {
             ("TEXT", &self.text),
             ("LANGUAGE", "zh-CN"),
             ("BACKEND", self.backend_label),
-            ("SYNTHESIS_CONTRACT", self.contract),
+            ("SYNTHESIS_CONTRACT", &self.contract),
             (
                 "ASSET_FINGERPRINT",
                 self.asset_identity.as_deref().unwrap_or("memory-only"),
@@ -99,6 +101,14 @@ impl BackendIdentities {
     }
 
     pub fn key(&self, backend: Backend, text: &str) -> CacheKey {
+        self.key_with_profile(backend, text, SynthesisProfile::Pronunciation)
+    }
+
+    pub fn key_with_profile(&self, backend: Backend, text: &str, profile: SynthesisProfile) -> CacheKey {
+        let contract = match backend {
+            Backend::Qwen => format!("{}:{profile:?}:{}", backend.contract(), SynthesisPolicy::for_profile(profile).cache_identity()),
+            Backend::Espeak => backend.contract().to_owned(),
+        };
         let identity = match backend {
             Backend::Qwen => self.qwen.as_deref(),
             Backend::Espeak => self.espeak.as_deref(),
@@ -109,7 +119,7 @@ impl BackendIdentities {
         };
         let mut hash = Sha256::new();
         field(&mut hash, CACHE_VERSION.as_bytes());
-        field(&mut hash, backend.contract().as_bytes());
+        field(&mut hash, contract.as_bytes());
         field(&mut hash, identity.unwrap_or("memory-only").as_bytes());
         field(&mut hash, text.as_bytes());
         let digest = hex(hash);
@@ -118,13 +128,13 @@ impl BackendIdentities {
             Backend::Qwen => "qwen",
             Backend::Espeak => "espeak",
         };
-        let filename_stem = format!("tts-{prefix}_{backend_label}_{digest}");
+        let filename_stem = format!("{prefix}_{backend_label}_{digest}");
         CacheKey {
             digest,
             filename_stem,
             text: text.to_owned(),
             backend_label,
-            contract: backend.contract(),
+            contract,
             asset_identity: identity.map(str::to_owned),
             identity_issue,
             persistent: identity.is_some(),
@@ -268,7 +278,7 @@ mod tests {
         let key = ids.key(Backend::Qwen, "隆重");
         assert_eq!(
             key.filename_stem(),
-            format!("tts-隆重_qwen_{}", key.digest())
+            format!("隆重_qwen_{}", key.digest())
         );
         let unsafe_key = ids.key(Backend::Espeak, "../CON:*?\\/你好");
         assert!(
@@ -323,5 +333,19 @@ mod tests {
                 .key(Backend::Qwen, "你好")
                 .persistent()
         );
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::*;
+
+    #[test]
+    fn neural_profiles_have_distinct_cache_identity() {
+        let identities = BackendIdentities::default();
+        let pronunciation = identities.key(Backend::Qwen, "无色");
+        let expressive = identities.key_with_profile(Backend::Qwen, "无色", SynthesisProfile::Expressive);
+        assert_ne!(pronunciation.digest(), expressive.digest());
+        assert_eq!(pronunciation.digest(), identities.key_with_profile(Backend::Qwen, "无色", SynthesisProfile::Pronunciation).digest());
     }
 }

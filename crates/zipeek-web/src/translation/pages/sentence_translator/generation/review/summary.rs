@@ -36,7 +36,7 @@ pub fn generation_summary(props: &GenerationSummaryProps) -> Html {
             Some(Ok(entries)) => html! {
                 {for entries.iter().filter(|entry| props.grammar.contains(entry.id)).map(|entry| html! {
                     <span class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 text-xs" title={entry.label.clone()}>
-                        <Icon data={grammar_function_icon(entry.function)} width="15px" />
+                        <Icon data={grammar_function_icon(entry.icon_key.as_deref())} width="15px" />
                         {entry.short_label.as_deref().unwrap_or(&entry.label)}
                     </span>
                 })}

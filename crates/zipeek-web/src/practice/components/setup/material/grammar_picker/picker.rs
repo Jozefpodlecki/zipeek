@@ -117,7 +117,7 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
         state.clone(),
         search_trigger.clone(),
         props.on_change.clone(),
-        props.selected,
+        props.selected.clone(),
         navigate.clone(),
         highlighted,
     );
@@ -129,7 +129,7 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
     };
     let on_select = {
         let change = props.on_change.clone();
-        let selected = props.selected;
+        let selected = props.selected.clone();
         Callback::from(move |id| change.emit(selected.toggle(id)))
     };
     let on_suggestion_select = {
@@ -174,13 +174,13 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
             }
             <div class={if props.compact { "" } else { "relative" }}>
             if !props.compact {
-            <ConfigAutocomplete id="transformation-pattern" label="Search grammar patterns" placeholder="Search Hanzi, pinyin or English"
+            <ConfigAutocomplete id="transformation-pattern" label="Search grammar patterns" placeholder="Search grammar patterns"
                 controls="grammar-pattern-options" value={state.query.clone()} open={state.open} active_id={active_id.clone().map(AttrValue::from)}
                 on_input={on_input.clone()} on_key={on_key.clone()} on_toggle={on_toggle.clone()} grammar_search={true} />
             }
                 <div id="grammar-pattern-results" data-open={state.open.to_string()} aria-hidden={(!state.open).to_string()} class="suggestion-popup absolute z-30 top-full mt-1 w-full rounded-lg border border-line bg-canvas p-1 shadow-lg" aria-label="Grammar search results">
                     if props.compact && state.open {
-                        <ConfigAutocomplete id="transformation-pattern" label="Search grammar patterns" placeholder="Search Hanzi, pinyin or English"
+                        <ConfigAutocomplete id="transformation-pattern" label="Search grammar patterns" placeholder="Search grammar patterns"
                             controls="grammar-pattern-options" value={state.query.clone()} open={state.open} active_id={active_id.clone().map(AttrValue::from)}
                             on_input={on_input} on_key={on_key} on_toggle={on_toggle} grammar_search={true} />
                     }

@@ -50,7 +50,7 @@ impl MaterialConfig {
             vocabulary: Some(draft.material.vocabulary.clone()),
             sentences: accepts_sentences.then(|| draft.material.sentences.clone()),
             builder_sentences: draft.has_exercise("sentence-builder")
-                .then(|| draft.material.builder_sentences.saved().cloned()).flatten(),
+                .then(|| if draft.material.builder_sentences.generated() { Some(SentenceSource::GeneratedFromVocabulary) } else { draft.material.builder_sentences.saved().cloned() }).flatten(),
         }
     }
 }
@@ -86,7 +86,7 @@ impl ExerciseMaterialPlan {
         Self {
             exercise_id: definition.id(),
             preparation,
-            preparation_services: preparation.preparation_services(definition.external_services),
+            preparation_services: if definition.material == MaterialCapability::SentenceBuilder && preparation == PreparationKind::Vocabulary { &[ExternalService::AiText] } else { preparation.preparation_services(definition.external_services) },
             assessment_authority: definition.verdict_authority,
             requires_grammar: definition.material.requires_grammar(),
             uses_narrative_grammar: definition.material.uses_narrative_grammar(),
@@ -114,6 +114,14 @@ impl ExerciseMaterialPlan {
             definition.material.default_preparation()
         };
         Ok(Self::new(definition, preparation))
+    }
+
+    pub fn for_session_material(exercise_id: &str, has_sentence_snapshot: bool, has_builder_snapshot: bool, material: &PracticeMaterial) -> Result<Self, MaterialPlanError> {
+        if exercise_id == "sentence-builder" && material.builder_sentences.generated() {
+            let definition = definition(exercise_id).ok_or_else(|| MaterialPlanError::UnknownExercise(exercise_id.to_owned()))?;
+            return Ok(Self::new(definition, PreparationKind::Vocabulary));
+        }
+        Self::for_saved_session(exercise_id, has_sentence_snapshot, has_builder_snapshot)
     }
 
     pub fn requires_text_ai(&self) -> bool {
@@ -146,6 +154,7 @@ impl MaterialPlan {
             let preparation = if definition.material == MaterialCapability::SentenceBuilder {
                 match &config.builder_sentences {
                     None => PreparationKind::Authored,
+                    Some(SentenceSource::GeneratedFromVocabulary) => PreparationKind::Vocabulary,
                     Some(source) if source.valid_saved_selection() => {
                         needs_builder_sentences = true;
                         PreparationKind::SavedBuilder
@@ -346,6 +355,19 @@ mod tests {
                 assert_eq!(entry, replay);
             }
         }
+    }
+
+    #[test]
+    fn generated_builder_requires_vocabulary_and_ai_on_launch_and_resume() {
+        let mut draft = PracticeDraft::default();
+        draft.exercise_ids = selection(&["sentence-builder"]);
+        draft.material.builder_sentences = BuilderSentenceSource::GeneratedFromVocabulary;
+        let plan = MaterialPlan::from_draft(&draft).unwrap();
+        assert!(plan.vocabulary.is_some());
+        assert!(plan.requires_text_ai());
+        assert_eq!(plan.exercises[0].preparation, PreparationKind::Vocabulary);
+        assert_eq!(plan.exercises[0], ExerciseMaterialPlan::for_session_material(
+            "sentence-builder", false, false, &draft.material).unwrap());
     }
 
     #[test]

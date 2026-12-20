@@ -66,19 +66,13 @@ pub fn use_translation_submission(
                             if !ticket.is_current() {
                                 return;
                             }
-                            let effective = rows
-                                .into_iter()
-                                .filter(|row| generation.grammar.contains(row.id))
-                                .collect::<Vec<_>>();
-                            if effective.is_empty() {
-                                state.dispatch(TranslatorAction::Fail(
-                                    "No selected grammar patterns are available.".to_owned(),
-                                ));
-                                return;
+                            match generation.grammar.pick(&rows, |row| row.id, ticket.id() as u64) {
+                                Ok(row) => Some(row.clone()),
+                                Err(error) => {
+                                    state.dispatch(TranslatorAction::Fail(error));
+                                    return;
+                                }
                             }
-                            effective
-                                .get((ticket.id() as usize) % effective.len())
-                                .cloned()
                         }
                         Err(error) => {
                             if ticket.is_current() {

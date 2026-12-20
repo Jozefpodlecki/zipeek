@@ -61,7 +61,7 @@ impl SessionRequirements {
         let mut requirements = Self::default();
         let host = if saved.session_mode.is_endless() { "endless" } else { "fixed" };
         for (id, configuration) in &saved.exercise_configurations {
-            let plan = ExerciseMaterialPlan::for_saved_session(id, saved.sentences.is_some(), saved.builder_sentences.is_some())
+            let plan = ExerciseMaterialPlan::for_session_material(id, saved.sentences.is_some(), saved.builder_sentences.is_some(), &saved.material)
                 .map_err(CatalogueRequirementsError::MaterialPlan)?;
             requirements.include_material(&plan, catalogue, host)?;
             let formats = match configuration {
@@ -119,6 +119,7 @@ impl SessionRequirements {
                 "character_components" => { graphics.insert(GraphicMaterialCapability::CharacterComponents); }
                 "stroke_geometry" => { graphics.insert(GraphicMaterialCapability::StrokeGeometry); }
                 "audio_playback" => self.speech.playback = true,
+                "local_speech_reference" => self.speech.waveform = true,
                 "microphone" => self.speech.recording = true,
                 "lexical_content" | "authored_questions" | "sentence_content" | "narrative_content"
                 | "grammar_construction" | "image_display" => {}
@@ -214,6 +215,19 @@ mod tests {
         assert!(requirements.graphics()["write-hanzi"].contains(&GraphicMaterialCapability::StrokeGeometry));
         record.preparations[0].required_services.push("unknown_service".into());
         assert!(requirements.include_material(&plan, &[record], "fixed").is_err());
+    }
+
+    #[test]
+    fn speaking_endless_requires_local_reference_and_microphone() {
+        let mut record = record("speaking");
+        record.session_hosts.push("endless".into());
+        record.capabilities = vec!["lexical_content".into(), "microphone".into(), "local_speech_reference".into()];
+        let plan = ExerciseMaterialPlan::for_saved_session("speaking", false, false).unwrap();
+        let mut requirements = SessionRequirements::default();
+        requirements.include_material(&plan, &[record], "endless").unwrap();
+        assert!(requirements.speech.waveform);
+        assert!(requirements.speech.recording);
+        assert!(!requirements.text_ai);
     }
 
     #[test]

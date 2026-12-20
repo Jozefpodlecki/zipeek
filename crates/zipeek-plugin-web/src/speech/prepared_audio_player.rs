@@ -32,6 +32,8 @@ pub struct PreparedAudioPlayerProps {
     pub suspended: bool,
     #[prop_or_default]
     pub layout: PreparedAudioLayout,
+    #[prop_or_default]
+    pub on_playback_change: Callback<bool>,
 }
 
 #[function_component(PreparedAudioPlayer)]
@@ -119,6 +121,10 @@ pub fn prepared_audio_player(props: &PreparedAudioPlayerProps) -> Html {
     }
     let onclick = play.clone().reform(|_: MouseEvent| ());
     let playing = *state == PlaybackState::Playing;
+    {
+        let on_playback_change = props.on_playback_change.clone();
+        use_effect_with(playing, move |playing| on_playback_change.emit(*playing));
+    }
     let waveform = props.pronunciation.waveform();
     let source = props
         .pronunciation

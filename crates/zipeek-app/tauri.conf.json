@@ -27,7 +27,9 @@
         "maximized": true,
         "decorations": true,
         "resizable": true,
-        "shadow": true
+        "shadow": true,
+        "visible": false,
+        "backgroundColor": "#0b1120"
       }
     ],
     "security": {

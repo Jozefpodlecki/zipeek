@@ -153,3 +153,5 @@ The journal itself has no aggregate retention bound, so full-inbox reading and r
 ## Composed vocabulary and Sentence Sets
 
 A composed session vocabulary serializes `source` (dictionary filters), `set_ids` (deduplicated explicit word identities) and `combination` (`union` or `filter_collections`). Existing single-source records remain readable. The explicit snapshot is bounded to 1,000 identities; dictionary candidates remain query-backed. Session launch resolves collections to identities, not mutable collection names. Saved Sentence Sets are unioned by sentence identity and validated against the existing snapshot bounds. Existing profile fields remain readable; new profiles may contain `vocabulary_material` and `sentence_sets`. Older application versions are not expected to read composed profiles or sessions.
+
+R889 WIP: generated Builder stores a validated `BuilderChallenge` in the existing generated instance field. The material source determines generation readiness and service requirements; saved Builder retains its independent snapshot. Resume retains the prepared challenge; replay generates new material. Acceptance pending.

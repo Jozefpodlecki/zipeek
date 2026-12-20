@@ -1,4 +1,5 @@
 use mpsc::error::TrySendError;
+use zipeek_tts_stt_client::SynthesisProfile;
 use std::thread::Builder;
 use std::{
     path::PathBuf,
@@ -113,6 +114,7 @@ enum TtsRequest {
     Warm(oneshot::Sender<Result<(), SpeechError>>),
     Generate {
         text: String,
+        profile: SynthesisProfile,
         cancelled: Arc<AtomicBool>,
         permit: OwnedSemaphorePermit,
         reply: oneshot::Sender<Result<Vec<u8>, SpeechError>>,
@@ -188,6 +190,7 @@ impl TtsWorker {
                         }
                         TtsRequest::Generate {
                             text,
+                            profile,
                             cancelled,
                             permit: _permit,
                             reply,
@@ -200,7 +203,7 @@ impl TtsWorker {
                                     engine
                                         .as_mut()
                                         .unwrap()
-                                        .synthesize_with_cancel(&text, &cancelled, |_| {})
+                                        .synthesize_with_profile(&text, profile, &cancelled, |_| {})
                                         .map_err(|error| {
                                             if cancelled.load(Ordering::Relaxed) {
                                                 SpeechError::Cancelled
@@ -273,10 +276,21 @@ impl TtsWorker {
         cancelled: Arc<AtomicBool>,
         permit: OwnedSemaphorePermit,
     ) -> Result<Vec<u8>, SpeechError> {
+        self.generate_with_profile(text, SynthesisProfile::Pronunciation, cancelled, permit).await
+    }
+
+    pub async fn generate_with_profile(
+        &self,
+        text: String,
+        profile: SynthesisProfile,
+        cancelled: Arc<AtomicBool>,
+        permit: OwnedSemaphorePermit,
+    ) -> Result<Vec<u8>, SpeechError> {
         let (reply, receiver) = oneshot::channel();
         self.sender
             .try_send(TtsRequest::Generate {
                 text,
+                profile,
                 cancelled,
                 permit,
                 reply,

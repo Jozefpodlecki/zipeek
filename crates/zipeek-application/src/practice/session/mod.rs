@@ -154,6 +154,9 @@ impl PracticeSession {
             return Err(SessionStateError::InvalidStoredSession);
         }
         for step in &mut self.steps {
+            if step.exercise_id == "sentence-builder" && self.material.builder_sentences.generated() {
+                step.readiness = ExerciseReadiness::NeedsGeneration;
+            }
             let configuration = self
                 .exercise_configurations
                 .get(&step.configuration_id)

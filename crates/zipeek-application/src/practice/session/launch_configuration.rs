@@ -124,7 +124,12 @@ impl ExerciseConfiguration {
             #[cfg(debug_assertions)]
             Self::TestExercise(value) => value.duration_ms = debug_load_ms,
             Self::CharacterHunt(value) => value.difficulty = draft.hunt_difficulty,
-            Self::MultipleChoice(value) => value.counts = options.selection_counts,
+            Self::MultipleChoice(value) => {
+                value.counts = options.selection_counts;
+                value.show_pinyin = options.selection_show_pinyin;
+                value.play_hanzi_audio = options.selection_play_hanzi_audio;
+                value.autoplay_audio = options.selection_autoplay_audio;
+            },
         }
     }
 }

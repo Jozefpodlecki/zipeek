@@ -70,6 +70,9 @@ impl PracticeSetupFlow {
                     })
                 }).collect::<Result<_, _>>()?;
                 options.selection_counts = value.counts;
+                options.selection_show_pinyin = value.show_pinyin;
+                options.selection_play_hanzi_audio = value.play_hanzi_audio;
+                options.selection_autoplay_audio = value.autoplay_audio;
             }
             ExerciseConfiguration::SentenceTranslation(value) => {
                 self.draft.translation.direction = match value.direction.as_str() {

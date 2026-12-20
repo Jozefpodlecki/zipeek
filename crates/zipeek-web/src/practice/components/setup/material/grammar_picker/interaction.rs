@@ -50,7 +50,7 @@ pub fn keyboard_handler(
     change: Callback<GrammarSelection>,
     selected: GrammarSelection,
     navigate: Callback<Navigation>,
-    highlighted: Option<u16>,
+    highlighted: Option<u32>,
 ) -> Callback<KeyboardEvent> {
     Callback::from(move |event: KeyboardEvent| {
         if event.is_composing() {

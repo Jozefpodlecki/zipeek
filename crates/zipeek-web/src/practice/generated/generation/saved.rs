@@ -4,6 +4,7 @@ use zipeek_db::sentence_bank::SentenceRecord;
 
 use crate::platform::ai::AiRuntime;
 use zipeek_application::practice::GrammarSelection;
+use zipeek_exercises::sentence_transformation::GrammarTarget;
 
 use super::super::GeneratedInstance;
 use zipeek_application::practice::GenerationTrace;
@@ -15,14 +16,19 @@ pub async fn transformation(
     ai: &AiRuntime,
     seed: u64,
     patterns: GrammarSelection,
+    queries: &crate::courses::MaterialRepository,
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     if records.is_empty() {
         return Err("No saved sentences".to_owned());
     }
-    let pattern = patterns
-        .pick(seed)
-        .ok_or_else(|| "Invalid grammar selection".to_owned())?;
+    let catalogue = queries.grammar_catalogue().await.map_err(|error| error.to_string())?;
+    let pattern = patterns.pick(&catalogue, |entry| entry.id, seed)?;
+    let target = GrammarTarget {
+        id: pattern.id,
+        label: pattern.label.clone(),
+        required_markers: queries.grammar_required_markers(pattern.id).await.map_err(|error| error.to_string())?,
+    };
     let config = ai.configuration();
     let start = (seed % records.len() as u64) as usize;
     let mut reason = String::new();
@@ -35,8 +41,8 @@ pub async fn transformation(
         let request = TransformationRequest {
             sentence: material.content(),
             grammar_pattern_id: pattern.id,
-            grammar_label: pattern.label,
-            grammar_explanation: pattern.explanation,
+            grammar_label: &pattern.label,
+            grammar_explanation: &pattern.explanation,
         };
         trace.requesting();
         let raw = ai
@@ -59,7 +65,8 @@ pub async fn transformation(
             .map_err(|error| format!("Invalid saved transformation: {error:?}"))?
         {
             TransformationPreparation::Ready(content) => {
-                return Ok(GeneratedInstance::SentenceTransformation { content: *content });
+                target.validate(&content)?;
+                return Ok(GeneratedInstance::SentenceTransformation { target, content: *content });
             }
             TransformationPreparation::IncompatiblePattern { reason: detail } => {
                 reason = detail;

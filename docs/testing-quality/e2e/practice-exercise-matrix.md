@@ -19,7 +19,7 @@ The table records authored source evidence, not test passes. Paths are relative 
 | reading-comprehension | narrative_practice.rs (reading_answers_and_restores) | Incorrect and correct answers, evidence and completion |
 | conversation-practice | narrative_practice.rs (conversation_reply_advances) | Generation failure, reply alternatives, session completion |
 | dialogue-response | narrative_practice.rs (chat_two_replies, chat_three_replies) | Complete the Chat, incorrect/correct reply, alternate fixture and recovery |
-| speaking | speaking_interactions.rs | Fake microphone permission, ownership and retry; physical device and UUID unscored outcome |
+| speaking | speaking_interactions.rs | Fixed/endless launch, compact selected-vocabulary prompt, fake microphone permission, ownership, retry and next-word completion; physical-device TTS/STT and unscored outcome acceptance outstanding |
 | image-vocabulary | exercise_interactions.rs | Current selectable and fixture-reachable scenario; full image loading, approval, grading, regenerate and recovery still require explicit journey verification |
 | fill-blank | exercise_type_journeys.rs; authored_session_completion.rs | Correct/incorrect, review and full session; history failure and retry |
 | audio-dictation | exercise_type_journeys.rs; authored_session_completion.rs | Playback gating, grading and continuation; provider failure/retry |

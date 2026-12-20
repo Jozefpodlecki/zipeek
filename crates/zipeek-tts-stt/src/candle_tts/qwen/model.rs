@@ -187,7 +187,25 @@ impl QwenTtsTalker {
             on_frame,
             should_cancel,
             None,
+            GenerationSampling::default(),
             SamplingRng::from_entropy(),
+        )
+    }
+
+    pub fn generate_custom_voice_codes_with_policy(
+        &mut self,
+        predictor: &mut QwenTtsCodePredictor,
+        assistant_text_ids: &[u32],
+        device: &Device,
+        max_frames: usize,
+        on_frame: &mut impl FnMut(usize),
+        should_cancel: &impl Fn() -> bool,
+        policy: SynthesisPolicy,
+        seed: u64,
+    ) -> Result<Vec<Vec<u32>>> {
+        self.generate_custom_voice_codes_observed(
+            predictor, assistant_text_ids, device, max_frames, on_frame,
+            should_cancel, None, policy.sampling, SamplingRng::seeded(seed),
         )
     }
 
@@ -208,6 +226,7 @@ impl QwenTtsTalker {
             on_frame,
             &|| false,
             Some(on_diagnostic),
+            GenerationSampling::default(),
             SamplingRng::seeded(659),
         )
     }
@@ -221,6 +240,7 @@ impl QwenTtsTalker {
         on_frame: &mut impl FnMut(usize),
         should_cancel: &impl Fn() -> bool,
         mut on_diagnostic: Option<&mut dyn FnMut(AcousticFrameDiagnostic)>,
+        parameters: GenerationSampling,
         mut rng: SamplingRng,
     ) -> Result<Vec<Vec<u32>>> {
         if assistant_text_ids.len() < 6 || max_frames == 0 || max_frames > 375 {
@@ -255,7 +275,6 @@ impl QwenTtsTalker {
         self.transformer.reset();
         let mut outputs = Vec::new();
         let mut code_history = Vec::new();
-        let parameters = GenerationSampling::default();
         let mut repeated_code = None;
         let mut repeated_frames = 0_usize;
         let mut hidden = self.transformer.forward(&input)?;

@@ -1,132 +1,61 @@
-use crate::definition::SPEAKING;
-use crate::session::*;
+use zipeek_core::{Word, practice::fnv1a64};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SpeakingTarget {
-    pub id: &'static str,
-    pub sentence: &'static str,
-    pub pinyin: &'static str,
-    pub translation: &'static str,
-    pub focus_word: &'static str,
-    pub focus_reading: &'static str,
-}
+use crate::vocabulary_round::distinct_eligible_words;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpeakingTargetError {
-    MissingContext,
-    MissingFocusWord,
-}
-
-impl SpeakingTarget {
-    pub fn validate(&self) -> Result<(), SpeakingTargetError> {
-        if [
-            self.id,
-            self.sentence,
-            self.pinyin,
-            self.translation,
-            self.focus_reading,
-        ]
-        .iter()
-        .any(|value| value.trim().is_empty())
-        {
-            return Err(SpeakingTargetError::MissingContext);
-        }
-        if self.focus_word.trim().is_empty() || !self.sentence.contains(self.focus_word) {
-            return Err(SpeakingTargetError::MissingFocusWord);
-        }
-        Ok(())
+/// Stable cycle over the selected vocabulary, independent of query row order.
+/// Keep the same order across endless cycles so adjacent rounds cannot repeat
+/// while at least two distinct eligible written forms exist.
+pub fn select_word(mut words: Vec<Word>, session_seed: u64, ordinal: usize) -> Option<Word> {
+    words.retain(|word| word.simplified.chars().count() <= 128);
+    words.sort_by_key(|word| word.id);
+    let mut words = distinct_eligible_words(words, false);
+    words.sort_by_cached_key(|word| (
+        fnv1a64(&format!("speaking:{session_seed}:{}", word.id)),
+        word.id,
+    ));
+    if words.is_empty() {
+        return None;
     }
-
-    pub fn visible_input(&self) -> Result<String, SpeakingTargetError> {
-        self.validate()?;
-        Ok(format!(
-            "Speak this Mandarin sentence: {}\nPinyin: {}\nMeaning: {}\nFocus word: {}\nTarget reading: {}",
-            self.sentence, self.pinyin, self.translation, self.focus_word, self.focus_reading
-        ))
-    }
-
-    pub fn instance(&self) -> Result<ExerciseInstance, SpeakingInstanceError> {
-        let input = self
-            .visible_input()
-            .map_err(SpeakingInstanceError::InvalidTarget)?;
-        ExerciseInstance::new(self.id, SPEAKING.id(), input)
-            .map_err(SpeakingInstanceError::InvalidInstance)
-    }
+    let index = ordinal % words.len();
+    Some(words.swap_remove(index))
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpeakingInstanceError {
-    InvalidTarget(SpeakingTargetError),
-    InvalidInstance(SessionError),
-}
-
-pub const PREVIEW_TARGETS: &[SpeakingTarget] = &[
-    SpeakingTarget {
-        id: "speaking-preview-study",
-        sentence: "我喜欢学习中文。",
-        pinyin: "Wǒ xǐhuān xuéxí Zhōngwén.",
-        translation: "I like learning Chinese.",
-        focus_word: "学习",
-        focus_reading: "xuéxí",
-    },
-    SpeakingTarget {
-        id: "speaking-preview-bank",
-        sentence: "我今天去银行。",
-        pinyin: "Wǒ jīntiān qù yínháng.",
-        translation: "I'm going to the bank today.",
-        focus_word: "银行",
-        focus_reading: "yínháng",
-    },
-    SpeakingTarget {
-        id: "speaking-preview-music",
-        sentence: "她喜欢听音乐。",
-        pinyin: "Tā xǐhuān tīng yīnyuè.",
-        translation: "She likes listening to music.",
-        focus_word: "音乐",
-        focus_reading: "yīnyuè",
-    },
-];
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-
     use super::*;
+    use zipeek_core::WordId;
 
-    #[test]
-    fn preview_targets_have_unique_ids_and_explicit_readings() {
-        let mut ids = HashSet::new();
-        for target in PREVIEW_TARGETS {
-            assert!(ids.insert(target.id));
-            assert!(target.validate().is_ok());
-            let instance = target.instance().unwrap();
-            assert_eq!(instance.definition_id, SPEAKING.id());
-            assert!(instance.visible_input.contains(target.focus_reading));
+    fn word(id: i64, text: &str) -> Word {
+        Word {
+            id: WordId::try_from(id).unwrap(),
+            simplified: text.to_owned(),
+            traditional: None,
+            pinyin: "reading".into(),
+            pinyin_numeric: None,
+            english: Some("meaning".into()),
+            part_of_speech: vec![],
+            hsk2_level: None,
+            hsk3_level: None,
+            frequency: None,
         }
     }
 
     #[test]
-    fn missing_spoken_context_or_focus_is_rejected() {
-        let mut target = PREVIEW_TARGETS[0];
-        target.pinyin = "";
-        assert_eq!(target.validate(), Err(SpeakingTargetError::MissingContext));
-        target = PREVIEW_TARGETS[0];
-        target.focus_word = "不在句子里";
-        assert_eq!(
-            target.validate(),
-            Err(SpeakingTargetError::MissingFocusWord)
-        );
+    fn selected_words_cycle_without_adjacent_duplicates() {
+        let pool = vec![word(1, "界限"), word(2, "上限"), word(3, "界限")];
+        let rounds = (0..6)
+            .map(|ordinal| select_word(pool.clone(), 21, ordinal).unwrap().id)
+            .collect::<Vec<_>>();
+        assert!(rounds.windows(2).all(|pair| pair[0] != pair[1]));
+        assert_eq!(&rounds[..2], &rounds[2..4]);
+        let mut reordered = pool;
+        reordered.reverse();
+        assert_eq!(select_word(reordered, 21, 0).unwrap().id, rounds[0]);
     }
 
     #[test]
-    fn polyphonic_readings_are_specific_to_sentence_context() {
-        assert_eq!(PREVIEW_TARGETS[1].focus_reading, "yínháng");
-        assert_eq!(PREVIEW_TARGETS[2].focus_reading, "yīnyuè");
-        assert!(
-            !PREVIEW_TARGETS[1]
-                .visible_input()
-                .unwrap()
-                .contains("correct_answer")
-        );
+    fn one_word_can_repeat_and_empty_selection_is_unavailable() {
+        assert!(select_word(vec![], 21, 0).is_none());
+        assert_eq!(select_word(vec![word(1, "界限")], 21, 100).unwrap().id.as_i32(), 1);
     }
 }

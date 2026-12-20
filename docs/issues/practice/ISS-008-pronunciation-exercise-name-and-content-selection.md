@@ -30,9 +30,9 @@ Rename to Pronunciation; configure word or AI sentence prompts, with unavailable
 
 ## Current source review
 
-- Source entry point: `crates/zipeek-web/src/translation/pages/speaking.rs`.
+- R901 source WIP: `crates/zipeek-web/src/practice/session_ui/speaking_session/` uses selected vocabulary rather than fixed preview sentences; fixed/endless hosts and local TTS are catalogue-backed. Optional reading and translation remain configurable. AI sentence mode is still outstanding.
 - Related authored E2E: `crates/zipeek-e2e/tests/speaking_interactions.rs` (not executed in this reconciliation).
-- Remaining specific check: Current registry uses speaking; the desired naming and generated sentence selection must be reconciled with the current unscored Speaking contract. Do not relabel as calibrated pronunciation assessment.
+- Remaining checks: actual selected vocabulary, local synthesis availability, sequential non-repeating rounds, fixed/endless progression, and future AI sentence composition/selection. Do not relabel text matching as calibrated pronunciation assessment.
 
 ## Resolution
 

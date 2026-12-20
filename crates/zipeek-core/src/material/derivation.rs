@@ -5,7 +5,7 @@ use super::*;
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SentenceDerivation {
     Analysis,
-    Transformation { grammar_pattern_id: u16 },
+    Transformation { grammar_pattern_id: u32 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]

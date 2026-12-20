@@ -9,7 +9,7 @@ use zipeek_ai_protocol::prompts::sentence_transformation::{
 use zipeek_ai_protocol::structured_schema::sentence_transformation;
 use zipeek_application::practice::GenerationTrace;
 use zipeek_application::practice::GrammarSelection;
-use zipeek_exercises::sentence_transformation::answer as transformation_answer;
+use zipeek_exercises::sentence_transformation::{GrammarTarget, answer as transformation_answer};
 
 use super::super::GeneratedInstance;
 use crate::platform::ai::AiRuntime;
@@ -30,23 +30,12 @@ pub async fn generate(
         .grammar_catalogue()
         .await
         .map_err(|error| error.to_string())?;
-    let eligible = catalogue
-        .iter()
-        .filter(|entry| patterns.all() || patterns.contains(entry.id))
-        .collect::<Vec<_>>();
-    if eligible.is_empty() {
-        return Err("No eligible grammar patterns".to_owned());
-    }
-    let entry = eligible[(seed % eligible.len() as u64) as usize];
-    let expected = patterns
-        .pick(seed)
-        .ok_or_else(|| "Invalid grammar pattern".to_owned())?;
-    if expected.id != entry.id || expected.label != entry.label {
-        return Err(
-            "Grammar catalogue does not match this application; regenerate the dictionary"
-                .to_owned(),
-        );
-    }
+    let entry = patterns.pick(&catalogue, |entry| entry.id, seed)?;
+    let target = GrammarTarget {
+        id: entry.id,
+        label: entry.label.clone(),
+        required_markers: queries.grammar_required_markers(entry.id).await.map_err(|error| error.to_string())?,
+    };
     trace.describe_preparation(&format!(
         "Grammar: {}\nVocabulary: {}",
         entry.label,
@@ -58,6 +47,10 @@ pub async fn generate(
             serde_json::from_str(message["content"].as_str().unwrap_or_default())
                 .map_err(|error| error.to_string())?;
         payload["grammar_explanation"] = serde_json::json!(entry.explanation);
+        payload["grammar_template"] = serde_json::json!(entry.template);
+        payload["grammar_functions"] = serde_json::json!(entry.function_labels);
+        payload["grammar_example"] = serde_json::json!(entry.example);
+        payload["required_markers"] = serde_json::json!(target.required_markers);
         message["content"] = serde_json::json!(payload.to_string());
     }
     log::debug!(
@@ -90,7 +83,7 @@ pub async fn generate(
     let draft: TransformationDraft =
         serde_json::from_str(&raw).map_err(|_| "Invalid AI transformation JSON".to_owned())?;
     let content = draft.into_content();
-    content.validate_target(&entry.label)?;
+    target.validate(&content)?;
     if !vocabulary.iter().any(|word| {
         content.original.contains(word.as_str())
             && content.accepted_orders.iter().all(|order| {
@@ -101,11 +94,11 @@ pub async fn generate(
     }) {
         return Err("Generated transformation does not retain selected vocabulary".to_owned());
     }
-    Ok(GeneratedInstance::SentenceTransformation { content })
+    Ok(GeneratedInstance::SentenceTransformation { target, content })
 }
 
 pub async fn enrich_readings(instance: &mut GeneratedInstance, repository: &PracticeRepository) {
-    let GeneratedInstance::SentenceTransformation { content } = instance else {
+    let GeneratedInstance::SentenceTransformation { content, .. } = instance else {
         return;
     };
     let text = once(content.original.as_str())

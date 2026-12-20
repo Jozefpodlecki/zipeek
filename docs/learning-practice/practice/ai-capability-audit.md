@@ -14,7 +14,7 @@ Source-level review of the production Practice catalog and debug simulator, not 
 | character-hunt | Dictionary | Local selection |
 | listening-choice | Dictionary and pronunciation playback | Local choice |
 | write-hanzi | Dictionary stroke geometry | Local geometry; not a scored session verdict |
-| speaking | Local prompts and recording | Unscored practice; not AI pronunciation grading |
+| speaking | Selected vocabulary, local TTS reference, recording and local STT | Fixed/endless unscored practice; text recognition, not calibrated pronunciation grading |
 | fill-blank | Authored questions | Local matching |
 | audio-dictation | Authored questions and pronunciation playback | Local matching |
 | sentence-builder | Authored questions or independently selected saved Sentence Sets | Local accepted text reconstruction with unique tile identities |

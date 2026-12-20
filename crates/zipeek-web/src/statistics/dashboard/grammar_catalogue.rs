@@ -16,7 +16,7 @@ const CONTROL: &str = "rounded-lg border border-line bg-surface px-3 py-2 text-s
 pub fn grammar_catalogue_explorer() -> Html {
     let (catalogue, retry) = use_grammar_catalogue();
     let query = use_state(String::new);
-    let category = use_state(|| 0usize);
+    let category = use_state(|| 0u32);
     let page = use_state(|| 0usize);
     let oninput = {
         let (query, page) = (query.clone(), page.clone());
@@ -90,21 +90,21 @@ pub fn grammar_catalogue_explorer() -> Html {
                     </div>
                 },
                 Some(Ok(rows)) => {
-                    let categories = rows.iter().map(|row| (row.region, row.topic.as_str())).collect::<BTreeMap<_,_>>();
+                    let categories = rows.iter().flat_map(|row| row.categories.iter().map(|category| (category.id, category.name.as_str()))).collect::<BTreeMap<_,_>>();
                     let needle = query.trim().to_lowercase();
-                    let matches = rows.iter().filter(|row| (*category == 0 || row.region == *category) && row.matches_query(&needle)).collect::<Vec<_>>();
+                    let matches = rows.iter().filter(|row| (*category == 0 || row.categories.iter().any(|candidate| candidate.id == *category)) && row.matches_query(&needle)).collect::<Vec<_>>();
                     let total = matches.len();
                     let pages = total.div_ceil(PAGE_SIZE).max(1);
                     let current = (*page).min(pages - 1);
                     html!{<>
-                        <div class={FlowStyle::WrappingRow.class()}><SearchField class={classes!(CONTROL,"flex-1","min-w-40")} label="Search grammar patterns" placeholder="Search Hanzi, pinyin or English" value={(*query).clone()} on_input={oninput} /><SelectField class={CONTROL} label="Grammar category" value={category.to_string()} on_change={onchange}
+                        <div class={FlowStyle::WrappingRow.class()}><SearchField class={classes!(CONTROL,"flex-1","min-w-40")} label="Search grammar patterns" placeholder="Search grammar patterns" value={(*query).clone()} on_input={oninput} /><SelectField class={CONTROL} label="Grammar category" value={category.to_string()} on_change={onchange}
                             options={once(SelectOption::new(0, "All categories")).chain(categories.iter().map(|(id,name)| SelectOption::new(id,name))).collect::<Vec<_>>()} /></div>
                         <p class={Typography::Caption.class()} role="status">
                             {format!("{} of {} grammar patterns",total,rows.len())}
                         </p>
                         if total == 0 {<p class={Typography::BodyMuted.class()}>{"No matching grammar patterns."}</p>}
                         <div class="divide-y divide-line">{for matches.into_iter().skip(current*PAGE_SIZE).take(PAGE_SIZE).map(|row|html!{
-                            <details key={row.id.to_string()} class="py-3" data-grammar-pattern={row.id.to_string()}><summary class="cursor-theme-pointer text-ink"><span class="font-medium">{&row.label}</span><span class="ml-2 text-xs text-muted">{&row.topic}</span></summary><div class="mt-3 space-y-2 pl-4">if !row.pinyin.is_empty() { <p class={Typography::BodyMuted.class()}>{&row.pinyin}</p> } <p class="text-sm">{&row.explanation}</p><a href={format!("#/sentences?mode=generate&grammar={}",row.id)} class="inline-flex size-9 items-center justify-center rounded-lg border border-line text-accent hover:bg-raised" aria-label="Generate example sentence" title="Generate example sentence"><Icon data={IconData::LUCIDE_WAND_2} width="17px" /></a></div></details>
+                            <details key={row.id.to_string()} class="py-3" data-grammar-pattern={row.id.to_string()}><summary class="cursor-theme-pointer text-ink"><span class="font-medium">{&row.label}</span><span class="ml-2 text-xs text-muted">{row.topic()}</span></summary><div class="mt-3 space-y-2 pl-4">if !row.notation.is_empty() { <p class={Typography::BodyMuted.class()}>{&row.notation}</p> } <p class="text-sm">{&row.explanation}</p><a href={format!("#/sentences?mode=generate&grammar={}",row.id)} class="inline-flex size-9 items-center justify-center rounded-lg border border-line text-accent hover:bg-raised" aria-label="Generate example sentence" title="Generate example sentence"><Icon data={IconData::LUCIDE_WAND_2} width="17px" /></a></div></details>
                         })}</div>
                         <div class="flex items-center justify-between gap-2">
                             <Button class={CONTROL} on_click={previous} disabled={current==0}>

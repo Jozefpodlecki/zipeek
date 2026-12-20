@@ -39,7 +39,7 @@ pub async fn request(operation: String, bytes: Vec<u8>) -> Result<SpeechReply, S
             },
         )
         .map_err(|error| SpeechError::Transport(error.to_string()))?;
-        if status != 200 && !matches!(operation, SpeechOperation::TtsCache | SpeechOperation::TtsCacheAudio) {
+        if status != 200 && !matches!(operation, SpeechOperation::TtsCache | SpeechOperation::TtsCacheAudio | SpeechOperation::TtsCachePage) {
             return Err(SpeechError::Http(status));
         }
         if response.len() > operation.max_response_bytes() {

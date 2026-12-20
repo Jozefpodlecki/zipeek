@@ -227,7 +227,7 @@ UI-only control styling remains within the explorer components, while select/tog
 
 ## ownership and technical-debt checkpoint
 
-The grammar catalogue is sourced at compile time from the repository-maintained `docs/learning-practice/GRAMMAR_TEACHING_INDEX.tsv`. The Statistics simulator parses that source into owned `GrammarRecord` projections, preserving its teaching ID, region and editorial status. The Yew Grammar explorer sees only asynchronously queried page projections, never the source TSV itself. The simulator caches immutable vocabulary, session and grammar snapshots in per-thread `Rc` storage. This is a fixture-source optimization, not a production API cache policy.
+The installed dictionary is the authoritative grammar catalogue. The Statistics simulator and Yew Grammar Explorer consume the MaterialRepository projection, with one row per canonical pattern and arbitrary category memberships. The explorer uses the same labels, notation and examples as Practice. Historical teaching-index files are editorial evidence, not runtime or build inputs. Stable pattern IDs replace region/ordinal-derived simulation keys.
 
 The existing UI reducer still owns search, selected identities, sorting, page positions and review panel visibility; the query layer owns bounded retrieval and async lifecycle. New alphabetical and encounter sort directions use stable ID tie-breakers. Do not introduce another feature-local global state store.
 

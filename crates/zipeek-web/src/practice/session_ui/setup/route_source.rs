@@ -17,6 +17,11 @@ pub fn initial_practice_flow(
     flow.apply_catalogue_defaults(database.exercise_definitions().iter().filter(|definition| {
         exercise_is_registered(database, &definition.exercise_code)
     }))?;
+    if matches!(&flow.draft.material.vocabulary, VocabularySource::RecallReview) {
+        flow.exercise_options.selection_show_pinyin = false;
+        flow.exercise_options.selection_play_hanzi_audio = false;
+        flow.exercise_options.selection_autoplay_audio = false;
+    }
     if acquired {
         flow.exercise_options.matching_show_pinyin = false;
         flow.exercise_options.matching_play_hanzi_audio = false;

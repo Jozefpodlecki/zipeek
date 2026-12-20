@@ -68,10 +68,11 @@ impl PracticeSession {
             })
             || (self.vocabulary.is_empty()
                 && self.exercise_configurations.keys().any(|id| {
-                    ExerciseMaterialPlan::for_saved_session(
+                    ExerciseMaterialPlan::for_session_material(
                         id,
                         self.sentences.is_some(),
                         self.builder_sentences.is_some(),
+                        &self.material,
                     )
                     .map_or(true, |plan| plan.preparation == PreparationKind::Vocabulary)
                 }))
@@ -79,7 +80,7 @@ impl PracticeSession {
             return Err(SessionStateError::InvalidStoredSession);
         }
         for (index, step) in self.steps.iter().enumerate() {
-            let needs_generation = requires_generation(&step.exercise_id);
+            let needs_generation = requires_generation(&step.exercise_id) || (step.exercise_id == "sentence-builder" && self.material.builder_sentences.generated());
             if step.id != format!("{}:{index}", self.id)
                 || step.configuration_id != step.exercise_id
                 || !self
@@ -141,17 +142,14 @@ impl PracticeSession {
                                 })
                             })
                         }
-                        Ok(GeneratedInstance::SentenceTransformation { content }) => self
+                        Ok(GeneratedInstance::SentenceTransformation { content, target }) => self
                             .exercise_configurations
                             .get(&step.configuration_id)
                             .is_none_or(|config| match config {
                                 ExerciseConfiguration::SentenceTransformation(_options) => {
-                                    self.material
+                                    !self.material
                                         .transformation_for(&step.configuration_id)
-                                        .pick(step.instance_seed)
-                                        .ok_or_else(|| "Invalid grammar selection".to_owned())
-                                        .and_then(|entry| content.validate_target(entry.label))
-                                        .is_err()
+                                        .accepts_target(target.id, step.instance_seed)
                                         || self.sentences.as_ref().is_some_and(|snapshot| {
                                             !snapshot.records().iter().any(|record| {
                                                 record.draft.text() == content.original

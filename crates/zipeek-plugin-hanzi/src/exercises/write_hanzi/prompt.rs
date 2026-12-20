@@ -10,8 +10,6 @@ pub struct WritingPromptProps {
     pub word: Word,
     pub options: WriteHanziOptions,
     pub source_index: usize,
-    pub character_index: usize,
-    pub character_count: usize,
 }
 
 #[function_component(WritingPrompt)]
@@ -48,9 +46,7 @@ pub fn writing_prompt(props: &WritingPromptProps) -> Html {
                     <p class={Typography::BodyMuted.class()} data-writing-meaning-unavailable="">{"Meaning unavailable"}</p>
                 }
             }
-            if props.character_count > 1 {
-                <span class="sr-only" aria-live="polite">{format!("Character {} of {}", props.character_index + 1, props.character_count)}</span>
-            }
+            <span class="sr-only" aria-live="polite">{format!("Write {}", word.simplified.chars().nth(props.source_index).unwrap_or_default())}</span>
         </header>
     }
 }

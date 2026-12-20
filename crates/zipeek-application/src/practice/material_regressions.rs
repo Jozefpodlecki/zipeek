@@ -20,8 +20,8 @@ fn material_owns_independent_grammar_and_options_only_own_behaviour() {
     let mut material = PracticeMaterial::default();
     let transformation = GrammarSelection::default().toggle(104);
     let narrative = GrammarSelection::default().toggle(130);
-    material.apply_grammar_material(GrammarMaterialEdit::Transformation(transformation));
-    material.apply_grammar_material(GrammarMaterialEdit::Narrative(narrative));
+    material.apply_grammar_material(GrammarMaterialEdit::Transformation(transformation.clone()));
+    material.apply_grammar_material(GrammarMaterialEdit::Narrative(narrative.clone()));
     assert_eq!(material.transformation_grammar, transformation);
     assert_eq!(material.narrative_grammar, narrative);
     let options = to_value(PracticeExerciseOptions::default()).unwrap();
@@ -249,8 +249,8 @@ fn profile_restoration_preserves_both_grammar_groups_and_other_fields() {
     let transformation = GrammarSelection::default().toggle(104);
     let narrative = GrammarSelection::default().toggle(130);
     let mut options = to_value(PracticeExerciseOptions::default()).unwrap();
-    options["sentence_transformation"]["patterns"] = to_value(transformation).unwrap();
-    options["narrative_patterns"] = to_value(narrative).unwrap();
+    options["sentence_transformation"]["patterns"] = to_value(&transformation).unwrap();
+    options["narrative_patterns"] = to_value(&narrative).unwrap();
     let mut record = json!({"name": "My profile", "options": options, "personal_set": null, "acquired_set": null, "hsk": [[3, 1]], "categories": [], "parts_of_speech": [], "sentence_source": "all"});
     restore_profile_material(&mut record).unwrap();
     let material: PracticeMaterial = from_value(record["material"].clone()).unwrap();
@@ -291,7 +291,7 @@ fn active_session_restoration_and_replay_preserve_per_configuration_grammar() {
     {
         match configuration["kind"].as_str().unwrap() {
             "sentence_transformation" => {
-                configuration["settings"]["patterns"] = to_value(transformation).unwrap()
+                configuration["settings"]["patterns"] = to_value(&transformation).unwrap()
             }
             "story_builder" => {
                 configuration["settings"] = json!([configuration["settings"].clone(), narrative])

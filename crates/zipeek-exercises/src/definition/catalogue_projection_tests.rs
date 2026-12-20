@@ -122,13 +122,14 @@ fn database_projection_matches_every_production_definition_and_preparation_route
             ]));
         }
         let default = definition.material.default_preparation();
-        let preparations = [Some(default), definition.material.saved_preparation()];
+        let preparations = [Some(default), definition.material.saved_preparation(), (definition.id() == "sentence-builder").then_some(crate::material::PreparationKind::Vocabulary)];
         for preparation in preparations.into_iter().flatten() {
             let preparation_id = registry_id("exercise_preparation_kinds", preparation.code());
             expected.insert(row("exercise_preparations", &[
                 key.clone(), preparation_id.clone(), (preparation == default).to_string(),
             ]));
-            for service in preparation.preparation_services(definition.external_services) {
+            let services = if definition.id() == "sentence-builder" && preparation == crate::material::PreparationKind::Vocabulary { &[crate::definition::ExternalService::AiText][..] } else { preparation.preparation_services(definition.external_services) };
+            for service in services {
                 expected.insert(row("exercise_preparation_services", &[
                     key.clone(), preparation_id.clone(),
                     registry_id("exercise_external_services", &code(service)),

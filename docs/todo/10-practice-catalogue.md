@@ -6,6 +6,8 @@ The assessed-image cutover is explicitly approved and coordinated with TODO-11 a
 
 Type, Character Builder and Word Mosaics use exact population loading, suitability and deduplication before the 128-candidate bound, prior assessed vocabulary counts and seeded ranking; ranked preparation avoids a second random offset. This does not cover all exercise paths or presentation-only exposure.
 
+R889 partial WIP: vocabulary-generated Sentence Builder. Added selectable generated source, vocabulary planning, conditional AI admission, generated challenge persistence and local rendering using the existing validated Translation sentence generator. Built-in and saved paths remain. Dictionary reference catalogue adds a vocabulary preparation and AI service row; regenerate/install dictionary before use. No DDL or dependency changes. Grammar-only/combined generation, unified source selector and lexical/grammar evidence remain outstanding. No Rust compilation, live AI, browser, dictionary generation, Docs generation or native unpack acceptance performed.
+
 ## Dependencies
 
 Sentence Bank material contracts settled; inspect P18/P19
@@ -64,6 +66,17 @@ Follow the approved scope, execution profile and data safety rules. Record defer
 - [ ] saved profile and resume.
 - [ ] dependent controls.
 
+- [ ] Write Hanzi single-character completion, deterministic resume and distinct consecutive words within a stable configuration pool; standalone Studio unchanged.
+
 ### Scope, decisions and closure
 
 Cache/refill limits beyond the existing 128 bound, exposure persistence semantics and quantitative performance thresholds require documented decisions; do not invent them. Record changed paths, requirement-to-test evidence, actual commands/results and unresolved gates in the root handoff. Existing fixtures are not passing results. Apply the owning execution profile; no task closes until applicable acceptance is demonstrated.
+
+## Approved shared sentence material extension
+
+- [ ] Unify sentence material selection for Sentence Builder and Translation; support vocabulary, grammar and combined generation, retaining supported offline sources. Coordinate planner, AI validation, generated challenge persistence, resume, evidence and mixed-session admission. Preserve Translation directions and Builder local grading.
+- [ ] Verify material UI without redundant implementation captions; R888 removes the sentence generation and vocabulary deduplication captions and Builder source descriptions. Keep actionable validation and existing selection limits.
+
+R890 pronunciation assistance source WIP: verify Multiple Choice configuration save/replay, prompt and option rendering, no answer disclosure, manual playback without selection, autoplay, cancellation and optional service failure. Verify unaided recognition and recall-review defaults; verify Matching Hanzi/meaning pronunciation and no Pinyin/listening answer leakage. Native/WASM and browser gates remain open.
+
+R901 Pronunciation WIP: verify regenerated catalogue contract v3, fixed/endless host admission, local TTS readiness without fallback, selected-vocabulary seeded cycle and recording disposal. Verify automatic local STT check, mismatched/failed checks, preference-controlled continuation, permission recovery and compact theme-aware controls. Generic Catalogue presets UI removed; ensure catalogue defaults and saved Practice configurations still work. AI sentence/character-specific prompt modes and calibrated multilingual assessment remain separate outstanding work.

@@ -1,6 +1,6 @@
 use zipeek_services::process::ServicePhase;
 use crate::shared::ui::ConfirmationIntent;
-use crate::platform::{browser::use_browser_navigator, service_management::*};
+use crate::platform::{service_hooks::{use_is_desktop, use_native_maintenance}, service_management::*};
 use crate::shared::{request_lifecycle::use_request_scope, ui::ConfirmationDialog};
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use zipeek_plugin_web::contexts::speech::use_speech_service;
@@ -10,10 +10,9 @@ use yew::functional::{use_effect_with, use_state};
 use super::cache_entries::CacheEntries;
 use yew_icons::{Icon, IconData};
 use zipeek_browser::{
-    clipboard::copy_hanzi,
     local_speech::{self, CacheAction, CacheFailure, CacheStatus},
 };
-use zipeek_ui::{attributes::DataAttributes, button::*, feedback::LoadingState, progress::*, typography::Typography};
+use zipeek_ui::{attributes::DataAttributes, button::*, feedback::LoadingState, typography::Typography};
 
 #[derive(Clone, PartialEq, Eq)]
 enum CacheView {
@@ -46,8 +45,20 @@ pub fn speech_cache() -> Html {
     let service = use_speech_cache_status();
     let requests = use_request_scope();
     let notifications = use_notification_service();
-    let navigator = use_browser_navigator();
-    let clipboard = navigator.clipboard();
+    let desktop = use_is_desktop();
+    let native = use_native_maintenance();
+    let reveal = {
+        let notifications = notifications.clone();
+        Callback::from(move |_| {
+            let native = native.clone();
+            let notifications = notifications.clone();
+            spawn_local(async move {
+                if let Err(error) = native.reveal_speech_cache().await {
+                    notifications.error(error.to_string());
+                }
+            });
+        })
+    };
     let view = use_state(|| CacheView::Unchecked);
     let confirm = use_state(|| false);
     let run = {
@@ -232,22 +243,19 @@ pub fn speech_cache() -> Html {
                                                 {"Disk"}
                                             </span>
                                             <span class="text-muted">
-                                                {format!("{} files · {} / {}", disk.entries, mib(disk.bytes), mib(disk.max_bytes))}
+                                                {format!("{} recordings · {} / {}", disk.entries, mib(disk.bytes), mib(disk.max_bytes))}
                                             </span>
-                                            <IconButton variant={ButtonVariant::CompactIconOutline} label="Copy cache folder path" title="Copy cache folder path" icon={IconData::LUCIDE_COPY} width="18px" height="18px" on_click={{
-                                                let path = disk.directory.clone();
-                                                let clipboard = clipboard.clone();
-                                                let notifications = notifications.clone();
-                                                Callback::from(move |_| {
-                                                    let path = path.clone(); let clipboard = clipboard.clone(); let notifications = notifications.clone();
-                                                    spawn_local(async move {
-                                                        match copy_hanzi(&clipboard, &path).await {
-                                                            Ok(()) => notifications.success("Cache path copied"),
-                                                            Err(_) => notifications.error("Could not copy cache path"),
-                                                        };
-                                                    });
-                                                })
-                                            }}/>
+                                            if desktop {
+                                                <IconButton
+                                                    variant={ButtonVariant::CompactIconOutline}
+                                                    label="Open cache folder"
+                                                    title="Open cache folder"
+                                                    icon={IconData::LUCIDE_FOLDER_OPEN}
+                                                    width="18px" height="18px"
+                                                    on_click={reveal.clone()}
+                                                    data={DataAttributes::default().with("data-speech-cache-open-folder", "")}
+                                                />
+                                            }
                                             <IconButton
                                                 variant={ButtonVariant::CompactIconOutline}
                                                 label="Clear all generated audio"
@@ -259,16 +267,10 @@ pub fn speech_cache() -> Html {
                                                 data={DataAttributes::default().with("data-speech-cache-clear-all", "")}
                                             />
                                         </div>
-                                        <LinearProgress class="mt-2 h-1.5 overflow-hidden rounded-full bg-raised" label="Disk cache usage" value={disk.bytes.min(disk.max_bytes).to_string()} maximum={disk.max_bytes.to_string()}>
-                                            <ScaledProgressFill
-                                                class="h-full w-full origin-left rounded-full bg-accent"
-                                                fraction={(disk.bytes as f64 / disk.max_bytes as f64).clamp(0.0, 1.0)}
-                                            />
-                                        </LinearProgress>
                                     } else { <p class="text-muted">{"Disk cache unavailable."}</p> }
                                     if let Some(issue) = &status.disk_issue { <p role="status" class="break-words text-sm text-muted">{issue}</p> }
                                 </div>
-                                <CacheEntries entries={status.recent.clone()} on_retry={retry.clone()} />
+                                <CacheEntries entries={status.recent.clone()} recovery_entries={status.disk.as_ref().map_or(0, |disk| disk.recovery_entries)} on_retry={retry.clone()} />
                             </div>
                         },
                     }}
@@ -278,7 +280,7 @@ pub fn speech_cache() -> Html {
                 <ConfirmationDialog
                     intent={ConfirmationIntent::Destructive}
                     title="Clear generated audio?"
-                    description="Delete generated FLAC files and clear memory? Future requests regenerate audio. Recorded assets, models and microphone recordings are kept. This cannot be undone."
+                    description="Delete generated cache recordings and clear memory? Future requests regenerate audio. Recorded assets, models and microphone recordings are kept. This cannot be undone."
                     confirm_label="Clear all"
                     on_cancel={cancel}
                     on_confirm={clear_all}

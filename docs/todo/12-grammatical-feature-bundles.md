@@ -1,6 +1,6 @@
 # Grammatical feature bundles (E6-1)
 
-Status: open; approved linguistic architecture work, pending E5 lexical foundations (task 09).
+Status: open; R898 WIP activates the shared feature, value and role registries and construction-level slot constraints. E6 lexical feature bundles, applicability, protocol serialization/validation and runtime evaluation remain open; E5 lexical foundations (task 09) remain prerequisites.
 
 ## Objective
 
@@ -52,3 +52,8 @@ Compile protocol, compiler, generator and database consumers and affected test t
 ### Scope, decisions and closure
 
 E5-A1 alone is not sufficient prerequisite; productive morphology and later E6 applicability work are excluded. Record changed paths, requirement-to-test evidence, actual commands/results and unresolved gates in the root handoff. Existing fixtures are not passing results. Apply the owning execution profile; no task closes until applicable acceptance is demonstrated.
+
+
+## R898 grammar foundation
+
+The dictionary now owns normalized construction identities, categories/functions, realizations, localizations, teaching examples, explicit precedence, agreement and typed slot constraints. The canonical feature/value/role names match the blueprint; do not create parallel feature taxonomies. Header-only sources for unpopulated optional domains are legitimate. The legacy compiled pedagogy catalogue and region-index bitset have been removed. See [dictionary schema](../dictionary-data/schema/schema.md). Follow up with the lexical feature bundle contract and typed realization/diagnostic readers, authored non-Mandarin fixtures, capability admission, source provenance refinements, and actual native/WASM/DuckDB verification. Do not mark the task complete from schema-only fixtures or describe literal marker evidence as grammar verification.

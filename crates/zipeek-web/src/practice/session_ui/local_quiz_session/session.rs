@@ -12,6 +12,7 @@ use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::local_quiz::*;
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
+use super::super::auto_continue::use_auto_continue;
 use zipeek_ui::button::*;
 use zipeek_ui::layout::ActivityFrameSize;
 
@@ -26,6 +27,7 @@ pub struct LocalQuizSessionProps {
     pub show_pinyin: bool,
     pub recognition_eligible: bool,
     pub play_hanzi_audio: bool,
+    pub autoplay_audio: bool,
     #[prop_or_default]
     pub on_ready_change: Option<Callback<bool>>,
     pub on_assessed: Callback<ExerciseAssessment>,
@@ -91,14 +93,14 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
             interaction.dispatch(action);
         })
     };
-    let on_continue = {
+    let submit = {
         let on_assessed = props.on_assessed.clone();
         let round = round.clone();
         let interaction = interaction.clone();
         let mode = props.mode;
         let matching_mistake_tolerance = props.matching_mistake_tolerance;
         let recognition_eligible = props.recognition_eligible;
-        Callback::from(move |_: MouseEvent| {
+        Callback::from(move |()| {
             let question = round.as_ref();
             let Some(assessment) = evaluate(
                 question,
@@ -116,6 +118,12 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
             on_assessed.emit(assessment);
         })
     };
+    let eligible = audio_ready && matches!(&images, ImagePreparation::Ready(_))
+        && interaction.ready(&round, props.mode)
+        && (props.mode == LocalQuizMode::Matching
+            || interaction.selected().is_some_and(|id| round.grade(id).unwrap_or(false)));
+    use_auto_continue(eligible, submit.clone());
+    let on_continue = submit.reform(|_: MouseEvent| ());
     let question = round.as_ref();
     let body = if !audio_ready {
         html! { <AudioNotice question={question.clone()} audio={audio.clone()} /> }
@@ -148,6 +156,9 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
                         images={urls}
                         on_retry_images={retry_images.clone()}
                         audio={audio.clone()}
+                        show_pinyin={props.show_pinyin}
+                        play_hanzi_audio={props.play_hanzi_audio}
+                        autoplay_audio={props.autoplay_audio}
                         interaction={interaction.clone()}
                         on_continue={on_continue.clone()}
                     />

@@ -10,10 +10,7 @@ pub struct LogicalSnapshot {
     pub graphic: BTreeMap<String, Vec<String>>,
     pub exercises: BTreeMap<String, Vec<String>>,
     pub world: BTreeMap<String, Vec<String>>,
-    pub grammar_categories: Vec<String>,
-    pub grammar_patterns: Vec<String>,
-    pub grammar_pattern_categories: Vec<String>,
-    pub grammar_pattern_relations: Vec<String>,
+    pub grammar: BTreeMap<String, Vec<String>>,
     pub graphic_indexing_schemes: Vec<String>,
     pub radicals: Vec<String>,
     pub radical_forms: Vec<String>,
@@ -61,24 +58,15 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
         .iter()
         .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
         .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
+    let grammar = queries::GRAMMAR_CORE_TABLES.iter().chain(queries::GRAMMAR_DETAIL_TABLES)
+        .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
+        .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
     Ok(LogicalSnapshot {
         lexical,
         graphic,
         exercises,
         world,
-        grammar_categories: query_strings(connection, queries::GRAMMAR_CATEGORIES, true)?,
-        grammar_patterns: query_strings(connection, queries::GRAMMAR_PATTERNS, true)?,
-        grammar_pattern_categories: query_strings(
-            connection,
-            queries::GRAMMAR_PATTERN_CATEGORIES,
-            true,
-        )?,
-        grammar_pattern_relations: query_strings(
-            connection,
-            queries::GRAMMAR_PATTERN_RELATIONS,
-            true,
-        )?,
-
+        grammar,
         graphic_indexing_schemes: query_strings(connection, queries::GRAPHIC_INDEXING_SCHEMES, true)?,
         radicals: query_strings(connection, queries::RADICALS, true)?,
         radical_forms: query_strings(connection, queries::RADICAL_FORMS, true)?,
@@ -126,7 +114,7 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
     })
 }
 
-fn query_strings(
+pub(super) fn query_strings(
     connection: &Connection,
     query: &'static str,
     allow_empty: bool,

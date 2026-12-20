@@ -3,11 +3,8 @@ use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
     num::NonZeroU32,
-    sync::LazyLock,
 };
 use thiserror::Error;
-#[cfg(test)]
-use zipeek_ai_protocol::prompts::classification::CategoryDefinition;
 
 const HEADER: &str = "id,slug,label,parent_id,taxonomy_version,status,description";
 pub const TAXONOMY_VERSION: u32 = 4;
@@ -31,53 +28,31 @@ impl CategoryId {
     }
 }
 
-struct Catalogue {
+pub(super) struct Catalogue {
     levels: Vec<Vec<CategoryId>>,
-    #[cfg(test)]
-    codes: Vec<&'static str>,
-    #[cfg(test)]
-    definitions: Vec<CategoryDefinition>,
 }
 
-static CATALOGUE: LazyLock<Result<Catalogue, CatalogueError>> =
-    LazyLock::new(|| parse_catalogue(super::CATEGORY_SOURCE));
+impl Catalogue {
+    pub(super) fn len(&self) -> usize {
+        self.levels.iter().map(Vec::len).sum()
+    }
 
-pub(super) fn validate() -> Result<(), &'static CatalogueError> {
-    CATALOGUE.as_ref().map(|_| ())
-}
+    pub(super) fn root_count(&self) -> usize {
+        self.levels.first().map_or(0, Vec::len)
+    }
 
-#[cfg(test)]
-pub fn categories() -> &'static [&'static str] {
-    &CATALOGUE
-        .as_ref()
-        .expect("invalid embedded category catalogue")
-        .codes
-}
-
-#[cfg(test)]
-pub fn category_definitions() -> &'static [CategoryDefinition] {
-    &CATALOGUE
-        .as_ref()
-        .expect("invalid embedded category catalogue")
-        .definitions
-}
-
-pub fn category_levels() -> impl Iterator<Item = String> {
-    CATALOGUE
-        .as_ref()
-        .expect("invalid embedded category catalogue")
-        .levels
-        .iter()
-        .map(|level| {
+    pub(super) fn level_ids(&self) -> impl Iterator<Item = String> + '_ {
+        self.levels.iter().map(|level| {
             level
                 .iter()
                 .map(|id| id.0.to_string())
                 .collect::<Vec<_>>()
                 .join(",")
         })
+    }
 }
 
-fn parse_record(mut line: &'static str) -> Result<Vec<Cow<'static, str>>, &'static str> {
+fn parse_record(mut line: &str) -> Result<Vec<Cow<'_, str>>, &'static str> {
     let mut fields = Vec::new();
     loop {
         let (value, rest) = if let Some(quoted) = line.strip_prefix('"') {
@@ -117,7 +92,7 @@ fn parse_record(mut line: &'static str) -> Result<Vec<Cow<'static, str>>, &'stat
     }
 }
 
-fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
+pub(super) fn parse_catalogue(bytes: &[u8]) -> Result<Catalogue, CatalogueError> {
     let text = str::from_utf8(bytes).map_err(|_| CatalogueError::Header)?;
     let mut lines = text.lines();
     if lines.next() != Some(HEADER) {
@@ -125,8 +100,6 @@ fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
     }
     let mut slugs = BTreeSet::new();
     let mut identities = BTreeMap::new();
-    #[cfg(test)]
-    let mut rows = Vec::new();
     for (index, line) in lines.enumerate() {
         let row = index + 2;
         let fail = |reason| CatalogueError::Row { row, reason };
@@ -140,7 +113,7 @@ fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
         } else {
             Some(CategoryId::parse(&parent).ok_or_else(|| fail("invalid parent id"))?)
         };
-        if identities.insert(id, (row, parent, slug.clone())).is_some() {
+        if identities.insert(id, (row, parent)).is_some() {
             return Err(fail("duplicate category id"));
         }
         if version.parse::<u32>().ok() != Some(TAXONOMY_VERSION) {
@@ -161,14 +134,12 @@ fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
         if !matches!(status.as_ref(), "active" | "retired") {
             return Err(fail("invalid category status"));
         }
-        #[cfg(test)]
-        rows.push((id, slug, label, parent, status, description));
     }
     if identities.is_empty() {
         return Err(CatalogueError::Empty);
     }
     let mut levels: Vec<Vec<CategoryId>> = Vec::new();
-    for (id, (row, parent, _)) in &identities {
+    for (id, (row, parent)) in &identities {
         let fail = |reason| CatalogueError::Row { row: *row, reason };
         let mut seen = BTreeSet::from([*id]);
         let mut next = *parent;
@@ -188,35 +159,7 @@ fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
         }
         levels[depth].push(*id);
     }
-    #[cfg(test)]
-    fn retain(value: Cow<'static, str>) -> &'static str {
-        match value {
-            Cow::Borrowed(s) => s,
-            Cow::Owned(s) => Box::leak(s.into_boxed_str()),
-        }
-    }
-    #[cfg(test)]
-    let definitions: Vec<_> = rows
-        .into_iter()
-        .filter(|(_, _, _, _, status, _)| status == "active")
-        .map(
-            |(_, slug, label, parent, _, description)| CategoryDefinition {
-                slug: retain(slug),
-                label: retain(label),
-                parent_slug: parent.map(|id| retain(identities[&id].2.clone())),
-                description: retain(description),
-            },
-        )
-        .collect();
-    #[cfg(test)]
-    let codes = definitions.iter().map(|category| category.slug).collect();
-    Ok(Catalogue {
-        #[cfg(test)]
-        codes,
-        #[cfg(test)]
-        definitions,
-        levels,
-    })
+    Ok(Catalogue { levels })
 }
 
 #[cfg(test)]
@@ -237,7 +180,12 @@ mod tests {
         let valid = b"id,slug,label,parent_id,taxonomy_version,status,description\n3,leaf,Leaf,2,4,active,Include: a. Exclude: b.\n1,root,Root,,4,active,Include: a. Exclude: b.\n2,child,Child,1,4,active,Include: a. Exclude: b.";
         let catalogue = parse_catalogue(valid).unwrap();
         assert_eq!(catalogue.levels.len(), 3);
-        assert_eq!(catalogue.definitions[0].parent_slug, Some("child"));
+        assert_eq!(catalogue.len(), 3);
+        assert_eq!(catalogue.root_count(), 1);
+        assert_eq!(
+            catalogue.level_ids().collect::<Vec<_>>(),
+            ["1", "2", "3"]
+        );
         let cycle = b"id,slug,label,parent_id,taxonomy_version,status,description\n1,a,A,2,4,active,Include: a. Exclude: b.\n2,b,B,1,4,active,Include: a. Exclude: b.";
         assert!(matches!(
             parse_catalogue(cycle),
@@ -248,6 +196,38 @@ mod tests {
             parse_catalogue(duplicate),
             Err(CatalogueError::Row { .. })
         ));
+    }
+
+    #[test]
+    fn runtime_catalogues_do_not_share_cached_state() {
+        let first = format!(
+            "{HEADER}\n81000,first,First,,4,active,Include: a. Exclude: b."
+        );
+        let second = format!(
+            "{HEADER}\n93000,second,Second,,4,active,Include: c. Exclude: d."
+        );
+        let first = parse_catalogue(first.as_bytes()).unwrap();
+        let second = parse_catalogue(second.as_bytes()).unwrap();
+        assert_eq!(first.level_ids().collect::<Vec<_>>(), ["81000"]);
+        assert_eq!(second.level_ids().collect::<Vec<_>>(), ["93000"]);
+    }
+
+    #[test]
+    fn invalid_rows_are_rejected() {
+        for row in [
+            "1,root,Root,,4,active,Include: a. Exclude: b.\n2,root,Other,,4,active,Include: c. Exclude: d.",
+            "1,root,Root,,3,active,Include: a. Exclude: b.",
+            "1,root,Root,,4,unknown,Include: a. Exclude: b.",
+            "0,root,Root,,4,active,Include: a. Exclude: b.",
+            "1,root,Root,1,4,active,Include: a. Exclude: b.",
+            "1,root,Root,,4,active,No semantic boundaries.",
+        ] {
+            let csv = format!("{HEADER}\n{row}");
+            assert!(
+                matches!(parse_catalogue(csv.as_bytes()), Err(CatalogueError::Row { .. })),
+                "{row}"
+            );
+        }
     }
 
     #[test]

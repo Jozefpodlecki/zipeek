@@ -88,7 +88,7 @@ impl SpeechHttp {
         .await
         .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?
         .dyn_into::<Response>()?;
-        if !response.ok() && path != CACHE_PATH {
+        if !response.ok() && !matches!(path, CACHE_PATH | CACHE_PAGE_PATH | CACHE_AUDIO_PATH) {
             let status = response.status();
             let detail = JsFuture::from(response.text()?)
                 .await?
@@ -165,6 +165,7 @@ async fn native_speech_response(
         ("POST", ANALYSIS_PATH) => "analyze",
         ("POST", CACHE_PATH) => "tts-cache",
         ("POST", CACHE_AUDIO_PATH) => "tts-cache-audio",
+        ("POST", CACHE_PAGE_PATH) => "tts-cache-page",
         _ => return Err(JsValue::from_str("Unsupported native speech operation")),
     };
     let bytes = match (operation, data) {
@@ -181,7 +182,7 @@ async fn native_speech_response(
                 result
             }
         }
-        ("stt" | "analyze" | "tts-cache" | "tts-cache-audio", Some(value)) => Array::from(&Uint8Array::new(value)),
+        ("stt" | "analyze" | "tts-cache" | "tts-cache-audio" | "tts-cache-page", Some(value)) => Array::from(&Uint8Array::new(value)),
         _ => return Err(JsValue::from_str("Speech body missing")),
     };
     let args = Object::new();
@@ -203,7 +204,7 @@ async fn native_speech_response(
         .ok_or_else(|| JsValue::from(SpeechError::TransportFailed))?;
     headers.set("Content-Type", &content_type)?;
     let options = ResponseInit::new();
-    options.set_status(if matches!(operation, "tts-cache" | "tts-cache-audio") {
+    options.set_status(if matches!(operation, "tts-cache" | "tts-cache-audio" | "tts-cache-page") {
         property(&reply, "status")?
             .as_f64()
             .ok_or_else(|| JsValue::from(SpeechError::TransportFailed))? as u16

@@ -33,15 +33,12 @@ opposite side to attempt a pair. Escape clears the current selection.
 
 A wrong attempt flashes both cards red for about 400 ms with a horizontal shake
 of about 200 ms and a visible ✗. Ignore clicks during the flash, then clear
-selection and allow retries. A correct pair turns green with a visible ✓, then
-settles into a muted, readable state and remains in place. Preserve all card positions. Matching another pair
-is allowed while a previous pair fades.
+selection and allow retries. A correct pair receives a shared, muted theme-derived colour tint and remains in place. Preserve all card positions. Matching another pair is allowed immediately.
 
 Keep Next round in a persistent bottom action bar, always visible in the same
 position. It is dimmed and disabled until all four pairs match, then becomes
 the primary enabled action. The round cannot end with an unmatched pair.
-Reduced motion disables shake and fade; retain the red/green changes and icons,
-with the correct state snapping to the muted, readable final surface.
+Reduced motion disables shake and transitions; retain incorrect feedback and the matched pair tint.
 
 Cards are Tab-focusable and Enter/Space-selectable with visible focus.
 Screen-reader announcements of selection, matches, errors and scores are
@@ -59,10 +56,8 @@ Fixed also shows `Round N of M` in the header. Summary accounting remains
 separate from these live counters and follows the current [Practice outcomes](../../learning-practice/practice/practice-outcomes.md) contract.
 
 A09 implements these matching interactions for all three variants. Correct
-cards remain disabled in their original grid positions; a 350 ms local background-color
-animation briefly retains green before settling to a muted solid surface. Wrong feedback locks selection
-for 400 ms, with a 200 ms shake. Reduced motion removes both animations and settles
-matched cards instantly. Listen controls do not select a card. Insufficient
+cards remain disabled in their original grid positions with a shared pair tint. Wrong feedback locks selection
+for 400 ms, with a 200 ms shake. Reduced motion removes motion feedback and settles matched cards instantly. Matched cards cannot trigger pronunciation or prepared audio. Insufficient
 distinct words show the approved filter/reset explanation and Back to setup.
 
 ### Local quiz Matching stability
@@ -92,7 +87,7 @@ is an inference failure, not a connectivity or vocabulary-selection failure.
 
 ## Session presentation (approved 2026-11-28)
 
-Keep matching columns aligned using shared rows that grow for Hanzi, pinyin or longer glosses. Selection uses a restrained theme outline and selection symbol. Matched tiles use neutral surfaces, disabled controls and an accessible matched description, without check icons, bright full-board green fills or fading the text. Wrong attempts retain error feedback with a cross symbol.
+Keep matching columns aligned using shared rows that grow for Hanzi, pinyin or longer glosses. Selection uses a restrained theme outline and selection symbol. Matched tiles use pair-specific muted surfaces and borders derived from the active theme accent, disabled controls and an accessible matched description, without check icons, bright full-board green fills or fading the text. Both sides resolve the same original question index, including shuffled and reversed formats. Seven categorical slots cover the supported two-to-seven pair range. Tailwind semantic utilities consume runtime theme tokens; no new visible controls or counters. Wrong attempts retain error feedback with a cross symbol.
 
 Do not show the numeric pair/mistake counter below the board. Announce local progress accessibly and retain the existing scoring. Continue is a right-aligned Play icon with an accessible name and tooltip, enabled only when all pairs are matched. Compact animal progress and Back belong to the shared session toolbar immediately above the exercise.
 
@@ -102,8 +97,7 @@ Use the matching theme action colour for waveform bars rather than a fixed sky-b
 On playback, fill completed segments based on the actual audio element's currentTime/duration,
 reset from the beginning on replay, and leave upcoming segments subdued. Keep the waveforms
 within their existing tile footprint, and keep matching buttons accessible and disabled after a match.
-Matched prompt and answer tiles use a noticeably subdued neutral surface and muted but readable
-text, without a selected outline, check icon, or position changes.
+Matched prompt and answer tiles share the same theme-derived tint with readable text, without a selected outline, check icon, or position changes. Matched click handlers return before any playback request. Already-started audio is not explicitly interrupted by this change.
 
 ### Viewport placement
 Center the practice workspace vertically within the remaining viewport after the Back and creature-progress toolbar whenever space allows. Allow the document to grow and scroll naturally for tall exercises and small windows. The local quiz card may use a subtly translucent violet surface while preserving legibility and theme contrast.

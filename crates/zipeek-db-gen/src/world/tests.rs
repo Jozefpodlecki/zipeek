@@ -10,7 +10,7 @@ fn fixture() -> Result<(GeneratorDatabase, Vec<Vec<u8>>), Box<dyn Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/world");
     crate::reference_data::import_catalogue(
         database.connection(),
-        include_bytes!("../../data/categories.csv"),
+        &crate::reference_data::read_category_fixture()?,
     )?;
     database.session().execute_batch("world fixture seed.sql", &fs::read_to_string(root.join("seed.sql"))?)?;
     let files = SOURCES

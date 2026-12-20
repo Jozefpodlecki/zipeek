@@ -7,7 +7,7 @@ use zipeek_exercises::sentence_transformation::GeneratedTransformation;
 #[derive(Debug, Clone, Copy)]
 pub struct TransformationRequest<'a> {
     pub sentence: &'a ValidatedSentence,
-    pub grammar_pattern_id: u16,
+    pub grammar_pattern_id: u32,
     pub grammar_label: &'a str,
     pub grammar_explanation: &'a str,
 }
@@ -40,7 +40,7 @@ enum Status {
 #[serde(deny_unknown_fields)]
 struct WireResponse {
     source: String,
-    grammar_pattern_id: u16,
+    grammar_pattern_id: u32,
     status: Status,
     #[serde(deserialize_with = "required_nullable")]
     reason: Option<String>,

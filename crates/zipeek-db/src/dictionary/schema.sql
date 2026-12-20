@@ -399,17 +399,10 @@ CREATE TABLE grammar_categories (
 
 CREATE TABLE grammar_patterns (
     id INTEGER PRIMARY KEY CHECK (id >= 0),
-    label VARCHAR NOT NULL CHECK (length(label) > 0),
-    pinyin VARCHAR,
-    explanation VARCHAR NOT NULL CHECK (length(explanation) > 0),
-    provenance VARCHAR NOT NULL,
-    short_label VARCHAR,
-    pattern VARCHAR,
-    "function" VARCHAR,
-    CHECK ((short_label IS NULL AND pattern IS NULL AND "function" IS NULL) OR
-           (short_label IS NOT NULL AND pattern IS NOT NULL AND "function" IS NOT NULL AND
-            length(trim(short_label)) > 0 AND length(trim(pattern)) > 0 AND
-            "function" IN ('ability', 'addition', 'assistance', 'causation', 'cause', 'change', 'comparison', 'completion', 'condition', 'continuing_state', 'contrast', 'degree', 'direction', 'disposal', 'duration', 'emphasis', 'existence', 'experience', 'frequency', 'identity', 'intention', 'interrogative', 'location', 'modification', 'negation', 'nominalization', 'obligation', 'ongoing_action', 'passive', 'permission', 'possession', 'purpose', 'quantity', 'repetition', 'request', 'result', 'sentence_structure', 'sequence', 'simultaneity')))
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0),
+    explanation VARCHAR NOT NULL CHECK (length(trim(explanation)) > 0),
+    provenance VARCHAR NOT NULL CHECK (length(trim(provenance)) > 0),
+    short_label VARCHAR CHECK (length(trim(short_label)) > 0)
 );
 
 CREATE TABLE grammar_pattern_categories (
@@ -418,12 +411,127 @@ CREATE TABLE grammar_pattern_categories (
     PRIMARY KEY (pattern_id, category_id)
 );
 
+CREATE TABLE grammar_pattern_notations (
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    system_code VARCHAR NOT NULL REFERENCES transcription_systems(code),
+    ordinal UINTEGER NOT NULL CHECK (ordinal > 0),
+    text VARCHAR NOT NULL CHECK (length(trim(text)) > 0),
+    PRIMARY KEY (pattern_id, system_code, ordinal)
+);
+
+CREATE TABLE grammar_pattern_localizations (
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    language_code VARCHAR NOT NULL REFERENCES definition_languages(code),
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0),
+    explanation VARCHAR NOT NULL CHECK (length(trim(explanation)) > 0),
+    PRIMARY KEY (pattern_id, language_code)
+);
+
+CREATE TABLE grammar_functions (
+    code VARCHAR PRIMARY KEY CHECK (length(trim(code)) > 0),
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0),
+    icon_key VARCHAR
+);
+
+CREATE TABLE grammar_pattern_functions (
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    function_code VARCHAR NOT NULL REFERENCES grammar_functions(code),
+    ordinal UINTEGER NOT NULL CHECK (ordinal > 0),
+    PRIMARY KEY (pattern_id, function_code),
+    UNIQUE (pattern_id, ordinal)
+);
+
+CREATE TABLE grammar_relation_types (
+    code VARCHAR PRIMARY KEY CHECK (length(trim(code)) > 0),
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0)
+);
+
 CREATE TABLE grammar_pattern_relations (
     pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
     related_pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
-    relation VARCHAR NOT NULL CHECK (relation IN ('related', 'prerequisite')),
+    relation VARCHAR NOT NULL REFERENCES grammar_relation_types(code),
     CHECK (pattern_id <> related_pattern_id),
     PRIMARY KEY (pattern_id, related_pattern_id, relation)
+);
+
+CREATE TABLE grammar_realizations (
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    realization_id UINTEGER NOT NULL CHECK (realization_id > 0),
+    template VARCHAR NOT NULL CHECK (length(trim(template)) > 0),
+    description VARCHAR,
+    PRIMARY KEY (pattern_id, realization_id)
+);
+
+CREATE TABLE grammatical_features (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0)
+);
+
+CREATE TABLE grammatical_feature_values (
+    feature_code VARCHAR NOT NULL REFERENCES grammatical_features(code),
+    value_code VARCHAR NOT NULL,
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0),
+    PRIMARY KEY (feature_code, value_code)
+);
+
+CREATE TABLE grammatical_feature_roles (
+    code VARCHAR PRIMARY KEY
+);
+
+CREATE TABLE grammar_realization_slots (
+    pattern_id INTEGER NOT NULL,
+    realization_id UINTEGER NOT NULL,
+    slot_id UINTEGER NOT NULL CHECK (slot_id > 0),
+    role_code VARCHAR NOT NULL REFERENCES grammatical_feature_roles(code),
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0),
+    min_occurrences UINTEGER NOT NULL,
+    max_occurrences UINTEGER CHECK (max_occurrences >= min_occurrences AND max_occurrences > 0),
+    PRIMARY KEY (pattern_id, realization_id, slot_id),
+    FOREIGN KEY (pattern_id, realization_id) REFERENCES grammar_realizations(pattern_id, realization_id)
+);
+
+CREATE TABLE grammar_slot_feature_constraints (
+    pattern_id INTEGER NOT NULL,
+    realization_id UINTEGER NOT NULL,
+    slot_id UINTEGER NOT NULL,
+    feature_code VARCHAR NOT NULL,
+    value_code VARCHAR NOT NULL,
+    PRIMARY KEY (pattern_id, realization_id, slot_id, feature_code, value_code),
+    FOREIGN KEY (pattern_id, realization_id, slot_id) REFERENCES grammar_realization_slots(pattern_id, realization_id, slot_id),
+    FOREIGN KEY (feature_code, value_code) REFERENCES grammatical_feature_values(feature_code, value_code)
+);
+
+CREATE TABLE grammar_slot_agreements (
+    pattern_id INTEGER NOT NULL,
+    realization_id UINTEGER NOT NULL,
+    left_slot_id UINTEGER NOT NULL,
+    right_slot_id UINTEGER NOT NULL,
+    feature_code VARCHAR NOT NULL REFERENCES grammatical_features(code),
+    PRIMARY KEY (pattern_id, realization_id, left_slot_id, right_slot_id, feature_code),
+    FOREIGN KEY (pattern_id, realization_id, left_slot_id) REFERENCES grammar_realization_slots(pattern_id, realization_id, slot_id),
+    FOREIGN KEY (pattern_id, realization_id, right_slot_id) REFERENCES grammar_realization_slots(pattern_id, realization_id, slot_id),
+    CHECK (left_slot_id < right_slot_id)
+);
+
+CREATE TABLE grammar_usage_constraints (
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    ordinal UINTEGER NOT NULL CHECK (ordinal > 0),
+    language_code VARCHAR NOT NULL REFERENCES definition_languages(code),
+    description VARCHAR NOT NULL CHECK (length(trim(description)) > 0),
+    PRIMARY KEY (pattern_id, ordinal)
+);
+
+CREATE TABLE grammar_required_markers (
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    marker VARCHAR NOT NULL CHECK (length(trim(marker)) > 0),
+    PRIMARY KEY (pattern_id, marker)
+);
+
+CREATE TABLE grammar_marker_rules (
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    first_marker VARCHAR NOT NULL CHECK (length(trim(first_marker)) > 0),
+    second_marker VARCHAR NOT NULL CHECK (length(trim(second_marker)) > 0),
+    PRIMARY KEY (pattern_id, first_marker, second_marker)
 );
 
 CREATE TABLE lexical_metadata (
@@ -850,11 +958,69 @@ CREATE TABLE pinyin_examples (
 
 CREATE TABLE grammar_teaching (
     id UINTEGER PRIMARY KEY,
+    category_id INTEGER REFERENCES grammar_categories(id),
     pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
-    explanation VARCHAR NOT NULL,
-    hanzi VARCHAR NOT NULL,
-    pinyin VARCHAR NOT NULL,
-    translation VARCHAR NOT NULL
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0),
+    explanation VARCHAR NOT NULL CHECK (length(trim(explanation)) > 0),
+    orthography_code VARCHAR NOT NULL REFERENCES orthographies(code),
+    example_text VARCHAR NOT NULL CHECK (length(trim(example_text)) > 0),
+    UNIQUE (id, pattern_id)
+);
+
+CREATE TABLE grammar_example_transcriptions (
+    example_id UINTEGER NOT NULL REFERENCES grammar_teaching(id),
+    system_code VARCHAR NOT NULL REFERENCES transcription_systems(code),
+    ordinal UINTEGER NOT NULL CHECK (ordinal > 0),
+    text VARCHAR NOT NULL CHECK (length(trim(text)) > 0),
+    PRIMARY KEY (example_id, system_code, ordinal)
+);
+
+CREATE TABLE grammar_example_translations (
+    example_id UINTEGER NOT NULL REFERENCES grammar_teaching(id),
+    language_code VARCHAR NOT NULL REFERENCES definition_languages(code),
+    ordinal UINTEGER NOT NULL CHECK (ordinal > 0),
+    text VARCHAR NOT NULL CHECK (length(trim(text)) > 0),
+    PRIMARY KEY (example_id, language_code, ordinal)
+);
+
+CREATE TABLE grammar_guided_questions (
+    category_id INTEGER NOT NULL REFERENCES grammar_categories(id),
+    question_id UINTEGER NOT NULL CHECK (question_id > 0),
+    prompt VARCHAR NOT NULL CHECK (length(trim(prompt)) > 0),
+    rationale VARCHAR NOT NULL CHECK (length(trim(rationale)) > 0),
+    language_code VARCHAR NOT NULL REFERENCES definition_languages(code),
+    PRIMARY KEY (category_id, question_id)
+);
+
+CREATE TABLE grammar_guided_choices (
+    category_id INTEGER NOT NULL,
+    question_id UINTEGER NOT NULL,
+    ordinal UINTEGER NOT NULL CHECK (ordinal > 0),
+    text VARCHAR NOT NULL CHECK (length(trim(text)) > 0),
+    is_correct BOOLEAN NOT NULL,
+    PRIMARY KEY (category_id, question_id, ordinal),
+    UNIQUE (category_id, question_id, text),
+    FOREIGN KEY (category_id, question_id) REFERENCES grammar_guided_questions(category_id, question_id)
+);
+
+CREATE TABLE grammar_slot_order_constraints (
+    pattern_id INTEGER NOT NULL,
+    realization_id UINTEGER NOT NULL,
+    before_slot_id UINTEGER NOT NULL,
+    after_slot_id UINTEGER NOT NULL,
+    PRIMARY KEY (pattern_id, realization_id, before_slot_id, after_slot_id),
+    FOREIGN KEY (pattern_id, realization_id, before_slot_id) REFERENCES grammar_realization_slots(pattern_id, realization_id, slot_id),
+    FOREIGN KEY (pattern_id, realization_id, after_slot_id) REFERENCES grammar_realization_slots(pattern_id, realization_id, slot_id),
+    CHECK (before_slot_id <> after_slot_id)
+);
+
+CREATE TABLE grammar_example_realizations (
+    example_id UINTEGER NOT NULL,
+    pattern_id INTEGER NOT NULL,
+    realization_id UINTEGER NOT NULL,
+    PRIMARY KEY (example_id, pattern_id, realization_id),
+    FOREIGN KEY (example_id, pattern_id) REFERENCES grammar_teaching(id, pattern_id),
+    FOREIGN KEY (pattern_id, realization_id) REFERENCES grammar_realizations(pattern_id, realization_id)
 );
 
 CREATE TABLE learning_targets (

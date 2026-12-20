@@ -34,7 +34,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     let cap_preferences = use_preferences_service();
     let mode = use_state(|| props.initial_mode);
     let generation = use_reducer_eq(|| {
-        GenerationConfiguration::new(props.initial_target.clone(), props.initial_grammar)
+        GenerationConfiguration::new(props.initial_target.clone(), props.initial_grammar.clone())
     });
     let generation_tab = use_state_eq(|| {
         if generation.ready() {

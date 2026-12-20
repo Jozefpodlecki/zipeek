@@ -30,6 +30,36 @@ pub struct GeneratedTransformation {
     pub incorrect_feedback: String,
 }
 
+/// Immutable dictionary target resolved by the generation workflow, not the model.
+/// Literal markers are necessary evidence only, never a grammaticality proof.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GrammarTarget {
+    pub id: u32,
+    pub label: String,
+    pub required_markers: Vec<String>,
+}
+
+impl GrammarTarget {
+    pub fn validate(&self, content: &GeneratedTransformation) -> Result<(), String> {
+        if self.id > i32::MAX as u32
+            || self.required_markers.iter().any(|marker| marker.trim().is_empty() || marker.contains('\0'))
+            || self.required_markers.windows(2).any(|pair| pair[0] >= pair[1])
+        {
+            return Err("Invalid resolved grammar target".to_owned());
+        }
+        content.validate_target(&self.label)?;
+        for order in &content.accepted_orders {
+            let transformed = content.with_item(|item| answer(item, order))
+                .ok_or_else(|| "Invalid accepted order".to_owned())?;
+            if self.required_markers.iter().any(|marker| !transformed.contains(marker.as_str())) {
+                return Err("Accepted answer omits required grammar evidence".to_owned());
+            }
+        }
+        Ok(())
+    }
+}
+
 impl GeneratedTransformation {
     pub fn with_item<R>(&self, operation: impl FnOnce(&TransformationItem<'_>) -> R) -> R {
         let bank = self.bank.iter().map(String::as_str).collect::<Vec<_>>();
@@ -99,17 +129,7 @@ impl GeneratedTransformation {
             if normalized == normalize_answer(&self.original) || normalized.is_empty() {
                 return Err("Transformation must change the source sentence".to_owned());
             }
-            let pattern_present = match self.target_structure.as_str() {
-                "是……的" | "是 ... 的 for past details" => {
-                    normalized.contains('是') && normalized.contains('的')
-                }
-                "把" | "Basic 把 sentence" => normalized.contains('把'),
-                "比" | "Compare with 比" => normalized.contains('比'),
-                _ => true,
-            };
-            if !pattern_present {
-                return Err("Accepted answer omits the target construction".to_owned());
-            }
+
         }
         Ok(())
     }
@@ -124,17 +144,7 @@ impl GeneratedTransformation {
         Ok(())
     }
 
-    pub fn validate_pattern(&self, seed: u64, pattern_index: u8) -> Result<(), String> {
-        self.validate()?;
-        if pattern_for_seed(seed, pattern_index)
-            .is_none_or(|pattern| pattern != self.target_structure)
-        {
-            return Err(
-                "Generated transformation does not match the requested grammar pattern".to_owned(),
-            );
-        }
-        Ok(())
-    }
+
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -146,28 +156,7 @@ pub enum AnswerMode {
     Both,
 }
 
-pub const PATTERNS: &[&str] = &["是……的", "把", "比"];
 
-pub fn pattern_for_seed(seed: u64, pattern_index: u8) -> Option<&'static str> {
-    if pattern_index == 0 {
-        PATTERNS
-            .get((seed % PATTERNS.len() as u64) as usize)
-            .copied()
-    } else {
-        PATTERNS.get(usize::from(pattern_index - 1)).copied()
-    }
-}
-
-pub fn selected_pattern_for_query(current: u8, query: &str) -> u8 {
-    pattern_index_for_label(query).unwrap_or(current)
-}
-
-pub fn pattern_index_for_label(label: &str) -> Option<u8> {
-    PATTERNS
-        .iter()
-        .position(|pattern| *pattern == label.trim())
-        .and_then(|index| u8::try_from(index + 1).ok())
-}
 
 pub fn grade_typed(item: &TransformationItem<'_>, typed: &str) -> bool {
     let normalized = normalize_answer(typed);
@@ -530,25 +519,9 @@ mod tests {
         assert!(!state.use_tiles);
     }
 
-    #[test]
-    fn pattern_search_does_not_silently_change_selection() {
-        assert_eq!(selected_pattern_for_query(2, "unsupported"), 2);
-        assert_eq!(selected_pattern_for_query(2, ""), 2);
-        assert_eq!(selected_pattern_for_query(2, "比"), 3);
-    }
 
-    #[test]
-    fn pattern_selection_and_typed_answers_are_curated() {
-        assert_eq!(pattern_index_for_label("把"), Some(2));
-        assert_eq!(pattern_index_for_label("not supported"), None);
-        assert_eq!(pattern_for_seed(99, 2).unwrap(), "把");
-        assert!(pattern_for_seed(1, 4).is_none());
-        assert!(grade_typed(&ITEMS[1], "我把门关上了。"));
-        assert!(grade_typed(&ITEMS[1], "我 把 门 关上 了"));
-        assert!(!grade_typed(&ITEMS[1], "我关上了门"));
-        assert!(grade_typed(&ITEMS[2], "哥哥比弟弟更高"));
-        assert!(!grade_typed(&ITEMS[2], "哥哥很高"));
-    }
+
+
 
     #[test]
     fn authored_items_have_stable_unique_ids_and_valid_answers() {

@@ -113,10 +113,10 @@ pub const LISTENING_CHOICE: ExerciseDefinition = ExerciseDefinition {
 
 pub const SPEAKING: ExerciseDefinition = ExerciseDefinition {
     identity: ExerciseId::Speaking,
-    session_host: SessionHost::Fixed,
+    session_host: SessionHost::FixedAndEndless,
     presentation: ExercisePresentation {
         title: "Pronunciation",
-        description: "Record, replay, and improve your Mandarin pronunciation.",
+        description: "Practise speaking vocabulary aloud with reference audio.",
         icon: ExerciseIcon::Mic,
         tab: "speaking",
         category: ExerciseCategory::Listening,
@@ -126,10 +126,10 @@ pub const SPEAKING: ExerciseDefinition = ExerciseDefinition {
     material: MaterialCapability::Vocabulary,
     external_services: &[],
     interactions: &[ExerciseInteraction::SpeechRecording],
-    version: 2,
-    description: "Record, replay, and improve Mandarin pronunciation without automated scoring.",
-    visible_input_contract: "Pronunciation practice context and a local microphone recorder; no simulated scoring verdict.",
-    learner_output_contract: "Optional local speech recording for replay and self-comparison, never treated as verified acoustic assessment.",
+    version: 3,
+    description: "Read selected vocabulary aloud, replay recordings and check recognized text without a pronunciation score.",
+    visible_input_contract: "Selected written vocabulary, optional reading and meaning, reference audio and microphone recorder.",
+    learner_output_contract: "Recorded speech, optional transcript verification and unscored completion; not verified acoustic assessment.",
     verdict_authority: VerdictAuthority::PracticeOnly,
 };
 
@@ -290,7 +290,7 @@ pub const SENTENCE_BUILDER: ExerciseDefinition = ExerciseDefinition {
     session_host: SessionHost::Fixed,
     presentation: ExercisePresentation {
         title: "Sentence Builder",
-        description: "Arrange Chinese phrase tiles from built-in or saved sentences.",
+        description: "Arrange Chinese phrase tiles from generated, built-in or saved sentences.",
         icon: ExerciseIcon::Layers,
         tab: "sentence-builder",
         category: ExerciseCategory::Sentences,
@@ -301,7 +301,7 @@ pub const SENTENCE_BUILDER: ExerciseDefinition = ExerciseDefinition {
     external_services: &[],
     interactions: &[ExerciseInteraction::SequenceBuilder],
     version: 1,
-    description: "Reorder Chinese word or phrase tiles into a natural sentence using built-in or saved material.",
+    description: "Reorder Chinese word or phrase tiles into a natural sentence using generated, built-in or saved material.",
     visible_input_contract: "An English meaning and a shuffled bank of Chinese phrases with distinct tile IDs; approved solutions remain hidden.",
     learner_output_contract: "An ordered list of unique visible tile IDs using every tile exactly once.",
     verdict_authority: VerdictAuthority::Deterministic,

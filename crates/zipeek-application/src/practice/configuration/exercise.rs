@@ -41,6 +41,12 @@ pub struct MultipleChoiceConfiguration {
     pub formats: Vec<String>,
     #[serde(default)]
     pub counts: SelectionCounts,
+    #[serde(default)]
+    pub show_pinyin: bool,
+    #[serde(default)]
+    pub play_hanzi_audio: bool,
+    #[serde(default)]
+    pub autoplay_audio: bool,
 }
 
 impl Default for MultipleChoiceConfiguration {
@@ -48,6 +54,9 @@ impl Default for MultipleChoiceConfiguration {
         Self {
             formats: vec!["hanzi-to-meaning".to_owned()],
             counts: Default::default(),
+            show_pinyin: true,
+            play_hanzi_audio: true,
+            autoplay_audio: false,
         }
     }
 }
@@ -218,4 +227,21 @@ pub fn resumable_scores_supported(exercise_id: &str) -> bool {
             | "word-mosaics"
             | "write-hanzi"
     )
+}
+
+#[cfg(test)]
+mod pronunciation_configuration_tests {
+    use super::*;
+
+    #[test]
+    fn multiple_choice_pronunciation_configuration_round_trips() {
+        let mut options = MultipleChoiceConfiguration::default();
+        assert!(options.show_pinyin && options.play_hanzi_audio);
+        assert!(!options.autoplay_audio);
+        options.show_pinyin = false;
+        options.autoplay_audio = true;
+        let encoded = serde_json::to_string(&options).unwrap();
+        let decoded: MultipleChoiceConfiguration = serde_json::from_str(&encoded).unwrap();
+        assert_eq!(decoded, options);
+    }
 }

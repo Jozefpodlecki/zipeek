@@ -106,15 +106,11 @@ impl PracticeSession {
                 _ => return Err(SessionStateError::InvalidResult),
             }
         }
-        if let GeneratedInstance::SentenceTransformation { content } = generated {
+        if let GeneratedInstance::SentenceTransformation { target, .. } = generated {
             match self.exercise_configurations.get(&step.configuration_id) {
-                Some(ExerciseConfiguration::SentenceTransformation(_options)) => self
-                    .material
-                    .transformation_for(&step.configuration_id)
-                    .pick(step.instance_seed)
-                    .ok_or_else(|| "Invalid grammar selection".to_owned())
-                    .and_then(|entry| content.validate_target(entry.label))
-                    .map_err(|_| SessionStateError::InvalidResult)?,
+                Some(ExerciseConfiguration::SentenceTransformation(_options))
+                    if self.material.transformation_for(&step.configuration_id)
+                        .accepts_target(target.id, step.instance_seed) => {}
                 _ => return Err(SessionStateError::InvalidResult),
             }
         }

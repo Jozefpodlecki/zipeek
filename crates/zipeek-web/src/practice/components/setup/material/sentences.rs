@@ -64,11 +64,7 @@ pub fn practice_sentence_material(props: &SentenceMaterialProps) -> Html {
                     </span>
                 </Button>
             </div>
-            if generated {
-                <p class={Typography::Caption.class()}>
-                    {"Selected sentence exercises will generate material using the selected vocabulary."}
-                </p>
-            } else {
+            if !generated {
                 <SavedSentencePicker id="practice-sentence-sets" source={props.source.clone()} sets={props.sets.clone()}
                     has_saved={props.has_saved} loading={props.loading} error={props.error.clone()} on_change={props.on_change.clone()} />
             }
@@ -89,11 +85,13 @@ pub struct BuilderMaterialProps {
 #[function_component(BuilderSentenceMaterial)]
 pub fn builder_sentence_material(props: &BuilderMaterialProps) -> Html {
     let built_in = matches!(props.source, BuilderSentenceSource::BuiltIn);
+    let generated = props.source.generated();
+    let select_generated = props.on_change.reform(|_| BuilderSentenceSource::GeneratedFromVocabulary);
     let select_built_in = props.on_change.reform(|_| BuilderSentenceSource::BuiltIn);
     let select_saved = {
         let source = props.source.clone();
         props.on_change.reform(move |_| match &source {
-            BuilderSentenceSource::BuiltIn => {
+            BuilderSentenceSource::BuiltIn | BuilderSentenceSource::GeneratedFromVocabulary => {
                 BuilderSentenceSource::Saved(SentenceSource::AllSaved)
             }
             BuilderSentenceSource::Saved(_) => source.clone(),
@@ -110,13 +108,16 @@ pub fn builder_sentence_material(props: &BuilderMaterialProps) -> Html {
                 {"Sentence Builder material"}
             </h3>
             <div class="flex flex-wrap gap-2" role="group" aria-label="Sentence Builder material mode">
+                <Button label="Generate from vocabulary" class={CONFIG_CHOICE_CLASS} pressed={generated.to_string()} on_click={select_generated} data={DataAttributes::default().with("data-builder-material-mode", "generated")}>
+                    {"Generate from vocabulary"}
+                </Button>
                 <Button label="Built-in sentences" class={CONFIG_CHOICE_CLASS} pressed={built_in.to_string()} on_click={select_built_in} data={DataAttributes::default().with("data-builder-material-mode", "built-in")}>
                     <span class="inline-flex items-center gap-2">
                         <Icon data={IconData::LUCIDE_BOOK_OPEN} width="16px" height="16px" />
                         {"Built-in sentences"}
                     </span>
                 </Button>
-                <Button label="Sentence Sets" class={CONFIG_CHOICE_CLASS} pressed={(!built_in).to_string()} on_click={select_saved} data={DataAttributes::default().with("data-builder-material-mode", "saved")}>
+                <Button label="Sentence Sets" class={CONFIG_CHOICE_CLASS} pressed={props.source.saved().is_some().to_string()} on_click={select_saved} data={DataAttributes::default().with("data-builder-material-mode", "saved")}>
                     <span class="inline-flex items-center gap-2">
                         <Icon data={IconData::LUCIDE_BOOKMARK} width="16px" height="16px" />
                         {"Sentence Sets"}
@@ -126,13 +127,7 @@ pub fn builder_sentence_material(props: &BuilderMaterialProps) -> Html {
             if let Some(source) = props.source.saved() {
                 <SavedSentencePicker id="practice-builder-sentence-sets" source={source.clone()} sets={props.sets.clone()}
                     has_saved={props.has_saved} loading={props.loading} error={props.error.clone()} on_change={props.on_change.reform(BuilderSentenceSource::Saved)} />
-                <p class={Typography::Caption.class()}>
-                    {"Saved sentences are checked for usable segments. No AI generation is required."}
-                </p>
-            } else {
-                <p class={Typography::Caption.class()}>
-                    {"Practise reviewed sentences without vocabulary selections or AI services."}
-                </p>
+
             }
         </section>
     }
@@ -229,7 +224,7 @@ fn saved_sentence_picker(props: &SavedSentencePickerProps) -> Html {
                 {on_select}
                 loading={props.loading}
                 error={props.error.clone()}
-                hint="Selected sets are combined; duplicate sentence identities are removed."
+                hint=""
             />
             if !all_saved && selection_empty { <p class={Typography::Caption.class()}>{"Choose at least one Sentence Set or select All saved sentences."}</p> }
             if !props.loading && props.error.is_none() && !props.has_saved {

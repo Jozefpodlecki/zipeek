@@ -15,6 +15,8 @@ struct WritingRequest {
     repository: PracticeRepository,
     vocabulary: HashMap<String, String>,
     seed: u64,
+    session_seed: u64,
+    ordinal: usize,
     retry: u64,
     policy: WritingCharacterPolicy,
 }
@@ -28,11 +30,11 @@ pub struct WritingTarget {
 #[derive(Clone, PartialEq)]
 pub struct PreparedWritingWord {
     pub word: Word,
-    pub targets: Vec<WritingTarget>,
+    pub target: WritingTarget,
 }
 
 impl PreparedWritingWord {
-    fn prepare(word: Word, policy: WritingCharacterPolicy) -> Option<Self> {
+    fn prepare(word: Word, policy: WritingCharacterPolicy, seed: u64) -> Option<Self> {
         let targets = word
             .simplified
             .chars()
@@ -46,7 +48,8 @@ impl PreparedWritingWord {
         if targets.is_empty() || targets.len() > 160 {
             None
         } else {
-            Some(Self { word, targets })
+            let target = targets[(seed % targets.len() as u64) as usize];
+            Some(Self { word, target })
         }
     }
 }
@@ -69,6 +72,8 @@ pub struct WritingWord {
 pub fn use_writing_word(
     vocabulary: &HashMap<String, String>,
     seed: u64,
+    session_seed: u64,
+    ordinal: usize,
     policy: WritingCharacterPolicy,
 ) -> WritingWord {
     let repository = use_practice_repository();
@@ -78,6 +83,8 @@ pub fn use_writing_word(
         repository,
         vocabulary: vocabulary.clone(),
         seed,
+        session_seed,
+        ordinal,
         retry: *retry,
         policy,
     };
@@ -95,18 +102,20 @@ pub fn use_writing_word(
             let active = Rc::new(Cell::new(true));
             let live = active.clone();
             spawn_local(async move {
-                let preparation = match request.repository.load_words(&request.vocabulary, false, Some(request.seed))
+                let preparation = match request.repository.load_words(&request.vocabulary, false, Some(request.session_seed))
                     .await
                 {
                     Ok(words) => {
-                        let words = words
+                        let mut words = words
                             .into_iter()
-                            .filter_map(|word| PreparedWritingWord::prepare(word, request.policy))
+                            .filter_map(|word| PreparedWritingWord::prepare(word, request.policy, request.seed))
                             .collect::<Vec<_>>();
                         if words.is_empty() {
                             WordPreparation::Empty
                         } else {
-                            let index = (request.seed % words.len() as u64) as usize;
+                            words.sort_by_key(|prepared| prepared.word.id);
+                            let offset = (request.session_seed % words.len() as u64) as usize;
+                            let index = (offset + request.ordinal % words.len()) % words.len();
                             WordPreparation::Ready(Rc::new(words[index].clone()))
                         }
                     }

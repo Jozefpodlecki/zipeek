@@ -1,11 +1,12 @@
 use crate::acoustic_analysis::measure_stt_pcm;
+use zipeek_tts_stt_client::SynthesisProfile;
 use crate::audio_codec::decode_for_stt;
 use crate::candle_stt::tensor::pcm_to_qwen_audio_input;
 use crate::candle_stt::weights::probe_qwen_asr_checkpoint;
 use std::error::Error as StdError;
 use zipeek_tts_stt_client::acoustic_protocol::AcousticMeasurements;
 use zipeek_tts_stt_client::cache_protocol::CacheAction;
-use zipeek_tts_stt_client::cache_protocol::CacheStatus;
+use zipeek_tts_stt_client::cache_protocol::{CachePage, CachePageRequest, CacheStatus};
 
 use std::env::current_exe;
 use std::env::var;
@@ -332,6 +333,10 @@ impl Speech {
     }
 
     pub async fn synthesize(&self, text: &str) -> Result<Vec<u8>, SpeechError> {
+        self.synthesize_with_profile(text, SynthesisProfile::Pronunciation).await
+    }
+
+    pub async fn synthesize_with_profile(&self, text: &str, profile: SynthesisProfile) -> Result<Vec<u8>, SpeechError> {
         validate_text(text)?;
         if !self.synthesis_available() && !self.qwen_tts_checkpoint_present() {
             return Err(SpeechError::Unavailable(
@@ -344,7 +349,10 @@ impl Speech {
         } else {
             Backend::Espeak
         };
-        let cache_key = self.tts_cache.key(backend, text);
+        if !neural && profile == SynthesisProfile::Expressive {
+            return Err(SpeechError::Unavailable("Expressive synthesis requires the neural backend"));
+        }
+        let cache_key = self.tts_cache.key_with_profile(backend, text, profile);
         let request = self.tts_cache.guard(&cache_key).await?;
         if let Some(cached) = self.tts_cache.get(&request, &cache_key).await {
             if neural { validate_neural_duration(text, &cached)?; }
@@ -360,7 +368,7 @@ impl Speech {
             let cancellation_guard = CancelOnDrop(Arc::clone(&cancelled));
             let result = tokio::time::timeout(
                 Duration::from_secs(180),
-                self.tts_worker.generate(text.to_owned(), cancelled, permit),
+                self.tts_worker.generate_with_profile(text.to_owned(), profile, cancelled, permit),
             )
             .await
             .map_err(|_| SpeechError::Timeout("Qwen3-TTS inference timed out"))?;
@@ -431,8 +439,16 @@ impl Speech {
         }
     }
 
-    pub fn cached_tts_audio(&self, digest: &str) -> Option<Vec<u8>> {
-        self.tts_cache.cached_audio(digest)
+    pub async fn cached_tts_audio(&self, digest: &str) -> Result<Option<Vec<u8>>, SpeechError> {
+        self.tts_cache.cached_audio(digest).await
+    }
+
+    pub async fn tts_cache_page(&self, request: CachePageRequest) -> Result<CachePage, SpeechError> {
+        self.tts_cache.page(request).await
+    }
+
+    pub fn tts_cache_directory(&self) -> Option<String> {
+        self.tts_cache.directory()
     }
 
     pub async fn maintain_tts_cache(

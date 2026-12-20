@@ -36,28 +36,6 @@ fn grammar(options: &mut Value, key: &str) -> Result<GrammarSelection, String> {
 }
 
 fn transformation_grammar(options: &mut Value) -> Result<GrammarSelection, String> {
-    let index = options
-        .as_object_mut()
-        .and_then(|object| object.remove("pattern_index"));
-    if let Some(index) = index {
-        if options
-            .get("patterns")
-            .is_some_and(|value| !value.is_null())
-        {
-            return Err("Conflicting stored grammar selections".into());
-        }
-        options
-            .as_object_mut()
-            .ok_or("Expected stored transformation options")?
-            .remove("patterns");
-        return match index.as_u64() {
-            Some(0) => Ok(GrammarSelection::default()),
-            Some(1) => Ok(GrammarSelection::default().toggle(130)),
-            Some(2) => Ok(GrammarSelection::default().toggle(104)),
-            Some(3) => Ok(GrammarSelection::default().toggle(28)),
-            _ => Err("Invalid stored grammar index".into()),
-        };
-    }
     if options.get("patterns").is_none() {
         return Err("Missing stored transformation grammar".into());
     }
@@ -156,7 +134,7 @@ pub fn restore_session_material(record: &mut Value) -> Result<(), String> {
             .to_owned();
         if kind == "sentence_transformation" {
             let selection = transformation_grammar(&mut configuration["settings"])?;
-            if transformation.is_some_and(|previous| previous != selection) {
+            if transformation.as_ref().is_some_and(|previous| previous != &selection) {
                 material
                     .transformation_overrides
                     .insert(id.clone(), selection);
@@ -183,7 +161,7 @@ pub fn restore_session_material(record: &mut Value) -> Result<(), String> {
                 }
                 None => GrammarSelection::default(),
             };
-            if narrative.is_some_and(|previous| previous != selection) {
+            if narrative.as_ref().is_some_and(|previous| previous != &selection) {
                 material.narrative_overrides.insert(id.clone(), selection);
             } else {
                 narrative = Some(selection);

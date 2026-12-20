@@ -1,11 +1,10 @@
 pub const GRAMMAR_LINKS: &str = r#"
-SELECT s.sense_order, g.pattern_id, p.label, c.category_id AS region, g.role, g.note
+SELECT s.sense_order, g.pattern_id, p.label, (SELECT min(c.category_id) FROM grammar_pattern_categories c WHERE c.pattern_id = p.id) AS region, g.role, g.note
 FROM lexical_senses s
 JOIN lexical_grammar_links g ON g.sense_id = s.id
 JOIN grammar_patterns p ON p.id = g.pattern_id
-JOIN grammar_pattern_categories c ON c.pattern_id = p.id
 WHERE s.entry_id = ?
-ORDER BY s.sense_order, g.pattern_id, c.category_id, g.role
+ORDER BY s.sense_order, g.pattern_id, g.role
 "#;
 
 pub const RELATIONS: &str = r#"

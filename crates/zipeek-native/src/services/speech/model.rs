@@ -8,6 +8,8 @@ pub(super) enum SpeechOperation {
     Analyze,
     TtsCache,
     TtsCacheAudio,
+    TtsCachePage,
+    TtsCacheDirectory,
 }
 
 impl SpeechOperation {
@@ -19,14 +21,16 @@ impl SpeechOperation {
             "analyze" => Ok(Self::Analyze),
             "tts-cache" => Ok(Self::TtsCache),
             "tts-cache-audio" => Ok(Self::TtsCacheAudio),
+            "tts-cache-page" => Ok(Self::TtsCachePage),
+            "tts-cache-directory" => Ok(Self::TtsCacheDirectory),
             _ => Err(SpeechError::UnsupportedOperation),
         }
     }
 
     pub fn method(&self) -> Method {
         match self {
-            Self::Capabilities => Method::Get,
-            Self::Tts | Self::Stt | Self::Analyze | Self::TtsCache | Self::TtsCacheAudio => Method::Post,
+            Self::Capabilities | Self::TtsCacheDirectory => Method::Get,
+            Self::Tts | Self::Stt | Self::Analyze | Self::TtsCache | Self::TtsCacheAudio | Self::TtsCachePage => Method::Post,
         }
     }
 
@@ -38,33 +42,36 @@ impl SpeechOperation {
             Self::Analyze => "/v1/acoustic-analysis",
             Self::TtsCache => "/v1/tts-cache",
             Self::TtsCacheAudio => "/v1/tts-cache/audio",
+            Self::TtsCachePage => "/v1/tts-cache/page",
+            Self::TtsCacheDirectory => "/v1/tts-cache/directory",
         }
     }
 
     pub fn request_content_type(&self) -> &'static str {
         match self {
-            Self::Capabilities => "text/plain",
+            Self::Capabilities | Self::TtsCacheDirectory => "text/plain",
             Self::Tts => "text/plain; charset=utf-8",
             Self::Stt | Self::Analyze => "audio/wav",
-            Self::TtsCache | Self::TtsCacheAudio => "application/octet-stream",
+            Self::TtsCache | Self::TtsCacheAudio | Self::TtsCachePage => "application/octet-stream",
         }
     }
 
     pub fn response_content_type(&self) -> &'static str {
         match self {
             Self::Tts | Self::TtsCacheAudio => "audio/wav",
-            Self::Capabilities | Self::Stt => "text/plain",
-            Self::Analyze | Self::TtsCache => "application/octet-stream",
+            Self::Capabilities | Self::Stt | Self::TtsCacheDirectory => "text/plain",
+            Self::Analyze | Self::TtsCache | Self::TtsCachePage => "application/octet-stream",
         }
     }
 
     pub fn max_input_bytes(&self) -> usize {
         match self {
-            Self::Capabilities => 0,
+            Self::Capabilities | Self::TtsCacheDirectory => 0,
             Self::Tts => 4096,
             Self::Stt | Self::Analyze => 960_044,
             Self::TtsCache => 32,
             Self::TtsCacheAudio => 64,
+            Self::TtsCachePage => 1024,
         }
     }
 
@@ -73,7 +80,8 @@ impl SpeechOperation {
             Self::Capabilities | Self::Stt => 4096,
             Self::Tts | Self::TtsCacheAudio => 8 * 1024 * 1024,
             Self::Analyze => 16_384,
-            Self::TtsCache => 65_536,
+            Self::TtsCache | Self::TtsCachePage => 65_536,
+            Self::TtsCacheDirectory => 8192,
         }
     }
 
@@ -112,6 +120,14 @@ mod tests {
         assert_eq!(cache.max_input_bytes(), 32);
         assert_eq!(cache.max_response_bytes(), 65_536);
         assert!(!cache.audio_response());
+        let page = SpeechOperation::parse("tts-cache-page").unwrap();
+        assert_eq!(page.path(), "/v1/tts-cache/page");
+        assert_eq!(page.method(), Method::Post);
+        assert_eq!(page.max_input_bytes(), 1024);
+        let directory = SpeechOperation::parse("tts-cache-directory").unwrap();
+        assert_eq!(directory.path(), "/v1/tts-cache/directory");
+        assert_eq!(directory.method(), Method::Get);
+        assert_eq!(directory.max_input_bytes(), 0);
         assert!(SpeechOperation::parse("untrusted").is_err());
     }
 }

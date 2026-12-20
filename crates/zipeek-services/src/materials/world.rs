@@ -333,7 +333,10 @@ LIMIT ? OFFSET ?
 impl MaterialRepository {
     pub async fn grammar_teaching(&self, pattern_id: u32) -> Result<Vec<GrammarTeaching>, DbError> {
         self.0.query(
-            "SELECT id, explanation, hanzi, pinyin, translation FROM grammar_teaching WHERE pattern_id = ? ORDER BY id",
+            r#"SELECT e.id, e.label, e.explanation, e.orthography_code, e.example_text,
+    (SELECT t.text FROM grammar_example_transcriptions t WHERE t.example_id = e.id ORDER BY t.ordinal, t.system_code LIMIT 1) AS pronunciation,
+    (SELECT t.text FROM grammar_example_translations t WHERE t.example_id = e.id ORDER BY t.ordinal, t.language_code LIMIT 1) AS translation
+FROM grammar_teaching e WHERE e.pattern_id = ? ORDER BY e.id"#,
             vec![json!(pattern_id)],
         ).await
     }
@@ -342,10 +345,12 @@ impl MaterialRepository {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
 pub struct GrammarTeaching {
     pub id: u32,
+    pub label: String,
     pub explanation: String,
-    pub hanzi: String,
-    pub pinyin: String,
-    pub translation: String,
+    pub orthography_code: String,
+    pub example_text: String,
+    pub pronunciation: Option<String>,
+    pub translation: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]

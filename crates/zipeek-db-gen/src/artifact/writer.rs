@@ -1,8 +1,8 @@
 use super::fts::create;
 use super::fts::verify;
+use super::snapshot::query_strings;
 use crate::artifact::queries;
 use crate::lexical;
-use crate::reference_data;
 use std::time::Instant;
 
 use crate::database::Transaction;
@@ -121,7 +121,6 @@ const BULK_COPY_TABLES: &[&str] = &[
     "grammar_categories",
     "grammar_patterns",
     "grammar_pattern_categories",
-    "grammar_pattern_relations",
     "data_sources",
     "graphic_units",
     "graphic_unit_types",
@@ -161,7 +160,10 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
             source,
         })?;
     let result = (|| -> Result<(), ArtifactError> {
-        for ids in reference_data::category_levels() {
+        // Copy parents before children to satisfy the self-referential FK.
+        // The source of truth is the actual imported dictionary, not compiled IDs.
+        let levels = query_strings(connection, queries::CATEGORY_COPY_LEVELS, false)?;
+        for ids in levels {
             transaction.execute(&format!(
                 "INSERT INTO artifact.categories SELECT * FROM memory.categories WHERE id IN ({ids})"
             ))?;
@@ -169,6 +171,7 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
         BULK_COPY_TABLES
             .iter()
             .chain(lexical::TABLES.iter())
+            .chain(queries::GRAMMAR_DETAIL_TABLES.iter().map(|(table, _)| table))
             .chain(queries::EXERCISE_TABLES.iter().map(|(table, _)| table))
             .chain([&"character_gloss_candidates"])
             .chain(queries::WORLD_TABLES.iter().map(|(table, _)| table))
@@ -253,10 +256,18 @@ mod tests {
             let connection = database.connection();
             let session = DatabaseSession::new(connection);
             create_schema(connection)?;
-            reference_data::import_catalogue(
-                connection,
-                include_bytes!("../../data/categories.csv"),
-            )?;
+            // A different, sparse catalogue comes from its own manifest on disk.
+            // Children precede parents in the CSV, and no IDs occur in production.
+            let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/category-catalogue/MANIFEST.toml");
+            let inputs = zipeek_assets::inputs::verify(&manifest)?;
+            let imported = reference_data::import_reference_data(connection, &inputs)?;
+            assert_eq!(imported.categories, 4);
+            assert_eq!(imported.root_categories, 2);
+            assert_eq!(
+                query_strings(connection, queries::CATEGORY_COPY_LEVELS, false)?,
+                ["90000,92000", "80000", "100001"]
+            );
             session.execute("INSERT INTO data_sources VALUES ('test','Supplied source','1',repeat('0',64),'test','test')")?;
             session.execute(
                 "INSERT INTO lexical_entries (id,simplified,traditional,pinyin,pinyin_numeric,kind,review_status,hanzi_count,character_count) VALUES (1,'水有源头','水有源頭','shuǐ yǒu yuán tóu','shui3 you3 yuan2 tou2','proverb','reviewed',4,4)",
@@ -285,8 +296,9 @@ mod tests {
             search::populate(connection)?;
             let expected = read_snapshot(connection)?;
             assert_eq!(expected.word_summaries.len(), 1);
+            assert_eq!(expected.categories.len(), 4);
             assert_eq!(expected.exercises["exercise_definitions"].len(), 22);
-            assert_eq!(expected.exercises["exercise_preparations"].len(), 25);
+            assert_eq!(expected.exercises["exercise_preparations"].len(), 26);
             assert_eq!(expected.exercises["exercise_interactions"].len(), 24);
             assert_eq!(expected.exercises["exercise_responses"].len(), 23);
             assert_eq!(expected.exercises["exercise_variants"].len(), 25);
@@ -350,6 +362,7 @@ mod tests {
         let tables: Vec<_> = BULK_COPY_TABLES
             .iter()
             .chain(lexical::TABLES.iter())
+            .chain(queries::GRAMMAR_DETAIL_TABLES.iter().map(|(table, _)| table))
             .chain(queries::EXERCISE_TABLES.iter().map(|(table, _)| table))
             .chain([&"character_gloss_candidates"])
             .chain(queries::WORLD_TABLES.iter().map(|(table, _)| table))

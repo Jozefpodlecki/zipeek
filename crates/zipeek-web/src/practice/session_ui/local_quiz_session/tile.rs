@@ -1,7 +1,22 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-pub fn matching_tile_classes(matched: bool, incorrect: bool, selected: bool) -> Classes {
+const PAIR_COLOR_CLASSES: [&str; 7] = [
+    "[--matching-pair-color:var(--categorical-1)]",
+    "[--matching-pair-color:var(--categorical-2)]",
+    "[--matching-pair-color:var(--categorical-3)]",
+    "[--matching-pair-color:var(--categorical-4)]",
+    "[--matching-pair-color:var(--categorical-5)]",
+    "[--matching-pair-color:var(--categorical-6)]",
+    "[--matching-pair-color:var(--categorical-7)]",
+];
+
+pub fn matching_tile_classes(
+    matched: bool,
+    incorrect: bool,
+    selected: bool,
+    pair_index: usize,
+) -> Classes {
     classes!(
         "relative",
         "flex",
@@ -28,7 +43,14 @@ pub fn matching_tile_classes(matched: bool, incorrect: bool, selected: bool) -> 
         "focus-visible:outline-offset-2",
         "focus-visible:outline-accent",
         if matched {
-            classes!("matching-tile--matched")
+            classes!(
+                "bg-pair-surface",
+                "border-pair-border",
+                "text-ink",
+                "opacity-100",
+                "cursor-theme-default",
+                PAIR_COLOR_CLASSES[pair_index % PAIR_COLOR_CLASSES.len()]
+            )
         } else if incorrect {
             classes!(
                 "matching-tile--incorrect",

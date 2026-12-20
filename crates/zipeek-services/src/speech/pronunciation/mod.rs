@@ -223,6 +223,27 @@ impl SpeechService {
         Err(failure)
     }
 
+    /// Prepare the reference used by speaking exercises, whose catalogue
+    /// requires local synthesis. Unlike ordinary playback this never falls back.
+    pub async fn prepare_local_reference(
+        &self,
+        target: PronunciationRequest,
+    ) -> Result<PreparedPronunciation, SpeechError> {
+        let request = Rc::new(target);
+        if self.mode == SpeechMode::Silent {
+            return Ok(PreparedPronunciation { request, payload: PronunciationPayload::Silent });
+        }
+        self.require_waveform().await?;
+        let clips = self.local.prepare(request.text()).await.map_err(SpeechError::Local)?;
+        let audio = PronunciationAudio::prepare(
+            PronunciationSource::Local,
+            clips,
+            PronunciationRequirement::PreferWaveform,
+            Vec::new(),
+        ).await;
+        Ok(PreparedPronunciation { request, payload: PronunciationPayload::Audio(audio) })
+    }
+
     pub async fn prepare_mandarin(
         &self,
         text: &str,

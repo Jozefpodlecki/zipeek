@@ -27,7 +27,7 @@ pub fn generation_review(props: &GenerationReviewProps) -> Html {
     let ready = configuration.ready();
     html! {
         <div class="space-y-3">
-            <GenerationSummary vocabulary={configuration.vocabulary.clone()} grammar={configuration.grammar}
+            <GenerationSummary vocabulary={configuration.vocabulary.clone()} grammar={configuration.grammar.clone()}
                 catalogue={props.catalogue.clone()} busy={props.busy} on_edit={props.on_edit.clone()} on_retry={props.on_retry.clone()} />
             <fieldset disabled={props.busy} class="flex flex-wrap items-center justify-between gap-2">
                 <span title="Sentence complexity" aria-label="Sentence complexity"><Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="20px" /></span>

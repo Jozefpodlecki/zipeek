@@ -1,7 +1,7 @@
 mod configuration;
 mod grammar;
 pub use configuration::{BuilderSentenceSource, GrammarMaterialEdit, PracticeMaterial};
-pub use grammar::{GrammarSelection, grammar_entries};
+pub use grammar::GrammarSelection;
 mod capability;
 mod planning;
 

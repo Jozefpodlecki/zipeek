@@ -1,4 +1,7 @@
-INSERT INTO parts_of_speech (code, label) VALUES
+INSERT INTO parts_of_speech (
+    code,
+    label
+) VALUES
     ('noun','Noun'),
     ('proper_noun','Proper noun'),
     ('verb','Verb'),
@@ -16,80 +19,143 @@ INSERT INTO parts_of_speech (code, label) VALUES
     ('localizer','Localizer'),
     ('time_word','Time word');
 
-INSERT INTO dictionary_language (id, language_code, language_tag, name, native_name) VALUES
+INSERT INTO dictionary_language (
+    id,
+    language_code,
+    language_tag,
+    name,
+    native_name
+) VALUES
     (1, 'cmn', 'cmn', 'Mandarin Chinese', '普通话');
 
-INSERT INTO scripts (code, label, direction) VALUES
+INSERT INTO scripts (
+    code,
+    label,
+    direction
+) VALUES
     ('Hani', 'Han', 'contextual'),
     ('Latn', 'Latin', 'ltr'),
     ('Bopo', 'Bopomofo', 'ltr');
 
-INSERT INTO writing_system_types (code, label) VALUES
+INSERT INTO writing_system_types (
+    code,
+    label
+) VALUES
     ('morphosyllabic', 'Morphosyllabic');
 
-INSERT INTO writing_systems (code, label) VALUES
+INSERT INTO writing_systems (
+    code,
+    label
+) VALUES
     ('han', 'Chinese writing');
 
-INSERT INTO writing_system_type_assignments (writing_system_code, type_code) VALUES
+INSERT INTO writing_system_type_assignments (
+    writing_system_code,
+    type_code
+) VALUES
     ('han', 'morphosyllabic');
 
-INSERT INTO writing_system_scripts (writing_system_code, script_code) VALUES
+INSERT INTO writing_system_scripts (
+    writing_system_code,
+    script_code
+) VALUES
     ('han', 'Hani'),
     ('han', 'Latn');
 
-INSERT INTO orthographies (code, label, writing_system_code, variety_code) VALUES
+INSERT INTO orthographies (
+    code,
+    label,
+    writing_system_code,
+    variety_code
+) VALUES
     ('simplified', 'Simplified Chinese', 'han', NULL),
     ('traditional', 'Traditional Chinese', 'han', NULL);
 
-INSERT INTO orthography_scripts (orthography_code, writing_system_code, script_code) VALUES
+INSERT INTO orthography_scripts (
+    orthography_code,
+    writing_system_code,
+    script_code
+) VALUES
     ('simplified', 'han', 'Hani'),
     ('simplified', 'han', 'Latn'),
     ('traditional', 'han', 'Hani'),
     ('traditional', 'han', 'Latn');
 
-INSERT INTO transcription_systems (code, label) VALUES
+INSERT INTO transcription_systems (
+    code,
+    label
+) VALUES
     ('pinyin', 'Hanyu Pinyin'),
     ('pinyin-numeric', 'Hanyu Pinyin with tone numbers'),
     ('zhuyin', 'Zhuyin'),
     ('ipa', 'International Phonetic Alphabet');
 
-INSERT INTO transcription_system_scripts (system_code, script_code) VALUES
+INSERT INTO transcription_system_scripts (
+    system_code,
+    script_code
+) VALUES
     ('pinyin', 'Latn'),
     ('pinyin-numeric', 'Latn'),
     ('zhuyin', 'Bopo'),
     ('ipa', 'Latn');
 
-INSERT INTO definition_languages (code, label) VALUES
+INSERT INTO definition_languages (
+    code,
+    label
+) VALUES
     ('en', 'English');
 
-INSERT INTO graphic_unit_types (code, label) VALUES
+INSERT INTO graphic_unit_types (
+    code,
+    label
+) VALUES
     ('character', 'Character'),
     ('letter', 'Letter'),
     ('mark', 'Mark'),
     ('component', 'Graphic component'),
     ('symbol', 'Symbol');
 
-INSERT INTO graphic_relation_types (code, label) VALUES
+INSERT INTO graphic_relation_types (
+    code,
+    label
+) VALUES
     ('graphic_variant', 'Graphic variant'),
     ('historical_variant', 'Historical variant'),
     ('component_variant', 'Component variant');
 
-INSERT INTO graphic_layout_operators (code, label, minimum_children, maximum_children) VALUES
+INSERT INTO graphic_layout_operators (
+    code,
+    label,
+    minimum_children,
+    maximum_children
+) VALUES
     ('left_right', 'Left–right', 2, NULL),
     ('above_below', 'Above–below', 2, NULL),
     ('enclosure', 'Enclosure', 2, NULL),
     ('overlay', 'Overlay', 2, NULL);
 
-INSERT INTO graphic_component_roles (code, label) VALUES
+INSERT INTO graphic_component_roles (
+    code,
+    label
+) VALUES
     ('semantic', 'Semantic'),
     ('phonetic', 'Phonetic'),
     ('structural', 'Structural');
 
-INSERT INTO proficiency_frameworks (code, label, edition) VALUES
+INSERT INTO proficiency_frameworks (
+    code,
+    label,
+    edition
+) VALUES
     ('hsk2', 'HSK 2.0', '2.0'),
     ('hsk3', 'HSK 3.0', '3.0');
 
-INSERT INTO proficiency_levels (framework_code, level_code, label, ordinal) VALUES
+INSERT INTO proficiency_levels (
+    framework_code,
+    level_code,
+    label,
+    ordinal
+) VALUES
     ('hsk2', '1', '1', 1),
     ('hsk2', '2', '2', 2),
     ('hsk2', '3', '3', 3),
@@ -104,7 +170,10 @@ INSERT INTO proficiency_levels (framework_code, level_code, label, ordinal) VALU
     ('hsk3', '6', '6', 6),
     ('hsk3', '7-9', '7–9', 7);
 
-INSERT INTO lexical_entry_types (code, label) VALUES
+INSERT INTO lexical_entry_types (
+    code,
+    label
+) VALUES
     ('lexeme', 'Lexeme'),
     ('expression', 'Expression'),
     ('symbol', 'Symbol'),
@@ -118,13 +187,20 @@ INSERT INTO lexical_entry_types (code, label) VALUES
     ('compound', 'Compound'),
     ('multiword', 'Multiword');
 
-INSERT INTO linguistic_property_types (code, domain_code, label) VALUES
+INSERT INTO linguistic_property_types (
+    code,
+    domain_code,
+    label
+) VALUES
     ('noun_gender', 'morphology', 'Grammatical noun gender'),
     ('lexical_tone', 'phonology', 'Lexical tone'),
     ('productive_inflection', 'morphology', 'Productive inflection'),
     ('root_pattern', 'morphology', 'Root-and-pattern morphology');
 
-INSERT INTO dictionary_capability_types (code, label) VALUES
+INSERT INTO dictionary_capability_types (
+    code,
+    label
+) VALUES
     ('lexical_content', 'Lexical content'),
     ('graphic_indexing', 'Graphic indexing'),
     ('morphological_paradigms', 'Morphological paradigms'),
@@ -133,14 +209,22 @@ INSERT INTO dictionary_capability_types (code, label) VALUES
     ('stroke_order', 'Stroke order'),
     ('pronunciation_lessons', 'Pronunciation lessons');
 
-INSERT INTO exercise_categories (id, code, title, ordinal) VALUES
+INSERT INTO exercise_categories (
+    id,
+    code,
+    title,
+    ordinal
+) VALUES
     (1, 'vocabulary', 'Vocabulary', 0),
     (2, 'characters', 'Characters', 1),
     (3, 'sentences', 'Sentences & grammar', 2),
     (4, 'reading', 'Reading', 3),
     (5, 'listening', 'Listening & speaking', 4);
 
-INSERT INTO exercise_interaction_types (id, code) VALUES
+INSERT INTO exercise_interaction_types (
+    id,
+    code
+) VALUES
     (1, 'matching_pairs'),
     (2, 'single_selection'),
     (3, 'multiple_selection'),
@@ -153,7 +237,10 @@ INSERT INTO exercise_interaction_types (id, code) VALUES
     (10, 'gap_selection'),
     (11, 'span_selection');
 
-INSERT INTO exercise_material_capabilities (id, code) VALUES
+INSERT INTO exercise_material_capabilities (
+    id,
+    code
+) VALUES
     (1, 'vocabulary'),
     (2, 'authored'),
     (3, 'sentence_builder'),
@@ -161,33 +248,49 @@ INSERT INTO exercise_material_capabilities (id, code) VALUES
     (5, 'translation'),
     (6, 'transformation');
 
-INSERT INTO exercise_verdict_authorities (id, code) VALUES
+INSERT INTO exercise_verdict_authorities (
+    id,
+    code
+) VALUES
     (1, 'deterministic'),
     (2, 'translation_evaluator'),
     (3, 'practice_only');
 
-INSERT INTO exercise_external_services (id, code) VALUES
+INSERT INTO exercise_external_services (
+    id,
+    code
+) VALUES
     (1, 'ai_text'),
     (2, 'image_generation');
 
-INSERT INTO exercise_preparation_kinds (id, code) VALUES
+INSERT INTO exercise_preparation_kinds (
+    id,
+    code
+) VALUES
     (1, 'vocabulary'),
     (2, 'authored'),
     (3, 'saved_builder'),
     (4, 'saved_translation'),
     (5, 'saved_transformation');
 
-INSERT INTO exercise_session_hosts (id, code) VALUES
+INSERT INTO exercise_session_hosts (
+    id,
+    code
+) VALUES
     (1, 'fixed'),
     (2, 'endless');
 
-INSERT INTO exercise_implementations (id, code, contract_version) VALUES
+INSERT INTO exercise_implementations (
+    id,
+    code,
+    contract_version
+) VALUES
     (1, 'matching', 1),
     (2, 'multiple-choice', 1),
     (3, 'sentence-translation', 2),
     (4, 'phrase-builder', 1),
     (5, 'listening-choice', 1),
-    (6, 'speaking', 2),
+    (6, 'speaking', 3),
     (7, 'image-vocabulary', 1),
     (8, 'character-hunt', 1),
     (9, 'type', 1),
@@ -205,13 +308,30 @@ INSERT INTO exercise_implementations (id, code, contract_version) VALUES
     (21, 'conversation-practice', 1),
     (22, 'dialogue-response', 1);
 
-INSERT INTO exercise_definitions (exercise_code, implementation_id, category_id, material_capability_id, verdict_authority_id, title, presentation_description, icon_code, configuration_tab, quick, configuration_order, playlist_order, description, visible_input_contract, learner_output_contract, enabled) VALUES
+INSERT INTO exercise_definitions (
+    exercise_code,
+    implementation_id,
+    category_id,
+    material_capability_id,
+    verdict_authority_id,
+    title,
+    presentation_description,
+    icon_code,
+    configuration_tab,
+    quick,
+    configuration_order,
+    playlist_order,
+    description,
+    visible_input_contract,
+    learner_output_contract,
+    enabled
+) VALUES
     ('matching', 1, 1, 1, 1, 'Matching', 'Pair Chinese words with meanings or readings.', 'shuffle', 'matching', true, 0, 0, 'Match each visible Chinese vocabulary tile to its corresponding meaning. Each tile may be used once.', 'Visible left and right tiles have independent side-local IDs (L0, R0, etc.) and display text. Hidden matches and shared word IDs are never provided.', 'JSON object with pairs: an array of {left_id, right_id} objects. IDs must refer to visible side-local tiles, without duplicates.', true),
     ('multiple-choice', 2, 1, 1, 1, 'Multiple choice', 'Choose the correct word or reading.', 'graduation_cap', 'multiple-choice', true, 1, 1, 'Choose the single correct vocabulary option for the displayed prompt.', 'A prompt and candidate options, each with a stable visible ID; no correct option is marked.', 'JSON object with selected_id: the ID of one visible option.', true),
     ('sentence-translation', 3, 3, 5, 2, 'Sentence translation', 'Translate generated sentences with a word bank.', 'languages', 'translation', false, 2, 7, 'Translate the displayed sentence between Mandarin and English by ordering target-language word-bank tiles. The direction is set by the exercise instance.', 'An explicit source and target language, a source sentence, and shuffled target-language tiles with distinct IDs, including repeated words. The hidden solution is not shown.', 'JSON object with selected_ids: an ordered array of visible target-language tile IDs. Use each required tile exactly once.', true),
     ('phrase-builder', 4, 1, 1, 1, 'Phrase Builder', 'Build natural Mandarin word combinations from shuffled tiles.', 'puzzle', 'phrase-builder', false, 21, 8, 'Construct the Mandarin phrase matching the English lexical cue. Leave distractors unused.', 'An English phrase cue, optional target and reading hints, and shuffled Hanzi or word tiles with distinct occurrence IDs.', 'JSON object with selected_ids: an ordered array of distinct visible tile IDs. Leave irrelevant tiles unused.', true),
     ('listening-choice', 5, 5, 1, 1, 'Listening choice', 'Hear Mandarin audio and choose the correct Hanzi.', 'volume2', 'listening', true, 7, 6, 'Choose the vocabulary response corresponding to the heard audio.', 'Audio content and labeled candidate IDs; text transcript and hidden answer must not be disclosed to the learner.', 'JSON object with selected_id: the ID of one visible candidate.', true),
-    ('speaking', 6, 5, 1, 3, 'Pronunciation', 'Record, replay, and improve your Mandarin pronunciation.', 'mic', 'speaking', true, 6, 13, 'Record, replay, and improve Mandarin pronunciation without automated scoring.', 'Pronunciation practice context and a local microphone recorder; no simulated scoring verdict.', 'Optional local speech recording for replay and self-comparison, never treated as verified acoustic assessment.', true),
+    ('speaking', 6, 5, 1, 3, 'Pronunciation', 'Practise speaking vocabulary aloud with reference audio.', 'mic', 'speaking', true, 6, 13, 'Read selected vocabulary aloud, replay recordings and check recognized text without a pronunciation score.', 'Selected written vocabulary, optional reading and meaning, reference audio and microphone recorder.', 'Recorded speech, optional transcript verification and unscored completion; not verified acoustic assessment.', true),
     ('image-vocabulary', 7, 1, 1, 1, 'Picture vocabulary', 'Recognize words in an approved generated image.', 'image', 'image', false, 8, 14, 'Identify vocabulary from a reviewed generated picture.', 'An approved image and visible Chinese candidate IDs; hidden correct IDs are not supplied.', 'JSON object with selected_ids: chosen visible candidate IDs.', true),
     ('character-hunt', 8, 1, 1, 1, 'Character Hunt', 'Find real Chinese words by joining 2–3 Hanzi in a grid.', 'grid', 'hunt', true, 9, 5, 'Find dictionary words by selecting two or three Hanzi from a grid. Matched tiles are removed from play.', 'A shuffled grid of 2–3-character word fragments, completed cells and a difficulty-dependent board size. Hidden target groupings are not shown.', 'An ordered sequence of two or three visible tile indices forming a dictionary-backed word.', true),
     ('type', 9, 2, 1, 1, 'Type exercise', 'Type pinyin, Hanzi, or a dictionary meaning using configurable prompts.', 'keyboard', 'type', true, 10, 2, 'Type a configured Pinyin, Hanzi, or dictionary meaning answer for a vocabulary cue.', 'A configured Hanzi, Pinyin, or English-meaning cue; the requested answer remains hidden until checking unless hints are enabled.', 'A typed answer in the configured representation, assessed against the selected dictionary word.', true),
@@ -219,7 +339,7 @@ INSERT INTO exercise_definitions (exercise_code, implementation_id, category_id,
     ('word-mosaics', 11, 1, 1, 1, 'Word mosaics', 'Match Chinese words with their meanings.', 'layout_grid', 'word-mosaics', true, 12, 4, 'Match Chinese vocabulary tiles to their English meanings until the mosaic is cleared.', 'Shuffled Chinese and English tiles for several dictionary words, without visible correspondence.', 'Selected pairs of tile indices.', true),
     ('fill-blank', 12, 3, 2, 1, 'Fill in the Blank', 'Complete an authored sentence with the missing Chinese word or grammar particle.', 'file_text', 'fill-blank', false, 13, 15, 'Complete an authored Chinese sentence by supplying the missing Hanzi.', 'A sentence with one missing span and an English context cue; the accepted answer is hidden.', 'A Chinese character or word typed into the missing span.', true),
     ('audio-dictation', 13, 5, 2, 1, 'Audio Dictation', 'Listen to Mandarin and type what you hear in Chinese characters.', 'headphones', 'audio-dictation', false, 14, 16, 'Listen to Mandarin speech and transcribe the hidden Chinese sentence.', 'Mandarin audio playback controls without a visible transcript.', 'Hanzi transcript typed after listening; no microphone required.', true),
-    ('sentence-builder', 14, 3, 3, 1, 'Sentence Builder', 'Arrange Chinese phrase tiles from built-in or saved sentences.', 'layers', 'sentence-builder', false, 15, 17, 'Reorder Chinese word or phrase tiles into a natural sentence using built-in or saved material.', 'An English meaning and a shuffled bank of Chinese phrases with distinct tile IDs; approved solutions remain hidden.', 'An ordered list of unique visible tile IDs using every tile exactly once.', true),
+    ('sentence-builder', 14, 3, 3, 1, 'Sentence Builder', 'Arrange Chinese phrase tiles from generated, built-in or saved sentences.', 'layers', 'sentence-builder', false, 15, 17, 'Reorder Chinese word or phrase tiles into a natural sentence using generated, built-in or saved material.', 'An English meaning and a shuffled bank of Chinese phrases with distinct tile IDs; approved solutions remain hidden.', 'An ordered list of unique visible tile IDs using every tile exactly once.', true),
     ('sentence-transformation', 15, 3, 6, 1, 'Sentence Transformation', 'Rewrite an AI-generated sentence using a target Chinese grammar pattern and word-bank tiles.', 'pencil', 'sentence-transformation', false, 16, 18, 'Rewrite an AI-generated Mandarin sentence using a specified grammar construction and a word bank with possible distractors.', 'The original sentence, target grammar construction, task instruction, and shuffled Chinese tile IDs. Approved alternatives are hidden until checking.', 'An ordered subset of unique visible tile IDs; validated model-provided variants are accepted.', true),
     ('spot-mistake', 16, 3, 2, 3, 'Spot the Mistake', 'Identify a grammar mistake in an authored sentence and type a valid replacement.', 'search', 'spot-mistake', false, 17, 19, 'Find an incorrect phrase in an authored Mandarin sentence, then type a valid replacement.', 'An English meaning and a segmented Chinese sentence. Neither the mistaken span nor the correction is revealed before checking.', 'A selected span index and a typed Hanzi replacement; detection and repair are evaluated separately.', true),
     ('build-hanzi', 17, 2, 1, 1, 'Build Hanzi', 'Assemble missing Hanzi from their spatial components.', 'puzzle', 'build-hanzi', true, 19, 21, 'Assemble the missing Hanzi in a vocabulary word from spatial component tiles.', 'Meaning, pinyin, masked word, spatial slots and shuffled component tiles.', 'An ordered selection of distinct visible component tile indices.', true),
@@ -229,7 +349,10 @@ INSERT INTO exercise_definitions (exercise_code, implementation_id, category_id,
     ('conversation-practice', 21, 5, 4, 1, 'Conversation Practice', 'Choose replies in a 5 to 10 turn AI-generated dialogue.', 'message_circle', 'conversation-practice', false, 5, 11, 'Choose replies in an AI-authored dialogue spanning 5 to 10 turns.', 'A dialogue scenario, the current utterance, and three candidate replies.', 'One reply index per conversational turn.', true),
     ('dialogue-response', 22, 5, 4, 1, 'Complete the Chat', 'Choose the appropriate reply to an AI-generated conversational utterance.', 'message_circle', 'dialogue-response', false, 22, 12, 'Complete one independent conversational exchange.', 'One Mandarin utterance and two or three candidate replies.', 'One reply index followed by contextual feedback.', true);
 
-INSERT INTO exercise_hosts (exercise_code, host_id) VALUES
+INSERT INTO exercise_hosts (
+    exercise_code,
+    host_id
+) VALUES
     ('matching', 1),
     ('matching', 2),
     ('multiple-choice', 1),
@@ -238,6 +361,7 @@ INSERT INTO exercise_hosts (exercise_code, host_id) VALUES
     ('phrase-builder', 1),
     ('listening-choice', 1),
     ('speaking', 1),
+    ('speaking', 2),
     ('image-vocabulary', 1),
     ('character-hunt', 1),
     ('character-hunt', 2),
@@ -259,7 +383,11 @@ INSERT INTO exercise_hosts (exercise_code, host_id) VALUES
     ('conversation-practice', 1),
     ('dialogue-response', 1);
 
-INSERT INTO exercise_preparations (exercise_code, preparation_id, is_default) VALUES
+INSERT INTO exercise_preparations (
+    exercise_code,
+    preparation_id,
+    is_default
+) VALUES
     ('matching', 1, true),
     ('multiple-choice', 1, true),
     ('sentence-translation', 1, true),
@@ -276,6 +404,7 @@ INSERT INTO exercise_preparations (exercise_code, preparation_id, is_default) VA
     ('audio-dictation', 2, true),
     ('sentence-builder', 2, true),
     ('sentence-builder', 3, false),
+    ('sentence-builder', 1, false),
     ('sentence-transformation', 1, true),
     ('sentence-transformation', 5, false),
     ('spot-mistake', 2, true),
@@ -286,7 +415,12 @@ INSERT INTO exercise_preparations (exercise_code, preparation_id, is_default) VA
     ('conversation-practice', 1, true),
     ('dialogue-response', 1, true);
 
-INSERT INTO exercise_preparation_services (exercise_code, preparation_id, service_id) VALUES
+INSERT INTO exercise_preparation_services (
+    exercise_code,
+    preparation_id,
+    service_id
+) VALUES
+    ('sentence-builder', 1, 1),
     ('sentence-translation', 1, 1),
     ('phrase-builder', 1, 1),
     ('image-vocabulary', 1, 1),
@@ -298,7 +432,10 @@ INSERT INTO exercise_preparation_services (exercise_code, preparation_id, servic
     ('conversation-practice', 1, 1),
     ('dialogue-response', 1, 1);
 
-INSERT INTO exercise_stimulus_types (id, code) VALUES
+INSERT INTO exercise_stimulus_types (
+    id,
+    code
+) VALUES
     (1, 'audio'),
     (2, 'character_grid'),
     (3, 'choice_bank'),
@@ -308,7 +445,10 @@ INSERT INTO exercise_stimulus_types (id, code) VALUES
     (7, 'text'),
     (8, 'lexical_cue');
 
-INSERT INTO exercise_presentation_types (id, code) VALUES
+INSERT INTO exercise_presentation_types (
+    id,
+    code
+) VALUES
     (1, 'audio_player'),
     (2, 'character_grid'),
     (3, 'choice_list'),
@@ -323,7 +463,10 @@ INSERT INTO exercise_presentation_types (id, code) VALUES
     (12, 'text_field'),
     (13, 'tile_bank');
 
-INSERT INTO exercise_response_types (id, code) VALUES
+INSERT INTO exercise_response_types (
+    id,
+    code
+) VALUES
     (1, 'audio'),
     (2, 'id_pairs'),
     (3, 'ordered_ids'),
@@ -333,12 +476,22 @@ INSERT INTO exercise_response_types (id, code) VALUES
     (7, 'stroke_sequences'),
     (8, 'text');
 
-INSERT INTO exercise_feedback_types (id, code) VALUES
+INSERT INTO exercise_feedback_types (
+    id,
+    code
+) VALUES
     (1, 'correction'),
     (2, 'self_comparison'),
     (3, 'geometric_feedback');
 
-INSERT INTO exercise_stimuli (exercise_code, role, type_id, ordinal, optional, repeated) VALUES
+INSERT INTO exercise_stimuli (
+    exercise_code,
+    role,
+    type_id,
+    ordinal,
+    optional,
+    repeated
+) VALUES
     ('matching', 'left_tiles', 3, 0, false, false),
     ('matching', 'right_tiles', 3, 1, false, false),
     ('multiple-choice', 'prompt', 8, 0, false, false),
@@ -354,6 +507,7 @@ INSERT INTO exercise_stimuli (exercise_code, role, type_id, ordinal, optional, r
     ('listening-choice', 'audio', 1, 0, false, false),
     ('listening-choice', 'options', 3, 1, false, false),
     ('speaking', 'practice_context', 7, 0, false, false),
+    ('speaking', 'reference_audio', 1, 1, false, false),
     ('image-vocabulary', 'image', 4, 0, false, false),
     ('image-vocabulary', 'options', 3, 1, false, false),
     ('character-hunt', 'board', 2, 0, false, false),
@@ -392,13 +546,20 @@ INSERT INTO exercise_stimuli (exercise_code, role, type_id, ordinal, optional, r
     ('dialogue-response', 'utterance', 7, 0, false, false),
     ('dialogue-response', 'replies', 3, 1, false, false);
 
-INSERT INTO exercise_responses (exercise_code, role, type_id, ordinal, optional, repeated) VALUES
+INSERT INTO exercise_responses (
+    exercise_code,
+    role,
+    type_id,
+    ordinal,
+    optional,
+    repeated
+) VALUES
     ('matching', 'matched_pairs', 2, 0, false, false),
     ('multiple-choice', 'selected_id', 4, 0, false, false),
     ('sentence-translation', 'ordered_ids', 3, 0, false, false),
     ('phrase-builder', 'ordered_ids', 3, 0, false, false),
     ('listening-choice', 'selected_id', 4, 0, false, false),
-    ('speaking', 'recording', 1, 0, true, false),
+    ('speaking', 'recording', 1, 0, false, false),
     ('image-vocabulary', 'selected_ids', 5, 0, false, false),
     ('character-hunt', 'word_tiles', 3, 0, false, true),
     ('type', 'answer', 8, 0, false, false),
@@ -417,7 +578,14 @@ INSERT INTO exercise_responses (exercise_code, role, type_id, ordinal, optional,
     ('conversation-practice', 'selected_id', 4, 0, false, true),
     ('dialogue-response', 'selected_id', 4, 0, false, false);
 
-INSERT INTO exercise_interactions (exercise_code, role, mechanic_id, response_role, ordinal, alternative_group) VALUES
+INSERT INTO exercise_interactions (
+    exercise_code,
+    role,
+    mechanic_id,
+    response_role,
+    ordinal,
+    alternative_group
+) VALUES
     ('matching', 'match', 1, 'matched_pairs', 0, NULL),
     ('multiple-choice', 'choose', 2, 'selected_id', 0, NULL),
     ('sentence-translation', 'arrange', 4, 'ordered_ids', 0, NULL),
@@ -443,7 +611,14 @@ INSERT INTO exercise_interactions (exercise_code, role, mechanic_id, response_ro
     ('conversation-practice', 'choose', 2, 'selected_id', 0, NULL),
     ('dialogue-response', 'choose', 2, 'selected_id', 0, NULL);
 
-INSERT INTO exercise_presentations (exercise_code, role, type_id, ordinal, optional, repeated) VALUES
+INSERT INTO exercise_presentations (
+    exercise_code,
+    role,
+    type_id,
+    ordinal,
+    optional,
+    repeated
+) VALUES
     ('matching', 'prompt', 7, 0, false, false),
     ('matching', 'matching_columns', 6, 1, false, false),
     ('multiple-choice', 'prompt', 7, 0, false, false),
@@ -457,6 +632,7 @@ INSERT INTO exercise_presentations (exercise_code, role, type_id, ordinal, optio
     ('listening-choice', 'choice_list', 3, 2, false, false),
     ('speaking', 'prompt', 7, 0, false, false),
     ('speaking', 'recorder', 8, 1, false, false),
+    ('speaking', 'audio_player', 1, 2, false, false),
     ('image-vocabulary', 'prompt', 7, 0, false, false),
     ('image-vocabulary', 'image_view', 5, 1, false, false),
     ('image-vocabulary', 'choice_list', 3, 2, false, false),
@@ -496,7 +672,10 @@ INSERT INTO exercise_presentations (exercise_code, role, type_id, ordinal, optio
     ('multiple-choice', 'audio_player', 1, 2, true, false),
     ('multiple-choice', 'image_view', 5, 3, true, false);
 
-INSERT INTO exercise_feedback (exercise_code, type_id) VALUES
+INSERT INTO exercise_feedback (
+    exercise_code,
+    type_id
+) VALUES
     ('matching', 1),
     ('multiple-choice', 1),
     ('sentence-translation', 1),
@@ -520,10 +699,16 @@ INSERT INTO exercise_feedback (exercise_code, type_id) VALUES
     ('conversation-practice', 1),
     ('dialogue-response', 1);
 
-INSERT INTO exercise_assessment_services (exercise_code, type_id) VALUES
+INSERT INTO exercise_assessment_services (
+    exercise_code,
+    type_id
+) VALUES
     ('sentence-translation', 1);
 
-INSERT INTO exercise_capability_types (id, code) VALUES
+INSERT INTO exercise_capability_types (
+    id,
+    code
+) VALUES
     (1, 'lexical_content'),
     (2, 'authored_questions'),
     (3, 'sentence_content'),
@@ -533,9 +718,13 @@ INSERT INTO exercise_capability_types (id, code) VALUES
     (7, 'image_display'),
     (8, 'microphone'),
     (9, 'character_components'),
-    (10, 'stroke_geometry');
+    (10, 'stroke_geometry'),
+    (11, 'local_speech_reference');
 
-INSERT INTO exercise_capability_requirements (exercise_code, type_id) VALUES
+INSERT INTO exercise_capability_requirements (
+    exercise_code,
+    type_id
+) VALUES
     ('matching', 1),
     ('multiple-choice', 1),
     ('sentence-translation', 3),
@@ -544,6 +733,7 @@ INSERT INTO exercise_capability_requirements (exercise_code, type_id) VALUES
     ('listening-choice', 6),
     ('speaking', 1),
     ('speaking', 8),
+    ('speaking', 11),
     ('image-vocabulary', 1),
     ('image-vocabulary', 7),
     ('character-hunt', 1),
@@ -566,14 +756,21 @@ INSERT INTO exercise_capability_requirements (exercise_code, type_id) VALUES
     ('conversation-practice', 4),
     ('dialogue-response', 4);
 
-INSERT INTO exercise_modalities (id, code) VALUES
+INSERT INTO exercise_modalities (
+    id,
+    code
+) VALUES
     (1, 'hanzi'),
     (2, 'meaning'),
     (3, 'pinyin'),
     (4, 'audio'),
     (5, 'image');
 
-INSERT INTO exercise_variants (exercise_code, code, ordinal) VALUES
+INSERT INTO exercise_variants (
+    exercise_code,
+    code,
+    ordinal
+) VALUES
     ('multiple-choice', 'hanzi-to-meaning', 0),
     ('multiple-choice', 'meaning-to-hanzi', 1),
     ('multiple-choice', 'meaning-to-pinyin', 2),
@@ -600,7 +797,12 @@ INSERT INTO exercise_variants (exercise_code, code, ordinal) VALUES
     ('multiple-choice', 'image-to-pinyin', 18),
     ('multiple-choice', 'image-to-audio', 19);
 
-INSERT INTO exercise_variant_stimuli (exercise_code, variant_code, stimulus_role, modality_id) VALUES
+INSERT INTO exercise_variant_stimuli (
+    exercise_code,
+    variant_code,
+    stimulus_role,
+    modality_id
+) VALUES
     ('multiple-choice', 'hanzi-to-meaning', 'prompt', 1),
     ('multiple-choice', 'hanzi-to-meaning', 'options', 2),
     ('multiple-choice', 'meaning-to-hanzi', 'prompt', 2),
@@ -652,15 +854,27 @@ INSERT INTO exercise_variant_stimuli (exercise_code, variant_code, stimulus_role
     ('multiple-choice', 'image-to-audio', 'prompt', 5),
     ('multiple-choice', 'image-to-audio', 'options', 4);
 
-INSERT INTO product_plugins (id, code, name) VALUES
+INSERT INTO product_plugins (
+    id,
+    code,
+    name
+) VALUES
     (1, 'hanzi', 'Hanzi');
 
-INSERT INTO exercise_parameter_types (id, code) VALUES
+INSERT INTO exercise_parameter_types (
+    id,
+    code
+) VALUES
     (1, 'boolean'),
     (2, 'integer'),
     (3, 'choice');
 
-INSERT INTO exercise_parameters (code, type_id, title, description) VALUES
+INSERT INTO exercise_parameters (
+    code,
+    type_id,
+    title,
+    description
+) VALUES
     ('animation', 1, 'Enable stroke-order animation', 'Show the Watch control while practising.'),
     ('answer_kind', 3, 'Required answer', NULL),
     ('answer_mode', 3, 'Answer method', NULL),
@@ -720,11 +934,17 @@ INSERT INTO exercise_parameters (code, type_id, title, description) VALUES
     ('story_pinyin', 3, 'Show pinyin', NULL),
     ('writing_mode', 3, 'Writing mode', NULL);
 
-INSERT INTO exercise_parameter_groups (exercise_code, code, title, ordinal) VALUES
+INSERT INTO exercise_parameter_groups (
+    exercise_code,
+    code,
+    title,
+    ordinal
+) VALUES
     ('matching', 'content', 'Content', 0),
     ('matching', 'settings', 'Settings', 1),
     ('multiple-choice', 'content', 'Content', 0),
     ('multiple-choice', 'answer_counts', 'Answer counts', 1),
+    ('multiple-choice', 'settings', 'Settings', 2),
     ('character-builder', 'settings', 'Settings', 0),
     ('type', 'settings', 'Settings', 0),
     ('sentence-builder', 'settings', 'Settings', 0),
@@ -746,7 +966,18 @@ INSERT INTO exercise_parameter_groups (exercise_code, code, title, ordinal) VALU
     ('audio-dictation', 'settings', 'Settings', 0),
     ('speaking', 'settings', 'Settings', 0);
 
-INSERT INTO exercise_parameter_bindings (exercise_code, parameter_code, group_code, ordinal, min_count, max_count, execution_path, is_collection, title_override, description_override) VALUES
+INSERT INTO exercise_parameter_bindings (
+    exercise_code,
+    parameter_code,
+    group_code,
+    ordinal,
+    min_count,
+    max_count,
+    execution_path,
+    is_collection,
+    title_override,
+    description_override
+) VALUES
     ('matching', 'formats', 'content', 0, 1, 5, 'formats', TRUE, NULL, NULL),
     ('matching', 'pair_count', 'settings', 0, 1, 1, 'pair_count', FALSE, NULL, NULL),
     ('matching', 'reverse_matching', 'settings', 1, 1, 1, 'reverse_matching', FALSE, NULL, NULL),
@@ -756,6 +987,9 @@ INSERT INTO exercise_parameter_bindings (exercise_code, parameter_code, group_co
     ('multiple-choice', 'counts.text', 'answer_counts', 0, 1, 5, 'counts.text', TRUE, NULL, NULL),
     ('multiple-choice', 'counts.image', 'answer_counts', 1, 1, 5, 'counts.image', TRUE, NULL, NULL),
     ('multiple-choice', 'counts.audio', 'answer_counts', 2, 1, 5, 'counts.audio', TRUE, NULL, NULL),
+    ('multiple-choice', 'show_pinyin', 'settings', 0, 1, 1, 'show_pinyin', FALSE, NULL, NULL),
+    ('multiple-choice', 'play_hanzi_audio', 'settings', 1, 1, 1, 'play_hanzi_audio', FALSE, NULL, NULL),
+    ('multiple-choice', 'autoplay', 'settings', 2, 1, 1, 'autoplay_audio', FALSE, NULL, NULL),
     ('character-builder', 'answer_policy', 'settings', 0, 1, 1, 'answer_policy', FALSE, NULL, NULL),
     ('character-builder', 'character_audio', 'settings', 1, 1, 1, 'audio', FALSE, NULL, NULL),
     ('character-builder', 'automatic_check', 'settings', 2, 1, 1, 'automatic_check', FALSE, 'Check automatically when all slots are filled', 'Incorrect answers briefly highlight and return to the bank when retry is enabled.'),
@@ -824,7 +1058,19 @@ INSERT INTO exercise_parameter_bindings (exercise_code, parameter_code, group_co
     ('speaking', 'show_pinyin', 'settings', 0, 1, 1, 'speaking_pinyin', FALSE, NULL, NULL),
     ('speaking', 'show_meaning', 'settings', 1, 1, 1, 'speaking_meaning', FALSE, 'Show translation', NULL);
 
-INSERT INTO exercise_parameter_options (exercise_code, parameter_code, option_code, title, ordinal, boolean_value, integer_value, text_value, variant_code, is_default, description) VALUES
+INSERT INTO exercise_parameter_options (
+    exercise_code,
+    parameter_code,
+    option_code,
+    title,
+    ordinal,
+    boolean_value,
+    integer_value,
+    text_value,
+    variant_code,
+    is_default,
+    description
+) VALUES
     ('matching', 'formats', 'eng-pinyin', 'Meaning → Pinyin', 0, NULL, NULL, 'eng-pinyin', 'eng-pinyin', FALSE, NULL),
     ('matching', 'formats', 'pinyin-hanzi', 'Pinyin → Hanzi', 1, NULL, NULL, 'pinyin-hanzi', 'pinyin-hanzi', FALSE, NULL),
     ('matching', 'formats', 'hanzi-eng', 'Hanzi → Meaning', 2, NULL, NULL, 'hanzi-eng', 'hanzi-eng', TRUE, NULL),
@@ -877,6 +1123,12 @@ INSERT INTO exercise_parameter_options (exercise_code, parameter_code, option_co
     ('multiple-choice', 'counts.audio', '4', '4', 2, NULL, 4, NULL, NULL, FALSE, NULL),
     ('multiple-choice', 'counts.audio', '5', '5', 3, NULL, 5, NULL, NULL, FALSE, NULL),
     ('multiple-choice', 'counts.audio', '6', '6', 4, NULL, 6, NULL, NULL, FALSE, NULL),
+    ('multiple-choice', 'show_pinyin', 'false', 'False', 0, FALSE, NULL, NULL, NULL, FALSE, NULL),
+    ('multiple-choice', 'show_pinyin', 'true', 'True', 1, TRUE, NULL, NULL, NULL, TRUE, NULL),
+    ('multiple-choice', 'play_hanzi_audio', 'false', 'False', 0, FALSE, NULL, NULL, NULL, FALSE, NULL),
+    ('multiple-choice', 'play_hanzi_audio', 'true', 'True', 1, TRUE, NULL, NULL, NULL, TRUE, NULL),
+    ('multiple-choice', 'autoplay', 'false', 'False', 0, FALSE, NULL, NULL, NULL, TRUE, NULL),
+    ('multiple-choice', 'autoplay', 'true', 'True', 1, TRUE, NULL, NULL, NULL, FALSE, NULL),
     ('character-builder', 'answer_policy', 'advance', 'Off', 0, NULL, NULL, 'advance', NULL, TRUE, NULL),
     ('character-builder', 'answer_policy', 'retry_until_correct', 'On', 1, NULL, NULL, 'retry_until_correct', NULL, FALSE, NULL),
     ('character-builder', 'character_audio', 'hidden', 'Off', 0, NULL, NULL, 'hidden', NULL, TRUE, NULL),
@@ -1067,7 +1319,13 @@ INSERT INTO exercise_parameter_options (exercise_code, parameter_code, option_co
     ('speaking', 'show_meaning', 'false', 'False', 0, FALSE, NULL, NULL, NULL, FALSE, NULL),
     ('speaking', 'show_meaning', 'true', 'True', 1, TRUE, NULL, NULL, NULL, TRUE, NULL);
 
-INSERT INTO exercise_parameter_exclusions (exercise_code, parameter_code, option_code, other_parameter_code, other_option_code) VALUES
+INSERT INTO exercise_parameter_exclusions (
+    exercise_code,
+    parameter_code,
+    option_code,
+    other_parameter_code,
+    other_option_code
+) VALUES
     ('type', 'prompt_kind', 'hanzi', 'answer_kind', 'hanzi'),
     ('type', 'prompt_kind', 'hanzi', 'answer_kind', 'chinese_meaning'),
     ('type', 'prompt_kind', 'pinyin', 'answer_kind', 'pinyin'),
@@ -1075,45 +1333,79 @@ INSERT INTO exercise_parameter_exclusions (exercise_code, parameter_code, option
     ('image-vocabulary', 'grid_size', '2', 'correct_count', '4'),
     ('story-builder', 'passage_sentences', '5', 'story_gaps', '6');
 
-INSERT INTO exercise_parameter_visibility (exercise_code, parameter_code, controller_code, controller_option_code) VALUES
+INSERT INTO exercise_parameter_visibility (
+    exercise_code,
+    parameter_code,
+    controller_code,
+    controller_option_code
+) VALUES
     ('write-hanzi', 'prefill', 'writing_mode', 'remaining'),
     ('write-hanzi', 'prefill', 'writing_mode', 'mixed'),
     ('matching', 'reverse_matching', 'formats', 'eng-pinyin'),
     ('matching', 'reverse_matching', 'formats', 'pinyin-hanzi'),
     ('matching', 'reverse_matching', 'formats', 'hanzi-eng');
 
-INSERT INTO exercise_presets (exercise_code, code, title, ordinal) VALUES
+INSERT INTO exercise_presets (
+    exercise_code,
+    code,
+    title,
+    ordinal
+) VALUES
     ('matching', 'character-reading', 'Match characters and readings', 0),
     ('multiple-choice', 'listening-recognition', 'Listening recognition', 0),
     ('type', 'hanzi-from-pinyin', 'Type Hanzi from Pinyin', 0);
 
-INSERT INTO exercise_preset_values (exercise_code, preset_code, parameter_code, option_code, ordinal) VALUES
+INSERT INTO exercise_preset_values (
+    exercise_code,
+    preset_code,
+    parameter_code,
+    option_code,
+    ordinal
+) VALUES
     ('matching', 'character-reading', 'formats', 'pinyin-hanzi', 0),
     ('multiple-choice', 'listening-recognition', 'formats', 'audio-to-hanzi', 0),
     ('type', 'hanzi-from-pinyin', 'prompt_kind', 'pinyin', 0),
     ('type', 'hanzi-from-pinyin', 'answer_kind', 'hanzi', 0);
 
-INSERT INTO learning_target_types (code, recognition_domain) VALUES
+INSERT INTO learning_target_types (
+    code,
+    recognition_domain
+) VALUES
     ('lexical_entry', 'vocabulary'),
     ('grammar_construction', 'grammar'),
     ('graphic_unit', 'hanzi'),
     ('graphic_index_category', 'radical'),
     ('pronunciation_lesson', 'pinyin');
 
-INSERT INTO collection_types (code, label, display_order) VALUES
+INSERT INTO collection_types (
+    code,
+    label,
+    display_order
+) VALUES
     ('vocabulary', 'Words', 1),
     ('character', 'Hanzi', 2),
     ('radical', 'Radicals', 3),
     ('grammar', 'Grammar', 4),
     ('pinyin', 'Pinyin', 5);
 
-INSERT INTO collection_type_targets (collection_kind, target_type) VALUES
+INSERT INTO collection_type_targets (
+    collection_kind,
+    target_type
+) VALUES
     ('vocabulary', 'lexical_entry'),
     ('grammar', 'grammar_construction'),
     ('character', 'graphic_unit'),
     ('radical', 'graphic_index_category'),
     ('pinyin', 'pronunciation_lesson');
 
-INSERT INTO dictionary_capabilities (capability_code, coverage) SELECT code, 'unknown' FROM dictionary_capability_types;
+INSERT INTO dictionary_capabilities (
+    capability_code,
+    coverage
+)
+SELECT code, 'unknown' FROM dictionary_capability_types;
 
-INSERT INTO exercise_implementation_plugins (implementation_id, plugin_id) SELECT id, 1 FROM exercise_implementations WHERE code IN ('write-hanzi', 'build-hanzi');
+INSERT INTO exercise_implementation_plugins (
+    implementation_id,
+    plugin_id
+)
+SELECT id, 1 FROM exercise_implementations WHERE code IN ('write-hanzi', 'build-hanzi');

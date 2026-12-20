@@ -29,7 +29,14 @@ pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
     };
     let ordinal = saved.steps.iter().take_while(|previous| previous.id != step.id)
         .filter(|previous| previous.exercise_id == "sentence-builder").count();
-    let challenge = if let Some(snapshot) = &saved.builder_sentences {
+    let challenge = if saved.material.builder_sentences.generated() {
+        step.generated_instance.as_deref().and_then(|raw| {
+            match zipeek_application::practice::GeneratedInstance::decode(raw, "sentence-builder").ok()? {
+                zipeek_application::practice::GeneratedInstance::SentenceBuilder { content } => Some(content),
+                _ => None,
+            }
+        })
+    } else if let Some(snapshot) = &saved.builder_sentences {
         snapshot.challenge(saved.scheduling_seed, ordinal).cloned()
     } else {
         let index = prompt_index_for_session(saved.scheduling_seed, ordinal);

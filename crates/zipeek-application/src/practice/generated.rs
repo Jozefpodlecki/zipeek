@@ -5,7 +5,7 @@ use thiserror::Error;
 use zipeek_ai_protocol::*;
 use zipeek_exercises::ai_narrative::*;
 use zipeek_exercises::phrase_builder::PhraseChallenge;
-use zipeek_exercises::sentence_transformation::GeneratedTransformation;
+use zipeek_exercises::sentence_transformation::{GeneratedTransformation, GrammarTarget};
 use zipeek_exercises::translation::TranslationDirection;
 
 use super::image_source::deserialize_image_source;
@@ -37,7 +37,11 @@ pub enum GeneratedInstance {
         content: DialogueResponse,
     },
     SentenceTransformation {
+        target: GrammarTarget,
         content: GeneratedTransformation,
+    },
+    SentenceBuilder {
+        content: zipeek_exercises::sentence_builder::BuilderChallenge,
     },
     SentenceTranslation {
         sentence: Sentence,
@@ -119,15 +123,18 @@ impl GeneratedInstance {
                     GeneratedInstanceError::InvalidNarrative(message.to_owned())
                 })?;
             }
-            (Self::SentenceTransformation { content }, "sentence-transformation") => {
-                content
-                    .validate()
+            (Self::SentenceTransformation { content, target }, "sentence-transformation") => {
+                target
+                    .validate(content)
                     .map_err(GeneratedInstanceError::InvalidSentence)?;
             }
             (Self::PhraseBuilder { content }, "phrase-builder") => {
                 content
                     .validate()
                     .map_err(|error| GeneratedInstanceError::InvalidSentence(error.to_owned()))?;
+            }
+            (Self::SentenceBuilder { content }, "sentence-builder") => {
+                content.validate_prepared().map_err(|error| GeneratedInstanceError::InvalidSentence(format!("{error:?}")))?;
             }
             (Self::SentenceTranslation { sentence, .. }, "sentence-translation") => {
                 let vocabulary = SentenceVocabulary::new(

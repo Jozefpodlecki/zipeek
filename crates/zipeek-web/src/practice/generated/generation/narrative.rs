@@ -178,14 +178,7 @@ pub async fn generate(
             .grammar_catalogue()
             .await
             .map_err(|error| error.to_string())?;
-        let eligible = catalogue
-            .iter()
-            .filter(|entry| patterns.contains(entry.id))
-            .collect::<Vec<_>>();
-        if eligible.is_empty() {
-            return Err("No eligible grammar focus".to_owned());
-        }
-        let entry = eligible[(seed % eligible.len() as u64) as usize];
+        let entry = patterns.pick(&catalogue, |entry| entry.id, seed)?;
         format!("{}: {}", entry.label, entry.explanation)
     };
     let vocabulary = available_words.iter().take(18).cloned().collect::<Vec<_>>();

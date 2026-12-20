@@ -7,15 +7,20 @@ use std::collections::BTreeMap;
 pub enum BuilderSentenceSource {
     #[default]
     BuiltIn,
+    GeneratedFromVocabulary,
     Saved(SentenceSource),
 }
 
 impl BuilderSentenceSource {
     pub fn saved(&self) -> Option<&SentenceSource> {
         match self {
-            Self::BuiltIn => None,
+            Self::BuiltIn | Self::GeneratedFromVocabulary => None,
             Self::Saved(source) => Some(source),
         }
+    }
+
+    pub fn generated(&self) -> bool {
+        matches!(self, Self::GeneratedFromVocabulary)
     }
 
     pub fn valid(&self) -> bool {
@@ -52,7 +57,7 @@ impl Default for PracticeMaterial {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GrammarMaterialEdit {
     Transformation(GrammarSelection),
     Narrative(GrammarSelection),
@@ -76,15 +81,15 @@ impl PracticeMaterial {
     pub fn transformation_for(&self, configuration: &str) -> GrammarSelection {
         self.transformation_overrides
             .get(configuration)
-            .copied()
-            .unwrap_or(self.transformation_grammar)
+            .cloned()
+            .unwrap_or_else(|| self.transformation_grammar.clone())
     }
 
     pub fn narrative_for(&self, configuration: &str) -> GrammarSelection {
         self.narrative_overrides
             .get(configuration)
-            .copied()
-            .unwrap_or(self.narrative_grammar)
+            .cloned()
+            .unwrap_or_else(|| self.narrative_grammar.clone())
     }
 
     pub fn valid_grammar(&self) -> bool {

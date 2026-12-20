@@ -3,7 +3,9 @@ use std::slice::from_ref;
 use yew::prelude::*;
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
 use zipeek_ai_protocol::sentence_insights::*;
-use zipeek_pedagogy::grammar::matching::*;
+use crate::courses::{use_material_repository, CatalogueGrammarMatch, GrammarMatchKind};
+use std::{cell::Cell, rc::Rc};
+use wasm_bindgen_futures::spawn_local;
 use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 
@@ -21,12 +23,33 @@ pub struct TranslatorInsightsProps {
 #[function_component(TranslatorInsights)]
 pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
     let analysis = &props.analysis;
-    let Ok(translated) = translation_text(analysis, props.direction.code()) else { return html! { <p role="status">{"Requested translation is unavailable."}</p> }; };
+    let translated = translation_text(analysis, props.direction.code());
     let chinese = if props.direction == TranslationDirection::ChineseToEnglish {
         props.source.as_str()
     } else {
-        translated
+        translated.as_ref().copied().unwrap_or_default()
     };
+    let repository = use_material_repository();
+    let findings = use_state(|| None::<(String, Result<Vec<CatalogueGrammarMatch>, String>)>);
+    {
+        let findings = findings.clone();
+        use_effect_with((repository, chinese.to_owned()), move |(repository, source)| {
+            let cancelled = Rc::new(Cell::new(false));
+            let task_cancelled = cancelled.clone();
+            let repository = repository.clone();
+            let source = source.clone();
+            spawn_local(async move {
+                let result = repository.match_catalogue_grammar(&source).await.map_err(|error| error.to_string());
+                if !task_cancelled.get() {
+                    findings.set(Some((source, result)));
+                }
+            });
+            move || cancelled.set(true)
+        });
+    }
+    if translated.is_err() {
+        return html! { <p role="status">{"Requested translation is unavailable."}</p> };
+    }
     let coverage = lexical_coverage(analysis, props.verified.as_ref());
 
     let vocabulary_insights_content = {
@@ -95,9 +118,12 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                         }
         }
     };
-    let catalogue_matches = match_catalogue_grammar(chinese);
+    let catalogue_matches = findings.as_ref().filter(|(source, _)| source == chinese)
+        .and_then(|(_, result)| result.as_ref().ok()).map(Vec::as_slice).unwrap_or_default();
+    let catalogue_error = findings.as_ref().filter(|(source, _)| source == chinese)
+        .and_then(|(_, result)| result.as_ref().err());
     let grammar_insights = {
-        if analysis.grammar.is_empty() && catalogue_matches.is_empty() {
+        if analysis.grammar.is_empty() && catalogue_matches.is_empty() && catalogue_error.is_none() {
             Html::default()
         } else {
             html! {
@@ -109,15 +135,18 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                     >
                         {"Language structures"}
                     </h3>
+                    if let Some(error) = catalogue_error {
+                        <p role="status" class={Typography::Caption.class()}>{format!("Grammar catalogue unavailable: {error}")}</p>
+                    }
                     {for catalogue_matches.iter().map(|finding| {
                         let provenance = match finding.kind {
                             GrammarMatchKind::ExactCatalogueExample => "Catalogue example",
                             GrammarMatchKind::MarkerSequenceCandidate => "Possible catalogue pattern",
                         };
                         html! {
-                            <div class="rounded-lg border border-line bg-raised p-3" data-grammar-catalogue-region={finding.id.region.to_string()}>
+                            <div class="rounded-lg border border-line bg-raised p-3" data-grammar-catalogue-pattern={finding.pattern_id.to_string()}>
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <strong class="text-sm">{finding.label}</strong>
+                                    <strong class="text-sm">{finding.label.clone()}</strong>
                                     <span class={Typography::Caption.class()}>{provenance}</span>
                                 </div>
                                 <p class="mt-1 text-sm text-muted">

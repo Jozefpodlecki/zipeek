@@ -25,6 +25,8 @@ This document consolidates the current non-crossword UI checks. Previous release
 4. Change characters inside a chosen word; prevent out-of-range indices. Verify the drawing workspace, stroke interactions and responsive sizing are unchanged.
 5. Shared `Dictionary` and `WordSetsContext` remain providers. Route-local query/source/loading/selection/character state belongs in one typed workflow reducer; presentation children receive typed props and callbacks.
 
+6. In hosted Practice, complete one highlighted Hanzi in a multi-character word and use Continue. Verify the next question uses a different word when the same configuration has multiple eligible candidates, only one evidence item is recorded, retry/resume reproduce the target, and a single-word pool remains usable. Check both character policies and unchanged standalone multi-character navigation.
+
 ## Verification
 
 Run `cargo make release-check` and the focused Rust/web tests appropriate to the change. Check behavior in Chrome with real browser data. Node source-contract successes are not build proof. Historical test counts and known missing gates are documented in Release history.

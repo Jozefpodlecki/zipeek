@@ -30,7 +30,6 @@ pub enum ValidationError {
         high_water: u32,
         allocated: usize,
     },
-    MissingGrammarCatalogue,
     MissingText(&'static str),
     InvalidChecksum(&'static str),
     DuplicateId(&'static str, u32),
@@ -152,9 +151,6 @@ pub fn validate_dictionary(dictionary: &Dictionary) -> Result<(), ValidationErro
     )?;
     unique(&dictionary.grammar_pattern_ids, "grammar_pattern_ids")?;
     let grammar_patterns: HashSet<_> = dictionary.grammar_pattern_ids.iter().copied().collect();
-    if grammar_patterns.is_empty() {
-        return Err(ValidationError::MissingGrammarCatalogue);
-    }
     let mut snapshots = HashMap::new();
     for snapshot in &dictionary.source_snapshots {
         if snapshots

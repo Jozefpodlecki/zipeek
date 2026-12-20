@@ -2,7 +2,6 @@ use zipeek_ui::typography::Typography;
 mod catalogue_controls;
 mod catalogue_settings;
 mod matching;
-mod presets;
 mod selection;
 mod type_exercise;
 pub(super) mod widgets;
@@ -11,9 +10,9 @@ use yew::prelude::*;
 
 use crate::practice::state::setup_flow::*;
 
+use self::widgets::{ConfigPanel, PanelMarker};
 #[cfg(debug_assertions)]
-use self::widgets::*;
-use self::presets::CataloguePresets;
+use self::widgets::{ConfigNumericInput, NumberFieldMarker};
 
 use self::{
     catalogue_settings::CatalogueSettings,
@@ -75,6 +74,9 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             <SelectionSettings
                 draft={flow.draft.clone()}
                 counts={flow.exercise_options.selection_counts}
+                show_pinyin={flow.exercise_options.selection_show_pinyin}
+                play_hanzi_audio={flow.exercise_options.selection_play_hanzi_audio}
+                autoplay_audio={flow.exercise_options.selection_autoplay_audio}
                 on_action={on_action}
             />
         },
@@ -105,10 +107,5 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             </ConfigPanel>
         },
     };
-    html! {
-        <div class="space-y-3">
-            <CataloguePresets key={flow.navigation.active_tab} flow={flow.clone()} />
-            {settings}
-        </div>
-    }
+    settings
 }

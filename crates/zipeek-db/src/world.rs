@@ -130,7 +130,9 @@ WITH selected_set AS (SELECT ? AS id), previews AS (
         ON e.id = lt.entry_id
     UNION ALL
     SELECT m.set_id, m.kind, m.position, CAST(lt.pattern_id AS VARCHAR), p.label,
-        coalesce(p.pinyin, ''), p.explanation, coalesce(t.hanzi, ''), coalesce(t.translation, '')
+        coalesce((SELECT n.text FROM grammar_pattern_notations n WHERE n.pattern_id = p.id ORDER BY n.ordinal, n.system_code LIMIT 1), ''),
+        p.explanation, coalesce(t.example_text, ''),
+        coalesce((SELECT tr.text FROM grammar_example_translations tr WHERE tr.example_id = t.id ORDER BY tr.ordinal, tr.language_code LIMIT 1), '')
     FROM material_members m
     JOIN grammar_construction_targets lt
         ON lt.target_type = m.target_type AND lt.item_id = m.item_id

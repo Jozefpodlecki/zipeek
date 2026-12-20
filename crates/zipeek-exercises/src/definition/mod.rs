@@ -379,6 +379,7 @@ mod tests {
                         | "character-builder"
                         | "word-mosaics"
                         | "character-hunt"
+                        | "speaking"
                 )
             );
         }

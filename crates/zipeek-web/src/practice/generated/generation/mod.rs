@@ -29,7 +29,7 @@ pub async fn prepare(
     {
         return prepare_once(request, services, policy).await;
     }
-    policy.run(|| prepare_once(request, services, policy)).await
+    policy.run(|| prepare_once(request.clone(), services, policy)).await
 }
 
 async fn prepare_once(
@@ -91,6 +91,7 @@ async fn generate(
                 ai,
                 request.seed,
                 request.transformation_pattern,
+                services.courses,
                 trace,
             )
             .await
@@ -148,6 +149,21 @@ async fn generate(
             )
             .await
             .map_err(GenerationError::Workflow)?
+        }
+        GenerationKind::SentenceBuilder => {
+            let words = services.practice.load_words(request.vocabulary, false, Some(request.seed))
+                .await.map_err(|error| GenerationError::Workflow(error.to_string()))?;
+            let instance = translation::generate(ai, &config.url, &config.model, services.practice,
+                &words, request.seed, "en-to-zh", 0, false, trace)
+                .await.map_err(GenerationError::Workflow)?;
+            let GeneratedInstance::SentenceTranslation { sentence, .. } = instance else {
+                return Err(GenerationError::Workflow("Expected generated sentence".into()));
+            };
+            let content = zipeek_exercises::sentence_builder::BuilderChallenge::from_segments(
+                sentence.chinese, sentence.english, sentence.pinyin, sentence.solution,
+                "Arrange the Chinese tiles to match the meaning.".into(), request.seed,
+            ).map_err(|error| GenerationError::Workflow(format!("Invalid Builder challenge: {error:?}")))?;
+            GeneratedInstance::SentenceBuilder { content }
         }
         GenerationKind::SentenceTranslation if request.saved_sentences.is_some() => {
             prepare_saved_translation(

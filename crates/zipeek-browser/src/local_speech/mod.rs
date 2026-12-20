@@ -13,7 +13,7 @@ mod synthesis;
 mod vad;
 
 pub use acoustic::{analyze_recording, analyze_reference_clip};
-pub use cache::{CacheAction, CacheFailure, CacheStatus, MemoryCacheEntry, PersistenceState, cached_audio, download_cached_audio, maintain_tts_cache};
+pub use cache::{CacheAction, CacheFailure, CachePage, CachePageRequest, CacheStatus, CacheEntry, PersistenceState, CACHE_PAGE_SIZE, cache_page, cached_audio, download_cached_audio, maintain_tts_cache};
 pub use capture::{
     AutoStopMode, microphone_auto_stop_tick, microphone_level, microphone_processing,
     microphone_recording, microphone_waveform,

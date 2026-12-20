@@ -14,6 +14,7 @@ enum ExitPrompt {
 #[derive(Properties, PartialEq)]
 pub struct SessionControlsProps {
     pub on_pause: Callback<MouseEvent>,
+    pub on_exit_pending: Callback<bool>,
     pub on_discard: Callback<()>,
     pub on_finish_endless: Callback<MouseEvent>,
     pub can_finish: bool,
@@ -27,11 +28,13 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
     let prompt = use_state_eq(|| ExitPrompt::Hidden);
     let on_exit = {
         let prompt = prompt.clone();
-        Callback::from(move |_: MouseEvent| prompt.set(ExitPrompt::Choose))
+        let pending = props.on_exit_pending.clone();
+        Callback::from(move |_: MouseEvent| { pending.emit(true); prompt.set(ExitPrompt::Choose); })
     };
     let on_cancel = {
         let prompt = prompt.clone();
-        Callback::from(move |()| prompt.set(ExitPrompt::Hidden))
+        let pending = props.on_exit_pending.clone();
+        Callback::from(move |()| { prompt.set(ExitPrompt::Hidden); pending.emit(false); })
     };
     let on_choose = {
         let prompt = prompt.clone();

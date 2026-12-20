@@ -5,16 +5,16 @@ use yew::Reducible;
 pub struct PickerState {
     pub query: String,
     pub open: bool,
-    highlighted: Option<u16>,
+    highlighted: Option<u32>,
 }
 
 pub enum PickerAction {
     Search(String),
     Toggle,
     Close,
-    Highlight(u16),
+    Highlight(u32),
     Navigate {
-        ids: Rc<Vec<u16>>,
+        ids: Rc<Vec<u32>>,
         navigation: Navigation,
         page_size: usize,
     },
@@ -29,7 +29,7 @@ pub enum Navigation {
 }
 
 impl PickerState {
-    pub fn position(&self, ids: &[u16]) -> usize {
+    pub fn position(&self, ids: &[u32]) -> usize {
         self.highlighted
             .and_then(|id| ids.iter().position(|candidate| *candidate == id))
             .unwrap_or(0)

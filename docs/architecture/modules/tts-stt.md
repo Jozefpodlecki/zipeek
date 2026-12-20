@@ -9,11 +9,14 @@ The native `zipeek-tts-stt` service owns inference, audio validation, codecs and
 | Route | Method | Contract |
 | --- | --- | --- |
 | `/v1/capabilities` | GET | Runtime capability and engine status |
-| `/v1/tts` | POST | Text, maximum 4096 bytes; negotiated audio |
+| `/v1/tts` | POST | Pronunciation profile; text, maximum 4096 bytes; negotiated audio |
+| `/v1/tts/expressive` | POST | Explicit expressive neural profile; same text and audio contract |
 | `/v1/stt` | POST | Bounded audio; transcript |
 | `/v1/acoustic-analysis` | POST | Descriptive acoustic measurements |
 | `/v1/tts-cache` | POST | Typed cache maintenance |
-| `/v1/tts-cache/audio` | POST | Resident WAV by digest |
+| `/v1/tts-cache/audio` | POST | Cached WAV by digest (memory or disk) |
+| `/v1/tts-cache/page` | POST | Bounded recording search and pagination |
+| `/v1/tts-cache/directory` | GET | Actual cache directory for trusted desktop opener |
 | `/v1/stt/live` | GET | WebSocket upgrade |
 
 `web.rs::router` merges shared service control routes and applies the browser bridge middleware and body limit. Audio upload limit is 16 MiB; decoded STT samples are bounded to 30 seconds at 16 kHz. Acoustic response limit is 16 KiB. The exact origin allowlist includes HTTP/HTTPS localhost and 127.0.0.1 on ports 1420 and 1421, HTTP localhost. on 1420, and HTTP/HTTPS tauri.localhost and tauri://localhost. Multiple or unknown Origin headers are rejected. Hosted origins are not admitted. Do not weaken host/origin checks or equate them with remote gateway authentication.
@@ -30,9 +33,24 @@ The neural model status machine distinguishes not installed, installed, loading,
 
 ## Zipeek-owned Qwen3-TTS acoustic-code and waveform inference
 
-The implementation contains a native Candle source path for Mandarin CustomVoice/Vivian speech synthesis. The Qwen3-TTS talker now runs a bounded greedy acoustic-code generation loop; the five-layer predictor emits 15 residual codebooks per frame, and the waveform decoder reconstructs all 16 quantizers, runs the published eight-layer sliding-window codec Transformer and causal convolutional upsampling/vocoder network. Its synthesis endpoint is designed to return 24 kHz mono PCM16 WAV, with the existing Opus response negotiation unchanged. No external neural TTS crate, system eSpeak dependency or additional Rust dependency is required by this neural code path. Existing eSpeak fallback remains separately available when model assets are absent.
+The implementation contains a native Candle source path for Mandarin CustomVoice/Vivian speech synthesis. The Qwen3-TTS talker now runs a bounded sampled acoustic-code generation loop; the five-layer predictor emits 15 residual codebooks per frame, and the waveform decoder reconstructs all 16 quantizers, runs the published eight-layer sliding-window codec Transformer and causal convolutional upsampling/vocoder network. Its synthesis endpoint is designed to return 24 kHz mono PCM16 WAV, with the existing Opus response negotiation unchanged. No external neural TTS crate, system eSpeak dependency or additional Rust dependency is required by this neural code path. Existing eSpeak fallback remains separately available when model assets are absent.
 
 This is **unverified source**, not proven audio synthesis: Cargo/rustfmt and the local 1.8 GB Qwen3-TTS weights are not available in the authoring environment. `NEURAL_WAVEFORM_DECODER_READY` selects the implementation when local model assets exist, but asserts **architecture wiring**, not runtime readiness or quality. The ignored `neural_tts.rs` test must execute with downloaded model files and save a non-silent `target/speech-e2e/mandarin_qwen3_tts.wav` before claiming working TTS. The codec mapping and output must be checked numerically against the upstream tokenizer; an inference error must not be reported as success. Text input support remains limited to uninterrupted Mandarin Hanzi, not general-purpose segmentation or full Unicode tokenization. GPU memory, latency, caching and reference-speech accuracy are not accepted.
+
+## Purpose-specific synthesis profiles (WIP)
+
+The shared client `SynthesisProfile` selects purpose, not language or text length. Existing callers use `Pronunciation`; explicit callers can use `SpeechClient::synthesize_with_profile` for `Expressive`. Both routes use the same validation, worker, cancellation, capacity and encoding paths. Expressive requests require the neural backend; eSpeak does not silently substitute for them.
+
+| Profile | Temperature | Top-k | Top-p | Repetition penalty | Seed |
+| --- | --- | --- | --- | --- | --- |
+| Pronunciation | 0.4 | 20 | 0.9 | 1.05 | 659 |
+| Expressive | 0.9 | 50 | 1.0 | 1.05 | Entropy |
+
+These are experimental presets, not benchmarked optimal settings. The provider policy applies to both primary and residual acoustic code sampling. Fixed seeds improve reproducibility on the same runtime, not guaranteed bitwise parity across devices. Debug tracing records profile, policy and seed without logging input text. Existing duration and silence checks remain; non-finite decoded samples are rejected.
+
+Neural cache identity includes the profile and actual sampling policy, preventing old or cross-profile cache hits. Old files remain on disk; no destructive cache reset occurs. Expressive requests can reuse their cached first accepted generation; entropy applies on a cache miss. eSpeak pronunciation identity is unchanged.
+
+Outstanding quality gates: compare both profiles with real checkpoints, including repeated 无色 and other short words, longer sentences, tone accuracy, extra vocalizations, EOS, latency and CPU/CUDA reproducibility. Add bounded retry and independent content verification only after defining rejection thresholds and resource admission; STT agreement alone does not prove pronunciation correctness. Existing application callers are not yet routed to expressive synthesis by context. No new UI preference is introduced.
 
 ## Audio and native client boundaries
 

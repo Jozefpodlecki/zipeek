@@ -44,7 +44,7 @@ impl GenerationConfiguration {
 
 pub enum GenerationAction {
     ToggleTarget(TargetWord),
-    ToggleGrammar(u16),
+    ToggleGrammar(u32),
     ClearGrammar,
     Complexity(SentenceComplexity),
 }

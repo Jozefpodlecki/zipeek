@@ -7,7 +7,7 @@ pub use identity::{Backend, CacheKey};
 
 use std::{
     fmt::Display,
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     io,
     path::Path,
     sync::{Arc, Mutex, MutexGuard, Weak},
@@ -87,6 +87,10 @@ impl TtsCache {
         self.identities.key(backend, text)
     }
 
+    pub fn key_with_profile(&self, backend: Backend, text: &str, profile: zipeek_tts_stt_client::SynthesisProfile) -> CacheKey {
+        self.identities.key_with_profile(backend, text, profile)
+    }
+
     pub async fn guard(&self, key: &CacheKey) -> Result<RequestGuard, SpeechError> {
         let slot = self
             .requests
@@ -139,10 +143,12 @@ impl TtsCache {
                     .transpose()?
                     .flatten()
             };
-            if let Some(ref wav) = wav {
-                lock(&cache.memory).insert_tracked(key, wav.clone(), PersistenceState::Persisted);
+            if let Some(hit) = wav {
+                lock(&cache.memory).insert_tracked(key, hit.wav.clone(), hit.state);
+                Ok::<_, io::Error>(Some(hit.wav))
+            } else {
+                Ok(None)
             }
-            Ok::<_, io::Error>(wav)
         })
         .await
         {
@@ -186,7 +192,14 @@ impl TtsCache {
             cache.reconcile();
             if action == CacheAction::RetryPersistence {
                 let candidates = lock(&cache.memory).retry_candidates();
-                for (key, wav) in candidates { cache.write(&key, &wav); }
+                let mut attempted = Vec::new();
+                for (key, wav) in candidates {
+                    attempted.push(key.filename_stem().to_owned());
+                    cache.write(&key, &wav);
+                }
+                if let Some(disk) = lock(&cache.disk).as_ref() {
+                    disk.retry_recoveries(&attempted)?;
+                }
                 cache.reconcile();
             }
             let (disk, disk_issue) = match lock(&cache.disk).as_ref().map(DiskCache::status).transpose() {
@@ -199,16 +212,47 @@ impl TtsCache {
         }).await.map_err(|_| SpeechError::Inference("TTS cache maintenance task failed".into()))?
     }
 
-    pub fn cached_audio(&self, digest: &str) -> Option<Vec<u8>> {
-        lock(&self.memory).get(digest)
+    pub fn directory(&self) -> Option<String> {
+        lock(&self.disk).as_ref().map(|disk| disk.directory().to_string_lossy().into_owned())
+    }
+
+    pub async fn page(self: &Arc<Self>, request: CachePageRequest) -> Result<CachePage, SpeechError> {
+        let permit = self.requests.clone().try_acquire_owned().map_err(|_| SpeechError::Busy)?;
+        let cache = Arc::clone(self);
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            cache.reconcile();
+            let mut entries = lock(&cache.memory).recent();
+            let mut known: HashSet<String> = entries.iter().map(|entry| entry.key.clone()).collect();
+            if let Some(disk) = lock(&cache.disk).as_ref() {
+                match disk.list() {
+                    Ok(rows) => entries.extend(rows.into_iter().filter(|entry| known.insert(entry.key.clone()))),
+                    Err(error) => tracing::warn!(%error, "TTS disk cache listing failed"),
+                }
+            }
+            Ok::<_, SpeechError>(CachePage::from_entries(request, entries))
+        }).await.map_err(|_| SpeechError::Inference("TTS cache list task failed".into()))?
+    }
+
+    pub async fn cached_audio(self: &Arc<Self>, digest: &str) -> Result<Option<Vec<u8>>, SpeechError> {
+        if let Some(wav) = lock(&self.memory).get(digest) { return Ok(Some(wav)); }
+        if !valid_cache_digest(digest.as_bytes()) { return Ok(None); }
+        let slot = self.requests.clone().try_acquire_owned().map_err(|_| SpeechError::Busy)?;
+        let cache = Arc::clone(self);
+        let digest = digest.to_owned();
+        tokio::task::spawn_blocking(move || {
+            let _slot = slot;
+            let hit = lock(&cache.disk).as_ref().map(|disk| disk.get_by_digest(&digest)).transpose()?.flatten();
+            Ok::<_, SpeechError>(hit.map(|hit| hit.wav))
+        }).await.map_err(|_| SpeechError::Inference("TTS cache playback task failed".into()))?
     }
 
     fn reconcile(&self) {
         let disk = lock(&self.disk);
         let mut memory = lock(&self.memory);
         memory.reconcile(|key| match disk.as_ref() {
-            Some(disk) => disk.contains(key.filename_stem()).map_err(|error| bounded_error(&error)),
-            None => Ok(false),
+            Some(disk) => disk.state(key.filename_stem()).map_err(|error| bounded_error(&error)),
+            None => Ok(None),
         });
     }
 
@@ -225,9 +269,9 @@ impl TtsCache {
             }
         };
         let state = match result {
-            Ok(()) => {
-                tracing::info!(cache_key = key.digest(), backend = key.backend_label(), duration_ms = ?synthesis_duration_ms(wav), "TTS cache persistence completed");
-                PersistenceState::Persisted
+            Ok(state) => {
+                tracing::info!(cache_key = key.digest(), backend = key.backend_label(), duration_ms = ?synthesis_duration_ms(wav), ?state, "TTS cache persistence completed");
+                state
             },
             Err(error) => {
                 tracing::warn!(%error, cache_key = key.digest(), backend = key.backend_label(), "TTS disk cache write failed");
@@ -293,7 +337,7 @@ mod tests {
         let snapshot = cache.maintain(CacheAction::Status).await.unwrap();
         assert_eq!(snapshot.recent[0].text, "隆重");
         assert!(matches!(&snapshot.recent[0].persistence, PersistenceState::Disabled(_)));
-        assert_eq!(cache.cached_audio(key.digest()), Some(vec![1, 2, 3]));
+        assert_eq!(cache.cached_audio(key.digest()).await.unwrap(), Some(vec![1, 2, 3]));
         drop(guard);
         assert_eq!(
             cache
@@ -313,6 +357,25 @@ mod tests {
         );
         let guard = cache.guard(&key).await.unwrap();
         assert!(cache.get(&guard, &key).await.is_none());
+    }
+
+    #[tokio::test]
+    async fn page_and_playback_include_disk_only_recordings() {
+        let directory = std::env::temp_dir().join(format!("zipeek-page-{}-{}", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let disk = DiskCache::open(DiskConfig { directory: directory.clone(), max_bytes: 1024 * 1024 }).unwrap();
+        let wav = encode_native_tts_waveform(&vec![0.1; 5000], 24_000).unwrap();
+        for index in 0..10 {
+            let digest = format!("{index:064x}");
+            disk.insert(&format!("recording_qwen_{digest}"), &wav, &[]).unwrap();
+        }
+        let cache = Arc::new(TtsCache::new(Some(disk), BackendIdentities::default(), None));
+        let page = cache.page(CachePageRequest { page: 1, query: "recording".into() }).await.unwrap();
+        assert_eq!((page.total, page.page, page.entries.len()), (10, 1, 2));
+        assert_eq!(cache.cached_audio(&page.entries[0].key).await.unwrap(), Some(wav));
+        assert_eq!(cache.maintain(CacheAction::Status).await.unwrap().memory_entries, 0);
+        drop(cache);
+        std::fs::remove_dir_all(directory).unwrap();
     }
 
     #[tokio::test]

@@ -167,6 +167,7 @@ command!(AiComplete, "ai_complete", Value, String);
 command!(AiModels, "ai_models", Value, Vec<String>);
 command!(AiProbe, "ai_probe", Value, crate::ai::AiHealthReport);
 command!(RevealAiModel, "reveal_ai_model", (), ());
+command!(RevealSpeechCache, "reveal_speech_cache", (), ());
 command!(ImageHealth, "image_health", Value, ServiceHealth);
 command!(ImageGenerate, "image_generate", Value, Value);
 command!(Load, "load", (), ());

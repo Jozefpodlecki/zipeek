@@ -78,6 +78,7 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
                     image::image_generate,
                     image::image_health,
                     speech::speech_request,
+                    speech::reveal_speech_cache,
                     ai::ai_models,
                     ai::ai_probe,
                     ai::ai_complete,

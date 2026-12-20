@@ -2,87 +2,27 @@ use std::time::Duration;
 use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::{WebDriverActions, audio_probes, practice_setup::*, selectors::speaking as recording, speaking}};
 
-async fn speaking_targets_change_the_exercise(ctx: ScenarioContext) -> HarnessResult<()> {
+async fn speaking_compact_prompt_and_endless_launch(ctx: ScenarioContext) -> HarnessResult<()> {
+    let setup = PracticeSetup::new(&ctx);
     let driver = &ctx.driver;
-    PracticeSetup::new(&ctx)
-        .launch(ExerciseId::Speaking, speaking::TARGET)
-        .await?;
-    let first_id = speaking::instance_id(driver).await?;
-    let choices = driver.find_all_css(speaking::CHOICE).await?;
-    zipeek_e2e::e2e_ensure!(
-        choices.len() >= 2,
-        "Speaking practice must offer at least two targets"
-    );
-    let mut initial_index = None;
-    for (index, choice) in choices.iter().enumerate() {
-        if choice.attr("aria-pressed").await?.as_deref() == Some("true") {
-            initial_index = Some(index);
-        }
-    }
-    let initial_index = initial_index.ok_or("Speaking session has no selected target")?;
-    speaking::choose(driver, (initial_index + 1) % choices.len()).await?;
-    let second_id = speaking::instance_id(driver).await?;
-    zipeek_e2e::e2e_ensure_ne!(
-        first_id,
-        second_id,
-        "Choosing another target must change the exercise instance"
-    );
-    zipeek_e2e::e2e_ensure_eq!(
-        driver
-            .find_all_css(&format!("{}[aria-pressed='true']", speaking::CHOICE))
-            .await?
-            .len(),
-        1
-    );
-    speaking::choose(driver, initial_index).await?;
-    zipeek_e2e::e2e_ensure_eq!(
-        speaking::instance_id(driver).await?,
-        first_id,
-        "Returning to the first pronunciation target must restore that target's identity"
-    );
-    zipeek_e2e::e2e_ensure_eq!(
-        driver
-            .find_all_css(&format!("{}[aria-pressed='true']", speaking::CHOICE))
-            .await?
-            .len(),
-        1,
-        "Switching pronunciation targets must leave one active choice"
-    );
-    ctx.checkpoint("speaking-target-change").await?;
+    setup.choose_only(ExerciseId::Speaking).await?;
+    setup.configure().await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-exercise-preset]").await?.is_empty());
+    setup.review(&VocabularyPreset::Dictionary).await?;
+    driver.click("[data-setup-choice='∞']").await?;
+    setup.launch_reviewed(speaking::TARGET).await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-component='speaking-target-selector']").await?.is_empty());
+    let target = driver.query_single(speaking::TARGET).await?;
+    zipeek_e2e::e2e_ensure!(!target.text().await?.trim().is_empty());
+    let microphone = driver.query_single(recording::START).await?;
+    zipeek_e2e::e2e_ensure_eq!(microphone.attr("aria-label").await?.as_deref(), Some("Record"));
+    driver.query_single("[data-component='audio-waveform']").await?;
+    driver.query_single(&format!("{}[disabled]", speaking::CONTINUE)).await?;
+    ctx.checkpoint("speaking-endless-prompt").await?;
     Ok(())
 }
 
-async fn speaking_selection_is_accessible(ctx: ScenarioContext) -> HarnessResult<()> {
-    let driver = &ctx.driver;
-    PracticeSetup::new(&ctx)
-        .launch(ExerciseId::Speaking, speaking::TARGET)
-        .await?;
-    let selector = driver.element(speaking::SELECTOR).await?;
-    zipeek_e2e::e2e_ensure_eq!(
-        selector.attr("aria-label").await?.as_deref(),
-        Some("Choose a pronunciation practice sentence")
-    );
-    let options = driver.find_all_css(speaking::CHOICE).await?;
-    zipeek_e2e::e2e_ensure!(!options.is_empty());
-    for option in options {
-        zipeek_e2e::e2e_ensure!(
-            !option.text().await?.trim().is_empty(),
-            "Speaking target must have a label"
-        );
-        zipeek_e2e::e2e_ensure!(matches!(
-            option.attr("aria-pressed").await?.as_deref(),
-            Some("true" | "false")
-        ));
-    }
-    zipeek_e2e::e2e_ensure_eq!(
-        driver.find_all_css(speaking::CONTINUE).await?.len(),
-        1,
-        "Speaking session must offer its unscored continuation"
-    );
-    Ok(())
-}
-
-async fn denied_microphone_can_retry_and_change_target(ctx: ScenarioContext) -> HarnessResult<()> {
+async fn denied_microphone_can_retry(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     PracticeSetup::new(&ctx)
         .launch(ExerciseId::Speaking, speaking::TARGET)
@@ -112,11 +52,8 @@ async fn denied_microphone_can_retry_and_change_target(ctx: ScenarioContext) -> 
         2,
         "Both microphone attempts must reach the recording service"
     );
-    speaking::choose(driver, 1).await?;
-    zipeek_e2e::e2e_ensure!(
-        driver.find_all_css(recording::ALERT).await?.is_empty(),
-        "Changing the speaking target must clear the prior recorder error"
-    );
+    driver.query_single(recording::ALERT).await?;
+    driver.query_single(recording::START).await?;
     ctx.checkpoint("speaking-microphone-denied-retry").await?;
     Ok(())
 }
@@ -162,7 +99,7 @@ async fn recording_capture_stop_playback_discard(ctx: ScenarioContext) -> Harnes
         counts.stopped
     );
     ctx.checkpoint("speaking-recording-ready").await?;
-    driver.click(recording::DISCARD).await?;
+    driver.click(&format!("{}:not([disabled])", recording::DISCARD)).await?;
     let discarded = audio_probes::capture_counts(driver).await?;
     zipeek_e2e::e2e_ensure!(
         discarded.revoked_url(&url),
@@ -191,8 +128,11 @@ async fn recording_capture_stop_playback_discard(ctx: ScenarioContext) -> Harnes
         .attr("src")
         .await?
         .unwrap_or_default();
-    speaking::choose(driver, 1).await?;
-    driver.query_single(recording::RECORDER).await?;
+    let first_id = speaking::instance_id(driver).await?;
+    driver.click(&format!("{}:not([disabled])", speaking::CONTINUE)).await?;
+    // The outgoing round can stay mounted during animation; wait for the new word.
+    driver.query_single(&format!("{}:not([data-exercise-instance='{}'])", speaking::TARGET, first_id)).await?;
+    driver.query_single(recording::INITIALIZED).await?;
     let after_target_change = audio_probes::capture_counts(driver).await?;
     zipeek_e2e::e2e_ensure!(
         after_target_change.revoked_url(&retry_url),
@@ -211,17 +151,14 @@ async fn speaking_interactions() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
     harness
         .run(
-            "speaking-target-selection",
-            speaking_targets_change_the_exercise,
+            "speaking-endless-launch",
+            speaking_compact_prompt_and_endless_launch,
         )
-        .await?;
-    harness
-        .run("speaking-accessibility", speaking_selection_is_accessible)
         .await?;
     harness
         .run(
             "speaking-microphone-denied-retry",
-            denied_microphone_can_retry_and_change_target,
+            denied_microphone_can_retry,
         )
         .await?;
     harness

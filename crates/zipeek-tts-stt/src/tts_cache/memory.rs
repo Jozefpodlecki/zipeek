@@ -73,13 +73,14 @@ impl TtsAudioCache {
         }).collect()
     }
 
-    pub fn reconcile(&mut self, mut exists: impl FnMut(&CacheKey) -> Result<bool, String>) {
+    pub fn reconcile(&mut self, mut exists: impl FnMut(&CacheKey) -> Result<Option<PersistenceState>, String>) {
         for entry in &mut self.entries {
             if let Some(tracking) = entry.tracking.as_mut() {
-                if matches!(&tracking.state, PersistenceState::Persisted) {
+                if matches!(&tracking.state, PersistenceState::Persisted | PersistenceState::Recovery(_)) {
                     match exists(&tracking.key) {
-                        Ok(true) => {},
-                        Ok(false) => tracking.state = PersistenceState::Missing,
+                        Ok(Some(PersistenceState::Recovery(_))) if matches!(&tracking.state, PersistenceState::Recovery(_)) => {},
+                        Ok(Some(state)) => tracking.state = state,
+                        Ok(None) => tracking.state = PersistenceState::Missing,
                         Err(error) => tracking.state = PersistenceState::Failed(error),
                     }
                 }
@@ -87,10 +88,10 @@ impl TtsAudioCache {
         }
     }
 
-    pub fn recent(&self) -> Vec<MemoryCacheEntry> {
+    pub fn recent(&self) -> Vec<CacheEntry> {
         self.entries.iter().rev().filter_map(|entry| {
             let tracking = entry.tracking.as_ref()?;
-            Some(MemoryCacheEntry {
+            Some(CacheEntry {
                 key: entry.key.clone(),
                 text: tracking.key.text().chars().take(160).collect(),
                 backend: tracking.key.backend_label().into(),
@@ -98,7 +99,11 @@ impl TtsAudioCache {
                 duration_outlier: tracking.key.backend_label() == "qwen" && synthesis_duration_ms(&entry.wav).is_some_and(|duration| excessive_neural_duration(tracking.key.text(), duration)),
                 bytes: entry.wav.len() as u64,
                 persistence: tracking.state.clone(),
-                filename: format!("{}.flac", tracking.key.filename_stem()),
+                filename: if matches!(&tracking.state, PersistenceState::Recovery(_)) {
+                    format!("recovery/{}.wav", tracking.key.filename_stem())
+                } else {
+                    format!("{}.flac", tracking.key.filename_stem())
+                },
             })
         }).collect()
     }
@@ -140,7 +145,7 @@ mod tests {
         assert!(!cache.should_retry(key.digest()));
         assert_eq!(synthesis_duration_ms(&[1, 2, 3]), None);
         cache.update(key.digest(), PersistenceState::Persisted);
-        cache.reconcile(|_| Ok(false));
+        cache.reconcile(|_| Ok(None));
         assert_eq!(cache.recent()[0].persistence, PersistenceState::Missing);
         assert!(cache.should_retry(key.digest()));
     }

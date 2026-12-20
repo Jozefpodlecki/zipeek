@@ -86,6 +86,9 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
         Ok(GeneratedInstance::ConversationPractice { content }) => html! {
             <narrative::ConversationPracticeView key={props.raw.clone()} content={content} show_pinyin={props.narrative_settings.conversation_pinyin} on_scored={props.on_scored.clone()} />
         },
+        Ok(GeneratedInstance::SentenceBuilder { .. }) => html! {
+            <p role="alert">{"Builder content requires the Sentence Builder renderer."}</p>
+        },
         Ok(GeneratedInstance::SentenceTransformation { .. }) => {
             html! {
                 <p role="alert">

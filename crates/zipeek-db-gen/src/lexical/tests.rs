@@ -35,10 +35,10 @@ fn curated_dictionary_preserves_identity_forms_classifiers_and_grammar()
     let db = GeneratorDatabase::open()?;
     let connection = db.connection();
     create_schema(connection)?;
-    import_catalogue(connection, include_bytes!("../../data/categories.csv"))?;
+    import_catalogue(connection, &crate::reference_data::read_category_fixture()?)?;
     for pattern in &dictionary.grammar_pattern_ids {
         connection.execute(
-            "INSERT INTO grammar_patterns (id,label,pinyin,explanation,provenance) VALUES ($1,'Fixture',NULL,'Fixture','Fixture')",
+            "INSERT INTO grammar_patterns (id,label,explanation,provenance) VALUES ($1,'Fixture','Fixture','Fixture')",
             Parameters::Positional(&[&(pattern.get() as i32)]),
         )?;
     }
@@ -215,7 +215,7 @@ fn shared_sentences_import_once_enforce_association_keys_and_project_three_revie
     let db = GeneratorDatabase::open()?;
     let connection = db.connection();
     create_schema(connection)?;
-    import_catalogue(connection, include_bytes!("../../data/categories.csv"))?;
+    import_catalogue(connection, &crate::reference_data::read_category_fixture()?)?;
     for pattern in &dictionary.grammar_pattern_ids {
         connection.execute("INSERT INTO grammar_patterns (id,label,explanation,provenance) VALUES ($1,'Fixture','Fixture','Fixture')", Parameters::Positional(&[&(pattern.get() as i32)]))?;
     }
@@ -356,9 +356,9 @@ fn visual_dataset_import_preserves_reuse_families_and_current_inputs()
     let db = GeneratorDatabase::open()?;
     let connection = db.connection();
     create_schema(connection)?;
-    import_catalogue(connection, include_bytes!("../../data/categories.csv"))?;
+    import_catalogue(connection, &crate::reference_data::read_category_fixture()?)?;
     for pattern in &dictionary.grammar_pattern_ids {
-        connection.execute("INSERT INTO grammar_patterns (id,label,pinyin,explanation,provenance) VALUES ($1,'Fixture',NULL,'Fixture','Fixture')", Parameters::Positional(&[&(pattern.get() as i32)]))?;
+        connection.execute("INSERT INTO grammar_patterns (id,label,explanation,provenance) VALUES ($1,'Fixture','Fixture','Fixture')", Parameters::Positional(&[&(pattern.get() as i32)]))?;
     }
     repository::LexicalRepository::new(connection).insert(&dictionary, &"a".repeat(64))?;
     let session = DatabaseSession::new(connection);

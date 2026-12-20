@@ -9,7 +9,7 @@ mod options;
 pub use catalogue::CatalogueConfigurationError;
 pub use edits::{AuthoredEdit, BuildHanziEdit, ExerciseOptionEdit, MosaicEdit, PhraseEdit};
 pub use exercise::*;
-pub use grammar::{GrammarMaterialEdit, GrammarSelection, grammar_entries};
+pub use grammar::{GrammarMaterialEdit, GrammarSelection};
 pub use options::*;
 
 pub use zipeek_exercises::authored::AuthoredOptions;

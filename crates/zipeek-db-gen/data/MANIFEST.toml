@@ -75,9 +75,9 @@ notices = []
 [[inputs]]
 name = "grammar-patterns"
 path = "grammar/patterns.csv"
-size_bytes = 76790
-sha256 = "cc50a6edf8b91e0acc4ad04c815d2115c16a9d27c7e498506a9662e90e4fd52b"
-source_release = "Zipeek authored curriculum R816 WIP (R718 base)"
+size_bytes = 63515
+sha256 = "72064bff329a9f684c5ad040bfbf888feebb2feb822830b4573f1e8fa53fb4bf"
+source_release = "Zipeek authored curriculum R816 WIP (R718 base); R898 normalized schema"
 notices = []
 
 [[inputs]]
@@ -143,9 +143,9 @@ notices = []
 [[inputs]]
 name = "materials-grammar-teaching"
 path = "materials/grammar_teaching.csv"
-size_bytes = 103182
-sha256 = "bcef8d083de69a5d34c22056687be4e0547d2662dfe94035ab0fbfeef43612b4"
-source_release = "Zipeek authored material inventory R818"
+size_bytes = 70558
+sha256 = "140ab237f0fe4cc0ee13e748e7536b17388529fb5b7016364f94fa7b1f9dd5f3"
+source_release = "Zipeek authored material inventory R818; R898 normalized schema"
 notices = []
 
 [[inputs]]
@@ -218,4 +218,172 @@ path = "world/regions.csv"
 size_bytes = 274
 sha256 = "b475222cfa625338a963046c54c5bb9a1f081a4ac52fb51cac58adaf2bc1558d"
 source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "grammar-pattern-notations"
+path = "grammar/pattern_notations.csv"
+size_bytes = 16569
+sha256 = "d9ac9e80e46f34fbdb61cf486d352881b88686de38d5d61d91d8fead38a162f1"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-functions"
+path = "grammar/functions.csv"
+size_bytes = 1429
+sha256 = "f5d7c4da19123d60382123a50366d138b21acbb8277bff6bdabe1bf8fb2efcc7"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-pattern-functions"
+path = "grammar/pattern_functions.csv"
+size_bytes = 2389
+sha256 = "f74596f0560c0c283b83c72b93abfe305af30cf6b3bc1fb2661909647c6f2ec6"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-relation-types"
+path = "grammar/relation_types.csv"
+size_bytes = 141
+sha256 = "31948914c03000c8b52f038a136309bfb3c73e4bc05f796b81c14921547f0526"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-realizations"
+path = "grammar/realizations.csv"
+size_bytes = 3935
+sha256 = "dc7828360b65f087e2c32d279ef52ef1b6be115b72419441f30ca67e1b969f23"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-feature-roles"
+path = "grammar/feature_roles.csv"
+size_bytes = 7
+sha256 = "a04dd061a972cbe0f9608ff34e99db5cfa5eef6faf38133d73eb2984c77f7f57"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-features"
+path = "grammar/features.csv"
+size_bytes = 15
+sha256 = "e7e6901f0ed3b8e57a4ddb11ca911b861bc9fa5d1d3adcadae2f57d5429b32c8"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-feature-values"
+path = "grammar/feature_values.csv"
+size_bytes = 36
+sha256 = "b40e3c26c93e174c9628bd92fb5b1b02b31237a8611425b3859aa796b72312c2"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-slots"
+path = "grammar/slots.csv"
+size_bytes = 96
+sha256 = "af855273645ba1ea0b77df11359c36791e1818acaed4202bed21f19bdfff2448"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-slot-features"
+path = "grammar/slot_features.csv"
+size_bytes = 68
+sha256 = "06a618a21bc770dadf83bc1483c6b7e0b0a4dd57a4fc5396710d71a8789fde34"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-slot-agreements"
+path = "grammar/slot_agreements.csv"
+size_bytes = 76
+sha256 = "501434ea424280332414471828909e1db75f64b4931d878273b07b3bbde0e1de"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-usage-constraints"
+path = "grammar/usage_constraints.csv"
+size_bytes = 53
+sha256 = "e96fa4348a663f5e0257efba7f1550849e5d4a87a882becdc644446216be4489"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-localizations"
+path = "grammar/localizations.csv"
+size_bytes = 51
+sha256 = "25397d81c1430bb3ba4157cc3f4de677c0e752cf987706b8e74d570a6ea8d7b5"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-marker-rules"
+path = "grammar/marker_rules.csv"
+size_bytes = 326
+sha256 = "3780507fa428a193b1c8a6f35a47475da4dd7bbd5f0c57bdf7b0d490148b0ae2"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-example-transcriptions"
+path = "grammar/example_transcriptions.csv"
+size_bytes = 31390
+sha256 = "40c9edb7dc03b94f100369df11edb6fdde068f6fefa79a17a4e1c67743a0bb82"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-example-translations"
+path = "grammar/example_translations.csv"
+size_bytes = 27039
+sha256 = "c5ec43271415a0824f3a33bd3af72e2dd63e68b4a9316b0b282282277236fe3d"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-guided-questions"
+path = "grammar/guided_questions.csv"
+size_bytes = 2767
+sha256 = "b03de0d8d68dc99b10ac0dcee9b715d09b02101e4fa857af534bba4be8198c79"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-guided-choices"
+path = "grammar/guided_choices.csv"
+size_bytes = 3136
+sha256 = "5e9527f29951444bd1c99e01e123ff8e5beabe36fe7ae0baf2dcf7ee3499600e"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-slot-order"
+path = "grammar/slot_order.csv"
+size_bytes = 63
+sha256 = "b7ca4117557d007d8544901a912836b93125ec13794d56b0270ab6c8f683292c"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-example-realizations"
+path = "grammar/example_realizations.csv"
+size_bytes = 43
+sha256 = "6a984e9d553ea712bc1d162cdb5eef4dcd22cb79b6b3c50a767db2f73178879b"
+source_release = "Zipeek authored grammar R898 WIP"
+notices = []
+
+[[inputs]]
+name = "grammar-required-markers"
+path = "grammar/required_markers.csv"
+size_bytes = 69
+sha256 = "827846e066dc7bdaada9b8d3d2bc8052af93db159dcaebe1081ebf186c2ae476"
+source_release = "Zipeek authored grammar R898 WIP"
 notices = []

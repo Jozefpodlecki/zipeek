@@ -24,3 +24,6 @@ pub mod database;
 pub mod lexical_sources;
 #[cfg(all(feature = "refinement", debug_assertions, not(target_arch = "wasm32")))]
 pub mod refinement;
+
+#[cfg(all(target_os = "windows", any(feature = "database", feature = "speech")))]
+mod desktop_paths;

@@ -18,7 +18,7 @@ const PAGE_SIZE: usize = 12;
 pub struct GrammarCatalogueProps {
     pub selected: GrammarSelection,
     pub busy: bool,
-    pub on_select: Callback<u16>,
+    pub on_select: Callback<u32>,
     pub on_clear: Callback<MouseEvent>,
     pub catalogue: Rc<Option<Result<Vec<GrammarPatternRow>, String>>>,
     pub on_retry: Callback<MouseEvent>,
@@ -109,7 +109,7 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
                         let id = entry.id;
                         let onclick = on_select.reform(move |_: MouseEvent| id);
                         html! { <Button disabled={props.busy} on_click={onclick} label={format!("Remove {}", entry.label)} title={entry.label.clone()} class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 text-xs focus-visible:outline-accent" data={DataAttributes::default().with("data-grammar-selected-id", id.to_string())}>
-                            <Icon data={grammar_function_icon(entry.function)} width="15px" />
+                            <Icon data={grammar_function_icon(entry.icon_key.as_deref())} width="15px" />
                             {entry.short_label.as_deref().unwrap_or(&entry.label)}<Icon data={IconData::LUCIDE_X} width="14px" />
                         </Button> }
                     })}

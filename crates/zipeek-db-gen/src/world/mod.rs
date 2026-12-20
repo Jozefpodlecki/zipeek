@@ -82,12 +82,6 @@ const SOURCES: &[Source] = &[
         insert: "INSERT INTO pinyin_examples (item_id,position,example_text,explanation) SELECT lesson_id,example_order,example_text,explanation FROM source ORDER BY ALL",
     },
     Source {
-        name: "materials-grammar-teaching",
-        header: "id,category_id,pattern_id,label,explanation,hanzi,pinyin,translation",
-        types: "{'id':'INTEGER','category_id':'INTEGER','pattern_id':'INTEGER','label':'VARCHAR','explanation':'VARCHAR','hanzi':'VARCHAR','pinyin':'VARCHAR','translation':'VARCHAR'}",
-        insert: "INSERT INTO grammar_teaching (id,pattern_id,explanation,hanzi,pinyin,translation) SELECT id,pattern_id,explanation,hanzi,pinyin,translation FROM source ORDER BY ALL",
-    },
-    Source {
         name: "materials-grammar",
         header: "set_id,position,pattern_id",
         types: "{'set_id':'VARCHAR','position':'UINTEGER','pattern_id':'INTEGER'}",

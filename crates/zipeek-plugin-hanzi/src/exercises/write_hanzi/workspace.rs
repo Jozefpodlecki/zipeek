@@ -16,6 +16,8 @@ use super::prompt::WritingPrompt;
 pub struct WriteHanziExerciseProps {
     pub vocabulary: HashMap<String, String>,
     pub seed: u64,
+    pub session_seed: u64,
+    pub ordinal: usize,
     pub options: WriteHanziOptions,
     pub on_completed: Callback<ExerciseAssessment>,
     pub on_ready_change: Callback<bool>,
@@ -26,6 +28,8 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
     let loaded = use_writing_word(
         &props.vocabulary,
         props.seed,
+        props.session_seed,
+        props.ordinal,
         props.options.character_policy,
     );
     {
@@ -73,10 +77,8 @@ struct WritingExerciseInstanceProps {
 #[function_component(WritingExerciseInstance)]
 fn writing_exercise_instance(props: &WritingExerciseInstanceProps) -> Html {
     let word = &props.prepared.word;
-    let characters = &props.prepared.targets;
-    let total = characters.len();
-    let progress = use_reducer(move || CharacterProgress::new(total));
-    let position = progress.position();
+    let character = props.prepared.target;
+    let progress = use_reducer(|| CharacterProgress::new());
     {
         let on_completed = props.on_completed.clone();
         use_effect_with(progress.assessment(), move |assessment| {
@@ -85,31 +87,24 @@ fn writing_exercise_instance(props: &WritingExerciseInstanceProps) -> Html {
             }
         });
     }
-    let index = match position {
-        CharacterPosition::Writing(index) => index,
-        CharacterPosition::Finished => total.saturating_sub(1),
-    };
-    let Some(character) = characters.get(index) else {
-        return html! {
-            <p role="alert">
-                {"No eligible characters for writing."}
-            </p>
-        };
-    };
     let on_next = {
         let progress = progress.clone();
-        Callback::from(move |evidence: AssessmentEvidence| progress.dispatch((index, evidence)))
+        Callback::from(move |evidence: AssessmentEvidence| {
+            if evidence.target == character.character.to_string() {
+                progress.dispatch(evidence);
+            }
+        })
     };
     html! {
         <section data-exercise="write-hanzi" data-exercise-owner="hanzi" data-writing-practice-workspace="" data-practice-exercise-surface="" aria-label="Write the displayed Chinese character"
             class="grid w-full min-w-0 items-center gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-4">
             <WritingPrompt word={word.clone()} options={props.options}
-                source_index={character.source_index} character_index={index} character_count={total} />
-            <HanziWriting key={index.to_string()}
+                source_index={character.source_index} />
+            <HanziWriting key={character.source_index.to_string()}
                 character={character.character.to_string()}
                 on_completed={Some(on_next)}
-                on_completion_change={if index + 1 == total { Some(props.on_ready_change.clone()) } else { None }}
-                options={Some(props.options)} seed={props.seed.wrapping_add(index as u64)} />
+                on_completion_change={Some(props.on_ready_change.clone())}
+                options={Some(props.options)} seed={props.seed.wrapping_add(character.source_index as u64)} />
         </section>
     }
 }

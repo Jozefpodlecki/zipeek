@@ -48,7 +48,8 @@ pub fn sentences_page() -> Html {
     };
     let grammar = params
         .get("grammar")
-        .and_then(|value| value.parse::<u16>().ok())
+        .and_then(|value| value.parse::<u32>().ok())
+        .filter(|id| *id <= i32::MAX as u32)
         .map(|id| GrammarSelection::default().toggle(id))
         .unwrap_or_default();
     let source = params

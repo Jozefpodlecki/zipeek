@@ -15,6 +15,8 @@ pub enum SpeechError {
     Http(u16),
     #[error("Invalid speech audio response")]
     InvalidAudio,
+    #[error("Could not open speech cache folder: {0}")]
+    Directory(String),
     #[error("Speech worker task stopped")]
     TaskFailed,
 }

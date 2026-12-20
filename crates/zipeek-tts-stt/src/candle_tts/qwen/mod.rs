@@ -1,4 +1,6 @@
 use crate::candle_tts::waveform::encode_mono_pcm16_wav;
+use zipeek_tts_stt_client::SynthesisProfile;
+use sampling::{SamplingRng, SynthesisPolicy};
 
 use std::{
     path::Path,
@@ -103,6 +105,16 @@ impl QwenTtsEngine {
         &mut self,
         text: &str,
         cancelled: &AtomicBool,
+        on_progress: impl FnMut(TtsProgress),
+    ) -> Result<Vec<u8>, String> {
+        self.synthesize_with_profile(text, SynthesisProfile::Pronunciation, cancelled, on_progress)
+    }
+
+    pub fn synthesize_with_profile(
+        &mut self,
+        text: &str,
+        profile: SynthesisProfile,
+        cancelled: &AtomicBool,
         mut on_progress: impl FnMut(TtsProgress),
     ) -> Result<Vec<u8>, String> {
         validate_mandarin_text(text)?;
@@ -112,7 +124,10 @@ impl QwenTtsEngine {
         on_progress(TtsProgress::Tokenizing);
         let prompt = self.tokenizer.encode_assistant_mandarin(text)?;
         self.talker.reset();
-        let codes_result = self.talker.generate_custom_voice_codes_with_control(
+        let policy = SynthesisPolicy::for_profile(profile);
+        let seed = policy.fixed_seed.unwrap_or_else(SamplingRng::entropy_seed);
+        tracing::debug!(?profile, ?policy, seed, "Qwen TTS synthesis started");
+        let codes_result = self.talker.generate_custom_voice_codes_with_policy(
             &mut self.predictor,
             &prompt,
             &self.device,
@@ -124,6 +139,8 @@ impl QwenTtsEngine {
                 })
             },
             &|| cancelled.load(Ordering::Relaxed),
+            policy,
+            seed,
         );
         self.talker.reset();
         let codes = codes_result
@@ -140,6 +157,9 @@ impl QwenTtsEngine {
             .map_err(|error| format!("Qwen3-TTS neural waveform decoding: {error}"))?;
         if cancelled.load(Ordering::Relaxed) {
             return Err("Qwen3-TTS inference cancelled".into());
+        }
+        if samples.iter().any(|sample| !sample.is_finite()) {
+            return Err("Qwen3-TTS generated non-finite audio".into());
         }
         if !samples.iter().any(|sample| sample.abs() > 0.001) {
             return Err("Qwen3-TTS generated silent audio".into());
