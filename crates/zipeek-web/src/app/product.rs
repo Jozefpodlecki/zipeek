@@ -7,6 +7,7 @@ use zipeek_exercises::definition::definition;
 use zipeek_services::dictionary::Database;
 use zipeek_plugin_web::ExerciseRenderer;
 use zipeek_plugin_web::*;
+use zipeek_ai_protocol::sentence_assessment::{AssessmentError, AssessmentRegistry};
 
 const RESERVED_ROUTES: &[ReservedRoute] = &[
     ReservedRoute::Exact("/"),
@@ -36,6 +37,8 @@ struct Product {
 pub enum ProductError {
     #[error("Invalid product contributions: {0:?}")]
     Registration(WebRegistrationError),
+    #[error("Invalid sentence assessment registrations: {0:?}")]
+    Assessment(AssessmentError),
     #[error("Product composition already initialized")]
     AlreadyInitialized,
 }
@@ -45,6 +48,8 @@ thread_local! {
 }
 
 pub fn initialize(composition: ProductComposition) -> Result<(), ProductError> {
+    AssessmentRegistry::new(composition.sentence_assessments).validate()
+        .map_err(ProductError::Assessment)?;
     let registry = composition
         .registry(RESERVED_ROUTES)
         .map_err(ProductError::Registration)?;
@@ -64,6 +69,10 @@ pub fn with_web_plugins<T>(read: impl FnOnce(&WebPluginRegistry) -> T) -> T {
 
 pub fn default_drawer_order() -> &'static [&'static str] {
     with_product(|product| product.composition.drawer_order)
+}
+
+pub fn sentence_assessments() -> AssessmentRegistry<'static> {
+    with_product(|product| AssessmentRegistry::new(product.composition.sentence_assessments))
 }
 
 pub fn browse_presentation_defaults() -> &'static [LexicalFieldSetting] {

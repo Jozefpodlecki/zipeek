@@ -3,12 +3,32 @@ use crate::{
     tauri::{Command, commands},
 };
 
-pub use zipeek_local_tls::service::{ServiceFailure, ServiceFailureKind, ServicePhase, ServiceStatus};
+pub use zipeek_local_tls::service::{
+    ServiceFailure, ServiceFailureKind, ServicePhase, ServiceStatus,
+};
 
 #[derive(Clone, PartialEq)]
 pub struct ProcessService(pub(crate) AppServices);
 
 impl ProcessService {
+    pub async fn startup_enabled(&self) -> Result<bool, ServiceError> {
+        self.0
+            .desktop_native()?
+            .execute::<commands::ServiceStartupEnabled>(&())
+            .await
+            .map_err(ServiceError::from)
+    }
+
+    pub async fn save_startup(&self, enabled: bool) -> Result<bool, ServiceError> {
+        self.0
+            .desktop_native()?
+            .execute::<commands::SaveServiceStartup>(&commands::SaveServiceStartupArguments {
+                enabled,
+            })
+            .await
+            .map_err(ServiceError::from)
+    }
+
     async fn run<C>(&self, name: &str) -> Result<ServiceStatus, ServiceError>
     where
         C: Command<Args = commands::Service, Output = ServiceStatus>,

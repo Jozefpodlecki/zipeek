@@ -3,6 +3,7 @@ use std::process::Command;
 use tauri::{AppHandle, State};
 #[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
+use zipeek_native::services::NativeServices;
 use zipeek_native::downloads::{ModelOverview, NativeDownloads, catalog::ModelSlot, error::*};
 
 #[tauri::command]
@@ -109,4 +110,36 @@ pub async fn reveal_ai_model(downloads: State<'_, NativeDownloads>) -> Result<()
             "Local model reveal is supported only on desktop".into(),
         ))
     }
+}
+
+/// Apply persisted speech selections through the existing owned-service lifecycle.
+#[tauri::command]
+pub async fn apply_speech_models(
+    downloads: State<'_, NativeDownloads>,
+    services: State<'_, NativeServices>,
+) -> Result<()> {
+    let downloads = downloads.inner().clone();
+    let services = services.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let service = "speech";
+        let paths = downloads.environment(service)?;
+        let failure = |error: zipeek_native::services::ServiceError| {
+            DownloadError::Invalid(error.to_string())
+        };
+        let status = services.status_blocking(service).map_err(failure)?;
+        if status.can_stop() {
+            let stopped = services.stop_blocking(service).map_err(failure)?;
+            if !stopped.can_start() {
+                return Err(DownloadError::Invalid(format!("Speech did not stop: {}", stopped.message)));
+            }
+        } else if !status.can_start() {
+            return Err(DownloadError::Invalid(format!("Cannot apply speech models: {}", status.message)));
+        }
+        services.configure_models(service, paths).map_err(failure)?;
+        let started = services.start_blocking(service).map_err(failure)?;
+        if !started.owned || !started.healthy {
+            return Err(DownloadError::Invalid(format!("Speech did not become healthy and owned: {}", started.message)));
+        }
+        Ok(())
+    }).await.map_err(|error| DownloadError::Io(error.to_string()))?
 }

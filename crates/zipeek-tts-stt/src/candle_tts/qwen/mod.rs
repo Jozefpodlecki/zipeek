@@ -1,6 +1,9 @@
+use crate::acoustic_analysis::{trace_wav, trace_waveform};
+use crate::audio_processing::SpeechLoudness;
 use crate::candle_tts::waveform::encode_mono_pcm16_wav;
-use zipeek_tts_stt_client::SynthesisProfile;
 use sampling::{SamplingRng, SynthesisPolicy};
+use std::time::Instant;
+use zipeek_tts_stt_client::SynthesisProfile;
 
 use std::{
     path::Path,
@@ -80,6 +83,7 @@ impl QwenTtsEngine {
             .map_err(|error| format!("Qwen3-TTS code predictor loading: {error}"))?;
         let decoder = codec::SpeechCodebookDecoder::load(root, &device)
             .map_err(|error| format!("Qwen3-TTS speech decoder loading: {error}"))?;
+        tracing::info!(model = %root.display(), device = device_name, dtype = "f32", "Qwen TTS model loaded");
         Ok(Self {
             device,
             tokenizer,
@@ -107,13 +111,44 @@ impl QwenTtsEngine {
         cancelled: &AtomicBool,
         on_progress: impl FnMut(TtsProgress),
     ) -> Result<Vec<u8>, String> {
-        self.synthesize_with_profile(text, SynthesisProfile::Pronunciation, cancelled, on_progress)
+        self.synthesize_with_profile(
+            text,
+            SynthesisProfile::Pronunciation,
+            cancelled,
+            on_progress,
+        )
     }
 
     pub fn synthesize_with_profile(
         &mut self,
         text: &str,
         profile: SynthesisProfile,
+        cancelled: &AtomicBool,
+        on_progress: impl FnMut(TtsProgress),
+    ) -> Result<Vec<u8>, String> {
+        self.synthesize_with_policy(
+            text,
+            SynthesisPolicy::for_profile(profile),
+            cancelled,
+            on_progress,
+        )
+    }
+
+    pub fn synthesize_with_policy(
+        &mut self,
+        text: &str,
+        policy: SynthesisPolicy,
+        cancelled: &AtomicBool,
+        on_progress: impl FnMut(TtsProgress),
+    ) -> Result<Vec<u8>, String> {
+        self.synthesize_with_processing(text, policy, None, cancelled, on_progress)
+    }
+
+    pub fn synthesize_with_processing(
+        &mut self,
+        text: &str,
+        policy: SynthesisPolicy,
+        processing: Option<SpeechLoudness>,
         cancelled: &AtomicBool,
         mut on_progress: impl FnMut(TtsProgress),
     ) -> Result<Vec<u8>, String> {
@@ -124,9 +159,10 @@ impl QwenTtsEngine {
         on_progress(TtsProgress::Tokenizing);
         let prompt = self.tokenizer.encode_assistant_mandarin(text)?;
         self.talker.reset();
-        let policy = SynthesisPolicy::for_profile(profile);
         let seed = policy.fixed_seed.unwrap_or_else(SamplingRng::entropy_seed);
-        tracing::debug!(?profile, ?policy, seed, "Qwen TTS synthesis started");
+        let prefix = self.talker.config.mandarin_codec_prefix(policy.speaker)?;
+        tracing::debug!(?policy, seed, device = ?self.device.location(), language = "zh-CN", codec_prefix = ?prefix, text_token_count = prompt.len(), "Qwen TTS synthesis started");
+        let inference_started = Instant::now();
         let codes_result = self.talker.generate_custom_voice_codes_with_policy(
             &mut self.predictor,
             &prompt,
@@ -145,16 +181,28 @@ impl QwenTtsEngine {
         self.talker.reset();
         let codes = codes_result
             .map_err(|error| format!("Qwen3-TTS acoustic token generation: {error}"))?;
+        tracing::debug!(
+            frames = codes.len(),
+            acoustic_tokens = codes.iter().map(Vec::len).sum::<usize>(),
+            inference_seconds = inference_started.elapsed().as_secs_f64(),
+            "Qwen acoustic generation finished"
+        );
         if cancelled.load(Ordering::Relaxed) {
             return Err("Qwen3-TTS inference cancelled".into());
         }
         on_progress(TtsProgress::DecodingWaveform {
             frames: codes.len(),
         });
-        let samples = self
+        let decoding_started = Instant::now();
+        let mut samples = self
             .decoder
             .decode_waveform(&codes, &self.device)
             .map_err(|error| format!("Qwen3-TTS neural waveform decoding: {error}"))?;
+        tracing::debug!(
+            decoding_seconds = decoding_started.elapsed().as_secs_f64(),
+            "Qwen waveform decoding finished"
+        );
+        trace_waveform("decoder_output", &samples, 24_000);
         if cancelled.load(Ordering::Relaxed) {
             return Err("Qwen3-TTS inference cancelled".into());
         }
@@ -164,11 +212,17 @@ impl QwenTtsEngine {
         if !samples.iter().any(|sample| sample.abs() > 0.001) {
             return Err("Qwen3-TTS generated silent audio".into());
         }
+        if let Some(processing) = processing {
+            processing
+                .process(&mut samples, 24_000)
+                .map_err(str::to_owned)?;
+        }
         on_progress(TtsProgress::EncodingWav {
             samples: samples.len(),
         });
         let wav = encode_mono_pcm16_wav(&samples, 24_000)
             .map_err(|error| format!("Qwen3-TTS WAV encoding failed: {error:?}"))?;
+        trace_wav("wav_encoded", &wav);
         on_progress(TtsProgress::Finished {
             wav_bytes: wav.len(),
         });

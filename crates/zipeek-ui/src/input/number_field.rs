@@ -4,7 +4,6 @@ use yew::prelude::*;
 
 use crate::attributes::DataAttributes;
 
-/// A non-negative integer interval whose reachable values are anchored at `min`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IntegerRange {
     min: u64,
@@ -39,8 +38,6 @@ impl IntegerRange {
     }
 
     fn parse_normalized(self, text: &str) -> Option<u64> {
-        // Negative values are clamped for a slider's exact editor, not for
-        // ordinary validation. Parse as i128 to cover the whole u64 domain.
         let value = text.parse::<i128>().ok()?;
         Some(self.normalize(value.clamp(i128::from(self.min), i128::from(self.max)) as u64))
     }
@@ -50,8 +47,6 @@ impl Default for IntegerRange {
     fn default() -> Self { Self::new(0, u64::from(u32::MAX), 1) }
 }
 
-/// A field either commits a valid integer on change, or publishes a validated
-/// draft on each edit. Live invalid/empty drafts publish None, never the old value.
 #[derive(Clone, PartialEq)]
 pub enum NumberUpdate {
     Commit(Callback<u64>),
@@ -71,7 +66,6 @@ pub struct NumberFieldProps {
     pub update: NumberUpdate,
     #[prop_or_default]
     pub range: IntegerRange,
-    /// The exact editor paired with a slider snaps/clamps instead of rejecting.
     #[prop_or_default]
     pub normalize: bool,
     #[prop_or_default]
@@ -161,7 +155,6 @@ pub fn number_field(props: &NumberFieldProps) -> Html {
                     edit.set(None);
                 }
                 "Enter" => {
-                    // Blur invokes the native change event once; no second commit callback.
                     event.prevent_default();
                     if let Some(input) = input.cast::<HtmlInputElement>() { let _ = input.blur(); }
                 }

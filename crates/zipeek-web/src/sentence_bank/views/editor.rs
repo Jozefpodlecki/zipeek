@@ -1,8 +1,10 @@
 use super::super::{bindings::*, controller::Review, details::SentenceDetails, state::Action};
 use super::BankViewProps;
-use web_sys::{HtmlInputElement, HtmlTextAreaElement};
+use super::written_forms::WrittenForms;
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
+use crate::app::sentence_assessments;
 use zipeek_ui::{attributes::DataAttributes, button::*, input::*, typography::Typography};
 
 #[function_component(SentenceEditor)]
@@ -17,13 +19,6 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
         return Html::default();
     };
     let busy = state.busy();
-    let on_text = {
-        let state = props.state.clone();
-        Callback::from(move |event: InputEvent| {
-            let input: HtmlTextAreaElement = event.target_unchecked_into();
-            state.dispatch(Action::Text(input.value()));
-        })
-    };
     let on_context = {
         let state = props.state.clone();
         Callback::from(move |event: InputEvent| {
@@ -39,83 +34,24 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
         return Html::default();
     };
     let profile = &snapshot.writing_profile;
-    let orthographies = profile
-        .orthographies
-        .iter()
-        .map(|item| SelectOption::new(&item.code, &item.label))
-        .collect::<Vec<_>>();
-    let on_orthography = {
-        let state = props.state.clone();
-        Callback::from(move |value: AttrValue| {
-            if let Ok(code) = value.parse() {
-                state.dispatch(Action::Orthography(code));
-            }
-        })
-    };
-    let on_alternate_orthography = {
-        let state = props.state.clone();
-        Callback::from(move |value: AttrValue| {
-            if let Ok(code) = value.parse() {
-                state.dispatch(Action::AlternateOrthography(code));
-            }
-        })
-    };
-    let on_alternate_text = {
-        let state = props.state.clone();
-        Callback::from(move |event: InputEvent| {
-            let input: HtmlTextAreaElement = event.target_unchecked_into();
-            state.dispatch(Action::AlternateText(input.value()));
-        })
-    };
     let analyse = click(command, Command::Assess);
     let save = click(command, Command::Save);
-    let save_label = if matches!(&state.review, Some(Review::Existing { .. })) {
+    let save_label = if state.editing.is_some() {
+        "Save changes"
+    } else if matches!(&state.review, Some(Review::Existing { .. })) {
         "Add existing sentence"
     } else {
         "Save sentence"
+    };
+    let on_cancel = {
+        let state = props.state.clone();
+        Callback::from(move |_: MouseEvent| state.dispatch(Action::CancelEdit))
     };
     html! {
         <section class="space-y-3 rounded-xl border border-line bg-surface p-3">
             <h3 class={Typography::Heading.class()}>{&set.name}</h3>
             <p class={Typography::BodyMuted.class()}>{&profile.name}</p>
-            <SelectField
-                label="Primary orthography"
-                options={orthographies.clone()}
-                value={state.orthography.as_ref().map(|code| AttrValue::from(code.to_string()))}
-                on_change={on_orthography}
-                disabled={busy}
-            />
-            <label for="sentence-bank-text" class="text-sm">{"Sentence"}</label>
-            <TextArea
-                id="sentence-bank-text"
-                rows="2"
-                maxlength="500"
-                disabled={busy}
-                value={state.text.clone()}
-                on_input={on_text}
-                style={FieldStyle::RaisedCompact}
-            />
-            if profile.orthographies.len() > 1 {
-                <SelectField
-                    label="Alternative orthography"
-                    options={orthographies}
-                    value={state.alternate_orthography.as_ref().map(|code| AttrValue::from(code.to_string()))}
-                    on_change={on_alternate_orthography}
-                    disabled={busy}
-                />
-                <label for="sentence-bank-alternate-text" class="text-sm">
-                    {"Alternative written form (optional)"}
-                </label>
-                <TextArea
-                    id="sentence-bank-alternate-text"
-                    rows="2"
-                    maxlength="500"
-                    disabled={busy}
-                    value={state.alternate_text.clone()}
-                    on_input={on_alternate_text}
-                    style={FieldStyle::RaisedCompact}
-                />
-            }
+            <WrittenForms state={props.state.clone()} />
             <label for="sentence-bank-context" class="text-sm">
                 {"Intended meaning (optional)"}
             </label>
@@ -128,13 +64,18 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
                 style={FieldStyle::RaisedCompact}
             />
             <div class="flex flex-wrap justify-end gap-2">
+                if state.editing.is_some() {
+                    <Button disabled={busy} on_click={on_cancel} variant={ButtonVariant::CompactOutline}>
+                        {"Cancel edit"}
+                    </Button>
+                }
                 <Button
                     disabled={busy || state.draft().is_none() || state.load_error}
                     on_click={analyse}
                     variant={ButtonVariant::CompactOutline}
                     data={DataAttributes::default().with("data-sentence-bank-assess", "")}
                 >
-                    {html! { {if profile.language_code.as_str() == "cmn" {"Analyse Mandarin"} else {"Review for saving"}} }}
+                    <>{if sentence_assessments().for_language(&profile.language_code).is_ok() {"Analyse sentence"} else {"Review for saving"}}</>
                 </Button>
                 <Button
                     disabled={!state.can_save()}

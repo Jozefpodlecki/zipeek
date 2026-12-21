@@ -9,8 +9,6 @@ pub mod image;
 #[cfg(feature = "sidecars")]
 mod managed_child;
 mod native_http;
-#[cfg(feature = "remote-ai")]
-pub mod remote;
 #[cfg(feature = "sidecars")]
 mod output;
 #[cfg(feature = "sidecars")]
@@ -19,6 +17,12 @@ mod ownership;
 mod process;
 #[cfg(feature = "sidecars")]
 mod registry;
+#[cfg(feature = "remote-ai")]
+pub mod remote;
+#[cfg(feature = "sidecars")]
+mod startup;
+#[cfg(feature = "sidecars")]
+pub use startup::ServiceStartupStore;
 #[cfg(feature = "speech")]
 pub mod speech;
 #[cfg(all(test, feature = "sidecars"))]
@@ -27,5 +31,5 @@ mod tests;
 pub use error::ServiceError;
 #[cfg(feature = "sidecars")]
 pub use registry::{
-    NativeServices, ServiceFailure, ServiceFailureKind, ServicePhase, ServiceStatus,
+    NativeServices, ServiceFailure, ServiceFailureKind, ServiceKey, ServicePhase, ServiceStatus,
 };

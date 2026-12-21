@@ -203,3 +203,7 @@ The [canonical exercise catalogue](../../dictionary-data/schema/exercise-catalog
 ### Assessment-aware vocabulary sampling
 
 See the [selection and admission contract](vocabulary-selection.md) for exact versus sampled loading, ranking, distinctness, preparation and outstanding cache/exposure requirements.
+
+## Polygonal Matching presentation (R916 WIP)
+
+Matching uses a compact two-column quadrilateral mesh with straight angled shared edges and a rectangular outer boundary. `zipeek-ui::layout` owns deterministic mesh geometry and the `PolygonTile` presentation wrapper; the web Matching board owns selection, audio, answer order, accessibility and feedback. Geometry uses an independent visual hash of the round seed and does not consume exercise RNG draws. Equal nominal row heights keep shared edges aligned. Native buttons retain keyboard and pointer semantics; CSS clips their expanded surfaces and centers the text block using the polygon area centroid. Visible selection/error icons are replaced by existing theme state colors and screen-reader text. No content curation or exercise scoring changes. Browser acceptance must verify long definitions, audio waveforms, typography preferences, narrow and short viewports, focus visibility, seam hit testing and theme states before acceptance.

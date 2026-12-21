@@ -108,3 +108,11 @@ R818 WIP: the download catalogue, transfer, installation/storage and coordinator
 ## Native ownership
 
 `zipeek-native::downloads` owns transfer and installation. `zipeek-native::services` owns native sidecar processes, registry, health checks and provider clients; `zipeek-app` supplies host paths, command permissions and shutdown composition. Blocking registry operations use the active Tokio runtime. See the [crate responsibility register](../crate-responsibilities.md).
+
+## Repository speech checkpoints (R908 WIP)
+
+The desktop model overview lists detected Qwen TTS 0.6B, TTS 1.7B and ASR 0.6B checkpoints separately from managed downloads. Discovery searches ancestors of the working directory and executable for the first models/speech directory, matching the speech runtime search order. Existing external-file validation checks required nonempty files; this is not checksum or inference validation. Selection persists the absolute external checkpoint path through the existing selection mechanism; it takes effect on the next service start. Managed download status remains separate. Automatic restart, rollback, loaded-model confirmation and a pinned 1.7B download manifest are outstanding.
+
+### Applying speech checkpoints
+
+Save the desired TTS/STT selections, then use **Apply & restart speech service**. The native command validates configured paths before stopping an owned service through the existing shutdown lifecycle, configures the new paths and starts the service. A stopped service can also be started this way. External or transitioning services are rejected. Success requires an owned healthy endpoint; this is not proof of loaded model identity or inference correctness. Active speech may be interrupted. Automatic rollback and cross-command restart fencing remain outstanding.

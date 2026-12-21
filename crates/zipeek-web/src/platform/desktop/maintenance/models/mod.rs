@@ -4,7 +4,8 @@ mod model_slot;
 mod resolved_model;
 
 use yew::prelude::*;
-use zipeek_services::maintenance::ModelSlot;
+use zipeek_services::maintenance::{MaintenanceAction, ModelSlot};
+use zipeek_ui::button::*;
 use zipeek_ui::feedback::*;
 
 use crate::platform::service_hooks::use_is_desktop;
@@ -46,6 +47,10 @@ pub fn model_downloads(props: &ModelDownloadsProps) -> Html {
             .update
             .as_ref()
             .is_some_and(|update| update.phase.busy());
+    let apply = {
+        let act = maintenance.act.clone();
+        Callback::from(move |_| act.emit(MaintenanceAction::ApplySpeechModels))
+    };
     html! {
         <section class={container} data-model-downloads="" aria-label="Local model downloads">
             if !props.embedded {
@@ -56,11 +61,15 @@ pub fn model_downloads(props: &ModelDownloadsProps) -> Html {
                     act={maintenance.act.clone()} {busy} {pending} embedded={props.embedded}
                     show_heading={!props.embedded || props.slots.len() > 1} />
             })}
+            if props.slots.iter().any(|slot| matches!(slot, ModelSlot::Tts | ModelSlot::Stt)) {
+                <Button on_click={apply} disabled={busy}>{"Apply & restart speech service"}</Button>
+                <p class={Typography::BodyMuted.class()}> {"Applies saved speech checkpoints. Active speech may be interrupted."} </p>
+            }
             if let Some(error) = state.poll_error.as_ref().or(state.action_error.as_ref()) {
                 <StatusNotice kind={StatusKind::Error} message={error.clone()} />
             }
             if pending {
-                <p role="status" class={Typography::BodyMuted.class()}>{"Checking your selection..."}</p>
+                <p role="status" class={Typography::BodyMuted.class()}>{if state.pending == Some(MaintenanceAction::ApplySpeechModels) { "Applying speech models and waiting for service readiness…" } else { "Checking your selection..." }}</p>
             }
         </section>
     }

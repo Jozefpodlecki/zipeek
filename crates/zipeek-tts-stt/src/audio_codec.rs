@@ -21,6 +21,7 @@ use symphonia::core::{
 };
 use symphonia::default::{get_codecs, get_probe};
 
+use crate::acoustic_analysis::trace_waveform;
 use crate::speech::*;
 
 const INPUT_SAMPLE_LIMIT: usize = 96_000 * 30;
@@ -77,19 +78,32 @@ pub fn encode_cache_flac(wav: &[u8], tags: &[(&str, &str)]) -> Result<Vec<u8>, S
     // The synthesis backend already supplies canonical mono PCM16.
     let (samples, rate) = decode_tts_wav(wav)
         .map_err(|error| SpeechError::Codec(format!("TTS cache PCM decoding failed: {error}")))?;
-    let pcm: Vec<i32> = samples.iter().map(|sample| (sample * 32768.0) as i32).collect();
+    let pcm: Vec<i32> = samples
+        .iter()
+        .map(|sample| (sample * 32768.0) as i32)
+        .collect();
+    trace_waveform("flac_encoding_input", &samples, rate);
     let config = Encoder::default()
         .into_verified()
         .map_err(|_| SpeechError::Codec("TTS FLAC encoder configuration rejected".into()))?;
     let source = MemSource::from_samples(&pcm, 1, 16, rate as usize);
     let mut stream = encode_with_fixed_block_size(&config, source, config.block_size)
         .map_err(|_| SpeechError::Codec("TTS FLAC frame encoding failed".into()))?;
+    let block_size = config.block_size.min(pcm.len()).max(16);
+    stream
+        .stream_info_mut()
+        .set_block_sizes(block_size, block_size)
+        .map_err(|_| SpeechError::Codec("TTS FLAC fixed-block metadata rejected".into()))?;
     let mut comment = Vec::new();
     let vendor = b"Zipeek";
     comment.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
     comment.extend_from_slice(vendor);
     let sample_rate = rate.to_string();
-    let generated_at = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs().to_string();
+    let generated_at = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+        .to_string();
     let extra = [
         ("SAMPLE_RATE", sample_rate.as_str()),
         ("GENERATED_AT_UNIX", generated_at.as_str()),
@@ -104,7 +118,9 @@ pub fn encode_cache_flac(wav: &[u8], tags: &[(&str, &str)]) -> Result<Vec<u8>, S
         .map_err(|_| SpeechError::Codec("TTS FLAC metadata encoding failed".into()))?;
     stream.add_metadata_block(metadata);
     let mut sink = ByteSink::new();
-    stream.write(&mut sink).map_err(|_| SpeechError::Codec("TTS FLAC serialization failed".into()))?;
+    stream
+        .write(&mut sink)
+        .map_err(|_| SpeechError::Codec("TTS FLAC serialization failed".into()))?;
     // No production round-trip or FLAC validation pass.
     Ok(sink.as_slice().to_vec())
 }
@@ -116,13 +132,21 @@ pub fn decode_cache_flac(bytes: &[u8]) -> Result<Vec<u8>, SpeechError> {
     let mut hint = Hint::new();
     hint.with_extension("flac");
     let mut format = get_probe()
-        .format(&hint, source, &FormatOptions::default(), &MetadataOptions::default())
+        .format(
+            &hint,
+            source,
+            &FormatOptions::default(),
+            &MetadataOptions::default(),
+        )
         .map_err(|error| cache_decode_error("container", error))?
         .format;
-    let track = format.default_track()
+    let track = format
+        .default_track()
         .ok_or_else(|| cache_decode_error("container", "no audio track"))?;
     let id = track.id;
-    let rate = track.codec_params.sample_rate
+    let rate = track
+        .codec_params
+        .sample_rate
         .filter(|rate| (8_000..=96_000).contains(rate))
         .ok_or_else(|| cache_decode_error("sample rate", "unavailable or unsupported"))?;
     let expected_samples = track.codec_params.n_frames;
@@ -134,14 +158,21 @@ pub fn decode_cache_flac(bytes: &[u8]) -> Result<Vec<u8>, SpeechError> {
     loop {
         let packet = match format.next_packet() {
             Ok(packet) => packet,
-            Err(SymphoniaError::IoError(error)) if error.kind() == ErrorKind::UnexpectedEof => break,
+            Err(SymphoniaError::IoError(error)) if error.kind() == ErrorKind::UnexpectedEof => {
+                break;
+            }
             Err(error) => return Err(cache_decode_error("packet", error)),
         };
-        if packet.track_id() != id { continue; }
-        let decoded = decoder.decode(&packet)
+        if packet.track_id() != id {
+            continue;
+        }
+        let decoded = decoder
+            .decode(&packet)
             .map_err(|error| cache_decode_error("frame", error))?;
-        if decoded.spec().channels.count() != 1 || decoded.spec().rate != rate
-            || decoded.capacity() > limit.max(65_536) {
+        if decoded.spec().channels.count() != 1
+            || decoded.spec().rate != rate
+            || decoded.capacity() > limit.max(65_536)
+        {
             return Err(cache_decode_error("frame", "unsupported audio layout"));
         }
         let mut buffer = SampleBuffer::<i16>::new(decoded.capacity() as u64, *decoded.spec());
@@ -149,13 +180,22 @@ pub fn decode_cache_flac(bytes: &[u8]) -> Result<Vec<u8>, SpeechError> {
         if buffer.samples().len() > limit.saturating_sub(samples.len()) {
             return Err(cache_decode_error("output", "audio exceeds playback limit"));
         }
-        samples.extend(buffer.samples().iter().map(|sample| f32::from(*sample) / 32768.0));
+        samples.extend(
+            buffer
+                .samples()
+                .iter()
+                .map(|sample| f32::from(*sample) / 32768.0),
+        );
     }
     if let Some(expected) = expected_samples.filter(|count| *count > 0) {
         if samples.len() as u64 != expected {
-            return Err(cache_decode_error("output", format!("decoded {} of {expected} samples", samples.len())));
+            return Err(cache_decode_error(
+                "output",
+                format!("decoded {} of {expected} samples", samples.len()),
+            ));
         }
     }
+    trace_waveform("cached_flac_decoded", &samples, rate);
     encode_native_tts_waveform(&samples, rate)
 }
 
@@ -503,7 +543,7 @@ pub fn wav_to_mp3(wav: &[u8]) -> Result<Vec<u8>, SpeechError> {
     )))
 }
 
-fn decode_tts_wav(wav: &[u8]) -> Result<(Vec<f32>, u32), SpeechError> {
+pub fn decode_tts_wav(wav: &[u8]) -> Result<(Vec<f32>, u32), SpeechError> {
     if wav.len() < 44
         || wav.len() > 16 * 1024 * 1024
         || &wav[0..4] != b"RIFF"
@@ -586,14 +626,18 @@ mod tests {
 
     #[test]
     fn cache_flac_round_trips_partial_blocks_and_neural_frame_lengths() {
-        for count in [2, 1920, 4095, 4096, 4097, 28_800, 32_640, 36_480, 44_160, 48_000, 49_920] {
+        for count in [
+            2, 1920, 4095, 4096, 4097, 28_800, 32_640, 36_480, 44_160, 48_000, 49_920,
+        ] {
             let mut rng = 17u32;
-            let samples: Vec<f32> = (0..count).map(|index| {
-                rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
-                let noise = f32::from((rng >> 16) as i16) / 32768.0;
-                let voice = ((index as f32) * 0.071).sin() * 0.65;
-                voice + noise * 0.15
-            }).collect();
+            let samples: Vec<f32> = (0..count)
+                .map(|index| {
+                    rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+                    let noise = f32::from((rng >> 16) as i16) / 32768.0;
+                    let voice = ((index as f32) * 0.071).sin() * 0.65;
+                    voice + noise * 0.15
+                })
+                .collect();
             let wav = encode_native_tts_waveform(&samples, 24_000).unwrap();
             let flac = encode_cache_flac(&wav, &[("TEXT", "家常")]).unwrap();
             assert_eq!(decode_cache_flac(&flac).unwrap(), wav, "{count} samples");

@@ -11,7 +11,7 @@ pub mod visual;
 mod visual_codec;
 
 pub use codec::{CodecError, decode_dictionary, encode_dictionary};
-pub use coverage::{CoverageAudit, SourceCoverage, audit_coverage};
+pub use coverage::{CategoryAssignmentDiagnostic, CategoryAssignmentDiagnosticKind, CoverageAudit, SourceCoverage, audit_category_assignments, audit_coverage};
 pub use examples::{EntryExampleSentence, ExampleSentence, ModelProvenance, SentenceSourceKind};
 pub use identity::{
     CategoryId, ExampleSentenceId, GrammarPatternId, IdentityError, LexicalEntryId, SenseId,

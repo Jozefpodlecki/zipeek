@@ -11,7 +11,7 @@ use zipeek_db::resource_settings::*;
 use zipeek_db::sentence_bank::SentenceBankQuery;
 use zipeek_db::sentence_bank::*;
 use zipeek_db::word_sets::ReplaceWordSets;
-use zipeek_local_tls::service::{ServiceStatus, ServiceHealth};
+use zipeek_local_tls::service::{ServiceHealth, ServiceStatus};
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
@@ -52,6 +52,11 @@ pub struct HistoryCommit {
 #[derive(Serialize)]
 pub struct Service {
     pub service: String,
+}
+
+#[derive(Serialize)]
+pub struct SaveServiceStartupArguments {
+    pub enabled: bool,
 }
 
 #[derive(Serialize)]
@@ -132,6 +137,7 @@ command!(
     ()
 );
 command!(ModelCancel, "model_cancel", crate::maintenance::ModelId, ());
+command!(ApplySpeechModels, "apply_speech_models", (), ());
 command!(ModelSelect, "model_select", crate::maintenance::ModelId, ());
 command!(
     ModelChooseExisting,
@@ -308,6 +314,13 @@ command!(DictionaryStorageReveal, "dictionary_storage_reveal", (), ());
 command!(ShutdownStatus, "shutdown_status", (), ShutdownPhase);
 command!(ShutdownForceExit, "shutdown_force_exit", (), ());
 command!(StartService, "start_service", Service, ServiceStatus);
+command!(ServiceStartupEnabled, "service_startup_enabled", (), bool);
+command!(
+    SaveServiceStartup,
+    "save_service_startup",
+    SaveServiceStartupArguments,
+    bool
+);
 command!(StopService, "stop_service", Service, ServiceStatus);
 command!(
     ServiceStatusCommand,
@@ -340,6 +353,8 @@ mod tests {
         );
         assert_eq!(DictionaryStorageReveal::NAME, "dictionary_storage_reveal");
         assert_eq!(StartService::NAME, "start_service");
+        assert_eq!(ServiceStartupEnabled::NAME, "service_startup_enabled");
+        assert_eq!(SaveServiceStartup::NAME, "save_service_startup");
         assert_eq!(StopService::NAME, "stop_service");
         assert_eq!(ServiceStatusCommand::NAME, "service_status");
     }

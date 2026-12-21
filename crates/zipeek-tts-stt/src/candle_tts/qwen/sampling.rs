@@ -1,3 +1,4 @@
+use super::config::Speaker;
 use std::process::id;
 use zipeek_tts_stt_client::SynthesisProfile;
 
@@ -25,34 +26,39 @@ impl Default for GenerationSampling {
 /// Provider-specific policy. Keep the cache identity synchronized with policy changes.
 #[derive(Clone, Copy, Debug)]
 pub struct SynthesisPolicy {
-    pub sampling: GenerationSampling,
+    pub speaker: Speaker,
+    pub talker: GenerationSampling,
+    pub predictor: GenerationSampling,
     pub fixed_seed: Option<u64>,
 }
 
 impl SynthesisPolicy {
     pub fn for_profile(profile: SynthesisProfile) -> Self {
-        match profile {
-            SynthesisProfile::Pronunciation => Self {
-                sampling: GenerationSampling {
-                    temperature: 0.4,
-                    top_k: 20,
-                    top_p: 0.9,
+        let (sampling, fixed_seed) = match profile {
+            SynthesisProfile::Pronunciation => (
+                GenerationSampling {
+                    temperature: 0.65,
+                    top_k: 25,
+                    top_p: 0.90,
                     repetition_penalty: 1.05,
                 },
-                fixed_seed: Some(659),
-            },
-            SynthesisProfile::Expressive => Self {
-                sampling: GenerationSampling::default(),
-                fixed_seed: None,
-            },
+                Some(659),
+            ),
+            SynthesisProfile::Expressive => (GenerationSampling::default(), None),
+        };
+        Self {
+            speaker: Speaker::Vivian,
+            talker: sampling,
+            predictor: sampling,
+            fixed_seed,
         }
     }
 
     pub fn cache_identity(self) -> String {
-        format!("sampling-v1:t={}:k={}:p={}:r={}:seed={:?}",
-            self.sampling.temperature, self.sampling.top_k,
-            self.sampling.top_p, self.sampling.repetition_penalty, self.fixed_seed)
+        format!("sampling-v2:speaker={}:talker={:?}:predictor={:?}:seed={:?}",
+            self.speaker.key(), self.talker, self.predictor, self.fixed_seed)
     }
+
 }
 
 #[derive(Clone, Debug)]
@@ -223,6 +229,26 @@ mod tests {
     use std::collections::HashSet;
 
     use super::*;
+
+    #[test]
+    fn pronunciation_sampling_invalidates_previous_cache_entries() {
+        let policy = SynthesisPolicy::for_profile(SynthesisProfile::Pronunciation);
+        assert_eq!(policy.fixed_seed, Some(659));
+        for stage in [policy.talker, policy.predictor] {
+            assert_eq!(stage.temperature, 0.65);
+            assert_eq!(stage.top_k, 25);
+            assert_eq!(stage.top_p, 0.90);
+            assert_eq!(stage.repetition_penalty, 1.05);
+        }
+
+        let expressive = SynthesisPolicy::for_profile(SynthesisProfile::Expressive);
+        assert_eq!(expressive.fixed_seed, None);
+        let previous = SynthesisPolicy {
+            fixed_seed: Some(659),
+            ..expressive
+        };
+        assert_ne!(policy.cache_identity(), previous.cache_identity());
+    }
 
     #[test]
     fn stable_rank_and_rejects_invalid_logits() {

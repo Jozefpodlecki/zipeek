@@ -131,7 +131,7 @@ fn real_checkpoint_maps_owned_talker_and_predictor() {
     let mut talker = QwenTtsTalker::load(root, &device).expect("load native Candle talker weights");
     let mut predictor = QwenTtsCodePredictor::load(root, &device)
         .expect("load native Candle code predictor weights");
-    let ids = talker.config.mandarin_vivian_codec_prefix();
+    let ids = talker.config.mandarin_codec_prefix(zipeek_tts_stt::candle_tts::qwen::config::Speaker::Vivian).expect("Vivian speaker token");
     let inputs = talker
         .embed_codec(&ids, &device)
         .expect("codec conditioning embeddings");

@@ -8,6 +8,8 @@ Type, Character Builder and Word Mosaics use exact population loading, suitabili
 
 R889 partial WIP: vocabulary-generated Sentence Builder. Added selectable generated source, vocabulary planning, conditional AI admission, generated challenge persistence and local rendering using the existing validated Translation sentence generator. Built-in and saved paths remain. Dictionary reference catalogue adds a vocabulary preparation and AI service row; regenerate/install dictionary before use. No DDL or dependency changes. Grammar-only/combined generation, unified source selector and lexical/grammar evidence remain outstanding. No Rust compilation, live AI, browser, dictionary generation, Docs generation or native unpack acceptance performed.
 
+Configuration resolution and saved configuration validation now reject disabled definitions and mismatched catalogue code, implementation, version or core/plugin ownership. Matching and Multiple Choice typed configurations reject duplicate formats. Cache/refill policy, exposure ownership, source-selector unification and runtime admission/performance acceptance remain open.
+
 ## Dependencies
 
 Sentence Bank material contracts settled; inspect P18/P19

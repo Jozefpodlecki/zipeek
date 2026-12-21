@@ -1,6 +1,7 @@
 use zipeek_application::dictionary::*;
 use zipeek_application::preferences::*;
 use zipeek_plugin_web::*;
+use zipeek_ai_protocol::sentence_assessment::MANDARIN_ENGLISH;
 
 const PLUGINS: &[WebPlugin] = &[
     #[cfg(feature = "hanzi-studio")]
@@ -42,6 +43,7 @@ const DEFAULT_DRAWER_ORDER: &[&str] = &[
 ];
 
 pub const MANDARIN: ProductComposition = ProductComposition {
+    sentence_assessments: &[MANDARIN_ENGLISH],
     plugins: PLUGINS,
     drawer_order: DEFAULT_DRAWER_ORDER,
     browse_defaults: BROWSE_PRESENTATION_DEFAULTS,

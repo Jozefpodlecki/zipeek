@@ -1,0 +1,36 @@
+/* The nominal grid stays rectangular; only the native control is expanded and
+   clipped. Equal nominal rows make shared mesh coordinates coincide. */
+.polygon-board {
+    isolation: isolate;
+    overflow: clip;
+}
+.polygon-tile > button {
+    display: grid;
+    grid-template-columns: var(--polygon-left) minmax(0, 60%) var(--polygon-right);
+    grid-template-rows: var(--polygon-top) minmax(min-content, 60%) var(--polygon-bottom);
+    align-items: center;
+    justify-items: stretch;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    transform: scale(var(--polygon-scale));
+    clip-path: var(--polygon-clip);
+    min-height: 6rem;
+}
+.polygon-tile-content {
+    grid-area: 2 / 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    transform: scale(calc(1 / var(--polygon-scale)));
+}
+.polygon-tile > button:focus-visible {
+    background-color: var(--accent-soft);
+    outline: none;
+}
+.polygon-tile > button:focus-visible .polygon-tile-content {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+.polygon-tile-content > * {
+    max-width: 100%;
+}

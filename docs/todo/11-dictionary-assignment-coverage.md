@@ -2,6 +2,8 @@
 
 Status: open (approved outstanding taxonomy audit, refinement diagnostics header simplification and evidence/timeout efficiency audit; routine taxonomy expansion remains closed).
 
+The shared protocol now exposes deterministic category-assignment review diagnostics for uncategorized senses and ancestor/descendant co-assignments, including entry/sense identities, entry review status and canonical source-record references. Compiler audit prints totals and a bounded finding preview. Neither finding is labelled a proven omission/redundancy, and no taxonomy or assignment data changed. Live linguistic review, query measurements, visual settlement/cutover and runtime acceptance remain open.
+
 ## Objective and dependencies
 
 Audit assignment quality against the existing 700 definitions and 66 roots. Preserve category identities and source evidence. Coordinate canonical entry/sense ownership with task 09 before changing reconciliation.
@@ -40,6 +42,8 @@ Check data protocol, compiler and generator. Run directly relevant existing audi
 3. Extend existing diagnostics where evidence supports them; correct only evidence-backed assignments through compiler workflow and coordinate ownership with E5.
 
 ### Independent UI subtask: compact dictionary refinement header
+
+Source implemented: explicit Header/Report summary layouts, aggregate counters in the main header and retained detailed report. WASM compilation passed; native database-only compilation passed. Browser, responsive and assistive-technology acceptance remain outstanding; no tests added or run at user request.
 
 The user approved replacing the prominent book icon and "Dictionary refinement" heading with the aggregate queue totals, without the extra summary information currently shown below it. This is a presentation-only change, independent of taxonomy corrections and assessment scheduling.
 

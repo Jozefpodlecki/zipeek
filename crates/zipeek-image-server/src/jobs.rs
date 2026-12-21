@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::io::Result as IoResult;
+use std::time::Instant;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
@@ -92,6 +93,8 @@ impl JobCoordinator {
             .unwrap_or_else(|e| e.into_inner())
             .insert(job.id, job.clone());
         let id = job.id;
+        let queued_at = Instant::now();
+        tracing::info!(request_id = %id, width, height, "image generation queued");
         let coordinator = Arc::clone(self);
         tokio::spawn(async move {
             let _slot = permit;
@@ -99,7 +102,10 @@ impl JobCoordinator {
                 return;
             };
             coordinator.update(id, JobStatus::Running, None, None);
+            let started = Instant::now();
+            tracing::debug!(request_id = %id, queue_seconds = queued_at.elapsed().as_secs_f64(), "image inference started");
             let result = coordinator.backend.generate(&prompt, width, height).await;
+            tracing::info!(request_id = %id, success = result.is_ok(), inference_seconds = started.elapsed().as_secs_f64(), "image inference finished");
             match result {
                 Ok(image) if matches!(image.media_type, "image/svg+xml" | "image/png") => {
                     let stored = StoredImage {

@@ -184,6 +184,19 @@ pub(crate) fn print_audit(dictionary: &Dictionary) -> Result<()> {
         .collect::<Vec<_>>()
         .join(", ");
     println!("Category sense frequencies (ID: count): {frequencies}");
+    let diagnostics = audit_category_assignments(dictionary)?;
+    let uncategorized = diagnostics.iter().filter(|item| item.kind == CategoryAssignmentDiagnosticKind::Uncategorized).count();
+    println!("Category assignment review: {uncategorized} uncategorized senses; {} ancestor/descendant co-assignments", diagnostics.len() - uncategorized);
+    for item in diagnostics.iter().take(20) {
+        let sources = item.source_records.iter()
+            .map(|(snapshot, record)| format!("{}:{}", snapshot.get(), record.get()))
+            .collect::<Vec<_>>().join(", ");
+        println!("Category review entry={} sense={} reviewed_entry={} diagnostic={:?} source_records=[{sources}]", item.entry_id.get(), item.sense_id.get(), item.reviewed_entry, item.kind);
+    }
+    if diagnostics.len() > 20 {
+        println!("Showing the first 20 of {} deterministic review findings; inspect canonical entry records for full evidence", diagnostics.len());
+    }
+    println!("Uncategorized senses and ancestor co-assignments require evidence review; neither is automatically a missing or redundant assignment.");
     println!(
         "Invalid category references: 0; duplicate category references: 0; invalid POS references: 0 (structural validation prerequisite)"
     );

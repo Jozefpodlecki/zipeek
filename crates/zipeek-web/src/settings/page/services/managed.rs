@@ -4,6 +4,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_ui::button::*;
 
 use super::super::native_services::NativeServicePanel;
+use super::startup::ServiceStartupSettings;
 
 #[derive(Properties, PartialEq)]
 pub struct DesktopServicesSettingsProps {
@@ -20,7 +21,10 @@ pub fn desktop_services_settings(props: &DesktopServicesSettingsProps) -> Html {
     if !props.active {
         return Html::default();
     }
-    let running = services.iter().filter(|service| service.is_running()).count();
+    let running = services
+        .iter()
+        .filter(|service| service.is_running())
+        .count();
     let refreshable = services
         .iter()
         .filter(|service| service.can_refresh())
@@ -56,6 +60,7 @@ pub fn desktop_services_settings(props: &DesktopServicesSettingsProps) -> Html {
                     {"Refresh all"}
                 </Button>
             </div>
+            <ServiceStartupSettings />
             <div class="space-y-2" data-managed-service-list="">
                 {for services.into_iter().map(|service| {
                     let key = service.name();

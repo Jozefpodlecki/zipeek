@@ -97,6 +97,16 @@ impl MutationPlan {
 }
 
 impl SentenceBankMutation {
+    pub fn validate_registry(&self, profile: &DictionaryWritingProfile) -> Result<(), SentenceBankError> {
+        if let Some((draft, assessment)) = self.content() {
+            profile.validate_draft(draft).map_err(invalid_debug)?;
+            if let Some(assessment) = assessment {
+                profile.validate_assessment(draft, assessment).map_err(SentenceBankError::Invalid)?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn content(&self) -> Option<(&SentenceDraft, Option<&LinguisticAssessment>)> {
         match self {
             Self::InsertSentence { sentence, .. } => Some((&sentence.draft, sentence.assessment.as_ref())),

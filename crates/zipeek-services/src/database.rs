@@ -357,7 +357,14 @@ impl DatabaseService {
         let plan = occurrence_references(analysis);
         let rows: Vec<ResolvedOccurrenceReference> = self.query(&plan.sql, plan.parameters).await?;
         let mut positions = BTreeSet::new();
-        for row in rows { if !positions.insert(row.position) { return Err(ServiceError::InvalidResponse("ambiguous lexical occurrence identity")); } row.apply(analysis).map_err(|_| ServiceError::InvalidResponse("lexical occurrence resolution"))?; }
+        let mut resolved = analysis.clone();
+        for row in rows {
+            if !positions.insert(row.position) {
+                return Err(ServiceError::InvalidResponse("ambiguous lexical occurrence identity"));
+            }
+            row.apply(&mut resolved).map_err(|_| ServiceError::InvalidResponse("lexical occurrence resolution"))?;
+        }
+        *analysis = resolved;
         Ok(())
     }
 
@@ -400,11 +407,10 @@ impl DatabaseService {
         &self,
         change: SentenceBankMutation,
     ) -> Result<SentenceBankResponse, ServiceError> {
-        if let Some((draft, assessment)) = change.content() {
+        if let Some((_, assessment)) = change.content() {
             let profile = self.dictionary_writing_profile().await?;
-            if draft.forms().iter().any(|form| !profile.admits(form)) { return Err(ServiceError::InvalidResponse("sentence writing registry")); }
+            change.validate_registry(&profile)?;
             if let Some(assessment) = assessment {
-                profile.validate_analysis(&assessment.analysis).map_err(|_| ServiceError::InvalidResponse("linguistic assessment registry"))?;
                 let references = assessment.analysis.vocabulary.iter().filter_map(|item| item.lexical_reference.as_ref()).collect::<Vec<_>>();
                 let plan = lexical_reference_check(&references);
                 let rows: Vec<ReferenceCheck> = self.query(&plan.sql, plan.parameters).await?;

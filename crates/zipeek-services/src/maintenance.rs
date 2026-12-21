@@ -171,6 +171,18 @@ pub struct ModelOverview {
     pub ai_resolution: AiModelResolution,
     pub packs: Vec<ModelView>,
     pub selections: HashMap<ModelSlot, String>,
+    #[serde(default)]
+    pub local_speech: Vec<LocalSpeechModel>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct LocalSpeechModel {
+    pub id: String,
+    pub name: String,
+    pub slot: ModelSlot,
+    pub path: String,
+    pub error: Option<String>,
+    pub selected: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -181,6 +193,7 @@ pub enum MaintenanceAction {
     DownloadModel(String),
     CancelModel(String),
     SelectModel(String),
+    ApplySpeechModels,
     ChooseExisting(ModelSlot),
 }
 
@@ -247,6 +260,9 @@ impl MaintenanceService {
                 native
                     .execute::<commands::ModelCancel>(&ModelId { id })
                     .await?
+            }
+            MaintenanceAction::ApplySpeechModels => {
+                native.execute::<commands::ApplySpeechModels>(&()).await?
             }
             MaintenanceAction::SelectModel(id) => {
                 native

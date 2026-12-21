@@ -1,6 +1,8 @@
 # Canonical lexical identities (E5-A1)
 
-Status: ready for E5-A1 inventory; acceptance pending.
+Status: E5-A1 direct producer/consumer inventory and replacement map documented; indirect carrier review and acceptance pending.
+
+See the [current ownership inventory](../dictionary-data/schema/lexical-identity-ownership.md) for cardinalities, generator mappings, direct source paths, representative existing fixtures and explicit E5 settlement decisions. No identities or DDL changed.
 
 ## Dependencies
 

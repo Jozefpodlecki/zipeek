@@ -1,3 +1,5 @@
+use zipeek_tts_stt_client::SynthesisProfile;
+use crate::candle_tts::qwen::config::Speaker;
 use zipeek_local_tls::SPEECH_PORT;
 use zipeek_local_tls::service::ServiceControl;
 use crate::audio_codec::wav_to_mp3;
@@ -19,7 +21,7 @@ use std::{
 use axum::{
     Router,
     body::{Body, Bytes},
-    extract::{DefaultBodyLimit, State},
+    extract::{DefaultBodyLimit, State, RawQuery},
     http::{HeaderMap, HeaderValue, Method, Request, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -32,6 +34,8 @@ pub fn router(speech: Speech, control: &ServiceControl, allow_control: bool) -> 
     Router::new()
         .route("/v1/capabilities", get(capabilities))
         .route("/v1/tts", post(synthesize).options(preflight))
+        .route("/v1/tts/test", post(synthesize_test).options(preflight))
+        .route("/v1/tts/expressive/test", post(synthesize_expressive_test).options(preflight))
         .route("/v1/tts/expressive", post(synthesize_expressive).options(preflight))
         .route("/v1/stt", post(transcribe).options(preflight))
         .route(ANALYSIS_PATH, post(analyze).options(preflight))
@@ -61,7 +65,7 @@ async fn capabilities(State(speech): State<Arc<Speech>>, headers: HeaderMap) -> 
     if let Err(error) = validate_request(&headers) {
         return error_response(error);
     }
-    let details = format!(
+    let mut details = format!(
         "provider=local\nlanguage=zh-CN\nsynthesis={}\nrecognition={}\nacoustic_analysis=true\nneural_tts_loaded={}\nneural_stt_loaded={}\nneural_tts_status={}\nneural_stt_status={}\nneural_tts_failure={}\nneural_stt_failure={}\n",
         speech.synthesis_available(),
         speech.recognition_available(),
@@ -72,6 +76,12 @@ async fn capabilities(State(speech): State<Arc<Speech>>, headers: HeaderMap) -> 
         speech.neural_tts_failure(),
         speech.neural_stt_failure()
     );
+    details.push_str(&format!("tts_pronunciation_speaker={}\ntts_expressive_speaker={}\ntts_supported_speaker_keys={}\n",
+        speech.default_speaker(SynthesisProfile::Pronunciation).key(),
+        speech.default_speaker(SynthesisProfile::Expressive).key(),
+        speech.available_speakers().iter().copied().map(Speaker::key).collect::<Vec<_>>().join(",")));
+
+    details.push_str(&speech.model_diagnostics());
     (
         [
             (header::CONTENT_TYPE, "text/plain; charset=utf-8"),
@@ -172,7 +182,7 @@ async fn browser_bridge(request: Request<Body>, next: Next) -> Response {
     if request.method() == Method::OPTIONS {
         if !matches!(
             request.uri().path(),
-            "/v1/tts" | "/v1/tts/expressive" | "/v1/stt" | ANALYSIS_PATH | CACHE_PATH | CACHE_AUDIO_PATH | CACHE_PAGE_PATH
+            "/v1/tts" | "/v1/tts/expressive/test" | "/v1/tts/test" | "/v1/tts/expressive" | "/v1/stt" | ANALYSIS_PATH | CACHE_PATH | CACHE_AUDIO_PATH | CACHE_PAGE_PATH
         ) {
             return StatusCode::METHOD_NOT_ALLOWED.into_response();
         }
@@ -309,26 +319,35 @@ fn choose_audio_format(accept: Option<&str>) -> Option<&'static str> {
     best.map(|(format, _, _)| format)
 }
 
-use zipeek_tts_stt_client::SynthesisProfile;
 
 async fn synthesize(
     State(speech): State<Arc<Speech>>,
+    RawQuery(query): RawQuery,
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    synthesize_profile(speech, headers, body, SynthesisProfile::Pronunciation).await
+    synthesize_profile(speech, headers, body, SynthesisProfile::Pronunciation, query, false).await
 }
 
 async fn synthesize_expressive(
     State(speech): State<Arc<Speech>>,
+    RawQuery(query): RawQuery,
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    synthesize_profile(speech, headers, body, SynthesisProfile::Expressive).await
+    synthesize_profile(speech, headers, body, SynthesisProfile::Expressive, query, false).await
+}
+
+async fn synthesize_test(State(speech): State<Arc<Speech>>, RawQuery(query): RawQuery, headers: HeaderMap, body: Bytes) -> Response {
+    synthesize_profile(speech, headers, body, SynthesisProfile::Pronunciation, query, true).await
+}
+
+async fn synthesize_expressive_test(State(speech): State<Arc<Speech>>, RawQuery(query): RawQuery, headers: HeaderMap, body: Bytes) -> Response {
+    synthesize_profile(speech, headers, body, SynthesisProfile::Expressive, query, true).await
 }
 
 async fn synthesize_profile(
-    speech: Arc<Speech>, headers: HeaderMap, body: Bytes, profile: SynthesisProfile,
+    speech: Arc<Speech>, headers: HeaderMap, body: Bytes, profile: SynthesisProfile, query: Option<String>, bypass_cache: bool,
 ) -> Response {
     if let Err(error) = validate_request(&headers) {
         return error_response(error);
@@ -354,7 +373,14 @@ async fn synthesize_profile(
     ) else {
         return StatusCode::NOT_ACCEPTABLE.into_response();
     };
-    match speech.synthesize_with_profile(text, profile).await {
+    let speaker = match query.as_deref() {
+        None | Some("") => None,
+        Some(query) => match query.strip_prefix("speaker=").and_then(Speaker::parse) {
+            Some(speaker) => Some(speaker),
+            None => return error_response(SpeechError::Invalid("invalid speaker query")),
+        },
+    };
+    match speech.synthesize_request(text, profile, speaker, bypass_cache).await {
         Ok(wav) => match requested_format {
             "opus" => {
                 let encoded = tokio::task::spawn_blocking(move || wav_to_ogg_opus(&wav)).await;
@@ -617,6 +643,7 @@ mod tests {
         assert_eq!(
             synthesize(
                 State(speech.clone()),
+                RawQuery(None),
                 headers.clone(),
                 Bytes::from_static(b" ")
             )
@@ -627,6 +654,7 @@ mod tests {
         assert_eq!(
             synthesize(
                 State(speech.clone()),
+                RawQuery(None),
                 headers.clone(),
                 Bytes::from_static(b"hello")
             )
@@ -636,7 +664,7 @@ mod tests {
         );
         headers.insert(header::ORIGIN, "https://example.org".parse().unwrap());
         assert_eq!(
-            synthesize(State(speech.clone()), headers, Bytes::from_static(b"hello"))
+            synthesize(State(speech.clone()), RawQuery(None), headers, Bytes::from_static(b"hello"))
                 .await
                 .status(),
             StatusCode::BAD_REQUEST

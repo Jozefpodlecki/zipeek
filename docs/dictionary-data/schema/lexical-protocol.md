@@ -74,3 +74,7 @@ Once coverage is complete, pending reviews and source licensing are resolved, an
 ## Vocabulary difficulty input binding (R843 WIP)
 
 Difficulty assessments carry optional `input_sha256` in JSON and Protobuf tag 10. The shared vocabulary context includes normalized lexical evidence, exact sense selection and the pinned methodology. Detached compiler and native inference use the same fingerprint contract. Unbound older assessments are retained as unbound, not assigned fabricated fingerprints. Interchange remains version 2.
+
+## Identity ownership
+
+The [lexical identity ownership inventory](lexical-identity-ownership.md) records current allocation, form ordinals, sense ownership, source evidence and the coordinated replacement map. It does not activate canonical form identities or rebuild reconciliation.

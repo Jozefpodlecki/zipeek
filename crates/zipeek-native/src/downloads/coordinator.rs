@@ -58,6 +58,39 @@ pub struct ModelOverview {
     pub ai_resolution: AiModelResolution,
     pub packs: Vec<ModelView>,
     pub selections: HashMap<ModelSlot, String>,
+    pub local_speech: Vec<LocalSpeechModel>,
+}
+
+#[derive(Serialize)]
+pub struct LocalSpeechModel {
+    pub id: String,
+    pub name: String,
+    pub slot: ModelSlot,
+    pub path: PathBuf,
+    pub error: Option<String>,
+    pub selected: bool,
+}
+
+fn local_speech_models() -> Vec<LocalSpeechModel> {
+    let cwd = std::env::current_dir().ok();
+    let exe = std::env::current_exe().ok();
+    let root = cwd.as_deref().into_iter()
+        .chain(exe.as_deref().and_then(Path::parent))
+        .flat_map(Path::ancestors)
+        .map(|parent| parent.join("models/speech"))
+        .find(|candidate| candidate.is_dir());
+    let Some(root) = root else { return Vec::new() };
+    [
+        ("local-qwen-tts-06b", "Qwen3 TTS 0.6B CustomVoice", ModelSlot::Tts, "Qwen3-TTS-12Hz-0.6B-CustomVoice"),
+        ("local-qwen-tts-17b", "Qwen3 TTS 1.7B CustomVoice", ModelSlot::Tts, "Qwen3-TTS-12Hz-1.7B-CustomVoice"),
+        ("local-qwen-asr-06b", "Qwen3 ASR 0.6B", ModelSlot::Stt, "Qwen3-ASR-0.6B"),
+    ].into_iter().filter_map(|(id, name, slot, directory)| {
+        let directory = root.join(directory);
+        if !directory.is_dir() { return None; }
+        let path = directory.join("model.safetensors");
+        let error = validate_external(slot, &path).err().map(|error| error.to_string());
+        Some(LocalSpeechModel { id: id.into(), name: name.into(), slot, path, error, selected: false })
+    }).collect()
 }
 
 #[derive(Serialize)]
@@ -264,10 +297,15 @@ impl NativeDownloads {
                 selected: matches!(selections.get(&pack.slot), Some(Selection::Managed { id }) if id == &pack.id),
             });
         }
+        let mut local_speech = local_speech_models();
+        for model in &mut local_speech {
+            model.selected = matches!(selections.get(&model.slot), Some(Selection::External { path }) if path == &model.path);
+        }
         Ok(ModelOverview {
             ai_resolution: self.ai_overview(selections.get(&ModelSlot::Ai)),
             packs,
             selections: labels,
+            local_speech,
         })
     }
 
@@ -429,6 +467,10 @@ impl NativeDownloads {
 
     pub fn select(&self, id: &str) -> Result<()> {
         let _lock = storage::lock(&self.0.root)?;
+        if let Some(model) = local_speech_models().into_iter().find(|model| model.id == id) {
+            validate_external(model.slot, &model.path)?;
+            return self.save_selection(model.slot, Selection::External { path: model.path });
+        }
         let pack = self.pack(id)?;
         self.verify_pack(&pack, &AtomicBool::new(false))?;
         self.save_selection(pack.slot, Selection::Managed { id: pack.id })

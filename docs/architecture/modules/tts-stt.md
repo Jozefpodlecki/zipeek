@@ -4,6 +4,10 @@ The native `zipeek-tts-stt` service owns inference, audio validation, codecs and
 
 ## Runtime and transport
 
+All production AI executables use [persistent service logging](ai-service-logging.md). Speech also supplies request-correlated, debug-level signal diagnostics and [shared conservative loudness processing](speech-loudness.md), with configuration in cache identity.
+
+Production TTS and STT default to CUDA. Set `ZIPEEK_TTS_DEVICE=cpu` or `ZIPEEK_STT_DEVICE=cpu` before service startup to request CPU. CUDA initialization failures are errors, not silent CPU fallback.
+
 `cargo run -p zipeek-tts-stt` binds IPv4 loopback, default port 8799 (`ZIPEEK_SPEECH_PORT` accepts a nonzero u16). `main.rs` starts the HTTPS server and awaits Ctrl-C or service shutdown. The shared managed origin is `https://localhost:8799`. No public listener or automatic model download is implied.
 
 | Route | Method | Contract |
@@ -33,7 +37,7 @@ The neural model status machine distinguishes not installed, installed, loading,
 
 ## Zipeek-owned Qwen3-TTS acoustic-code and waveform inference
 
-The implementation contains a native Candle source path for Mandarin CustomVoice/Vivian speech synthesis. The Qwen3-TTS talker now runs a bounded sampled acoustic-code generation loop; the five-layer predictor emits 15 residual codebooks per frame, and the waveform decoder reconstructs all 16 quantizers, runs the published eight-layer sliding-window codec Transformer and causal convolutional upsampling/vocoder network. Its synthesis endpoint is designed to return 24 kHz mono PCM16 WAV, with the existing Opus response negotiation unchanged. No external neural TTS crate, system eSpeak dependency or additional Rust dependency is required by this neural code path. Existing eSpeak fallback remains separately available when model assets are absent.
+The implementation contains a native Candle source path for Mandarin CustomVoice speech synthesis. The Qwen3-TTS talker now runs a bounded sampled acoustic-code generation loop; the five-layer predictor emits 15 residual codebooks per frame, and the waveform decoder reconstructs all 16 quantizers, runs the published eight-layer sliding-window codec Transformer and causal convolutional upsampling/vocoder network. Its synthesis endpoint is designed to return 24 kHz mono PCM16 WAV, with the existing Opus response negotiation unchanged. No external neural TTS crate, system eSpeak dependency or additional Rust dependency is required by this neural code path. Existing eSpeak fallback remains separately available when model assets are absent.
 
 This is **unverified source**, not proven audio synthesis: Cargo/rustfmt and the local 1.8 GB Qwen3-TTS weights are not available in the authoring environment. `NEURAL_WAVEFORM_DECODER_READY` selects the implementation when local model assets exist, but asserts **architecture wiring**, not runtime readiness or quality. The ignored `neural_tts.rs` test must execute with downloaded model files and save a non-silent `target/speech-e2e/mandarin_qwen3_tts.wav` before claiming working TTS. The codec mapping and output must be checked numerically against the upstream tokenizer; an inference error must not be reported as success. Text input support remains limited to uninterrupted Mandarin Hanzi, not general-purpose segmentation or full Unicode tokenization. GPU memory, latency, caching and reference-speech accuracy are not accepted.
 
@@ -43,12 +47,12 @@ The shared client `SynthesisProfile` selects purpose, not language or text lengt
 
 | Profile | Temperature | Top-k | Top-p | Repetition penalty | Seed |
 | --- | --- | --- | --- | --- | --- |
-| Pronunciation | 0.4 | 20 | 0.9 | 1.05 | 659 |
+| Pronunciation | 0.65 | 25 | 0.90 | 1.05 | 659 |
 | Expressive | 0.9 | 50 | 1.0 | 1.05 | Entropy |
 
-These are experimental presets, not benchmarked optimal settings. The provider policy applies to both primary and residual acoustic code sampling. Fixed seeds improve reproducibility on the same runtime, not guaranteed bitwise parity across devices. Debug tracing records profile, policy and seed without logging input text. Existing duration and silence checks remain; non-finite decoded samples are rejected.
+These are experimental presets, not benchmarked optimal settings. The provider policy carries independent primary and residual acoustic code sampling parameters, with the same preset applied to both stages for each profile. Fixed seeds improve reproducibility on the same runtime, not guaranteed bitwise parity across devices. Debug tracing records policy and seed without logging input text. Existing duration and silence checks remain; non-finite decoded samples are rejected.
 
-Neural cache identity includes the profile and actual sampling policy, preventing old or cross-profile cache hits. Old files remain on disk; no destructive cache reset occurs. Expressive requests can reuse their cached first accepted generation; entropy applies on a cache miss. eSpeak pronunciation identity is unchanged.
+Neural cache identity includes the profile, effective speaker and actual sampling policy, preventing old or cross-profile cache hits. Old files remain on disk; no destructive cache reset occurs. Expressive requests can reuse their cached first accepted generation; entropy applies on a cache miss. eSpeak pronunciation identity is unchanged.
 
 Outstanding quality gates: compare both profiles with real checkpoints, including repeated 无色 and other short words, longer sentences, tone accuracy, extra vocalizations, EOS, latency and CPU/CUDA reproducibility. Add bounded retry and independent content verification only after defining rejection thresholds and resource admission; STT agreement alone does not prove pronunciation correctness. Existing application callers are not yet routed to expressive synthesis by context. No new UI preference is introduced.
 
@@ -77,3 +81,19 @@ Snapshot whole repositories using `hf download <repository> --local-dir <directo
 ## Acceptance
 
 Run locked speech client/server tests, including malformed requests, origin rejection, cache maintenance and bounded errors (`web.rs` tests). Execute actual licensed Qwen checkpoints, numerical frontend/codec parity checks, Mandarin transcription and synthesis fixtures, latency and peak VRAM measurements, shutdown/cancellation and Windows/CUDA acceptance. Verify browser permission and playback separately. No runtime acceptance is established by this documentation revision.
+
+### Native speaker selection (R906 WIP)
+
+Set `ZIPEEK_TTS_PRONUNCIATION_SPEAKER` and `ZIPEEK_TTS_EXPRESSIVE_SPEAKER` before starting the service (default `vivian`). Both synthesis endpoints accept `?speaker=serena` or another exact supported key: `vivian`, `serena`, `uncle_fu`, `dylan`, `eric`. The capabilities response reports checkpoint-derived keys and configured defaults. Explicit speaker overrides require neural synthesis. The focused `qwen_tts_probe` binary accepts a local case matrix and writes uncached WAV plus acoustic-code diagnostics into a new output directory. Model selection retains `ZIPEEK_QWEN_TTS_MODEL`; the 1.7B predictor projection is preserved. UI preferences, application cache propagation and instruction conditioning are not implemented; native compilation and inference remain pending.
+
+### Speaker language conditioning and onset investigation
+
+CustomVoice speaker conditioning resolves `spk_is_dialect` against the checkpoint language registry. Vivian, Serena and Uncle Fu use the Chinese token; Eric uses the checkpoint Sichuan token and Dylan its Beijing token. This follows the upstream Chinese-language speaker selection, rather than forcing every voice through the standard Chinese token. Use Vivian or Serena when standard Mandarin is required; speaker identity is not a guarantee of standard pronunciation. Missing or malformed speaker-language metadata rejects the configuration. Neural cache contract includes the speaker-language implementation revision, so earlier incorrectly conditioned clips are not reused; existing files are retained.
+
+`cargo run --release --locked -p zipeek-tts-stt --bin qwen_tts_probe -- MODEL_ROOT CASES.json NEW_OUTPUT_DIRECTORY` performs bounded local diagnostic synthesis without cache reads or writes. Each of at most sixteen JSON cases names `name`, `text`, `speaker`, `sampling` (`pronunciation` or `checkpoint`), optional `seed` and an optional diagnostic `language_token` override. Overrides are confined to the runner. Outputs retain text tokens, actual codec prefix, policy, seed, generated codebooks, duration, floating-point peak and clipping count beside the original WAV. No onset trimming or noise suppression is applied.
+
+The reported short-word cough-like onset is under investigation; corrected speaker conditioning alone is not evidence that it is resolved. The author of [Qwen issue 219](https://github.com/QwenLM/Qwen3-TTS/issues/219) subsequently withdrew the silence-code prefix workaround and attributed that report to MP3 encoder delay. Do not treat the initial report as a verified decoder fix or prepend guessed silence tokens. Compare identical generated codebooks across waveform decoders before attributing an onset to codec reconstruction.
+
+Focused local diagnostic evidence for the submitted short-word case: the 1.7B Eric baseline, seed 659, forced Chinese token and checkpoint sampling produced 55 frames / 4.40 seconds with peak 0.5373, matching the earlier reported duration and amplitude. Lower sampling alone produced 22 frames / 1.76 seconds; checkpoint-correct speaker conditioning with original sampling produced 13 frames / 1.04 seconds; both changes produced 16 frames / 1.28 seconds. These are one-word, one-seed observations, not a quality benchmark. Seven cases each ran on 1.7B and 0.6B; the 0.6B forced-Chinese Eric/lower-sampling case hit the existing repeated-code guard, while the other thirteen produced WAVs. Lower sampling is not universally sufficient.
+
+For three 1.7B cases, identical Rust-generated codebooks decoded through the upstream Python decoder and local checkpoint strictly matching all decoder weights. Installed Transformers required diagnostic-only decorator, rotary initializer and mask-keyword adapters; no packages or production decoder code changed. CPU FP32 reference versus CUDA Rust PCM correlations exceeded 0.9999996; the original baseline's first-600ms RMS was 0.0168788 versus 0.0168770. This strongly disfavors a Rust-only waveform reconstruction fault for that onset and points to conditioning/generated acoustics. It does not prove that a listener hears clean pronunciation, nor does it establish cross-device bitwise parity.

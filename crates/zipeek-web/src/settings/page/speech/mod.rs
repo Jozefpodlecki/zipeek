@@ -19,6 +19,7 @@ mod playback;
 mod provider;
 mod recorded_audio;
 mod state;
+mod voices;
 
 use cache::SpeechCache;
 use diagnostics::SpeechDiagnostics;

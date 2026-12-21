@@ -15,16 +15,20 @@ pub enum Operation {
 }
 
 #[derive(Clone, Default, PartialEq, Eq)]
+pub struct FormDraft {
+    pub text: String,
+    pub orthography: Option<OrthographyCode>,
+}
+
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct BankState {
     pub snapshot: Option<BankSnapshot>,
     pub operation: Option<Operation>,
     pub set_name: String,
-    pub text: String,
-    pub orthography: Option<OrthographyCode>,
-    pub alternate_text: String,
-    pub alternate_orthography: Option<OrthographyCode>,
+    pub forms: Vec<FormDraft>,
     pub context: String,
     pub review: Option<Review>,
+    pub editing: Option<Box<SentenceRecord>>,
     pub inspected: Option<String>,
     pub load_error: bool,
 }
@@ -35,8 +39,8 @@ impl BankState {
     }
 
     pub fn inspected_sentence(&self) -> Option<&SentenceRecord> {
-        let snapshot = self.snapshot.as_ref()?;
-        snapshot
+        self.snapshot
+            .as_ref()?
             .sentences
             .iter()
             .find(|sentence| Some(&sentence.id) == self.inspected.as_ref())
@@ -44,28 +48,53 @@ impl BankState {
 
     pub fn draft(&self) -> Option<SentenceDraft> {
         let profile = &self.snapshot.as_ref()?.writing_profile;
-        let primary_code = self.orthography.as_ref()?;
-        let primary = WrittenForm::new(
-            profile.language_code.clone(),
-            primary_code.clone(),
-            self.text.clone(),
-        )
-        .ok()?;
-        let mut forms = vec![primary];
-        if !self.alternate_text.is_empty() {
-            forms.push(
-                WrittenForm::new(
-                    profile.language_code.clone(),
-                    self.alternate_orthography.as_ref()?.clone(),
-                    self.alternate_text.clone(),
-                )
-                .ok()?,
-            );
-        }
-        if forms.iter().any(|form| !profile.admits(form)) {
+        if self.editing.as_ref().is_some_and(|sentence| {
+            sentence.draft.primary_form().language_code() != &profile.language_code
+        }) {
             return None;
         }
-        SentenceDraft::new(forms, Some(&self.context)).ok()
+        let forms = self
+            .forms
+            .iter()
+            .map(|form| {
+                WrittenForm::new(
+                    profile.language_code.clone(),
+                    form.orthography.clone()?,
+                    form.text.clone(),
+                )
+                .ok()
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let draft = SentenceDraft::new(forms, Some(&self.context)).ok()?;
+        profile.validate_draft(&draft).ok()?;
+        Some(draft)
+    }
+
+    fn replace_draft(&mut self, draft: &SentenceDraft) {
+        self.forms = draft
+            .forms()
+            .iter()
+            .map(|form| FormDraft {
+                text: form.text().to_owned(),
+                orthography: Some(form.orthography_code().clone()),
+            })
+            .collect();
+        self.context = draft.intended_meaning().unwrap_or_default().to_owned();
+        self.review = None;
+    }
+
+    fn clear_editor(&mut self) {
+        self.forms = vec![FormDraft {
+            text: String::new(),
+            orthography: self
+                .snapshot
+                .as_ref()
+                .and_then(|snapshot| snapshot.writing_profile.orthographies.first())
+                .map(|item| item.code.clone()),
+        }];
+        self.context.clear();
+        self.review = None;
+        self.editing = None;
     }
 
     pub fn save_content(&self) -> Option<SaveContent> {
@@ -74,23 +103,31 @@ impl BankState {
         }
         let target = self.snapshot.as_ref()?.selected_set()?;
         let draft = self.draft()?;
-        match self.review.as_ref()? {
+        let content = match self.review.as_ref()? {
             Review::Assessed(SentenceAssessment::Accepted(content))
                 if content.draft() == &draft =>
             {
-                Some(SaveContent::New(content.clone()))
+                content
             }
-            Review::Unassessed(content) if content.draft() == &draft => {
-                Some(SaveContent::New(content.clone()))
-            }
+            Review::Unassessed(content) if content.draft() == &draft => content,
             Review::Existing {
                 draft: assessed,
                 sentence,
-            } if assessed == &draft && !target.members.contains(&sentence.id) => {
-                Some(SaveContent::Existing(sentence.clone()))
+            } if assessed == &draft
+                && self.editing.is_none()
+                && !target.members.contains(&sentence.id) =>
+            {
+                return Some(SaveContent::Existing(sentence.clone()));
             }
-            _ => None,
-        }
+            _ => return None,
+        };
+        Some(match &self.editing {
+            Some(original) => SaveContent::Replacement {
+                original: original.clone(),
+                content: content.clone(),
+            },
+            None => SaveContent::New(content.clone()),
+        })
     }
 
     pub fn can_save(&self) -> bool {
@@ -102,13 +139,16 @@ pub enum Action {
     Begin(Operation),
     Loaded(BankSnapshot),
     SetName(String),
-    Text(String),
-    Orthography(OrthographyCode),
-    AlternateText(String),
-    AlternateOrthography(OrthographyCode),
+    FormText(usize, String),
+    FormOrthography(usize, OrthographyCode),
+    AddForm,
+    RemoveForm(usize),
+    MoveForm(usize, usize),
     Context(String),
     Assessed(Review),
     UseRevision,
+    Edit(String),
+    CancelEdit,
     Created,
     Saved,
     Inspect(String),
@@ -128,35 +168,35 @@ impl Reducible for BankState {
                 }
             }
             Action::Loaded(snapshot) => {
-                if next.orthography.as_ref().is_none_or(|code| {
-                    !snapshot
-                        .writing_profile
-                        .orthographies
-                        .iter()
-                        .any(|item| &item.code == code)
-                }) {
-                    next.orthography = snapshot
-                        .writing_profile
-                        .orthographies
-                        .first()
-                        .map(|item| item.code.clone());
+                if next
+                    .snapshot
+                    .as_ref()
+                    .is_some_and(|previous| previous.writing_profile != snapshot.writing_profile)
+                {
+                    next.review = None;
                 }
-                if next.alternate_orthography.as_ref().is_none_or(|code| {
-                    !snapshot
-                        .writing_profile
-                        .orthographies
-                        .iter()
-                        .any(|item| &item.code == code)
-                }) {
-                    next.alternate_orthography = snapshot
-                        .writing_profile
-                        .orthographies
-                        .iter()
-                        .find(|item| Some(&item.code) != next.orthography.as_ref())
-                        .map(|item| item.code.clone());
+                if next.forms.is_empty() {
+                    next.forms.push(FormDraft::default());
                 }
-                let previous = next.inspected.take();
-                next.inspected = previous
+                for form in &mut next.forms {
+                    if form.orthography.as_ref().is_none_or(|code| {
+                        !snapshot
+                            .writing_profile
+                            .orthographies
+                            .iter()
+                            .any(|item| &item.code == code)
+                    }) {
+                        form.orthography = snapshot
+                            .writing_profile
+                            .orthographies
+                            .first()
+                            .map(|item| item.code.clone());
+                        next.review = None;
+                    }
+                }
+                next.inspected = next
+                    .inspected
+                    .take()
                     .filter(|id| snapshot.sentences.iter().any(|sentence| &sentence.id == id))
                     .or_else(|| {
                         snapshot
@@ -169,20 +209,52 @@ impl Reducible for BankState {
                 next.load_error = false;
             }
             Action::SetName(value) if !next.busy() => next.set_name = value,
-            Action::Text(value) if !next.busy() => {
-                next.text = value;
+            Action::FormText(position, value) if !next.busy() => {
+                let Some(form) = next.forms.get_mut(position) else {
+                    return self;
+                };
+                form.text = value;
                 next.review = None;
             }
-            Action::Orthography(value) if !next.busy() => {
-                next.orthography = Some(value);
+            Action::FormOrthography(position, value) if !next.busy() => {
+                let Some(form) = next.forms.get_mut(position) else {
+                    return self;
+                };
+                form.orthography = Some(value);
                 next.review = None;
             }
-            Action::AlternateText(value) if !next.busy() => {
-                next.alternate_text = value;
+            Action::AddForm if !next.busy() => {
+                let orthography = next.snapshot.as_ref().and_then(|snapshot| {
+                    snapshot
+                        .writing_profile
+                        .orthographies
+                        .iter()
+                        .find(|item| {
+                            !next
+                                .forms
+                                .iter()
+                                .any(|form| form.orthography.as_ref() == Some(&item.code))
+                        })
+                        .or_else(|| snapshot.writing_profile.orthographies.first())
+                        .map(|item| item.code.clone())
+                });
+                next.forms.push(FormDraft {
+                    text: String::new(),
+                    orthography,
+                });
                 next.review = None;
             }
-            Action::AlternateOrthography(value) if !next.busy() => {
-                next.alternate_orthography = Some(value);
+            Action::RemoveForm(position)
+                if !next.busy() && next.forms.len() > 1 && position < next.forms.len() =>
+            {
+                next.forms.remove(position);
+                next.review = None;
+            }
+            Action::MoveForm(from, to)
+                if !next.busy() && from < next.forms.len() && to < next.forms.len() =>
+            {
+                let form = next.forms.remove(from);
+                next.forms.insert(to, form);
                 next.review = None;
             }
             Action::Context(value) if !next.busy() => {
@@ -197,20 +269,36 @@ impl Reducible for BankState {
                 if let Some(Review::Assessed(SentenceAssessment::NeedsCorrection {
                     suggested_revision,
                     ..
-                })) = &next.review
+                })) = next.review.take()
                 {
-                    next.text = suggested_revision.text().to_owned();
-                    next.alternate_text.clear();
-                    next.review = None;
+                    next.replace_draft(&suggested_revision);
                 }
             }
-            Action::Created => next.set_name.clear(),
-            Action::Saved => {
-                next.text.clear();
-                next.alternate_text.clear();
-                next.context.clear();
-                next.review = None;
+            Action::Edit(id) if !next.busy() => {
+                let Some(sentence) = next
+                    .snapshot
+                    .as_ref()
+                    .and_then(|snapshot| {
+                        snapshot.sentences.iter().find(|sentence| sentence.id == id)
+                    })
+                    .cloned()
+                else {
+                    return self;
+                };
+                if next.snapshot.as_ref().is_none_or(|snapshot| {
+                    snapshot
+                        .writing_profile
+                        .validate_draft(&sentence.draft)
+                        .is_err()
+                }) {
+                    return self;
+                }
+                next.replace_draft(&sentence.draft);
+                next.editing = Some(Box::new(sentence));
             }
+            Action::CancelEdit if !next.busy() => next.clear_editor(),
+            Action::Saved => next.clear_editor(),
+            Action::Created => next.set_name.clear(),
             Action::Inspect(id) if !next.busy() => next.inspected = Some(id),
             Action::Failed { load } => {
                 next.operation = None;

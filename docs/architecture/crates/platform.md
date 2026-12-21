@@ -68,7 +68,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-logging` — Executable tracing infrastructure
 
-**Owns:** Filter configuration, terminal/file sinks, rotation and exclusive per-run writer lifecycle.
+**Owns:** Filter configuration, terminal/file sinks, rotation and exclusive per-run writer lifecycle, shared user-local AI service log discovery and fourteen-file default retention. See [persistent AI diagnostics](../modules/ai-service-logging.md).
 
 **Does not own:** Domain policy, application event interpretation, secret exposure.
 
@@ -90,7 +90,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Does not own:** Tauri handles, command authorization, web state, learning policy or UI.
 
-**Platform and state:** Native only; owns child processes, provider state, transfer resources, multiplayer connections, database worker and refinement scheduler.
+**Platform and state:** Native only; owns child processes, provider state, transfer resources, multiplayer connections, database worker and refinement scheduler. Sidecars also own the atomic `ServiceStartupStore` and shared model-configured start operation; the Tauri host schedules optional background startup after composition. See [managed startup](../modules/tauri-managed-services.md#automatic-startup-preference).
 
 **Public consumer contract and placement:** Host supplies resolved paths and runtime handle; `database`, `refinement`, `remote-ai` and `lan-gateway` are explicit capabilities. The remote transport feature selects TLS infrastructure without local inference engines or managed processes; host activation and persistent paired credentials are not yet implemented. The independent gateway capability selects existing TLS, randomness, hashing and error dependencies for an in-memory per-device bearer credential registry; it does not start an HTTP server or enable local inference. Preserve native development asset fallback and debug-only refinement. Keep Tauri command and updater-plugin policy in app. The native database worker owns candidate validation and publishes connection state only after complete open/metadata validation. Native downloads and image client consume the AI model-resolution and image protocol libraries without activating their default local-inference capabilities. The standalone inference binaries retain their existing CUDA-enabled defaults; do not unify them into host-only build commands.
 

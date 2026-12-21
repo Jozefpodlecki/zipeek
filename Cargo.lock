@@ -13685,6 +13685,7 @@ dependencies = [
  "tracing-subscriber",
  "uuid 1.29.3",
  "zipeek-local-tls",
+ "zipeek-logging",
 ]
 
 [[package]]
@@ -13912,6 +13913,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "zipeek-local-tls",
+ "zipeek-logging",
  "zipeek-tts-stt-client",
 ]
 

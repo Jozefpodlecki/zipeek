@@ -1,5 +1,6 @@
 use super::controller::VOICE_SAMPLE;
 use super::feedback::*;
+use super::voices::LocalVoiceSettings;
 use zipeek_services::speech::SpeechError;
 use zipeek_application::speech::PronunciationSource;
 use yew::prelude::*;
@@ -19,6 +20,8 @@ pub struct SpeechPlaybackProps {
 #[function_component(SpeechPlayback)]
 pub fn speech_playback(props: &SpeechPlaybackProps) -> Html {
     html! {
+        <>
+        <LocalVoiceSettings />
         <div class="flex min-w-0 flex-col gap-4 rounded-xl border border-line p-4 sm:p-5">
             <p class={Typography::BodyMuted.class()}>
                 {"Pronunciation uses your preferred provider when it is available."}
@@ -56,5 +59,6 @@ pub fn speech_playback(props: &SpeechPlaybackProps) -> Html {
                 }
             </div>
         </div>
+        </>
     }
 }

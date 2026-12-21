@@ -4,6 +4,8 @@ Status: partial source implementation; acceptance pending.
 
 `material/analysis.rs` defines ordered generic pronunciations with form position, notation and optional variety, and translations with target language and natural/literal/intended kind. Shared Sentence Bank DDL, write plan and read projection carry these collections. `WrittenForm` writing-profile validation checks notation/variety admission at the service mutation boundary. The native generic assessment fixture exercises alternate forms and multilingual translations; execution is unverified. Mandarin/English remains the only registered provider capability.
 
+Shared mutation registry admission now validates the complete writing profile, optional pronunciations and framework/level ownership. Native requests repeat dictionary admission before writing. Empty requested pronunciation sets produce a null-only vocabulary pronunciation schema, without empty JSON Schema enums. External translation-language registry policy and ordered native/WASM runtime acceptance remain open.
+
 ## Dependencies
 
 02

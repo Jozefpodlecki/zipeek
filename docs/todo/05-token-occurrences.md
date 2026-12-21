@@ -4,6 +4,8 @@ Status: partial source implementation; acceptance pending.
 
 Core observations already carry form positions and checked Unicode scalar spans. Vocabulary observations optionally carry entry/sense references and dictionary fingerprint. Shared SQL stores and projects these fields; `dictionary/lexical_reference.rs` implements batched resolution and fingerprint/entry/sense ownership checks, with service mutation admission. Native fixtures cover alternate-form occurrences, ambiguous resolution and wrong fingerprint/sense ownership. The Mandarin adapter remains primary-form oriented.
 
+Occurrence resolution now stages the whole result before publishing it, preserving the input on an invalid/conflicting batch. Native mutation requests independently check fingerprint, entry and sense ownership. Mandarin admission validates every submitted written form, and all provider responses reject invented canonical lexical references. Form-owned evidence presentation and ordered corrections are implemented; stable rebuild reconciliation remains dependent on E5.
+
 ## Dependencies
 
 02, 04; coordinate E5 stable lexical identities

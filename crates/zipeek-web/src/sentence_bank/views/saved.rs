@@ -1,7 +1,7 @@
-use super::super::{bindings::*, controller::PAGE_SIZE, details::SentenceDetails, state::Action};
+use super::super::{bindings::*, controller::PAGE_SIZE, details::SentenceDetails, state::*};
 use super::BankViewProps;
 use yew::prelude::*;
-use zipeek_ui::{attributes::DataAttributes, button::Button, typography::Typography};
+use zipeek_ui::{attributes::DataAttributes, button::*, typography::Typography};
 
 #[function_component(SavedSentences)]
 pub fn saved_sentences(props: &BankViewProps) -> Html {
@@ -66,6 +66,7 @@ pub fn saved_sentences(props: &BankViewProps) -> Html {
             </div>
             <aside class="min-w-0 rounded-xl border border-line bg-surface p-3">
                 if let Some(sentence) = state.inspected_sentence() {
+                    <EditSentenceButton state={props.state.clone()} id={sentence.id.clone()} />
                     <SentenceDetails
                         draft={sentence.draft.clone()}
                         assessment={sentence.assessment.clone()}
@@ -78,5 +79,31 @@ pub fn saved_sentences(props: &BankViewProps) -> Html {
                 }
             </aside>
         </section>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct EditSentenceButtonProps {
+    state: UseReducerHandle<BankState>,
+    id: String,
+}
+
+#[function_component(EditSentenceButton)]
+fn edit_sentence_button(props: &EditSentenceButtonProps) -> Html {
+    let registered = props.state.snapshot.as_ref().is_some_and(|snapshot| {
+        snapshot.sentences.iter().find(|sentence| sentence.id == props.id)
+            .is_some_and(|sentence| snapshot.writing_profile.validate_draft(&sentence.draft).is_ok())
+    });
+    let on_edit = {
+        let state = props.state.clone();
+        let id = props.id.clone();
+        Callback::from(move |_: MouseEvent| state.dispatch(Action::Edit(id.clone())))
+    };
+    html! {
+        <Button disabled={props.state.busy() || props.state.load_error || !registered} on_click={on_edit}
+            variant={ButtonVariant::CompactOutline}
+            data={DataAttributes::default().with("data-sentence-bank-edit", props.id.clone())}>
+            {"Edit sentence"}
+        </Button>
     }
 }

@@ -1,9 +1,14 @@
-use crate::acoustic_analysis::measure_stt_pcm;
-use zipeek_tts_stt_client::SynthesisProfile;
+use crate::acoustic_analysis::{measure_stt_pcm, trace_wav};
 use crate::audio_codec::decode_for_stt;
+use crate::audio_processing::SpeechLoudness;
 use crate::candle_stt::tensor::pcm_to_qwen_audio_input;
 use crate::candle_stt::weights::probe_qwen_asr_checkpoint;
+use crate::candle_tts::qwen::{
+    config::{CustomVoiceConfig, Speaker},
+    sampling::SynthesisPolicy,
+};
 use std::error::Error as StdError;
+use zipeek_tts_stt_client::SynthesisProfile;
 use zipeek_tts_stt_client::acoustic_protocol::AcousticMeasurements;
 use zipeek_tts_stt_client::cache_protocol::CacheAction;
 use zipeek_tts_stt_client::cache_protocol::{CachePage, CachePageRequest, CacheStatus};
@@ -17,10 +22,16 @@ use crate::audio_codec::InputFormat;
 use crate::candle_stt::tensor::QwenAudioInput;
 use crate::candle_tts::qwen::NEURAL_WAVEFORM_DECODER_READY;
 
-use crate::{candle_stt::{
+use crate::{
+    candle_stt::{
         QwenAsrAssets,
         frontend::{self, FrontendError},
-    }, candle_tts::{KokoroAssets, waveform}, runtime::models::QwenTtsAssets, speech_workers::*, tts_cache::*};
+    },
+    candle_tts::{KokoroAssets, waveform},
+    runtime::models::QwenTtsAssets,
+    speech_workers::*,
+    tts_cache::*,
+};
 
 use std::{
     fmt, io,
@@ -28,7 +39,7 @@ use std::{
     process::Stdio,
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::Duration,
 };
@@ -43,6 +54,15 @@ pub const MAX_TEXT_BYTES: usize = 4096;
 pub const MAX_AUDIO_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_AUDIO_SAMPLES: usize = 16_000 * 30;
 const MAX_WAV_BYTES: usize = 16 * 1024 * 1024;
+
+fn next_synthesis_request_id() -> String {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    format!(
+        "{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    )
+}
 
 #[derive(Debug)]
 pub enum SpeechError {
@@ -118,11 +138,17 @@ impl Drop for CancelOnDrop {
 
 #[derive(Clone)]
 pub struct Speech {
+    loudness: SpeechLoudness,
+    available_speakers: Vec<Speaker>,
+    pronunciation_speaker: Speaker,
+    expressive_speaker: Speaker,
     espeak: PathBuf,
     espeak_data: PathBuf,
     candle_stt_model: PathBuf,
     candle_tts_model: PathBuf,
     qwen_tts_model: PathBuf,
+    tts_device: ComputeDevice,
+    stt_device: ComputeDevice,
     synthesis: Arc<Semaphore>,
     recognition: Arc<Semaphore>,
     acoustic_analysis: Arc<Semaphore>,
@@ -133,6 +159,21 @@ pub struct Speech {
 
 impl Speech {
     pub fn new() -> io::Result<Self> {
+        let loudness = SpeechLoudness::from_env()?;
+        let read_speaker = |name: &str| -> io::Result<Speaker> {
+            match var(name) {
+                Ok(value) => Speaker::parse(&value).ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        format!("invalid {name}: {value}"),
+                    )
+                }),
+                Err(std::env::VarError::NotPresent) => Ok(Speaker::Vivian),
+                Err(error) => Err(io::Error::new(io::ErrorKind::InvalidInput, error)),
+            }
+        };
+        let pronunciation_speaker = read_speaker("ZIPEEK_TTS_PRONUNCIATION_SPEAKER")?;
+        let expressive_speaker = read_speaker("ZIPEEK_TTS_EXPRESSIVE_SPEAKER")?;
         let resources = current_exe()?
             .parent()
             .unwrap_or(Path::new("."))
@@ -162,7 +203,7 @@ impl Speech {
             .map(PathBuf::from)
             .unwrap_or_else(|| speech_models.join("Kokoro-82M-v1.1-zh/kokoro-v1_1-zh.pth"));
         let tts_device = read_device("ZIPEEK_TTS_DEVICE", "cuda")?;
-        let stt_device = read_device("ZIPEEK_STT_DEVICE", "cpu")?;
+        let stt_device = read_device("ZIPEEK_STT_DEVICE", "cuda")?;
         let cache = TtsCache::from_env(&qwen_tts_model, tts_device, &espeak, &espeak_data)?;
         let mut speech = Self::build(
             espeak,
@@ -173,7 +214,26 @@ impl Speech {
             tts_device,
             stt_device,
         );
+        if !speech.available_speakers.is_empty()
+            && [pronunciation_speaker, expressive_speaker]
+                .iter()
+                .any(|speaker| !speech.available_speakers.contains(speaker))
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "configured speaker missing from checkpoint",
+            ));
+        }
         speech.tts_cache = Arc::new(cache);
+        speech.pronunciation_speaker = pronunciation_speaker;
+        speech.expressive_speaker = expressive_speaker;
+        speech.loudness = loudness;
+        tracing::info!(
+            ?loudness,
+            tts_device = tts_device.as_str(),
+            stt_device = stt_device.as_str(),
+            "speech processing configured"
+        );
         Ok(speech)
     }
 
@@ -210,6 +270,16 @@ impl Speech {
         let stt_installed = QwenAsrAssets::from_checkpoint(&candle_stt_model)
             .validate()
             .is_ok();
+        let available_speakers = CustomVoiceConfig::from_directory(
+            &QwenTtsAssets::from_checkpoint(&qwen_tts_model).root,
+        )
+        .map(|config| {
+            Speaker::ALL
+                .into_iter()
+                .filter(|speaker| config.speaker_tokens.contains_key(speaker.key()))
+                .collect()
+        })
+        .unwrap_or_default();
         let tts_worker = TtsWorker::start(
             qwen_tts_model
                 .parent()
@@ -220,11 +290,17 @@ impl Speech {
         );
         let stt_worker = SttWorker::start(candle_stt_model.clone(), stt_device, stt_installed);
         Self {
+            loudness: SpeechLoudness::default(),
+            available_speakers,
+            pronunciation_speaker: Speaker::Vivian,
+            expressive_speaker: Speaker::Vivian,
             espeak,
             espeak_data,
             candle_stt_model,
             qwen_tts_model,
             candle_tts_model,
+            tts_device,
+            stt_device,
             synthesis: Arc::new(Semaphore::new(1)),
             recognition: Arc::new(Semaphore::new(1)),
             acoustic_analysis: Arc::new(Semaphore::new(1)),
@@ -273,6 +349,17 @@ impl Speech {
 
     pub fn neural_stt_engine_loaded(&self) -> bool {
         self.stt_worker.status() == EngineStatus::Ready
+    }
+
+    pub fn model_diagnostics(&self) -> String {
+        let clean = |path: &Path| path.to_string_lossy().replace(['\r', '\n'], " ");
+        format!(
+            "tts_checkpoint={}\nstt_checkpoint={}\ntts_device={}\nstt_device={}\n",
+            clean(&self.qwen_tts_model),
+            clean(&self.candle_stt_model),
+            self.tts_device.as_str(),
+            self.stt_device.as_str()
+        )
     }
 
     pub fn neural_tts_status(&self) -> &'static str {
@@ -333,11 +420,49 @@ impl Speech {
     }
 
     pub async fn synthesize(&self, text: &str) -> Result<Vec<u8>, SpeechError> {
-        self.synthesize_with_profile(text, SynthesisProfile::Pronunciation).await
+        self.synthesize_with_profile(text, SynthesisProfile::Pronunciation)
+            .await
     }
 
-    pub async fn synthesize_with_profile(&self, text: &str, profile: SynthesisProfile) -> Result<Vec<u8>, SpeechError> {
+    pub async fn synthesize_with_profile(
+        &self,
+        text: &str,
+        profile: SynthesisProfile,
+    ) -> Result<Vec<u8>, SpeechError> {
+        self.synthesize_with_speaker(text, profile, None).await
+    }
+
+    pub fn available_speakers(&self) -> &[Speaker] {
+        &self.available_speakers
+    }
+
+    pub fn default_speaker(&self, profile: SynthesisProfile) -> Speaker {
+        match profile {
+            SynthesisProfile::Pronunciation => self.pronunciation_speaker,
+            SynthesisProfile::Expressive => self.expressive_speaker,
+        }
+    }
+
+    pub async fn synthesize_with_speaker(
+        &self,
+        text: &str,
+        profile: SynthesisProfile,
+        speaker: Option<Speaker>,
+    ) -> Result<Vec<u8>, SpeechError> {
+        self.synthesize_request(text, profile, speaker, false).await
+    }
+
+    #[tracing::instrument(skip_all, fields(request_id = next_synthesis_request_id(), ?profile, bypass_cache, cache_key = tracing::field::Empty, backend = tracing::field::Empty))]
+    pub async fn synthesize_request(
+        &self,
+        text: &str,
+        profile: SynthesisProfile,
+        speaker: Option<Speaker>,
+        bypass_cache: bool,
+    ) -> Result<Vec<u8>, SpeechError> {
         validate_text(text)?;
+        let mut policy = SynthesisPolicy::for_profile(profile);
+        policy.speaker = speaker.unwrap_or_else(|| self.default_speaker(profile));
         if !self.synthesis_available() && !self.qwen_tts_checkpoint_present() {
             return Err(SpeechError::Unavailable(
                 "Qwen3-TTS checkpoint or eSpeak NG backend is unavailable",
@@ -350,14 +475,47 @@ impl Speech {
             Backend::Espeak
         };
         if !neural && profile == SynthesisProfile::Expressive {
-            return Err(SpeechError::Unavailable("Expressive synthesis requires the neural backend"));
+            return Err(SpeechError::Unavailable(
+                "Expressive synthesis requires the neural backend",
+            ));
         }
-        let cache_key = self.tts_cache.key_with_profile(backend, text, profile);
+        if neural && !self.available_speakers.contains(&policy.speaker) {
+            return Err(SpeechError::Invalid("speaker missing from checkpoint"));
+        }
+        if !neural && speaker.is_some() {
+            return Err(SpeechError::Unavailable(
+                "Speaker selection requires the neural backend",
+            ));
+        }
+        let cache_key = self
+            .tts_cache
+            .key_with_policy(backend, text, profile, policy)
+            .with_processing(&self.loudness.cache_identity());
+        tracing::Span::current().record("cache_key", cache_key.digest());
+        tracing::Span::current().record("backend", cache_key.backend_label());
+        let model = if neural {
+            &self.qwen_tts_model
+        } else {
+            &self.espeak
+        };
+        tracing::info!(
+            model = %model.display(),
+            speaker = policy.speaker.key(),
+            language = "zh-CN",
+            persistent = cache_key.persistent(),
+            "speech synthesis requested"
+        );
         let request = self.tts_cache.guard(&cache_key).await?;
-        if let Some(cached) = self.tts_cache.get(&request, &cache_key).await {
-            if neural { validate_neural_duration(text, &cached)?; }
-            return Ok(cached);
+        if !bypass_cache {
+            if let Some(cached) = self.tts_cache.get(&request, &cache_key).await {
+                if neural {
+                    validate_neural_duration(text, &cached)?;
+                }
+                trace_wav("cache_response", &cached);
+                return Ok(cached);
+            }
         }
+        tracing::debug!(bypass_cache, "speech synthesis cache miss or bypass");
         let permit = self
             .synthesis
             .clone()
@@ -368,14 +526,23 @@ impl Speech {
             let cancellation_guard = CancelOnDrop(Arc::clone(&cancelled));
             let result = tokio::time::timeout(
                 Duration::from_secs(180),
-                self.tts_worker.generate_with_profile(text.to_owned(), profile, cancelled, permit),
+                self.tts_worker.generate_with_policy(
+                    text.to_owned(),
+                    policy,
+                    self.loudness,
+                    cancelled,
+                    permit,
+                ),
             )
             .await
             .map_err(|_| SpeechError::Timeout("Qwen3-TTS inference timed out"))?;
             drop(cancellation_guard);
             if let Ok(ref wav) = result {
+                trace_wav("uncached_response", wav);
                 validate_neural_duration(text, wav)?;
-                self.tts_cache.insert(&request, &cache_key, wav).await;
+                if !bypass_cache {
+                    self.tts_cache.insert(&request, &cache_key, wav).await;
+                }
             }
             return result;
         }
@@ -423,7 +590,10 @@ impl Speech {
         .await;
         match result {
             Ok(Ok(output)) => {
-                self.tts_cache.insert(&request, &cache_key, &output).await;
+                let output = self.loudness.process_wav(output)?;
+                if !bypass_cache {
+                    self.tts_cache.insert(&request, &cache_key, &output).await;
+                }
                 Ok(output)
             }
             Ok(Err(error)) => {
@@ -439,11 +609,20 @@ impl Speech {
         }
     }
 
+    #[tracing::instrument(skip_all, fields(request_id = next_synthesis_request_id(), cache_key = digest))]
     pub async fn cached_tts_audio(&self, digest: &str) -> Result<Option<Vec<u8>>, SpeechError> {
-        self.tts_cache.cached_audio(digest).await
+        let result = self.tts_cache.cached_audio(digest).await?;
+        if let Some(wav) = &result {
+            trace_wav("cached_playback_response", wav);
+        }
+        tracing::debug!(cache_hit = result.is_some(), "cached playback requested");
+        Ok(result)
     }
 
-    pub async fn tts_cache_page(&self, request: CachePageRequest) -> Result<CachePage, SpeechError> {
+    pub async fn tts_cache_page(
+        &self,
+        request: CachePageRequest,
+    ) -> Result<CachePage, SpeechError> {
         self.tts_cache.page(request).await
     }
 
@@ -589,21 +768,33 @@ pub fn synthesis_duration_ms(wav: &[u8]) -> Option<u64> {
         return None;
     }
     let rate = u32::from_le_bytes(wav[24..28].try_into().ok()?);
-    if !(8_000..=96_000).contains(&rate) { return None; }
+    if !(8_000..=96_000).contains(&rate) {
+        return None;
+    }
     Some((wav.len() as u64 - 44) * 1000 / (2 * u64::from(rate)))
 }
 
 pub fn excessive_neural_duration(text: &str, duration_ms: u64) -> bool {
-    let characters = text.chars().filter(|character| !character.is_whitespace()).count();
+    let characters = text
+        .chars()
+        .filter(|character| !character.is_whitespace())
+        .count();
     (1..=4).contains(&characters) && duration_ms > 8_000
 }
 
 fn validate_neural_duration(text: &str, wav: &[u8]) -> Result<(), SpeechError> {
-    let duration_ms = synthesis_duration_ms(wav)
-        .ok_or_else(|| SpeechError::Codec("Qwen generated audio without a valid duration".into()))?;
+    let duration_ms = synthesis_duration_ms(wav).ok_or_else(|| {
+        SpeechError::Codec("Qwen generated audio without a valid duration".into())
+    })?;
     if excessive_neural_duration(text, duration_ms) {
-        tracing::warn!(duration_ms, characters = text.chars().count(), "Qwen TTS rejected excessive short-text duration");
-        return Err(SpeechError::Inference(format!("Qwen generated {duration_ms} ms of audio for a short input; maximum is 8000 ms")));
+        tracing::warn!(
+            duration_ms,
+            characters = text.chars().count(),
+            "Qwen TTS rejected excessive short-text duration"
+        );
+        return Err(SpeechError::Inference(format!(
+            "Qwen generated {duration_ms} ms of audio for a short input; maximum is 8000 ms"
+        )));
     }
     Ok(())
 }

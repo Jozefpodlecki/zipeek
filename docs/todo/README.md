@@ -5,7 +5,7 @@ Ten actionable work packages, not a history. Read the owning specifications and 
 - [Pronunciation and translations](03-pronunciation-translations.md)
 - [Proficiency and assessment provenance](04-proficiency-assessment.md)
 - [Occurrence-based lexical and grammar annotations](05-token-occurrences.md)
-- [Language-aware AI and plugin boundary](06-ai-language-capabilities.md)
+- [Language-aware AI, plugin boundary and persistent AI service diagnostics](06-ai-language-capabilities.md)
 - [Sentence Bank and Practice presentation](07-sentence-bank-ui.md)
 - [Personal storage integrity and acceptance](08-storage-acceptance.md)
 - [Canonical lexical identities (E5-A1)](09-lexical-identities-e5.md)

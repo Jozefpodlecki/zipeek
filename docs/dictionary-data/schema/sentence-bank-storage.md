@@ -19,3 +19,9 @@ Current DDL authority: `crates/zipeek-db/src/sentence_bank/schema.sql`. The owni
 Separate sequences allocate sentence and set IDs starting at one. Positions are nonnegative; spans require end greater than start. Vocabulary constraints require an entry when a sense exists and pair entry presence with fingerprint presence. The DDL does not declare foreign keys; cross-row ownership, exact text matching, registry admission and revision fencing require repository/domain enforcement. Do not interpret a CHECK constraint as proof of those higher-level guarantees.
 
 The packaged dictionary remains separate. No schema change is proposed by this description. Transaction rollback, concurrent writes, OPFS durability and deletion integrity remain acceptance gates in the [active queue](../../todo/README.md).
+
+## Mutation and presentation admission
+
+`SentenceBankMutation::validate_registry` shares writing-profile, pronunciation and proficiency admission. The browser service performs this check before personal mutation; native request handling independently calls `admit_sentence_change` against the installed dictionary and checks fingerprint-scoped lexical ownership before writing. The low-level personal repository retains structural/revision validation and shared transaction plans; it does not own the packaged dictionary.
+
+The editor supports ordered form lists and existing sentence replacement. Replacement preserves sentence identity and origin, assesses the next revision and checks the original revision during mutation. Changing form order requires reassessment rather than moving old spans. Provider corrections preserve the full supplied form list and require reassessment. Read-only details group pronunciation, vocabulary and grammar with the owning form. These source changes do not establish browser/native runtime acceptance.

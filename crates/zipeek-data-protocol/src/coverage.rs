@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::*;
 
@@ -54,6 +54,62 @@ fn entry_sources(entry: &LexicalEntry) -> impl Iterator<Item = &SourceReference>
 }
 
 type SourceKey = (SourceSnapshotId, SourceRecordId);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CategoryAssignmentDiagnosticKind {
+    Uncategorized,
+    AncestorCoassignment { ancestor: CategoryId, descendant: CategoryId },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CategoryAssignmentDiagnostic {
+    pub entry_id: LexicalEntryId,
+    pub sense_id: SenseId,
+    pub kind: CategoryAssignmentDiagnosticKind,
+    pub reviewed_entry: bool,
+    pub source_records: Vec<(SourceSnapshotId, SourceRecordId)>,
+}
+
+pub fn audit_category_assignments(
+    dictionary: &Dictionary,
+) -> Result<Vec<CategoryAssignmentDiagnostic>, ValidationError> {
+    validate_dictionary(dictionary)?;
+    let parents = dictionary.categories.iter()
+        .map(|category| (category.id, category.parent_id)).collect::<BTreeMap<_, _>>();
+    let mut diagnostics = Vec::new();
+    for entry in &dictionary.entries {
+        for sense in &entry.senses {
+            let source_records = entry.sources.iter().chain(&sense.sources)
+                .map(|source| (source.snapshot_id, source.record_id))
+                .collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>();
+            let finding = |kind| CategoryAssignmentDiagnostic {
+                entry_id: entry.id,
+                sense_id: sense.id,
+                kind,
+                reviewed_entry: entry.review_status == ReviewStatus::Reviewed,
+                source_records: source_records.clone(),
+            };
+            let assigned = sense.category_ids.iter().copied().collect::<BTreeSet<_>>();
+            if assigned.is_empty() {
+                diagnostics.push(finding(CategoryAssignmentDiagnosticKind::Uncategorized));
+            }
+            for descendant in &assigned {
+                let mut parent = parents.get(descendant).copied().flatten();
+                while let Some(ancestor) = parent {
+                    if assigned.contains(&ancestor) {
+                        diagnostics.push(finding(CategoryAssignmentDiagnosticKind::AncestorCoassignment {
+                            ancestor,
+                            descendant: *descendant,
+                        }));
+                    }
+                    parent = parents.get(&ancestor).copied().flatten();
+                }
+            }
+        }
+    }
+    diagnostics.sort_by_key(|item| (item.entry_id, item.sense_id, item.kind));
+    Ok(diagnostics)
+}
 
 fn check_record(
     sources: &HashMap<SourceSnapshotId, SourceCoverage>,

@@ -1,6 +1,7 @@
 mod editor;
 mod saved;
 mod sidebar;
+mod written_forms;
 
 use super::{bindings::Command, state::BankState};
 use yew::prelude::*;

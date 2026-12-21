@@ -44,6 +44,31 @@ pub fn model_slot_view(props: &ModelSlotProps) -> Html {
                         <p class="break-all text-sm" title={selection.clone()}>{model_filename(selection)}</p>
                     }
                 }
+                if models.local_speech.iter().any(|model| model.slot == slot) {
+                    <h4 class={Typography::SmallHeading.class()}>{"Detected local models"}</h4>
+                    {for models.local_speech.iter().filter(|model| model.slot == slot).map(|model| {
+                        let act = props.act.clone();
+                        let id = model.id.clone();
+                        let select = Callback::from(move |_| act.emit(MaintenanceAction::SelectModel(id.clone())));
+                        html! {
+                            <article class="space-y-2 rounded-lg border border-line p-3" data-local-model={model.id.clone()}>
+                                <div class="flex items-center gap-2">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-medium">{&model.name}</p>
+                                        <p class={Typography::Caption.class()}>{if model.error.is_some() { "Invalid local files" } else if model.selected { "Configured for next service start" } else { "Detected locally" }}</p>
+                                        <p class="break-all text-xs text-muted">{&model.path}</p>
+                                    </div>
+                                    <IconButton variant={ButtonVariant::CompactIconOutline} on_click={select}
+                                        disabled={props.busy || model.selected || model.error.is_some()}
+                                        title="Select for next service start" label="Select local model" icon={IconData::LUCIDE_CHECK} />
+                                </div>
+                                if let Some(error) = &model.error {
+                                    <p role="alert" class="text-sm">{error}</p>
+                                }
+                            </article>
+                        }
+                    })}
+                }
                 <div class="flex items-center justify-between gap-2">
                     <h4 class={Typography::SmallHeading.class()}>{"Available models"}</h4>
                     <IconButton variant={ButtonVariant::CompactIconOutline} on_click={on_choose.clone()} disabled={props.busy}

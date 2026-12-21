@@ -1,5 +1,37 @@
 # Current state
 
+R918 WIP: desktop Settings → Services → Managed services now includes an opt-in startup switch, persisted outside personal learning data. Enabled startup schedules AI, image and speech independently through the same model-configured start operation as manual controls. Native host and full WASM compilation, all 31 native service tests, and the focused Chrome desktop-bridge preference scenario pass. Packaged/model-backed startup acceptance remains open. TODO-06 remains partial because its language-plugin/language-pair requirements and acceptance are incomplete; no task was removed.
+
+R917 WIP: shared default JSON file logging for speech, AI and image executables; correlated speech boundary measurements and configurable conservative loudness processing, with processing-specific cache identities. The reported Eric clip is PCM-identical to fresh 0.6B synthesis; upstream same-codebook decoding reproduces its quiet level. Seventy requested speaker/checkpoint cases produced sixty-nine outputs and one repeated-code rejection. Originals retained; default processing adds up to 6 dB without clipping. Fixed FLAC nominal-block metadata; cached and uncached production speech responses are byte-identical across restart. Listening, packaged Tauri and remaining service acceptance are open; see TODO-06 and the root handoff.
+
+R916 WIP: Matching uses a seeded straight-edge polygon mesh, shared UI geometry/wrapper and centroid-based content placement. Existing exercise logic, audio and content retained. Rust compilation, browser visual/interaction acceptance, Docs generation and native unpack pending.
+
+Persistent AI diagnostics remain tracked in [TODO-06](../todo/06-ai-language-capabilities.md#cross-service-task-persistent-ai-service-diagnostics). All three release services compile and create separate default logs concurrently across restarts. Shared initializer tests, AI contract tests and speech/image HTTPS lifecycle checks pass. Loaded AI runtime is blocked by the absence of a configured/discoverable GGUF checkpoint; packaged Tauri and listening acceptance remain open. Existing thirteen task files, ten indexed, are preserved; no unrelated task was removed or fabricated.
+
+TTS onset investigation: corrected Eric/Dylan checkpoint language conditioning and neural cache identity; retained approved pronunciation sampling. Uncached 1.7B baseline reproduced the reported 4.40-second onset case; same-codebook upstream decoder comparison closely matched Rust output. Fourteen focused cases produced thirteen WAVs and one repeated-code guard rejection. Perceptual and broader pronunciation acceptance remain open. Five approved provisional-policy packages are paused behind this user-prioritized investigation.
+
+R914 WIP sets Qwen Pronunciation temperature to 0.65, top-k to 25 and top-p to 0.90 for both stages. Seed 659 and repetition penalty 1.05 remain fixed. New requests bypass earlier pronunciation cache entries. Expressive is unchanged. Rust tests, build, Docs generation, native unpack and listening checks remain pending.
+
+R913 WIP: production STT startup defaults to CUDA, matching TTS. Explicit ZIPEEK_STT_DEVICE=cpu remains supported. CUDA initialization errors remain explicit; automatic CPU fallback and actual-device telemetry are not implemented. Explicit-path test constructor retains CPU STT. Compilation, runtime acceptance, Docs generation and native unpack acceptance deferred; inherited task queue unchanged. No dependencies or data changes.
+
+R912 WIP: moved local voice preferences and uncached editable previews to Playback using shared zipeek-ui SelectField, TextField, Button and IconButton. Automatically queries capabilities on entry; retains saved choices while loading. Diagnostics uses compact engine cards and distinguishes configured devices and default speakers. STT CPU is the explicit startup default; ZIPEEK_STT_DEVICE=cuda overrides it. Device-selection UI, actual device verification, fallback reporting, collapsible details and runtime acceptance remain pending. No dependencies or data changes.
+
+R911 WIP: completed Matching tiles use recessed theme surfaces, subdued pair tints and muted labels; browser visual acceptance pending.
+
+R910 WIP: capability-driven voice selectors in speech diagnostics, browser-local profile preferences, speaker overrides through HTTPS/native IPC and uncached tests for both profiles. Automatic refresh after restart, general expressive callers and runtime acceptance pending.
+
+R909 WIP: explicit apply/restart speech command and UI; preflight validation, owned shutdown and endpoint readiness checks. Rollback, inference draining, cross-command fencing and loaded-model acceptance pending.
+
+R908 WIP: repository Qwen checkpoint discovery and persistent local selection; controlled restart, rollback and inference acceptance outstanding.
+
+R907 partial WIP: forward-compatible speech capabilities, configured checkpoint/device and engine/speaker diagnostics, uncached pronunciation test, explicit eSpeak profile identity and FLAC profile tag. Model catalogue/discovery, general last-request telemetry and runtime acceptance remain open.
+
+Remaining-TODO source batch: shared/native Sentence Bank registry and reference admission, product-composed assessment capabilities, ordered form editing and form-owned evidence presentation; stricter Practice catalogue contracts and deterministic assignment review diagnostics. E5-A1 direct ownership inventory documented. No DDL, dependency or personal data changes. Compilation-only verification requested; runtime acceptance, sentence ZDF methodology, E5 settlement and Practice cache/exposure decisions remain open.
+
+R906 partial WIP: restored native five-speaker selection, startup defaults, request overrides, checkpoint discovery, independent sampling and speaker-aware service cache; retained R905 projection. UI, instruction conditioning and acceptance outstanding.
+
+R905 partial WIP: native CustomVoice configuration accepts 2048-wide talker with 1024-wide predictor; residual embeddings retain talker width and predictor inputs use checkpoint projection. Existing model environment override retained. Instruction conditioning, speaker preferences, UI and runtime acceptance outstanding.
+
 R901 WIP: Pronunciation now prepares a seeded selected-vocabulary prompt with a local synthesized reference. Fixed/endless hosts, compact live microphone feedback, local recorded-audio transcript checking and unscored continuation share the regular session lifecycle. Removed the generic Catalogue presets panel while retaining typed defaults and saved configurations. Catalogue regeneration and native/WASM/browser acceptance pending.
 
 R900 WIP: generated speech persistence saves recovery WAV before compression and publishes FLAC without write-time verification; normal disk playback uses a dedicated decoder and can reuse recovery audio. Removed redundant filename prefix while preserving existing digests, added native folder opener and compact paginated memory/disk inspector. New protocol requires coordinated service and host rebuild. Actual Qwen codec reproduction and runtime acceptance pending.
@@ -38,7 +70,7 @@ Compiler editorial metadata synchronized with the 700-category catalogue; static
 - **Handwriting:** W8/W9 acceptance and remaining extraction pending.
 - **Taxonomy:** 700 definitions, 66 roots, routine expansion closed. Assignment coverage and overlap audit remain open. Run `db-compile`, regenerate and install dictionary; physical schema version remains 1.
 
-- **Refinement diagnostics:** approved compact main header with aggregate queue totals, retaining worker/report controls; task 11, not yet implemented. Also queued primary-source-first evidence admission, duplicate lookup/provenance prevention, category retrieval investigation and transport timeout versus session deadline diagnostics.
+- **Refinement diagnostics:** compact main header with aggregate queue totals and retained worker/report controls implemented; WASM compilation passed. Task 11 visual and interaction acceptance remains open. Also queued primary-source-first evidence admission, duplicate lookup/provenance prevention, category retrieval investigation and transport timeout versus session deadline diagnostics.
 
 Detailed next work: [active implementation queue](../todo/README.md).
 

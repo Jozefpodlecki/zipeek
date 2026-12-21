@@ -1,4 +1,6 @@
 use crate::speech::MAX_AUDIO_SAMPLES;
+mod waveform;
+pub use waveform::{WaveformMeasurements, measure_waveform, trace_wav, trace_waveform};
 use zipeek_tts_stt_client::acoustic_protocol::*;
 
 const SAMPLE_RATE: usize = 16_000;

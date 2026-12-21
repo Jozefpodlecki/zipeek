@@ -173,9 +173,39 @@ impl DictionaryWritingProfile {
         {
             return Err("Invalid dictionary writing registry");
         }
+        if !valid_registry_entries(&self.notations) || !valid_registry_entries(&self.varieties) {
+            return Err("Invalid dictionary pronunciation registry");
+        }
+        let mut frameworks = BTreeSet::new();
+        if self.proficiency_frameworks.iter().any(|framework| {
+            framework.label.trim().is_empty()
+                || !frameworks.insert(&framework.code)
+                || !valid_registry_entries(&framework.levels)
+        }) {
+            return Err("Invalid dictionary proficiency registry");
+        }
         Ok(())
     }
+
+    pub fn validate_draft(&self, draft: &super::SentenceDraft) -> Result<(), &'static str> {
+        self.validate()?;
+        if draft.forms().iter().any(|form| !self.admits(form)) {
+            return Err("Written form is not in the installed dictionary registry");
+        }
+        Ok(())
+    }
+
+    pub fn validate_assessment(
+        &self,
+        draft: &super::SentenceDraft,
+        assessment: &super::LinguisticAssessment,
+    ) -> Result<(), String> {
+        self.validate_draft(draft)?;
+        assessment.validate(draft).map_err(|error| format!("{error:?}"))?;
+        self.validate_analysis(&assessment.analysis).map_err(str::to_owned)
+    }
     pub fn validate_analysis(&self, analysis: &super::SentenceAnalysis) -> Result<(), &'static str> {
+        self.validate()?;
         let check = |value: &super::Transcription| {
             self.notations.iter().any(|item| item.code == value.notation_code)
                 && value.variety_code.as_ref().is_none_or(|code| self.varieties.iter().any(|item| &item.code == code))
@@ -195,6 +225,11 @@ impl DictionaryWritingProfile {
                 .iter()
                 .any(|item| &item.code == form.orthography_code())
     }
+}
+
+fn valid_registry_entries<T: Ord>(entries: &[RegistryEntry<T>]) -> bool {
+    let mut codes = BTreeSet::new();
+    entries.iter().all(|entry| !entry.label.trim().is_empty() && codes.insert(&entry.code))
 }
 
 #[cfg(test)]

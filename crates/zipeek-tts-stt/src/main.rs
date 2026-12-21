@@ -1,17 +1,22 @@
 use std::error::Error as StdError;
 use std::io::Error as IoError;
 use tokio::net::TcpListener;
+use zipeek_logging::{AiService, init_service};
 use zipeek_tts_stt::{server::SpeechServer, speech::Speech, web};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn StdError>> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .try_init()
-        .map_err(IoError::other)?;
+    let _logging = init_service(AiService::Speech, "info").map_err(IoError::other)?;
+    tracing::info!(service = AiService::Speech.name(), "AI service starting");
+    let result = run().await;
+    if let Err(error) = &result {
+        tracing::error!(%error, "speech service failed");
+    }
+    tracing::info!(success = result.is_ok(), "speech service stopped");
+    result
+}
+
+async fn run() -> Result<(), Box<dyn StdError>> {
     let listener = TcpListener::bind(web::bind_address()?).await?;
     let speech = Speech::new()?;
     let server = SpeechServer::start(listener, speech).await?;
@@ -20,6 +25,7 @@ async fn main() -> Result<(), Box<dyn StdError>> {
         result = tokio::signal::ctrl_c() => result?,
         _ = server.wait_for_shutdown() => {},
     }
+    tracing::info!("speech service shutting down");
     server.shutdown().await?;
     Ok(())
 }

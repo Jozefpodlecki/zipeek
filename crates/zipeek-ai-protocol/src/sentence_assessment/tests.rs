@@ -11,7 +11,7 @@ fn accepted() -> Value { serde_json::from_str(r#"{"forms": [{"language_code": "c
 fn accepted_content_is_bound_to_exact_forms_context_revision_and_actual_provenance() {
     let draft = draft(); let registry = registry();
     let provenance = ModelProvenance { provider: "http://fixture/v1".into(), model: "fixture-model".into() };
-    let request = prepare(&draft, &registry, Revision::new(7).unwrap(), Some(provenance.clone())).unwrap();
+    let request = MANDARIN_ENGLISH.prepare(&draft, &registry, Revision::new(7).unwrap(), Some(provenance.clone())).unwrap();
     let SentenceAssessment::Accepted(content) = parse(&accepted().to_string(), &request).unwrap() else { panic!("expected accepted") };
     assert_eq!(content.draft(), &draft);
     let assessment = content.assessment().unwrap();
@@ -26,7 +26,7 @@ fn accepted_content_is_bound_to_exact_forms_context_revision_and_actual_provenan
 
 #[test]
 fn validates_occurrences_registry_pairs_and_requested_capabilities() {
-    let draft = draft(); let registry = registry(); let request = prepare(&draft, &registry, Revision::INITIAL, None).unwrap();
+    let draft = draft(); let registry = registry(); let request = MANDARIN_ENGLISH.prepare(&draft, &registry, Revision::INITIAL, None).unwrap();
     for (path, value) in [
         ("surface",json!("wrong")), ("form",json!(4)), ("notation",json!("unknown")),
         ("level",json!("10")), ("translation",json!("fra")), ("explanation",json!("fra")),
@@ -46,7 +46,7 @@ fn validates_occurrences_registry_pairs_and_requested_capabilities() {
 
 #[test]
 fn optional_collections_are_not_filled_with_placeholders() {
-    let draft = draft(); let registry = registry(); let request = prepare(&draft, &registry, Revision::INITIAL, None).unwrap();
+    let draft = draft(); let registry = registry(); let request = MANDARIN_ENGLISH.prepare(&draft, &registry, Revision::INITIAL, None).unwrap();
     let mut response = accepted();
     for field in ["pronunciations", "translations", "proficiency", "vocabulary", "grammar"] { response["analysis"][field] = json!([]); }
     let SentenceAssessment::Accepted(content) = parse(&response.to_string(), &request).unwrap() else { panic!("expected accepted") };
@@ -64,12 +64,12 @@ fn generic_validation_accepts_non_mandarin_without_claiming_ai_capability() {
     for field in ["pronunciations", "translations", "proficiency", "vocabulary", "grammar"] { response[field] = json!([]); }
     let analysis: SentenceAnalysis = serde_json::from_value(response).unwrap();
     assert!(analysis.validate(draft.forms()).is_ok());
-    assert!(matches!(prepare(&draft, &registry(), Revision::INITIAL, None), Err(AssessmentError::UnsupportedLanguage)));
+    assert!(matches!(MANDARIN_ENGLISH.prepare(&draft, &registry(), Revision::INITIAL, None), Err(AssessmentError::UnsupportedLanguage)));
 }
 
 #[test]
 fn correction_is_a_new_draft_and_does_not_bypass_linguistic_admission() {
-    let draft = draft(); let registry = registry(); let request = prepare(&draft, &registry, Revision::INITIAL, None).unwrap();
+    let draft = draft(); let registry = registry(); let request = MANDARIN_ENGLISH.prepare(&draft, &registry, Revision::INITIAL, None).unwrap();
     let mut response = accepted(); response["verdict"] = json!("needs_correction"); response["analysis"] = Value::Null;
     let mut revised = draft.clone();
     let text = format!("{}\u{4e86}", draft.text());
@@ -87,7 +87,7 @@ fn missing_duplicate_registration_and_unsupported_languages_are_explicit() {
     let registrations = [MANDARIN_ENGLISH, MANDARIN_ENGLISH];
     assert!(matches!(AssessmentRegistry::new(&registrations).select(&draft, &english, &english), Err(AssessmentError::AmbiguousCapability)));
     let request_registry = registry();
-    let request = prepare(&draft, &request_registry, Revision::INITIAL, None).unwrap();
+    let request = MANDARIN_ENGLISH.prepare(&draft, &request_registry, Revision::INITIAL, None).unwrap();
     let messages = messages(&request).unwrap();
     let data: Value = serde_json::from_str(messages[1]["content"].as_str().unwrap()).unwrap();
     assert_eq!(data["forms"], accepted()["forms"]);

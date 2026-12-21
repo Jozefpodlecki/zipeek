@@ -20,7 +20,15 @@ pub struct SpeechReply {
 }
 
 pub async fn request(operation: String, bytes: Vec<u8>) -> Result<SpeechReply, SpeechError> {
-    let operation = SpeechOperation::parse(&operation)?;
+    let (name, speaker) = operation.split_once(':').map_or((operation.as_str(), None), |(name, speaker)| (name, Some(speaker)));
+    let operation = SpeechOperation::parse(name)?;
+    let path = if let Some(speaker) = speaker {
+        if !matches!(operation, SpeechOperation::Tts | SpeechOperation::TtsTest | SpeechOperation::TtsExpressive | SpeechOperation::TtsExpressiveTest)
+            || speaker.is_empty() || speaker.len() > 64 || !speaker.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_') {
+            return Err(SpeechError::UnsupportedOperation);
+        }
+        format!("{}?speaker={speaker}", operation.path())
+    } else { operation.path().to_owned() };
     if bytes.len() > operation.max_input_bytes() {
         return Err(SpeechError::PayloadTooLarge);
     }
@@ -30,7 +38,7 @@ pub async fn request(operation: String, bytes: Vec<u8>) -> Result<SpeechReply, S
             SPEECH,
             HttpRequest {
                 method: operation.method(),
-                path: operation.path(),
+                path: &path,
                 content_type: operation.request_content_type(),
                 payload: &bytes,
                 extra_headers: &[],

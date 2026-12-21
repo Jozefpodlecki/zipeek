@@ -95,7 +95,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-image-server` — Local image inference service
 
-**Owns:** Backend configuration, inference jobs, image protocol and validated stored image IDs.
+**Owns:** Backend configuration, inference jobs, image protocol and validated stored image IDs. The executable uses shared [persistent AI diagnostics](../modules/ai-service-logging.md); UUID-correlated job events exclude prompts and generated image content.
 
 **Does not own:** Tauri commands, application image policy, native process supervision.
 
@@ -103,7 +103,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Public consumer contract and placement:** Native client owns service calls; services/web handle application integration.
 
-**Manifest-declared workspace dependencies:** `zipeek-local-tls` (dependencies; features: native).
+**Manifest-declared workspace dependencies:** `zipeek-local-tls` (dependencies; features: native); `zipeek-logging` (dependencies).
 
 **Exact manifest feature declarations:** `fixtures` = (empty); `default` = `local-inference`; `local-inference` = `dep:candle-core`, `dep:candle-nn`, `dep:candle-transformers`, `dep:candle-kernels`, `dep:tokenizers`.
 
@@ -122,7 +122,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Public consumer contract and placement:** Client protocol belongs to tts-stt-client; native owns sidecar lifecycle.
 
-**Manifest-declared workspace dependencies:** `zipeek-local-tls` (dependencies; features: native); `zipeek-tts-stt-client` (dependencies); `zipeek-local-tls` (dev-dependencies; features: fixtures).
+**Manifest-declared workspace dependencies:** `zipeek-local-tls` (dependencies; features: native); `zipeek-logging` (dependencies); `zipeek-tts-stt-client` (dependencies); `zipeek-local-tls` (dev-dependencies; features: fixtures).
 
 **Exact manifest feature declarations:** No explicit feature table.
 

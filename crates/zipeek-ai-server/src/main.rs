@@ -9,6 +9,7 @@ use zipeek_local_tls::{ServerTls, service::ServiceKind};
 use std::{io, net::SocketAddr, sync::Arc};
 
 use zipeek_ai_server::{AiServer, local_model::*};
+use zipeek_logging::{AiService, init_service};
 
 fn bind_address(args: impl IntoIterator<Item = String>) -> IoResult<SocketAddr> {
     let mut args = args.into_iter();
@@ -34,11 +35,14 @@ fn bind_address(args: impl IntoIterator<Item = String>) -> IoResult<SocketAddr> 
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn StdError>> {
-    let _logging = zipeek_logging::init("warn,zipeek_ai_server=info").map_err(IoError::other)?;
+    let _logging =
+        init_service(AiService::Language, "warn,zipeek_ai_server=info").map_err(IoError::other)?;
+    tracing::info!(service = AiService::Language.name(), "AI service starting");
     let result = run().await;
     if let Err(error) = &result {
         tracing::error!(%error, "AI server failed");
     }
+    tracing::info!(success = result.is_ok(), "AI server stopped");
     result
 }
 
@@ -51,18 +55,22 @@ async fn run() -> Result<(), Box<dyn StdError>> {
     let listener = tls.listener(TcpListener::bind(address).await?)?;
     tracing::info!(%address, "AI HTTPS server listening");
     let control = server.control();
-    axum::serve(listener, server.router_with_control(ServiceKind::Ai.is_managed_address(address)))
-        .with_graceful_shutdown(async move {
-            tokio::select! {
-                _ = control.wait_for_shutdown() => {},
-                result = tokio::signal::ctrl_c() => {
-                    if let Err(error) = result {
-                        tracing::error!(%error, "AI server shutdown signal failed");
-                    }
-                },
-            }
-        })
-        .await?;
+    axum::serve(
+        listener,
+        server.router_with_control(ServiceKind::Ai.is_managed_address(address)),
+    )
+    .with_graceful_shutdown(async move {
+        tokio::select! {
+            _ = control.wait_for_shutdown() => {},
+            result = tokio::signal::ctrl_c() => {
+                if let Err(error) = result {
+                    tracing::error!(%error, "AI server shutdown signal failed");
+                }
+            },
+        }
+        tracing::info!("AI server shutting down");
+    })
+    .await?;
     Ok(())
 }
 

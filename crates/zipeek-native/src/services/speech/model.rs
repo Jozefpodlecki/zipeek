@@ -4,6 +4,9 @@ use crate::services::native_http::Method;
 pub(super) enum SpeechOperation {
     Capabilities,
     Tts,
+    TtsTest,
+    TtsExpressive,
+    TtsExpressiveTest,
     Stt,
     Analyze,
     TtsCache,
@@ -17,6 +20,9 @@ impl SpeechOperation {
         match value {
             "capabilities" => Ok(Self::Capabilities),
             "tts" => Ok(Self::Tts),
+            "tts-test" => Ok(Self::TtsTest),
+            "tts-expressive" => Ok(Self::TtsExpressive),
+            "tts-expressive-test" => Ok(Self::TtsExpressiveTest),
             "stt" => Ok(Self::Stt),
             "analyze" => Ok(Self::Analyze),
             "tts-cache" => Ok(Self::TtsCache),
@@ -30,7 +36,7 @@ impl SpeechOperation {
     pub fn method(&self) -> Method {
         match self {
             Self::Capabilities | Self::TtsCacheDirectory => Method::Get,
-            Self::Tts | Self::Stt | Self::Analyze | Self::TtsCache | Self::TtsCacheAudio | Self::TtsCachePage => Method::Post,
+            Self::Tts | Self::TtsTest | Self::TtsExpressive | Self::TtsExpressiveTest | Self::Stt | Self::Analyze | Self::TtsCache | Self::TtsCacheAudio | Self::TtsCachePage => Method::Post,
         }
     }
 
@@ -38,6 +44,9 @@ impl SpeechOperation {
         match self {
             Self::Capabilities => "/v1/capabilities",
             Self::Tts => "/v1/tts",
+            Self::TtsTest => "/v1/tts/test",
+            Self::TtsExpressive => "/v1/tts/expressive",
+            Self::TtsExpressiveTest => "/v1/tts/expressive/test",
             Self::Stt => "/v1/stt",
             Self::Analyze => "/v1/acoustic-analysis",
             Self::TtsCache => "/v1/tts-cache",
@@ -50,7 +59,7 @@ impl SpeechOperation {
     pub fn request_content_type(&self) -> &'static str {
         match self {
             Self::Capabilities | Self::TtsCacheDirectory => "text/plain",
-            Self::Tts => "text/plain; charset=utf-8",
+            Self::Tts | Self::TtsTest | Self::TtsExpressive | Self::TtsExpressiveTest => "text/plain; charset=utf-8",
             Self::Stt | Self::Analyze => "audio/wav",
             Self::TtsCache | Self::TtsCacheAudio | Self::TtsCachePage => "application/octet-stream",
         }
@@ -58,7 +67,7 @@ impl SpeechOperation {
 
     pub fn response_content_type(&self) -> &'static str {
         match self {
-            Self::Tts | Self::TtsCacheAudio => "audio/wav",
+            Self::Tts | Self::TtsTest | Self::TtsExpressive | Self::TtsExpressiveTest | Self::TtsCacheAudio => "audio/wav",
             Self::Capabilities | Self::Stt | Self::TtsCacheDirectory => "text/plain",
             Self::Analyze | Self::TtsCache | Self::TtsCachePage => "application/octet-stream",
         }
@@ -67,7 +76,7 @@ impl SpeechOperation {
     pub fn max_input_bytes(&self) -> usize {
         match self {
             Self::Capabilities | Self::TtsCacheDirectory => 0,
-            Self::Tts => 4096,
+            Self::Tts | Self::TtsTest | Self::TtsExpressive | Self::TtsExpressiveTest => 4096,
             Self::Stt | Self::Analyze => 960_044,
             Self::TtsCache => 32,
             Self::TtsCacheAudio => 64,
@@ -78,7 +87,7 @@ impl SpeechOperation {
     pub fn max_response_bytes(&self) -> usize {
         match self {
             Self::Capabilities | Self::Stt => 4096,
-            Self::Tts | Self::TtsCacheAudio => 8 * 1024 * 1024,
+            Self::Tts | Self::TtsTest | Self::TtsExpressive | Self::TtsExpressiveTest | Self::TtsCacheAudio => 8 * 1024 * 1024,
             Self::Analyze => 16_384,
             Self::TtsCache | Self::TtsCachePage => 65_536,
             Self::TtsCacheDirectory => 8192,
@@ -86,7 +95,7 @@ impl SpeechOperation {
     }
 
     pub fn audio_response(&self) -> bool {
-        matches!(self, Self::Tts | Self::TtsCacheAudio)
+        matches!(self, Self::Tts | Self::TtsTest | Self::TtsExpressive | Self::TtsExpressiveTest | Self::TtsCacheAudio)
     }
 }
 

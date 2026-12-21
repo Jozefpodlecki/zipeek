@@ -10,6 +10,7 @@ impl SentenceLanguageCapability for Mandarin {
     fn request<'a>(&self, draft: &'a SentenceDraft, registry: &'a DictionaryWritingProfile, revision: Revision, provenance: Option<ModelProvenance>) -> Result<SentenceAssessmentRequest<'a>, AssessmentError> {
         let explanation_language = "eng".parse().map_err(|_| AssessmentError::InvalidDraft)?;
         Ok(SentenceAssessmentRequest {
+            capability: &Mandarin,
             draft, registry, sentence_revision: revision, explanation_language,
             translation_languages: vec!["eng".parse().map_err(|_| AssessmentError::InvalidDraft)?],
             pronunciation_notations: registry.notations.iter().filter(|item| item.code.as_str() == "pinyin").map(|item| item.code.clone()).collect(),
@@ -19,7 +20,12 @@ impl SentenceLanguageCapability for Mandarin {
         })
     }
     fn admit(&self, draft: &SentenceDraft) -> Result<(), AssessmentError> {
-        SentenceDraft::new_mandarin(draft.text(), draft.intended_meaning()).map_err(|_| AssessmentError::InvalidDraft)?;
+        for form in draft.forms() {
+            if form.language_code().as_str() != self.language_code() {
+                return Err(AssessmentError::UnsupportedLanguage);
+            }
+            SentenceDraft::new_mandarin(form.text(), draft.intended_meaning()).map_err(|_| AssessmentError::InvalidDraft)?;
+        }
         Ok(())
     }
     fn messages(&self, request: &SentenceAssessmentRequest<'_>) -> Vec<Value> {

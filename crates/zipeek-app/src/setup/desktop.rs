@@ -1,5 +1,5 @@
+use crate::{service_startup, updates::NativeUpdates};
 use std::{error::Error as StdError, io::Error as IoError};
-use crate::updates::NativeUpdates;
 use tauri::path::BaseDirectory;
 use tauri::{App, Manager};
 use zipeek_native::downloads::NativeDownloads;
@@ -10,10 +10,11 @@ use std::path::PathBuf;
 use zipeek_native::database::*;
 use zipeek_native::multiplayer::NativeMultiplayer;
 use zipeek_native::services::{
-    NativeServices, ai::NativeAi, image::NativeImage, speech::NativeSpeech,
+    NativeServices, ServiceStartupStore, ai::NativeAi, image::NativeImage, speech::NativeSpeech,
 };
 
 pub(super) fn setup(app: &mut App, data_root: PathBuf) -> Result<(), Box<dyn StdError>> {
+    let startup_store = ServiceStartupStore::new(&data_root);
     app.manage(NativeDownloads::new(data_root.clone())?);
     app.manage(NativeUpdates::new(app.handle()));
     app.manage(NativeServices::new(data_root.join("services")));
@@ -25,15 +26,24 @@ pub(super) fn setup(app: &mut App, data_root: PathBuf) -> Result<(), Box<dyn Std
     app.manage(resource_store);
     app.manage(NativeDatabase::new(DatabasePaths {
         dictionary: DictionarySource::Desktop {
-            resource: paths.resolve("dictionary/hanzi.duckdb", BaseDirectory::Resource).ok(),
+            resource: paths
+                .resolve("dictionary/hanzi.duckdb", BaseDirectory::Resource)
+                .ok(),
             staged: staged.join("dictionary/hanzi.duckdb"),
         },
         personal: Some(data_root.join("zipeek-personal.duckdb")),
         fts: FtsProvider::SignedExtension {
-            resource: paths.resolve("extensions/fts.duckdb_extension", BaseDirectory::Resource).ok(),
-            development_fallback: cfg!(debug_assertions).then(|| staged.join("extensions/fts.duckdb_extension")),
+            resource: paths
+                .resolve("extensions/fts.duckdb_extension", BaseDirectory::Resource)
+                .ok(),
+            development_fallback: cfg!(debug_assertions)
+                .then(|| staged.join("extensions/fts.duckdb_extension")),
         },
-        access: if cfg!(debug_assertions) { DictionaryAccess::DevelopmentWritable } else { DictionaryAccess::ReadOnly },
+        access: if cfg!(debug_assertions) {
+            DictionaryAccess::DevelopmentWritable
+        } else {
+            DictionaryAccess::ReadOnly
+        },
         resources,
         diagnostics_directory: data_root.join("logs").join("duckdb"),
         temporary_directory: None,
@@ -54,5 +64,6 @@ pub(super) fn setup(app: &mut App, data_root: PathBuf) -> Result<(), Box<dyn Std
     }
     app.manage(NativeImage::new());
     app.manage(NativeSpeech::new());
+    service_startup::initialize(app, startup_store);
     Ok(())
 }

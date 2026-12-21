@@ -45,7 +45,7 @@ A running desktop app can lock bundled sidecars during native compilation. An is
 
 ## Native Qwen3-TTS synthesis acceptance
 
-The real `/v1/tts` endpoint prefers the local Qwen3-TTS-12Hz-0.6B-CustomVoice model under `models/speech/` over eSpeak, while preserving eSpeak as an optional fallback when the neural checkpoint is absent. This pathway executes the talker, code predictor and neural codec decoder to produce PCM WAV, not test-tone audio. `ZIPEEK_QWEN_TTS_MODEL` overrides the checkpoint path, and `ZIPEEK_TTS_DEVICE` selects `cuda` (default) or `cpu` in the current Candle-native build; `ZIPEEK_STT_DEVICE` defaults to `cpu`. Do not mistake asset preflight for successful inference.
+The real `/v1/tts` endpoint prefers the local Qwen3-TTS-12Hz-0.6B-CustomVoice model under `models/speech/` over eSpeak, while preserving eSpeak as an optional fallback when the neural checkpoint is absent. This pathway executes the talker, code predictor and neural codec decoder to produce PCM WAV, not test-tone audio. `ZIPEEK_QWEN_TTS_MODEL` overrides the checkpoint path, and `ZIPEEK_TTS_DEVICE` selects `cuda` (default) or `cpu` in the current Candle-native build; `ZIPEEK_STT_DEVICE` defaults to `cuda`; set it to `cpu` for explicit CPU inference. Do not mistake asset preflight for successful inference.
 
 The new dependency requires lockfile resolution and review before accepted use. After that, run:
 

@@ -49,6 +49,7 @@ pub fn use_bank_commands(
                 .cloned();
             let set_name = state.set_name.clone();
             let draft = state.draft();
+            let editing = state.editing.clone();
             let Some(ticket) = requests.try_begin() else {
                 return;
             };
@@ -76,7 +77,7 @@ pub fn use_bank_commands(
                         Err(error) => Err(error),
                     },
                     Command::Assess => match draft {
-                        Some(draft) => controller.assess(draft).await.map(Action::Assessed),
+                        Some(draft) => controller.assess(draft, editing.as_deref()).await.map(Action::Assessed),
                         None => Err(BankError::InvalidDraft(
                             "Choose valid registered written forms".into(),
                         )),

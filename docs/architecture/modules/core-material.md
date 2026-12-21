@@ -17,7 +17,7 @@ The portable domain contract is exported by `crates/zipeek-core/src/material/mod
 
 Analysis limits in `SentenceAnalysis::validate`: rationale 600 scalars; vocabulary 256 rows; grammar 128; alternatives 16; notes, features and nuance 32 each. Translation, transcription and annotation text limits are 4,000 scalars; vocabulary meaning and grammar explanation 1,000; grammar pattern 120. The meaningful-text check rejects blank and control-containing values.
 
-`DictionaryWritingProfile::admits` checks language and registered orthography. `validate_analysis` checks registered notation, variety and framework/level pairs. The profile's own `validate` checks nonblank language metadata and nonempty, uniquely coded, labelled orthographies; it is not exhaustive registry validation.
+`DictionaryWritingProfile::admits` checks language and registered orthography. `validate_analysis` checks registered notation, variety and framework/level pairs. The profile's `validate` checks nonblank language metadata, nonempty uniquely coded labelled orthographies, and unique labelled notation, variety, framework and framework-owned level registries. `validate_draft` admits all written forms; `validate_assessment` combines structural evidence and registry ownership checks without dictionary execution.
 
 ## Assessment lifecycle boundary
 

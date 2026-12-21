@@ -1,3 +1,5 @@
+use crate::acoustic_analysis::trace_waveform;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WaveformError {
     InvalidSampleRate,
@@ -20,6 +22,7 @@ pub fn encode_mono_pcm16_wav(samples: &[f32], sample_rate: u32) -> Result<Vec<u8
         return Err(WaveformError::TooLong);
     }
     let data_size = samples.len() * 2;
+    trace_waveform("pcm_conversion_input", samples, sample_rate);
     let mut wav = Vec::with_capacity(44 + data_size);
     wav.extend_from_slice(b"RIFF");
     wav.extend_from_slice(&((36 + data_size) as u32).to_le_bytes());

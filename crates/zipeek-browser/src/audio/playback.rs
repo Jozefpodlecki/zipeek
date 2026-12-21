@@ -28,6 +28,12 @@ impl PlaybackMedia {
     pub fn new(blob: &Blob) -> Result<Self, JsValue> {
         let url = ObjectUrl::from_blob(blob)?;
         let audio = HtmlAudioElement::new_with_src(url.as_str())?;
+        web_sys::console::debug_1(&JsValue::from_str(&format!(
+            r#"{{"event":"audio_playback_created","volume":{},"muted":{},"playback_rate":{}}}"#,
+            audio.volume(),
+            audio.muted(),
+            audio.playback_rate(),
+        )));
         Ok(Self {
             audio,
             _url: url,

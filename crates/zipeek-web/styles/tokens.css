@@ -40,8 +40,8 @@
     --color-brand-action: var(--brand-action);
     --color-brand-hover: var(--brand-hover);
     --color-card-tint: var(--card-tint);
-    --color-pair-surface: color-mix(in srgb, var(--matching-pair-color, var(--accent)) 15%, var(--surface));
-    --color-pair-border: color-mix(in srgb, var(--matching-pair-color, var(--accent)) 55%, var(--border));
+    --color-pair-surface: color-mix(in srgb, var(--matching-pair-color, var(--accent)) 8%, var(--pair-rest-surface));
+    --color-pair-border: color-mix(in srgb, var(--matching-pair-color, var(--accent)) 24%, var(--border));
     --color-practice-correct: var(--practice-correct);
     --color-practice-incorrect: var(--practice-incorrect);
     --color-practice-partial: var(--practice-partial);
@@ -221,13 +221,17 @@
 :root[data-theme-preset="maple"] { --province-map-fill: #e8bfc4; --province-map-stroke: #9a4b60; }
 :root.dark[data-theme-preset="maple"] { --province-map-fill: #71404e; --province-map-stroke: #e7a3a9; }
 
+/* Completed pairs recede relative to raised interactive tiles in either mode. */
+:root { --pair-rest-surface: color-mix(in srgb, var(--raised) 65%, var(--border)); }
+:root.dark { --pair-rest-surface: color-mix(in srgb, var(--surface) 75%, var(--canvas)); }
+
 /* Categorical colours follow the active theme accent and mode. */
 :root {
     --categorical-1: var(--accent);
     --categorical-2: var(--feedback-success);
     --categorical-3: var(--feedback-warning);
     --categorical-4: var(--matching-mismatch);
-    --categorical-5: var(--feedback-danger);
+    --categorical-5: color-mix(in srgb, var(--accent) 35%, var(--text-secondary));
     --categorical-6: color-mix(in srgb, var(--accent) 50%, var(--feedback-success));
     --categorical-7: color-mix(in srgb, var(--accent) 50%, var(--feedback-warning));
 }

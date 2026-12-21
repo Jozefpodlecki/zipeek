@@ -1,5 +1,6 @@
+use crate::audio_processing::SpeechLoudness;
+use crate::candle_tts::qwen::sampling::SynthesisPolicy;
 use mpsc::error::TrySendError;
-use zipeek_tts_stt_client::SynthesisProfile;
 use std::thread::Builder;
 use std::{
     path::PathBuf,
@@ -9,6 +10,7 @@ use std::{
     },
     time::Instant,
 };
+use zipeek_tts_stt_client::SynthesisProfile;
 
 use tokio::sync::{OwnedSemaphorePermit, mpsc, oneshot};
 
@@ -113,8 +115,11 @@ enum TtsRequest {
     Shutdown(oneshot::Sender<()>),
     Warm(oneshot::Sender<Result<(), SpeechError>>),
     Generate {
+        processing: SpeechLoudness,
+        span: tracing::Span,
+        queued_at: Instant,
         text: String,
-        profile: SynthesisProfile,
+        policy: SynthesisPolicy,
         cancelled: Arc<AtomicBool>,
         permit: OwnedSemaphorePermit,
         reply: oneshot::Sender<Result<Vec<u8>, SpeechError>>,
@@ -189,12 +194,21 @@ impl TtsWorker {
                             let _ = reply.send(result);
                         }
                         TtsRequest::Generate {
+                            processing,
+                            span,
+                            queued_at,
                             text,
-                            profile,
+                            policy,
                             cancelled,
                             permit: _permit,
                             reply,
                         } => {
+                            let _span = span.enter();
+                            tracing::debug!(
+                                queue_seconds = queued_at.elapsed().as_secs_f64(),
+                                device = device.as_str(),
+                                "TTS worker processing request"
+                            );
                             let started = !cancelled.load(Ordering::Relaxed);
                             let result = if !started {
                                 Err(SpeechError::Cancelled)
@@ -203,7 +217,13 @@ impl TtsWorker {
                                     engine
                                         .as_mut()
                                         .unwrap()
-                                        .synthesize_with_profile(&text, profile, &cancelled, |_| {})
+                                        .synthesize_with_processing(
+                                            &text,
+                                            policy,
+                                            Some(processing),
+                                            &cancelled,
+                                            |_| {},
+                                        )
                                         .map_err(|error| {
                                             if cancelled.load(Ordering::Relaxed) {
                                                 SpeechError::Cancelled
@@ -276,21 +296,32 @@ impl TtsWorker {
         cancelled: Arc<AtomicBool>,
         permit: OwnedSemaphorePermit,
     ) -> Result<Vec<u8>, SpeechError> {
-        self.generate_with_profile(text, SynthesisProfile::Pronunciation, cancelled, permit).await
+        self.generate_with_policy(
+            text,
+            SynthesisPolicy::for_profile(SynthesisProfile::Pronunciation),
+            SpeechLoudness::default(),
+            cancelled,
+            permit,
+        )
+        .await
     }
 
-    pub async fn generate_with_profile(
+    pub async fn generate_with_policy(
         &self,
         text: String,
-        profile: SynthesisProfile,
+        policy: SynthesisPolicy,
+        processing: SpeechLoudness,
         cancelled: Arc<AtomicBool>,
         permit: OwnedSemaphorePermit,
     ) -> Result<Vec<u8>, SpeechError> {
         let (reply, receiver) = oneshot::channel();
         self.sender
             .try_send(TtsRequest::Generate {
+                processing,
+                span: tracing::Span::current(),
+                queued_at: Instant::now(),
                 text,
-                profile,
+                policy,
                 cancelled,
                 permit,
                 reply,

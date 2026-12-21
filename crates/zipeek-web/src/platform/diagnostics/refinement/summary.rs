@@ -1,5 +1,5 @@
 use super::job_state::*;
-use yew::{Html, Properties, function_component, html};
+use yew::prelude::*;
 use zipeek_db::refinement::*;
 use zipeek_ui::progress::*;
 
@@ -7,8 +7,13 @@ use zipeek_ui::progress::*;
 pub struct Props {
     pub queue: Option<QueueStatus>,
     pub stale: bool,
-    #[prop_or_default]
-    pub show_progress: bool,
+    pub layout: QueueSummaryLayout,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum QueueSummaryLayout {
+    Header,
+    Report,
 }
 
 pub fn remaining_jobs(queue: &QueueStatus, stage: RefinementCapability) -> Option<u64> {
@@ -108,6 +113,7 @@ fn grouped_count(count: u64) -> String {
 
 #[function_component(QueueSummary)]
 pub fn queue_summary(props: &Props) -> Html {
+    let report = props.layout == QueueSummaryLayout::Report;
     let queue = props.queue.as_ref();
     let initialized = queue.is_some_and(|queue| queue.initialized && queue.available);
     let mut states: Vec<&str> = PRIMARY_STATES.to_vec();
@@ -116,17 +122,21 @@ pub fn queue_summary(props: &Props) -> Html {
     }
     html! {
         <section aria-label="Persistent dictionary refinement queue totals" data-refinement-summary=""
-            class="space-y-2 rounded-xl border border-line px-3 py-2">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                <span class="font-medium">{"Queue totals"}</span>
-                if props.stale {
-                    <span role="status" class="text-warning">
-                        {"Last known totals · refresh unavailable"}
-                    </span>
-                }
-            </div>
+            class={if report { "min-w-0 space-y-2 rounded-xl border border-line px-3 py-2" } else { "min-w-0 flex-1 basis-80 space-y-2" }}>
+            if report || props.stale {
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    if report {
+                        <span class="font-medium">{"Queue totals"}</span>
+                    }
+                    if props.stale {
+                        <span role="status" class="text-warning">
+                            {"Last known totals · refresh unavailable"}
+                        </span>
+                    }
+                </div>
+            }
             if let Some(queue) = queue.filter(|_| initialized) {
-                if props.show_progress {
+                if report {
                     {QueueProgress::from_queue(queue).view()}
                     if let Some(coverage) = &queue.visual_coverage {
                         <p class="text-xs text-muted" data-refinement-visual-coverage="">
@@ -137,7 +147,7 @@ pub fn queue_summary(props: &Props) -> Html {
                         </p>
                     }
                 }
-                <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                     {for states.into_iter().map(|state| {
                         let count: u64 = queue.states.iter().filter(|item| item.state == state).map(|item| item.count).sum();
                         html! {
@@ -150,7 +160,7 @@ pub fn queue_summary(props: &Props) -> Html {
                         }
                     })}
                 </div>
-                if queue.capability_states.len() > 1 {
+                if report && queue.capability_states.len() > 1 {
                     <div class="grid gap-2 border-t border-line pt-2 sm:grid-cols-2" aria-label="Queue totals by capability">
                         {for queue.capability_states.iter().map(|item| html! {
                             <div class="min-w-0">
@@ -160,7 +170,7 @@ pub fn queue_summary(props: &Props) -> Html {
                                 <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                                     {for item.states.iter().map(|state| html! {
                                         <span class="tabular-nums">
-                                            {format!("{} {}", grouped_count(state.count), super::job_state::state_label(&state.state))}
+                                            {format!("{} {}", grouped_count(state.count), state_label(&state.state))}
                                         </span>
                                     })}
                                 </div>
@@ -168,7 +178,7 @@ pub fn queue_summary(props: &Props) -> Html {
                         })}
                     </div>
                 }
-                if let Some(coverage) = &queue.difficulty_coverage {
+                if let Some(coverage) = queue.difficulty_coverage.as_ref().filter(|_| report) {
                     <div class="min-w-0 space-y-1 border-t border-line pt-2" data-refinement-difficulty-coverage="">
                         <p class="text-xs font-medium">
                             {"Vocabulary difficulty coverage · entries and senses"}

@@ -4,7 +4,7 @@ const model = {id:'fixture-model',name:'Fixture model',slot:'ai',source:'https:/
 const resourceDefaults = {dictionary:{memory_mib:4096,spill_mib:4096,threads:4},personal:{memory_mib:4096,spill_mib:4096,threads:2},profile:false,trace:false,search_plan_mode:"normal"};
 const resourceMaximum = {memory_mib:8192,spill_mib:8192,threads:16};
 const resources = {saved:structuredClone(resourceDefaults),startup:structuredClone(resourceDefaults),defaults:resourceDefaults,limits:{dictionary:resourceMaximum,personal:resourceMaximum},environment_overrides:false,recovery_required:false};
-window.maintenanceFixture = {resources,resourceSaves:0,checks:0,downloads:0,installs:0,modelStarts:0,serviceStarts:0,serviceFailure:null,serviceStatuses:{},serviceChecks:{},serviceCheckErrors:{},status,model};
+window.maintenanceFixture = {resources,resourceSaves:0,checks:0,downloads:0,installs:0,modelStarts:0,serviceStarts:0,startupEnabled:sessionStorage.getItem('fixture.serviceStartup')==='true',startupSaveFailure:false,serviceFailure:null,serviceStatuses:{},serviceChecks:{},serviceCheckErrors:{},status,model};
 window.__TAURI_OS_PLUGIN_INTERNALS__ = { platform: "windows" };
 window.__TAURI__ = {
  event:{listen:async()=>()=>{}},
@@ -12,6 +12,13 @@ window.__TAURI__ = {
   const fixture = window.maintenanceFixture;
   if(command==='load') return;
   if(command==='shutdown_status') return 'idle';
+  if(command==='service_startup_enabled') return fixture.startupEnabled;
+  if(command==='save_service_startup') {
+   if(fixture.startupSaveFailure) throw {kind:'process_failure',details:'Fixture startup preference save failed'};
+   fixture.startupEnabled=args.enabled;
+   sessionStorage.setItem('fixture.serviceStartup',String(args.enabled));
+   return fixture.startupEnabled;
+  }
   if(command==='database_resource_settings') return structuredClone(resources);
   if(command==='save_database_resource_settings') {fixture.resourceSaves++; resources.saved=structuredClone(args.settings); return structuredClone(resources);}
   if(command==='database_open') return {engine:'v2.0.0',native_engine:'v2.0.0',storage_compatibility:'v2.0.0',row_count:1};

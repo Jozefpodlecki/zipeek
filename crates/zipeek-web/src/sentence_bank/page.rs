@@ -28,7 +28,7 @@ pub struct WorkspaceProps {
 pub fn sentence_bank_workspace(props: &WorkspaceProps) -> Html {
     let initial_text = props.initial_text.clone();
     let state = use_reducer_eq(move || BankState {
-        text: initial_text,
+        forms: vec![FormDraft { text: initial_text, ..FormDraft::default() }],
         ..BankState::default()
     });
     let command = use_bank_commands(state.clone(), props.origin, props.on_saved.clone());

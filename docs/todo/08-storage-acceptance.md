@@ -2,6 +2,8 @@
 
 Status: partial source implementation and existing test coverage; acceptance pending.
 
+Native Sentence Bank mutation requests now repeat shared registry and canonical lexical-reference admission against the installed dictionary before personal writes. Personal transaction plans, sequence allocation, rollback, checkpoint and reopen mechanisms are retained; no schema, FK or personal data reset changes. Native/WASM durability, concurrency and corruption scenarios remain unexecuted in the compilation-only scope.
+
 ## Dependencies
 
 01–07

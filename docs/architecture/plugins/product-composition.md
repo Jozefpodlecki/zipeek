@@ -1,6 +1,6 @@
 # Product composition and omission
 
-The executable, not the shared shell, selects the product. `zipeek-web/src/main.rs` passes `product::MANDARIN` to the sole startup entry point `run`. The Mandarin module supplies immutable plugin declarations, default drawer ordering and lexical Browse settings/preview. The WASM `zipeek-plugin-web` `product-composition` capability exposes the typed `ProductComposition` contract and constructs the validated frontend registry from the host's reserved paths. The host initializes its composition exactly once before mounting providers. A failed registration is a startup error, not a partially registered product. No concrete plugin is referenced by the shared library source.
+The executable, not the shared shell, selects the product. `zipeek-web/src/main.rs` passes `product::MANDARIN` to the sole startup entry point `run`. The Mandarin module supplies immutable plugin declarations, default drawer ordering, lexical Browse settings/preview and sentence-assessment registrations through the existing AI capability feature. The WASM `zipeek-plugin-web` `product-composition` capability exposes the typed `ProductComposition` contract and constructs the validated frontend registry from the host's reserved paths. The host initializes its composition exactly once before mounting providers. A failed registration is a startup error, not a partially registered product. No concrete plugin is referenced by the shared library source.
 
 ## Current builds
 

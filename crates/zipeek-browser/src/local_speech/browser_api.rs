@@ -158,9 +158,13 @@ async fn native_speech_response(
     method: &str,
     data: Option<&JsValue>,
 ) -> Result<Response, JsValue> {
+    let (path, query) = path.split_once('?').map_or((path, None), |(path, query)| (path, Some(query)));
     let operation = match (method, path) {
         ("GET", "/v1/capabilities") => "capabilities",
         ("POST", "/v1/tts") => "tts",
+        ("POST", "/v1/tts/test") => "tts-test",
+        ("POST", "/v1/tts/expressive") => "tts-expressive",
+        ("POST", "/v1/tts/expressive/test") => "tts-expressive-test",
         ("POST", "/v1/stt") => "stt",
         ("POST", ANALYSIS_PATH) => "analyze",
         ("POST", CACHE_PATH) => "tts-cache",
@@ -170,7 +174,7 @@ async fn native_speech_response(
     };
     let bytes = match (operation, data) {
         ("capabilities", _) => Array::new(),
-        ("tts", Some(value)) => {
+        ("tts" | "tts-test" | "tts-expressive" | "tts-expressive-test", Some(value)) => {
             let text = value
                 .as_string()
                 .ok_or_else(|| JsValue::from_str("TTS text expected"))?;
@@ -186,7 +190,11 @@ async fn native_speech_response(
         _ => return Err(JsValue::from_str("Speech body missing")),
     };
     let args = Object::new();
-    assign(&args, "operation", &JsValue::from_str(operation))?;
+    let wire_operation = match query {
+        Some(query) => format!("{operation}:{}", query.strip_prefix("speaker=").ok_or_else(|| JsValue::from_str("Invalid speech query"))?),
+        None => operation.to_owned(),
+    };
+    assign(&args, "operation", &JsValue::from_str(&wire_operation))?;
     assign(&args, "bytes", &bytes.into())?;
     let tauri = property(&global(), "__TAURI__")?;
     let core = property(&tauri, "core")?;

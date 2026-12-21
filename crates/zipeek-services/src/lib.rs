@@ -4,6 +4,7 @@ use image_generation::VocabularyImageCache;
 use std::cell::RefCell;
 use std::{fmt, rc::Rc};
 use web_sys::Window;
+use zipeek_db::sentence_bank::SentenceBankError;
 #[cfg(feature = "image-generation")]
 use zipeek_application::operations::RequestScope;
 #[cfg(target_arch = "wasm32")]
@@ -40,6 +41,8 @@ pub enum ServiceError {
     BrowserDatabase(#[from] DbError),
     #[error("Desktop service returned an invalid {0} response")]
     InvalidResponse(&'static str),
+    #[error(transparent)]
+    SentenceBank(#[from] SentenceBankError),
     #[error("Image server returned an invalid persistent identifier")]
     InvalidImageId,
 }

@@ -33,7 +33,12 @@ impl ExerciseConfiguration {
     ) -> Result<Self, CatalogueConfigurationError> {
         let implementation = &definition.implementation_code;
         let compiled = compiled_definition(implementation)
-            .filter(|compiled| compiled.version == definition.implementation_version);
+            .filter(|compiled| definition.enabled && compiled.accepts_catalogue_contract(
+                &definition.exercise_code,
+                implementation,
+                definition.implementation_version,
+                definition.implementation_plugin.is_some(),
+            ));
         if compiled.is_none() {
             return Err(CatalogueConfigurationError::UnsupportedImplementation(
                 implementation.clone(),
@@ -48,9 +53,14 @@ impl ExerciseConfiguration {
         definition: &ExerciseDefinitionRecord,
     ) -> Result<ExerciseParameterOverrides, CatalogueConfigurationError> {
         let implementation = &definition.implementation_code;
-        if !self.valid_for_exercise(implementation)
+        if !definition.enabled || !self.valid_for_exercise(implementation)
             || !compiled_definition(implementation)
-                .is_some_and(|compiled| compiled.version == definition.implementation_version)
+                .is_some_and(|compiled| compiled.accepts_catalogue_contract(
+                    &definition.exercise_code,
+                    implementation,
+                    definition.implementation_version,
+                    definition.implementation_plugin.is_some(),
+                ))
         {
             return Err(CatalogueConfigurationError::InvalidConfiguration(
                 implementation.clone(),
@@ -221,6 +231,7 @@ impl ExerciseConfiguration {
             ("matching", Self::Matching(options)) => {
                 (2..=7).contains(&options.pair_count)
                     && !options.formats.is_empty()
+                    && unique_formats(&options.formats)
                     && options.formats.iter().all(|format| {
                         ExerciseVariant::from_seed_token(format)
                             .is_some_and(|variant| !variant.is_mcq())
@@ -229,6 +240,7 @@ impl ExerciseConfiguration {
             ("multiple-choice", Self::MultipleChoice(options)) => {
                 options.counts.valid()
                     && !options.formats.is_empty()
+                    && unique_formats(&options.formats)
                     && options.formats.iter().all(|format| {
                         ExerciseVariant::from_seed_token(format)
                             .is_some_and(|variant| variant.is_mcq())
@@ -255,6 +267,11 @@ impl ExerciseConfiguration {
             _ => false,
         }
     }
+}
+
+fn unique_formats(formats: &[String]) -> bool {
+    let mut seen = BTreeSet::new();
+    formats.iter().all(|format| seen.insert(format))
 }
 
 impl PracticeSession {

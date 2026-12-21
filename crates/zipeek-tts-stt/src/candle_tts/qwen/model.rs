@@ -30,6 +30,7 @@ pub struct QwenTtsCodePredictor {
     embeddings: Vec<Embedding>,
     heads: Vec<Linear>,
     codebook_size: usize,
+    input_projection: Option<Linear>,
 }
 
 fn checkpoint_var_builder<'a>(checkpoint: &'a Path, device: &'a Device) -> Result<VarBuilder<'a>> {
@@ -187,7 +188,7 @@ impl QwenTtsTalker {
             on_frame,
             should_cancel,
             None,
-            GenerationSampling::default(),
+            SynthesisPolicy::for_profile(zipeek_tts_stt_client::SynthesisProfile::Expressive),
             SamplingRng::from_entropy(),
         )
     }
@@ -205,7 +206,7 @@ impl QwenTtsTalker {
     ) -> Result<Vec<Vec<u32>>> {
         self.generate_custom_voice_codes_observed(
             predictor, assistant_text_ids, device, max_frames, on_frame,
-            should_cancel, None, policy.sampling, SamplingRng::seeded(seed),
+            should_cancel, None, policy, SamplingRng::seeded(seed),
         )
     }
 
@@ -226,7 +227,7 @@ impl QwenTtsTalker {
             on_frame,
             &|| false,
             Some(on_diagnostic),
-            GenerationSampling::default(),
+            SynthesisPolicy::for_profile(zipeek_tts_stt_client::SynthesisProfile::Pronunciation),
             SamplingRng::seeded(659),
         )
     }
@@ -240,7 +241,7 @@ impl QwenTtsTalker {
         on_frame: &mut impl FnMut(usize),
         should_cancel: &impl Fn() -> bool,
         mut on_diagnostic: Option<&mut dyn FnMut(AcousticFrameDiagnostic)>,
-        parameters: GenerationSampling,
+        policy: SynthesisPolicy,
         mut rng: SamplingRng,
     ) -> Result<Vec<Vec<u32>>> {
         if assistant_text_ids.len() < 6 || max_frames == 0 || max_frames > 375 {
@@ -253,7 +254,7 @@ impl QwenTtsTalker {
         let config = &self.config;
         let mut pieces = Vec::new();
         pieces.push(self.project_text(&self.embed_text(&assistant_text_ids[..3], device)?)?);
-        let codec_prefix = self.embed_codec(&config.mandarin_vivian_codec_prefix(), device)?;
+        let codec_prefix = self.embed_codec(&config.mandarin_codec_prefix(policy.speaker).map_err(candle_core::Error::Msg)?, device)?;
         let tts_pad = self.project_text(&self.embed_text(&[config.pad_token], device)?)?;
         let tts_bos = self.project_text(&self.embed_text(&[config.bos_token], device)?)?;
         let tts_eos = self.project_text(&self.embed_text(&[config.eos_token], device)?)?;
@@ -293,7 +294,7 @@ impl QwenTtsTalker {
                 self.config.predictor.vocab_size,
                 self.config.codec_eos_token as usize,
                 &code_history,
-                parameters,
+                policy.talker,
                 &mut rng,
             )
             .map_err(candle_core::Error::Msg)?;
@@ -336,7 +337,7 @@ impl QwenTtsTalker {
                 code,
                 &final_hidden,
                 &first_embedding,
-                parameters,
+                policy.predictor,
                 &mut rng,
             )?;
             let combined_embedding =
@@ -370,11 +371,20 @@ impl QwenTtsCodePredictor {
             .map(|index| {
                 candle_nn::embedding(
                     config.predictor.vocab_size,
-                    config.predictor.hidden_size,
+                    config.talker.hidden_size,
                     model.pp(format!("codec_embedding.{index}")),
                 )
             })
             .collect::<Result<Vec<_>>>()?;
+        let input_projection = if config.talker.hidden_size != config.predictor.hidden_size {
+            Some(candle_nn::linear(
+                config.talker.hidden_size,
+                config.predictor.hidden_size,
+                predictor.pp("small_to_mtp_projection"),
+            )?)
+        } else {
+            None
+        };
         let transformer = CausalTransformer::load(&config.predictor, model)?;
         let heads = (0..config.codebooks - 1)
             .map(|index| {
@@ -390,7 +400,15 @@ impl QwenTtsCodePredictor {
             embeddings,
             heads,
             codebook_size: config.predictor.vocab_size,
+            input_projection,
         })
+    }
+
+    fn project_input(&self, input: &Tensor) -> Result<Tensor> {
+        match &self.input_projection {
+            Some(projection) => projection.forward(input),
+            None => Ok(input.clone()),
+        }
     }
 
     pub fn combine_codebook_embeddings(
@@ -432,6 +450,7 @@ impl QwenTtsCodePredictor {
         self.transformer.reset();
         let mut codes = vec![first_code];
         let prefill = Tensor::cat(&[talker_hidden, first_codec_embedding], 0)?;
+        let prefill = self.project_input(&prefill)?;
         let mut hidden = self.transformer.forward(&prefill)?;
         for (index, head) in self.heads.iter().enumerate() {
             let last = hidden.narrow(0, hidden.dim(0)? - 1, 1)?;
@@ -441,6 +460,7 @@ impl QwenTtsCodePredictor {
             if index + 1 < self.heads.len() {
                 let next =
                     self.embeddings[index].forward(&Tensor::new(&[code], hidden.device())?)?;
+                let next = self.project_input(&next)?;
                 hidden = self.transformer.forward(&next)?;
             }
         }
@@ -467,6 +487,7 @@ impl QwenTtsCodePredictor {
         self.transformer.reset();
         let mut codes = vec![first_code];
         let prefill = Tensor::cat(&[talker_hidden, first_codec_embedding], 0)?;
+        let prefill = self.project_input(&prefill)?;
         let mut hidden = self.transformer.forward(&prefill)?;
         for (index, head) in self.heads.iter().enumerate() {
             let last = hidden.narrow(0, hidden.dim(0)? - 1, 1)?;
@@ -478,6 +499,7 @@ impl QwenTtsCodePredictor {
             if index + 1 < self.heads.len() {
                 let next =
                     self.embeddings[index].forward(&Tensor::new(&[code], hidden.device())?)?;
+                let next = self.project_input(&next)?;
                 hidden = self.transformer.forward(&next)?;
             }
         }

@@ -142,7 +142,6 @@ impl QueryControl {
         result
     }
 
-    /// Close the interrupt lease before the worker may use this connection again.
     pub fn finish<T>(&self, result: Result<T, DatabaseError>) -> Result<T, DatabaseError> {
         let operation_stop = *self.operation.borrow();
         let mut stop = None;
@@ -158,8 +157,6 @@ impl QueryControl {
         }
     }
 
-    /// The read guard spans the driver call. Finishing takes the write lock, so a delayed
-    /// interrupt cannot reach the next request on the same connection.
     fn interrupt(&self) -> Result<(), String> {
         let state = self.state.borrow();
         if state.stop.is_some() && !state.finished {
@@ -176,14 +173,10 @@ impl QueryControl {
             if let Some(reason) = changes.borrow_and_update().stop {
                 return reason;
             }
-            // Self owns the sender throughout this wait.
             let _ = changes.changed().await;
         }
     }
 
-    /// Independent of the IPC response future and the blocking SQL worker. Repeated
-    /// interruption covers the race where the first interrupt reaches an idle connection
-    /// immediately before DuckDB starts a statement.
     pub async fn supervise(self: Arc<Self>) {
         let mut changes = self.state.subscribe();
         let mut operation = self.operation.clone();
@@ -214,7 +207,6 @@ impl QueryControl {
                     _ = changes.changed() => {},
                     result = operation.changed() => {
                         if result.is_err() {
-                            // A superseded generation's sender may have closed after notifying.
                             let reason = operation.borrow().unwrap_or(QueryStopReason::Cancelled);
                             self.stop(reason);
                         }
@@ -226,7 +218,6 @@ impl QueryControl {
     }
 }
 
-/// A dropped native IPC future abandons only its own read, never durable operations.
 pub struct QueryWaitGuard(Arc<QueryControl>);
 
 impl QueryWaitGuard {
@@ -235,7 +226,6 @@ impl QueryWaitGuard {
     }
 }
 
-/// Ensures the interrupt lease is closed even during unwinding of the worker.
 pub struct QueryWorkerGuard<'a>(&'a QueryControl);
 
 impl<'a> QueryWorkerGuard<'a> {
@@ -327,7 +317,6 @@ mod tests {
         assert_eq!(control.finish(Ok(())), Err(DatabaseError::Superseded));
         let mut next = connection.query("SELECT * FROM range(0, 100000)", Parameters::None).unwrap();
         assert!(next.next_chunk().unwrap().is_some());
-        // A delayed callback for the old request is harmless, even while the next is live.
         control.interrupt().unwrap();
         assert!(next.next_chunk().unwrap().is_some());
     }

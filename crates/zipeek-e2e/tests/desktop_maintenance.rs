@@ -281,6 +281,66 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
         .await
 }
 
+async fn native_service_startup_preference(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.add_init_script(NATIVE_FIXTURE).await?;
+    let driver = &ctx.driver;
+    driver.refresh().await?;
+    ctx.open_route("/settings?section=services").await?;
+    driver.click_css("[data-services-tab='managed']").await?;
+    let disabled = "[data-service-startup='all'][aria-checked='false']:not(:disabled)";
+    let enabled = "[data-service-startup='all'][aria-checked='true']:not(:disabled)";
+    driver
+        .query_single(disabled)
+        .await?
+        .send_keys(Key::Space)
+        .await?;
+    driver.query_single(enabled).await?;
+    let starts: u64 = driver
+        .execute("return maintenanceFixture.serviceStarts", vec![])
+        .await?
+        .convert()?;
+    e2e_ensure!(
+        starts == 0,
+        "Changing startup preferences must not launch services immediately"
+    );
+    driver.refresh().await?;
+    ctx.open_route("/settings?section=services").await?;
+    driver.click_css("[data-services-tab='managed']").await?;
+    driver.query_single(enabled).await?;
+    driver
+        .execute("maintenanceFixture.startupSaveFailure=true", vec![])
+        .await?;
+    driver
+        .query_single(enabled)
+        .await?
+        .send_keys(Key::Space)
+        .await?;
+    let error = driver
+        .query_single("[data-component='service-startup-settings'] [role='alert']")
+        .await?
+        .text()
+        .await?;
+    e2e_ensure!(
+        error.contains("Fixture startup preference save failed"),
+        "Startup save failures must be visible: {error}"
+    );
+    driver.query_single(enabled).await?;
+    driver
+        .execute("maintenanceFixture.startupSaveFailure=false", vec![])
+        .await?;
+    driver
+        .query_single(enabled)
+        .await?
+        .send_keys(Key::Space)
+        .await?;
+    driver.query_single(disabled).await?;
+    driver.refresh().await?;
+    ctx.open_route("/settings?section=services").await?;
+    driver.click_css("[data-services-tab='managed']").await?;
+    driver.query_single(disabled).await?;
+    ctx.checkpoint("native-service-startup-preference").await
+}
+
 async fn native_services_dashboard(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.add_init_script(&format!(
         "{}\n{}",
@@ -799,9 +859,25 @@ fn scenarios() -> Vec<ScenarioCase> {
         ),
         ScenarioCase::new("native_service_start_failure", native_service_start_failure),
         ScenarioCase::new("native_services_dashboard", native_services_dashboard),
+        ScenarioCase::new(
+            "native_service_startup_preference",
+            native_service_startup_preference,
+        ),
         ScenarioCase::new("browser_export_notifications", browser_export_notifications),
         ScenarioCase::new("native_exports_and_health", native_exports_and_health),
     ]
+}
+
+#[tokio::test]
+async fn service_startup_preference_root() -> HarnessResult<()> {
+    run_cases(
+        SuiteKind::Root,
+        vec![ScenarioCase::new(
+            "native_service_startup_preference",
+            native_service_startup_preference,
+        )],
+    )
+    .await
 }
 
 #[tokio::test]

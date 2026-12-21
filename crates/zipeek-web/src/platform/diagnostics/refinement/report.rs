@@ -1,4 +1,4 @@
-use super::{activity::*, controller::WorkerView, errors::DiagnosticIssue, events::EventsPanel, job_details::JobDetails, summary::QueueSummary};
+use super::{activity::*, controller::WorkerView, errors::DiagnosticIssue, events::EventsPanel, job_details::JobDetails, summary::*};
 use crate::shared::ui::*;
 use yew::prelude::*;
 use yew_icons::IconData;
@@ -75,7 +75,7 @@ pub fn refinement_execution_report(props: &RefinementExecutionReportProps) -> Ht
     let content = match &*section {
         ReportSection::Overview => html! {
             <>
-                <QueueSummary queue={props.queue.clone()} stale={props.queue_stale} show_progress={true} />
+                <QueueSummary queue={props.queue.clone()} stale={props.queue_stale} layout={QueueSummaryLayout::Report} />
                 if let Some(source) = &props.source {
                     <p class="text-xs text-muted" data-refinement-provider-counts="">
                         {format!("Provider service snapshot: {} local index lookups · {} Taiwan Mandarin HTTP requests · {} Shufa HTTP requests. Counts cover the service lifetime; cache hits and disabled-provider attempts do not add requests.",source.local_lookup_count,source.taiwan_request_count,source.shufa_request_count)}

@@ -10,9 +10,9 @@ mod database_resources;
 #[cfg(all(desktop, debug_assertions))]
 mod diagnostic_logs;
 mod error;
-mod host;
 #[cfg(desktop)]
 pub mod file_export;
+mod host;
 #[cfg(desktop)]
 mod image;
 #[cfg(all(desktop, debug_assertions))]
@@ -71,6 +71,7 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
                     downloads::model_download,
                     downloads::model_cancel,
                     downloads::model_select,
+                    downloads::apply_speech_models,
                     downloads::model_choose_existing,
                     downloads::reveal_ai_model,
                     shutdown::shutdown_status,
@@ -83,6 +84,8 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
                     ai::ai_probe,
                     ai::ai_complete,
                     services::start_service,
+                    services::service_startup_enabled,
+                    services::save_service_startup,
                     services::stop_service,
                     services::service_status,
                     multiplayer::multiplayer_prepare_room,

@@ -4,6 +4,8 @@ Status: partial source implementation; acceptance pending.
 
 `sentence_bank/views/editor.rs` provides registry-driven primary and alternate orthography controls and an unassessed save path for unsupported languages. `sentence_bank/details.rs` renders written forms, pronunciation, translations and form-owned annotations. Full presentation and Practice integration remain unverified.
 
+Sentence Bank now edits ordered written-form lists with add/remove/reorder controls, preserves all forms when accepting a correction and exposes saved-sentence editing. Reassessment uses the next revision; replacement retains original provenance and uses the expected stored revision. Pronunciations, vocabulary and grammar render beneath their owning form, with registry labels for notation, variety and proficiency. Browser interaction, focus and both-base-path acceptance remain open.
+
 ## Dependencies
 
 02–06

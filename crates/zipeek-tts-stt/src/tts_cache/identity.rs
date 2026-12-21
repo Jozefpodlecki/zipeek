@@ -1,8 +1,8 @@
-use sha2::{Digest, Sha256};
-use zipeek_tts_stt_client::SynthesisProfile;
 use crate::candle_tts::qwen::sampling::SynthesisPolicy;
+use sha2::{Digest, Sha256};
 use std::time::Instant;
 use std::{fs, io, io::Read, path::Path};
+use zipeek_tts_stt_client::SynthesisProfile;
 
 use crate::speech_workers::ComputeDevice;
 
@@ -17,7 +17,9 @@ pub enum Backend {
 impl Backend {
     fn contract(self) -> &'static str {
         match self {
-            Self::Qwen => "qwen3-tts-customvoice:zh-CN:Vivian:max-375-frames:pcm16-mono-24000",
+            Self::Qwen => {
+                "qwen3-tts-customvoice-projection-v1:speaker-language-v1:zh-CN:max-375-frames:pcm16-mono-24000"
+            }
             Self::Espeak => "espeak-ng:cmn:speed-145:pcm16-mono",
         }
     }
@@ -31,11 +33,28 @@ pub struct CacheKey {
     text: String,
     backend_label: &'static str,
     contract: String,
+    profile: String,
     asset_identity: Option<String>,
     identity_issue: Option<String>,
 }
 
 impl CacheKey {
+    pub fn with_processing(mut self, processing: &str) -> Self {
+        let mut hash = Sha256::new();
+        field(&mut hash, self.digest.as_bytes());
+        field(&mut hash, processing.as_bytes());
+        self.digest = hex(hash);
+        self.filename_stem = format!(
+            "{}_{}_{}",
+            readable_prefix(&self.text),
+            self.backend_label,
+            self.digest
+        );
+        self.contract.push(':');
+        self.contract.push_str(processing);
+        self
+    }
+
     pub fn digest(&self) -> &str {
         &self.digest
     }
@@ -50,6 +69,7 @@ impl CacheKey {
             ("LANGUAGE", "zh-CN"),
             ("BACKEND", self.backend_label),
             ("SYNTHESIS_CONTRACT", &self.contract),
+            ("SPEECH_PROFILE", &self.profile),
             (
                 "ASSET_FINGERPRINT",
                 self.asset_identity.as_deref().unwrap_or("memory-only"),
@@ -94,19 +114,49 @@ impl BackendIdentities {
             Some(root) => fingerprint(Backend::Qwen, || qwen_fingerprint(root, device)),
             None => Err("Qwen checkpoint directory unavailable".into()),
         };
-        let espeak_identity = fingerprint(Backend::Espeak, || espeak_fingerprint(espeak, espeak_data));
+        let espeak_identity =
+            fingerprint(Backend::Espeak, || espeak_fingerprint(espeak, espeak_data));
         let (qwen, qwen_issue) = identity_parts(qwen);
         let (espeak, espeak_issue) = identity_parts(espeak_identity);
-        Self { qwen, espeak, qwen_issue, espeak_issue }
+        Self {
+            qwen,
+            espeak,
+            qwen_issue,
+            espeak_issue,
+        }
     }
 
     pub fn key(&self, backend: Backend, text: &str) -> CacheKey {
         self.key_with_profile(backend, text, SynthesisProfile::Pronunciation)
     }
 
-    pub fn key_with_profile(&self, backend: Backend, text: &str, profile: SynthesisProfile) -> CacheKey {
+    pub fn key_with_profile(
+        &self,
+        backend: Backend,
+        text: &str,
+        profile: SynthesisProfile,
+    ) -> CacheKey {
+        self.key_with_policy(
+            backend,
+            text,
+            profile,
+            SynthesisPolicy::for_profile(profile),
+        )
+    }
+
+    pub fn key_with_policy(
+        &self,
+        backend: Backend,
+        text: &str,
+        profile: SynthesisProfile,
+        policy: SynthesisPolicy,
+    ) -> CacheKey {
         let contract = match backend {
-            Backend::Qwen => format!("{}:{profile:?}:{}", backend.contract(), SynthesisPolicy::for_profile(profile).cache_identity()),
+            Backend::Qwen => format!(
+                "{}:{profile:?}:{}",
+                backend.contract(),
+                policy.cache_identity()
+            ),
             Backend::Espeak => backend.contract().to_owned(),
         };
         let identity = match backend {
@@ -120,6 +170,9 @@ impl BackendIdentities {
         let mut hash = Sha256::new();
         field(&mut hash, CACHE_VERSION.as_bytes());
         field(&mut hash, contract.as_bytes());
+        if matches!(backend, Backend::Espeak) {
+            field(&mut hash, format!("{profile:?}").as_bytes());
+        }
         field(&mut hash, identity.unwrap_or("memory-only").as_bytes());
         field(&mut hash, text.as_bytes());
         let digest = hex(hash);
@@ -135,6 +188,7 @@ impl BackendIdentities {
             text: text.to_owned(),
             backend_label,
             contract,
+            profile: format!("{profile:?}"),
             asset_identity: identity.map(str::to_owned),
             identity_issue,
             persistent: identity.is_some(),
@@ -166,7 +220,10 @@ fn identity_parts(result: Result<String, String>) -> (Option<String>, Option<Str
     }
 }
 
-fn fingerprint(backend: Backend, read: impl FnOnce() -> io::Result<String>) -> Result<String, String> {
+fn fingerprint(
+    backend: Backend,
+    read: impl FnOnce() -> io::Result<String>,
+) -> Result<String, String> {
     let started = Instant::now();
     tracing::info!(
         backend = backend.contract(),
@@ -241,7 +298,8 @@ fn tree(hash: &mut Sha256, root: &Path, directory: &Path) -> io::Result<()> {
 }
 
 fn file(hash: &mut Sha256, name: &[u8], path: &Path) -> io::Result<()> {
-    let mut file = fs::File::open(path).map_err(|error| io::Error::new(error.kind(), format!("{}: {error}", path.display())))?;
+    let mut file = fs::File::open(path)
+        .map_err(|error| io::Error::new(error.kind(), format!("{}: {error}", path.display())))?;
     let mut content = Sha256::new();
     let mut buffer = [0u8; 64 * 1024];
     loop {
@@ -276,10 +334,7 @@ mod tests {
     fn readable_filenames_preserve_identity_and_are_path_safe() {
         let ids = BackendIdentities::default();
         let key = ids.key(Backend::Qwen, "隆重");
-        assert_eq!(
-            key.filename_stem(),
-            format!("隆重_qwen_{}", key.digest())
-        );
+        assert_eq!(key.filename_stem(), format!("隆重_qwen_{}", key.digest()));
         let unsafe_key = ids.key(Backend::Espeak, "../CON:*?\\/你好");
         assert!(
             !unsafe_key
@@ -339,13 +394,68 @@ mod tests {
 #[cfg(test)]
 mod profile_tests {
     use super::*;
+    use crate::audio_processing::SpeechLoudness;
+
+    #[test]
+    fn processing_separates_derivatives_for_both_backends() {
+        let identities = BackendIdentities::default();
+        for backend in [Backend::Qwen, Backend::Espeak] {
+            let raw = identities.key(backend, "你好");
+            let processed = raw
+                .clone()
+                .with_processing(&SpeechLoudness::default().cache_identity());
+            assert_ne!(raw.digest(), processed.digest());
+            assert_ne!(
+                processed.digest(),
+                raw.clone().with_processing("off").digest()
+            );
+            assert_eq!(
+                processed.digest(),
+                raw.with_processing(&SpeechLoudness::default().cache_identity())
+                    .digest()
+            );
+            assert!(
+                processed
+                    .metadata()
+                    .iter()
+                    .any(|(name, value)| *name == "SYNTHESIS_CONTRACT"
+                        && value.contains("speech-loudness-v1"))
+            );
+        }
+    }
+
+    #[test]
+    fn neural_speakers_have_distinct_cache_identity() {
+        use crate::candle_tts::qwen::config::Speaker;
+        let identities = BackendIdentities::default();
+        let profile = SynthesisProfile::Pronunciation;
+        let mut digests = std::collections::BTreeSet::new();
+        for speaker in Speaker::ALL {
+            let mut policy = SynthesisPolicy::for_profile(profile);
+            policy.speaker = speaker;
+            assert!(
+                digests.insert(
+                    identities
+                        .key_with_policy(Backend::Qwen, "无色", profile, policy)
+                        .digest()
+                        .to_owned()
+                )
+            );
+        }
+    }
 
     #[test]
     fn neural_profiles_have_distinct_cache_identity() {
         let identities = BackendIdentities::default();
         let pronunciation = identities.key(Backend::Qwen, "无色");
-        let expressive = identities.key_with_profile(Backend::Qwen, "无色", SynthesisProfile::Expressive);
+        let expressive =
+            identities.key_with_profile(Backend::Qwen, "无色", SynthesisProfile::Expressive);
         assert_ne!(pronunciation.digest(), expressive.digest());
-        assert_eq!(pronunciation.digest(), identities.key_with_profile(Backend::Qwen, "无色", SynthesisProfile::Pronunciation).digest());
+        assert_eq!(
+            pronunciation.digest(),
+            identities
+                .key_with_profile(Backend::Qwen, "无色", SynthesisProfile::Pronunciation)
+                .digest()
+        );
     }
 }

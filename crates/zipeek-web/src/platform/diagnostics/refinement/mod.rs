@@ -34,9 +34,9 @@ use zipeek_db::refinement::*;
 use zipeek_services::refinement::KaikkiStatus;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::*;
-use zipeek_ui::typography::Typography;
 
 use activity::{ActivityPanel, PhaseIndicator};
+use summary::*;
 use tabs::{RefinementTabs, Tab};
 
 const BUTTON: &str = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent";
@@ -223,18 +223,9 @@ pub fn refinement_diagnostics() -> Html {
     let start_title = blocker.unwrap_or("Start worker");
     html! {
         <section data-component="dictionary-refinement" class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-accent">
-                        <Icon data={IconData::LUCIDE_BOOK_OPEN} width="22" height="22" />
-                    </span>
-                    <div>
-                        <h3 class={Typography::Heading.class()}>
-                            {"Dictionary refinement"}
-                        </h3>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <QueueSummary queue={snapshot.cloned()} stale={queue_poll_error.is_some()} layout={QueueSummaryLayout::Header} />
+                <div class="flex max-w-full flex-wrap items-center gap-2">
                     <PhaseIndicator {phase} />
                     <IconButton
                         icon={IconData::LUCIDE_FILE_TEXT}
@@ -263,7 +254,6 @@ pub fn refinement_diagnostics() -> Html {
                     </Button>
                 </div>
             </div>
-            <summary::QueueSummary queue={snapshot.cloned()} stale={queue_poll_error.is_some()} />
             <RefinementTabs
                 selected={*tab}
                 onselect={select_tab.clone()}

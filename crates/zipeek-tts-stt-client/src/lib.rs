@@ -90,6 +90,7 @@ pub struct SpeechCapabilities {
     pub synthesis: bool,
     pub recognition: bool,
     pub acoustic_analysis: bool,
+    pub diagnostics: BTreeMap<String, String>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -348,22 +349,6 @@ fn parse_capabilities(body: &str) -> Result<SpeechCapabilities, SpeechClientErro
         let (key, value) = line
             .split_once('=')
             .ok_or(SpeechClientError::Protocol("malformed capability line"))?;
-        if !matches!(
-            key,
-            "provider"
-                | "language"
-                | "synthesis"
-                | "recognition"
-                | "acoustic_analysis"
-                | "neural_tts_loaded"
-                | "neural_stt_loaded"
-                | "neural_tts_status"
-                | "neural_stt_status"
-                | "neural_tts_failure"
-                | "neural_stt_failure"
-        ) {
-            return Err(SpeechClientError::Protocol("unknown capability field"));
-        }
         if fields.insert(key, value).is_some() {
             return Err(SpeechClientError::Protocol("duplicate capability field"));
         }
@@ -383,6 +368,7 @@ fn parse_capabilities(body: &str) -> Result<SpeechCapabilities, SpeechClientErro
         synthesis: boolean("synthesis")?,
         recognition: boolean("recognition")?,
         acoustic_analysis: boolean("acoustic_analysis")?,
+        diagnostics: fields.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect(),
     })
 }
 
@@ -614,7 +600,7 @@ mod tests {
     fn rejects_untrusted_capability_fields() {
         assert!(
             parse_capabilities(
-                "provider=local\nlanguage=zh-CN\nsynthesis=true\nrecognition=false\nacoustic_analysis=true\nneural_stt_status=ready\n"
+                "provider=local\nlanguage=zh-CN\nsynthesis=true\nrecognition=false\nacoustic_analysis=true\nneural_stt_status=ready\nfuture_optional_field=value\n"
             )
             .is_ok()
         );

@@ -19,6 +19,7 @@
 @import "../../zipeek-hanzi-writing-web/styles/writing.css";
 @import "../../zipeek-plugin-hanzi/styles/studio.css";
 @import "./components/practice-responsive.css";
+@import "./components/polygon-mesh.css";
 @import "./animations/ambient.css";
 @import "./animations/crossword.css";
 @import "./animations/hanzi.css";

@@ -9,6 +9,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+zipeek-logging = { path = "../zipeek-logging" }
 zipeek-local-tls = { path = "../zipeek-local-tls", features = ["native"] }
 axum = { workspace = true, features = ["json"] }
 tokio = { workspace = true }

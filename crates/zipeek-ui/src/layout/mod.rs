@@ -17,3 +17,8 @@ pub use section_header::*;
 pub use style::*;
 pub use surface::*;
 pub use toolbar::*;
+
+mod polygon_mesh;
+mod polygon_tile;
+pub use polygon_mesh::{PolygonMesh, PolygonTileGeometry};
+pub use polygon_tile::PolygonTile;
