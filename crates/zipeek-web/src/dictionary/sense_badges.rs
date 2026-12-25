@@ -27,9 +27,15 @@ pub fn sense_badges(props: &SenseBadgesProps) -> Html {
         PersonalNameKind::PersonalName => ("Name", "Personal name", "personal_names"),
     });
     html! {
-        <BadgeGroup label="Sense information" data={DataAttributes::default().with("data-sense-badges", "")}>
+        <BadgeGroup
+            label="Sense information"
+            data={DataAttributes::default().with("data-sense-badges", "")}
+        >
             if let Some((label, description, slug)) = name_label {
-                <Badge title={description} data={DataAttributes::default().with("data-name-kind", slug)}><>{label}</></Badge>
+                <Badge
+                    title={description}
+                    data={DataAttributes::default().with("data-name-kind", slug)}
+                ><>{label}</></Badge>
             }
             {for codes.into_iter().map(|code| html! {
                 <Badge class="capitalize"><>{code.replace('_', " ")}</></Badge>

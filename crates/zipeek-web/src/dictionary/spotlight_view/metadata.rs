@@ -42,7 +42,11 @@ pub fn spotlight_metadata(props: &MetadataProps) -> Html {
             data-word-metadata=""
         >
             if props.show_kind {
-                <span data-discovery-entry-kind={props.entry.kind.clone()} data-discovery-expression-subtype={props.entry.expression_subtype.clone().unwrap_or_default()} class="text-xs capitalize text-muted">{props.entry.kind.replace('_', " ")}</span>
+                <span
+                    data-discovery-entry-kind={props.entry.kind.clone()}
+                    data-discovery-expression-subtype={props.entry.expression_subtype.clone().unwrap_or_default()}
+                    class="text-xs capitalize text-muted"
+                >{props.entry.kind.replace('_', " ")}</span>
                 if let Some(subtype) = &props.entry.expression_subtype {
                     <span class={Typography::Caption.class()}>{match subtype.as_str() {
                         "chengyu" => "成语", "yanyu" => "谚语", "xiehouyu" => "歇后语", "guanyongyu" => "惯用语", "suyu" => "俗语", other => other,

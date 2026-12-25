@@ -82,8 +82,14 @@ pub fn build_hanzi_exercise(props: &BuildHanziExerciseProps) -> Html {
             </p>
         },
         Some(Err(error)) => html! {
-            <div role="alert" class="space-y-3"><p>{error}</p>
-                <Button on_click={on_retry} class="min-h-11 rounded-lg border border-line px-4">{"Retry loading vocabulary"}</Button>
+            <div
+                role="alert"
+                class="space-y-3"
+            ><p>{error}</p>
+                <Button
+                    on_click={on_retry}
+                    class="min-h-11 rounded-lg border border-line px-4"
+                >{"Retry loading vocabulary"}</Button>
             </div>
         },
         Some(Ok(None)) => {
@@ -94,7 +100,11 @@ pub fn build_hanzi_exercise(props: &BuildHanziExerciseProps) -> Html {
             }
         }
         Some(Ok(Some(puzzle))) => html! {
-            <AssemblyBoard options={props.options} puzzle={puzzle.clone()} on_assessed={props.on_assessed.clone()} />
+            <AssemblyBoard
+                options={props.options}
+                puzzle={puzzle.clone()}
+                on_assessed={props.on_assessed.clone()}
+            />
         },
     }
 }
@@ -168,17 +178,31 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
         )
     };
     html! {
-        <div data-exercise="build-hanzi" data-exercise-owner="hanzi" class="w-full">
-            <ExerciseSurface icon={InstructionIcon::Exercise("build-hanzi")} {instruction}>
+        <div
+            data-exercise="build-hanzi"
+            data-exercise-owner="hanzi"
+            class="w-full"
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("build-hanzi")}
+                {instruction}
+            >
                 <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-3">
-                        <p class={classes!("font-semibold", typography.prompt())} lang="zh-Hans">{puzzle.masked_word()}</p>
+                        <p
+                            class={classes!("font-semibold", typography.prompt())}
+                            lang="zh-Hans"
+                        >{puzzle.masked_word()}</p>
                         if props.options.audio { <ListenButton hanzi={puzzle.word.simplified.clone()} compact=true /> }
                     </div>
                     if props.options.show_pinyin { <p class="text-accent font-medium" lang="zh-Latn">{&puzzle.word.pinyin}</p> }
                 </div>
                 <div class="mx-auto grid max-w-xl grid-cols-2 items-center gap-3 sm:gap-8">
-                    <div class="relative aspect-square overflow-hidden rounded-2xl border-2 border-line bg-surface" style="container-type:inline-size" aria-label="Character assembly board">
+                    <div
+                        class="relative aspect-square overflow-hidden rounded-2xl border-2 border-line bg-surface"
+                        style="container-type:inline-size"
+                        aria-label="Character assembly board"
+                    >
                         {for puzzle.decomposition.slots().iter().enumerate().map(|(index, slot)| {
                             let placed = state.tile_at(index).map(|tile| puzzle.bank[tile]);
                             let active = verdict.is_none() && state.active_slot(puzzle) == Some(index);
@@ -192,16 +216,25 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
                                 })
                             };
                             html! {
-                                <button key={index} type="button" style={slot_style(slot.bounds)}
+                                <button
+                                    key={index}
+                                    type="button"
+                                    style={slot_style(slot.bounds)}
                                     class={classes!("absolute", "flex", "items-center", "justify-center", "border", "border-line", "text-3xl", "sm:text-5xl", "focus-visible:outline", "focus-visible:outline-accent", if active { "border-dashed border-accent bg-accent-soft" } else { "bg-transparent" })}
                                     aria-label={placed.map(|part| format!("Remove component {part} from slot {}", index + 1)).unwrap_or_else(|| format!("Select empty slot {}", index + 1))}
-                                    aria-pressed={active.to_string()} disabled={verdict.is_some() || puzzle.provided[index].is_some()} onclick={on_activate_slot}>
+                                    aria-pressed={active.to_string()}
+                                    disabled={verdict.is_some() || puzzle.provided[index].is_some()}
+                                    onclick={on_activate_slot}
+                                >
                                     <span lang="zh-Hans">{placed.map(|part| part.to_string()).unwrap_or_default()}</span>
                                 </button>
                             }
                         })}
                     </div>
-                    <div class="grid grid-cols-2 gap-2 sm:gap-3" aria-label="Available components">
+                    <div
+                        class="grid grid-cols-2 gap-2 sm:gap-3"
+                        aria-label="Available components"
+                    >
                         {for puzzle.bank.iter().enumerate().filter(|(index, _)| !puzzle.provided.contains(&Some(*index))).map(|(index, part)| {
                             let used = state.selected().contains(&Some(index));
                             let on_select = {
@@ -214,30 +247,77 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
                                 })
                             };
                             html! {
-                                <Button key={index} class={classes!("aspect-square", "min-h-11", "rounded-xl", "border-2", "border-line", "text-3xl", "sm:text-4xl", "focus-visible:outline", "focus-visible:outline-accent", if used { "bg-raised" } else { "bg-surface hover:bg-accent-soft" })} label={format!("Component {part}, tile {}", index + 1)} disabled={used || verdict.is_some() || state.ready(puzzle)} on_click={on_select} data={DataAttributes::default().with("data-build-hanzi-tile", "")}>
+                                <Button
+                                    key={index}
+                                    class={classes!("aspect-square", "min-h-11", "rounded-xl", "border-2", "border-line", "text-3xl", "sm:text-4xl", "focus-visible:outline", "focus-visible:outline-accent", if used { "bg-raised" } else { "bg-surface hover:bg-accent-soft" })}
+                                    label={format!("Component {part}, tile {}", index + 1)}
+                                    disabled={used || verdict.is_some() || state.ready(puzzle)}
+                                    on_click={on_select}
+                                    data={DataAttributes::default().with("data-build-hanzi-tile", "")}
+                                >
                                     <span lang="zh-Hans">{if used { String::new() } else { part.to_string() }}</span>
                                 </Button>
                             }
                         })}
                     </div>
                 </div>
-                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(verdict.is_some())} actions={if verdict.is_some() { Html::default() } else { html! { <div class="flex items-center justify-between gap-3">
-                        <IconButton title="Reset assembly" label="Reset assembly" class="inline-flex size-11 items-center justify-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={state.selected() == puzzle.provided.as_slice()} on_click={on_reset} icon={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
-                        <IconButton title="Check answer" label="Check answer" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={!state.ready(puzzle)} on_click={on_check} data={DataAttributes::default().with("data-practice-primary-action", "")} icon={IconData::LUCIDE_CHECK} width="20" height="20" />
-                    </div> } } }>
+                <ExerciseReviewSlot
+                    phase={ReviewPhase::from_reviewed(verdict.is_some())}
+                    actions={if verdict.is_some() { Html::default() } else { html! { <div class="flex items-center justify-between gap-3">
+                        <IconButton
+                            title="Reset assembly"
+                            label="Reset assembly"
+                            class="inline-flex size-11 items-center justify-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                            disabled={state.selected() == puzzle.provided.as_slice()}
+                            on_click={on_reset}
+                            icon={IconData::LUCIDE_ROTATE_CCW}
+                            width="20"
+                            height="20"
+                        />
+                        <IconButton
+                            title="Check answer"
+                            label="Check answer"
+                            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                            disabled={!state.ready(puzzle)}
+                            on_click={on_check}
+                            data={DataAttributes::default().with("data-practice-primary-action", "")}
+                            icon={IconData::LUCIDE_CHECK}
+                            width="20"
+                            height="20"
+                        />
+                    </div> } } }
+                >
                 if let Some(correct) = verdict {
                     <ExerciseReview reserved=true theme_neutral=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
                         <div class="flex flex-wrap items-center gap-4">
-                            <div class="relative size-24 shrink-0 overflow-hidden rounded-lg border border-line bg-surface" style="container-type:inline-size" aria-label="Correct component arrangement">
+                            <div
+                                class="relative size-24 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
+                                style="container-type:inline-size"
+                                aria-label="Correct component arrangement"
+                            >
                                 {for puzzle.decomposition.slots().iter().enumerate().map(|(index, slot)| html! {
-                                    <span key={index} lang="zh-Hans" class="absolute flex items-center justify-center border border-line" style={slot_style(slot.bounds)}>{slot.glyph.to_string()}</span>
+                                    <span
+                                        key={index}
+                                        lang="zh-Hans"
+                                        class="absolute flex items-center justify-center border border-line"
+                                        style={slot_style(slot.bounds)}
+                                    >{slot.glyph.to_string()}</span>
                                 })}
                             </div>
                             <div class="min-w-0 space-y-1">
                                 <p class={Typography::Caption.class()}>{if correct { "Completed character" } else { "Correct character" }}</p>
-                                <p lang="zh-Hans" class={classes!("font-semibold", typography.prompt())}>{puzzle.decomposition.character().to_string()}</p>
-                                <p class={typography.tile()} lang="zh-Hans">{&puzzle.word.simplified}</p>
-                                <p class={Typography::BodyMuted.class()} lang="zh-Latn">{&puzzle.word.pinyin}</p>
+                                <p
+                                    lang="zh-Hans"
+                                    class={classes!("font-semibold", typography.prompt())}
+                                >{puzzle.decomposition.character().to_string()}</p>
+                                <p
+                                    class={typography.tile()}
+                                    lang="zh-Hans"
+                                >{&puzzle.word.simplified}</p>
+                                <p
+                                    class={Typography::BodyMuted.class()}
+                                    lang="zh-Latn"
+                                >{&puzzle.word.pinyin}</p>
                             </div>
                         </div>
                     </ExerciseReview>
@@ -257,8 +337,12 @@ pub fn render(request: &zipeek_plugin_web::practice::ExerciseRenderRequest<'_>) 
         };
     };
     html! {
-        <BuildHanziExercise key={request.step_id.to_owned()}
-            options={*options} vocabulary={request.vocabulary.clone()} seed={request.seed}
-            on_assessed={request.binary_score_callback()} />
+        <BuildHanziExercise
+            key={request.step_id.to_owned()}
+            options={*options}
+            vocabulary={request.vocabulary.clone()}
+            seed={request.seed}
+            on_assessed={request.binary_score_callback()}
+        />
     }
 }

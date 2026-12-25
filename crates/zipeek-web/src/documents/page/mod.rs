@@ -73,22 +73,37 @@ pub fn docs_page() -> Html {
     );
     let mobile_expanded = explorer.mobile_open.to_string();
     html! {
-        <div data-component="docs-page" class="min-h-dvh bg-surface text-ink">
+        <div
+            data-component="docs-page"
+            class="min-h-dvh bg-surface text-ink"
+        >
             <header class="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-line bg-surface px-4 py-3 shadow-sm md:px-7">
                 <div class="flex items-center gap-4">
                     <Link<Route>
                         to={Route::Home}
                         classes="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-ink no-underline hover:bg-raised"
                     >
-                        <img src="brand/logo.svg" alt="" class="h-7 w-7 rounded-md" />
+                        <img
+                            src="brand/logo.svg"
+                            alt=""
+                            class="h-7 w-7 rounded-md"
+                        />
                         {"Zipeek"}
                     </Link<Route>>
-                    <span aria-hidden="true" class="text-muted">{"/"}</span>
+                    <span
+                        aria-hidden="true"
+                        class="text-muted"
+                    >{"/"}</span>
                     <Link<Route> to={Route::Docs} classes="text-sm font-semibold text-accent no-underline hover:underline">
                         {"Documentation"}
                     </Link<Route>>
                 </div>
-                <Button class="rounded-lg border border-line px-3 py-2 text-sm md:hidden" on_click={open_mobile} expanded={mobile_expanded} controls="docs-explorer">
+                <Button
+                    class="rounded-lg border border-line px-3 py-2 text-sm md:hidden"
+                    on_click={open_mobile}
+                    expanded={mobile_expanded}
+                    controls="docs-explorer"
+                >
                     {"Browse documents"}
                 </Button>
             </header>

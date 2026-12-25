@@ -40,10 +40,23 @@ pub fn list_option(props: &ListOptionProps) -> Html {
     let disabled = props.disabled.to_string();
     props.data.apply(match props.kind {
         ListOptionKind::Button => html! {
-            <button type="button" role="option" id={props.id.clone()} aria-selected={selected.clone()}
-                aria-pressed={props.pressed.clone()} disabled={props.disabled} title={props.title.clone()} tabindex="-1"
-                data-part="option" data-selected={selected} data-highlighted={highlighted} data-disabled={disabled}
-                class={props.class.clone()} {onmousedown} onclick={props.on_select.clone()}>
+            <button
+                type="button"
+                role="option"
+                id={props.id.clone()}
+                aria-selected={selected.clone()}
+                aria-pressed={props.pressed.clone()}
+                disabled={props.disabled}
+                title={props.title.clone()}
+                tabindex="-1"
+                data-part="option"
+                data-selected={selected}
+                data-highlighted={highlighted}
+                data-disabled={disabled}
+                class={props.class.clone()}
+                {onmousedown}
+                onclick={props.on_select.clone()}
+            >
                 {for props.children.iter()}
             </button>
         },
@@ -57,10 +70,20 @@ pub fn list_option(props: &ListOptionProps) -> Html {
                 }
             });
             html! {
-                <div role="option" id={props.id.clone()} aria-selected={selected.clone()} aria-disabled={disabled.clone()}
-                    title={props.title.clone()} data-part="option" data-selected={selected}
-                    data-highlighted={highlighted} data-disabled={disabled}
-                    class={props.class.clone()} {onmousedown} {onclick}>
+                <div
+                    role="option"
+                    id={props.id.clone()}
+                    aria-selected={selected.clone()}
+                    aria-disabled={disabled.clone()}
+                    title={props.title.clone()}
+                    data-part="option"
+                    data-selected={selected}
+                    data-highlighted={highlighted}
+                    data-disabled={disabled}
+                    class={props.class.clone()}
+                    {onmousedown}
+                    {onclick}
+                >
                     {for props.children.iter()}
                 </div>
             }

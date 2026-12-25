@@ -75,14 +75,18 @@ pub fn searchbar(props: &SearchProps) -> Html {
                 placeholder="Search for lexeme/phrase..."
                 class="w-full text-3xl text-white border-transparent focus:border-transparent focus:ring-0 outline-none p-2"
             />
-                <Button disabled={(*value).is_empty()} class="
+                <Button
+                    disabled={(*value).is_empty()}
+                    class="
                         transition-all
                         text-white
                         hover:opacity-50
 
                         disabled:opacity-30
                         disabled:hover:opacity-30
-                    " on_click={on_clear}>
+                    "
+                    on_click={on_clear}
+                >
                     <Icon
                         data={IconData::LUCIDE_X}
                         width={"20px"}

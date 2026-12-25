@@ -76,9 +76,16 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
     let content = match &state.phase {
         Phase::Setup(error) => html! {
             <div class="flex min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
-                <SetupPanel config={state.config} catalogue={props.catalogue.clone()} coverage={(*coverage).clone()}
-                    generation_failed={error.is_some()} {on_config} {on_start}
-                    on_exit={props.on_exit.reform(|_: MouseEvent| ())} on_retry={props.on_retry.clone()} />
+                <SetupPanel
+                    config={state.config}
+                    catalogue={props.catalogue.clone()}
+                    coverage={(*coverage).clone()}
+                    generation_failed={error.is_some()}
+                    {on_config}
+                    {on_start}
+                    on_exit={props.on_exit.reform(|_: MouseEvent| ())}
+                    on_retry={props.on_retry.clone()}
+                />
             </div>
         },
         Phase::Playing(session) | Phase::Confirm(session, _) => {
@@ -151,8 +158,17 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
             };
             html! {
                 <>
-                    <SessionWorkspace session={session.clone()} disabled={matches!(&state.phase, Phase::Confirm(_, _))}
-                        {on_choose} {on_next} {on_review} {on_finish} {on_settings} {on_exit} on_audio={props.on_audio.clone()} />
+                    <SessionWorkspace
+                        session={session.clone()}
+                        disabled={matches!(&state.phase, Phase::Confirm(_, _))}
+                        {on_choose}
+                        {on_next}
+                        {on_review}
+                        {on_finish}
+                        {on_settings}
+                        {on_exit}
+                        on_audio={props.on_audio.clone()}
+                    />
                     {confirmation}
                 </>
             }
@@ -165,13 +181,23 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
             };
             html! {
                 <div class="flex min-h-0 flex-1 overflow-y-auto p-3">
-                    <SessionSummary totals={session.totals()} reason={*reason} can_review={session.can_review()} {on_review} {on_setup} on_exit={props.on_exit.reform(|_: MouseEvent| ())} />
+                    <SessionSummary
+                        totals={session.totals()}
+                        reason={*reason}
+                        can_review={session.can_review()}
+                        {on_review}
+                        {on_setup}
+                        on_exit={props.on_exit.reform(|_: MouseEvent| ())}
+                    />
                 </div>
             }
         }
     };
     html! {
-        <main data-component="icon-pairs-game" class="relative flex h-full min-h-0 w-full flex-col overflow-hidden">
+        <main
+            data-component="icon-pairs-game"
+            class="relative flex h-full min-h-0 w-full flex-col overflow-hidden"
+        >
             {recording}
             {content}
         </main>

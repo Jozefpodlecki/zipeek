@@ -34,12 +34,25 @@ pub fn set_panel(props: &SetPanelProps) -> Html {
     let pending = matches!(&props.acquisition, SetAcquisition::Pending);
     let acquired = matches!(&props.acquisition, SetAcquisition::Acquired);
     html! {
-        <article data-component="world-material-set" data-material-set={props.set.id.to_string()}
-            class="rounded-lg border border-line bg-surface p-3 space-y-2">
+        <article
+            data-component="world-material-set"
+            data-material-set={props.set.id.to_string()}
+            class="rounded-lg border border-line bg-surface p-3 space-y-2"
+        >
             <div class="flex items-start gap-3">
-                <MaterialSetSummary set={props.set.clone()} progress={props.progress.clone()} />
+                <MaterialSetSummary
+                    set={props.set.clone()}
+                    progress={props.progress.clone()}
+                />
                 <div class="flex shrink-0 flex-col gap-1">
-                    <BusyButton pending={pending} title={action_label} label={action_label} disabled={!props.acquisition.actionable()} on_click={acquire} class={ACTION_CLASSES}>
+                    <BusyButton
+                        pending={pending}
+                        title={action_label}
+                        label={action_label}
+                        disabled={!props.acquisition.actionable()}
+                        on_click={acquire}
+                        class={ACTION_CLASSES}
+                    >
                         <Icon
                             data={action_icon}
                             width="18px"

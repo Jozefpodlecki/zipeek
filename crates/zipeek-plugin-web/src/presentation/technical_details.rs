@@ -1,21 +1,20 @@
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_ui::feedback::TechnicalDetailsView;
 
-use crate::contexts::browser::use_browser_navigator;
+use crate::contexts::browser::use_clipboard;
 use crate::contexts::notifications::use_notification_service;
 
 #[hook]
 pub fn use_copy_diagnostics(text: String) -> Callback<()> {
-    let clipboard = use_browser_navigator().clipboard();
+    let clipboard = use_clipboard();
     let notifications = use_notification_service();
     Callback::from(move |()| {
         let clipboard = clipboard.clone();
         let notifications = notifications.clone();
         let text = text.clone();
         spawn_local(async move {
-            match copy_hanzi(&clipboard, &text).await {
+            match clipboard.write_nonempty_text(&text).await {
                 Ok(()) => notifications.success("Diagnostics copied"),
                 Err(_) => notifications.error("Could not copy diagnostics"),
             }

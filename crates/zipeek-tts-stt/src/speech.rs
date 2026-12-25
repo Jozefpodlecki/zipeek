@@ -378,6 +378,16 @@ impl Speech {
         self.stt_worker.failure_code()
     }
 
+    pub fn synthesis_backend(&self) -> &'static str {
+        if self.qwen_tts_checkpoint_present() && NEURAL_WAVEFORM_DECODER_READY {
+            "qwen3-tts"
+        } else if self.espeak_available() {
+            "espeak-ng"
+        } else {
+            "unavailable"
+        }
+    }
+
     pub fn synthesis_available(&self) -> bool {
         if self.qwen_tts_checkpoint_present() && NEURAL_WAVEFORM_DECODER_READY {
             self.neural_tts_engine_loaded()

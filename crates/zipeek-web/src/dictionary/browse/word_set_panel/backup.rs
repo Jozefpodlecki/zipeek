@@ -41,7 +41,11 @@ pub fn word_sets_backup_page() -> Html {
         })
     };
     html! {
-        <section data-component="word-set-backup" data-word-set-backup="" class="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+        <section
+            data-component="word-set-backup"
+            data-word-set-backup=""
+            class="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6"
+        >
             <div class="flex items-center gap-3">
                 <Icon
                     data={IconData::LUCIDE_DATABASE}
@@ -54,7 +58,12 @@ pub fn word_sets_backup_page() -> Html {
                 </div>
             </div>
             <div class="mt-6 flex flex-wrap gap-3">
-                <Button class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={sets.snapshot().is_err()} on_click={on_export} data={DataAttributes::default().with("data-export-word-sets", "")}>
+                <Button
+                    class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white disabled:opacity-50"
+                    disabled={sets.snapshot().is_err()}
+                    on_click={on_export}
+                    data={DataAttributes::default().with("data-export-word-sets", "")}
+                >
                     <Icon
                         data={IconData::LUCIDE_DOWNLOAD}
                         width="17px"
@@ -62,7 +71,12 @@ pub fn word_sets_backup_page() -> Html {
                     />
                     {"Generate backup"}
                 </Button>
-                <Button class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold disabled:opacity-50" disabled={sets.snapshot().is_err() || backup_text.trim().is_empty()} on_click={on_import} data={DataAttributes::default().with("data-import-word-sets", "")}>
+                <Button
+                    class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold disabled:opacity-50"
+                    disabled={sets.snapshot().is_err() || backup_text.trim().is_empty()}
+                    on_click={on_import}
+                    data={DataAttributes::default().with("data-import-word-sets", "")}
+                >
                     <Icon
                         data={IconData::LUCIDE_UPLOAD}
                         width="17px"

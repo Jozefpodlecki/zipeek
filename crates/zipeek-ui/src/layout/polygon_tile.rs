@@ -11,7 +11,10 @@ pub struct PolygonTileProps {
 #[function_component(PolygonTile)]
 pub fn polygon_tile(props: &PolygonTileProps) -> Html {
     html! {
-        <div class="polygon-tile min-w-0 grid" style={props.geometry.style()}>
+        <div
+            class="polygon-tile min-w-0 grid"
+            style={props.geometry.style()}
+        >
             {for props.children.iter()}
         </div>
     }

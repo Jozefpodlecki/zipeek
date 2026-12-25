@@ -25,7 +25,10 @@ pub struct DocumentTreeProps {
 pub fn document_tree(props: &DocumentTreeProps) -> Html {
     let groups = use_memo(props.entries.clone(), |entries| group_entries(entries));
     html! {
-        <nav aria-label="Documentation sections" class="space-y-1">
+        <nav
+            aria-label="Documentation sections"
+            class="space-y-1"
+        >
             {for ordered_categories(&groups).into_iter().map(|name| html! {
                 <DocumentCategory
                     key={name.clone()}
@@ -62,7 +65,11 @@ fn document_category(props: &DocumentCategoryProps) -> Html {
     };
     html! {
         <section class="space-y-1">
-            <Button expanded={props.open.to_string()} class="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm font-semibold hover:bg-raised" on_click={on_toggle}>
+            <Button
+                expanded={props.open.to_string()}
+                class="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm font-semibold hover:bg-raised"
+                on_click={on_toggle}
+            >
                 <span>{&props.name}</span>
                 <Icon
                     data={chevron(props.open)}
@@ -111,7 +118,11 @@ fn document_topic(props: &DocumentTopicProps) -> Html {
     html! {
         <div class="space-y-1">
             if !props.topic_key.1.is_empty() {
-                <Button expanded={props.open.to_string()} on_click={on_toggle} class="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-semibold text-muted hover:bg-raised hover:text-ink">
+                <Button
+                    expanded={props.open.to_string()}
+                    on_click={on_toggle}
+                    class="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-semibold text-muted hover:bg-raised hover:text-ink"
+                >
                     <span>{&props.topic_key.1}</span>
                     <Icon
                         data={chevron(props.open)}

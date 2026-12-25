@@ -85,7 +85,14 @@ pub fn hunt_tile(props: &HuntTileProps) -> Html {
         },
     );
     html! {
-        <Button pressed={selected.to_string()} label={label} disabled={tile.completed || tile.filler || props.finished} on_click={props.on_tap.clone()} class={element_classes_1} data={DataAttributes::default().with("data-hunt-tile", props.index.to_string()).with("data-completed", tile.completed.to_string()).with("data-hunt-hinted", hinted.to_string()).with("data-hunt-incorrect", incorrect.to_string())}>
+        <Button
+            pressed={selected.to_string()}
+            label={label}
+            disabled={tile.completed || tile.filler || props.finished}
+            on_click={props.on_tap.clone()}
+            class={element_classes_1}
+            data={DataAttributes::default().with("data-hunt-tile", props.index.to_string()).with("data-completed", tile.completed.to_string()).with("data-hunt-hinted", hinted.to_string()).with("data-hunt-incorrect", incorrect.to_string())}
+        >
             <span
                 class={font_class}
                 aria-hidden="true"

@@ -78,7 +78,11 @@ pub fn markdown_article(props: &MarkdownArticleProps) -> Html {
         "[&_img]:rounded-lg",
     );
     html! {
-        <article data-docs-markdown="" onclick={on_article_click} class={article_classes}>
+        <article
+            data-docs-markdown=""
+            onclick={on_article_click}
+            class={article_classes}
+        >
             {Html::from_html_unchecked(AttrValue::from((*rendered).clone()))}
         </article>
     }

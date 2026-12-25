@@ -88,6 +88,10 @@ impl SpeechState {
     ) {
         let flag = match notification {
             SpeechNotification::Unavailable => &self.unavailable_notified,
+            SpeechNotification::PlaybackSourceSelected => {
+                notifications.publish(notification);
+                return;
+            }
         };
         if !flag.replace(true) {
             notifications.publish(notification);

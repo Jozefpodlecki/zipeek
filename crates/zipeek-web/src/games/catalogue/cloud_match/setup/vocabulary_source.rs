@@ -65,19 +65,34 @@ pub fn vocabulary_source(props: &VocabularySourceProps) -> Html {
     html! {
         <div class="space-y-3">
             <div class={FlowStyle::WrappingRow.class()}>
-                <Button class={hsk_classes} pressed={(setup.source == "hsk").to_string()} on_click={on_hsk}>{"HSK vocabulary"}</Button>
-                <Button class={sets_classes} pressed={(setup.source == "sets").to_string()} on_click={on_sets}>{"My Word Sets"}</Button>
+                <Button
+                    class={hsk_classes}
+                    pressed={(setup.source == "hsk").to_string()}
+                    on_click={on_hsk}
+                >{"HSK vocabulary"}</Button>
+                <Button
+                    class={sets_classes}
+                    pressed={(setup.source == "sets").to_string()}
+                    on_click={on_sets}
+                >{"My Word Sets"}</Button>
             </div>
             {if setup.source == "hsk" {
                 html! { <HskSelector setup={setup.clone()} /> }
             } else {
                 html! {
                     <div class="space-y-2">
-                        <label for="cloud-match-word-set" class="font-semibold">{"Word Set"}</label>
-                        <SelectField id="cloud-match-word-set" label="Word Set" style={FieldStyle::RaisedPadded}
+                        <label
+                            for="cloud-match-word-set"
+                            class="font-semibold"
+                        >{"Word Set"}</label>
+                        <SelectField
+                            id="cloud-match-word-set"
+                            label="Word Set"
+                            style={FieldStyle::RaisedPadded}
                             value={if setup.selected_set.is_empty() { props.sets.first().map(|set| AttrValue::from(set.id.to_string())) } else { Some(AttrValue::from(setup.selected_set.clone())) }}
                             on_change={on_word_set}
-                            options={props.sets.iter().map(|set| SelectOption::new(set.id.clone(), format!("{} ({} words)", set.name, set.word_ids.len()))).collect::<Vec<_>>()} />
+                            options={props.sets.iter().map(|set| SelectOption::new(set.id.clone(), format!("{} ({} words)", set.name, set.word_ids.len()))).collect::<Vec<_>>()}
+                        />
                     </div>
                 }
             }}

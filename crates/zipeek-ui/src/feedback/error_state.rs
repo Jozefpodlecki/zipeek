@@ -32,7 +32,10 @@ pub fn error_state_view(props: &ErrorStateViewProps) -> Html {
                     height="26px"
                 />
             </div>
-            <div role="alert" class="max-w-md space-y-2">
+            <div
+                role="alert"
+                class="max-w-md space-y-2"
+            >
                 <h2
                     class="text-xl font-semibold text-ink"
                 >

@@ -58,12 +58,25 @@ pub fn icon_pairs_page() -> Html {
     });
     let render_confirmation = Callback::from(|prompt: LeavePrompt| {
         html! {
-            <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Leave game?" description="The unfinished round will be discarded. Completed rounds retain their existing history policy."
-                confirm_label="Leave game" action_presentation={ConfirmationActionPresentation::Icons}
-                on_cancel={prompt.on_cancel} on_confirm={prompt.on_confirm} />
+            <ConfirmationDialog
+                intent={ConfirmationIntent::Destructive}
+                title="Leave game?"
+                description="The unfinished round will be discarded. Completed rounds retain their existing history policy."
+                confirm_label="Leave game"
+                action_presentation={ConfirmationActionPresentation::Icons}
+                on_cancel={prompt.on_cancel}
+                on_confirm={prompt.on_confirm}
+            />
         }
     });
     html! {
-        <IconPairs {catalogue} {on_retry} {on_exit} {on_audio} {render_recording} {render_confirmation} />
+        <IconPairs
+            {catalogue}
+            {on_retry}
+            {on_exit}
+            {on_audio}
+            {render_recording}
+            {render_confirmation}
+        />
     }
 }

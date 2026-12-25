@@ -159,12 +159,30 @@ pub fn inspector(props: &InspectorProps) -> Html {
             .filter(|meaning| !meaning.trim().is_empty())
             .unwrap_or(word.gloss);
         html! {
-            <div class="space-y-3" data-icon-pairs-inspected={word.hanzi}>
+            <div
+                class="space-y-3"
+                data-icon-pairs-inspected={word.hanzi}
+            >
                 <div class="flex items-center gap-2">
-                    <span class="min-w-0 flex-1 break-words text-2xl font-semibold" lang="zh-Hans">{word.hanzi}</span>
-                    <IconButton label="Play pronunciation" title="Play pronunciation" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" disabled={props.disabled} on_click={onclick} icon={IconData::LUCIDE_VOLUME_2} width="20px" height="20px" />
+                    <span
+                        class="min-w-0 flex-1 break-words text-2xl font-semibold"
+                        lang="zh-Hans"
+                    >{word.hanzi}</span>
+                    <IconButton
+                        label="Play pronunciation"
+                        title="Play pronunciation"
+                        class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                        disabled={props.disabled}
+                        on_click={onclick}
+                        icon={IconData::LUCIDE_VOLUME_2}
+                        width="20px"
+                        height="20px"
+                    />
                 </div>
-                <div class="text-sm text-muted" lang="zh-Latn-pinyin">{&candidate.reading}</div>
+                <div
+                    class="text-sm text-muted"
+                    lang="zh-Latn-pinyin"
+                >{&candidate.reading}</div>
                 if let Some(entry) = &candidate.dictionary {
                     <div class="flex flex-wrap gap-1">
                         {for entry.part_of_speech.iter().map(|part| html! {
@@ -172,7 +190,10 @@ pub fn inspector(props: &InspectorProps) -> Html {
                         })}
                     </div>
                 }
-                <ul class="list-disc space-y-1 break-words pl-4 text-sm" lang="en">
+                <ul
+                    class="list-disc space-y-1 break-words pl-4 text-sm"
+                    lang="en"
+                >
                     {for meanings(meaning).into_iter().map(|meaning| html! {
                         <li>
                             {meaning}
@@ -180,8 +201,15 @@ pub fn inspector(props: &InspectorProps) -> Html {
                     })}
                 </ul>
                 if let Some(entry) = reviewed {
-                    <div class="flex items-center gap-2 border-t border-line pt-2 text-sm text-muted" data-icon-pairs-reviewed-outcome={entry.outcome.label()}>
-                        <Icon data={outcome_icon(entry.outcome)} width="18px" height="18px" />
+                    <div
+                        class="flex items-center gap-2 border-t border-line pt-2 text-sm text-muted"
+                        data-icon-pairs-reviewed-outcome={entry.outcome.label()}
+                    >
+                        <Icon
+                            data={outcome_icon(entry.outcome)}
+                            width="18px"
+                            height="18px"
+                        />
                         <span>{format!("{} · {} mistakes", entry.outcome.label(), entry.mistakes)}</span>
                     </div>
                 }
@@ -189,8 +217,15 @@ pub fn inspector(props: &InspectorProps) -> Html {
         }
     } else {
         html! {
-            <div class="grid h-full place-items-center text-muted" aria-label="Match a pair to review its vocabulary">
-                <Icon data={IconData::LUCIDE_BOOK_OPEN} width="32px" height="32px" />
+            <div
+                class="grid h-full place-items-center text-muted"
+                aria-label="Match a pair to review its vocabulary"
+            >
+                <Icon
+                    data={IconData::LUCIDE_BOOK_OPEN}
+                    width="32px"
+                    height="32px"
+                />
             </div>
         }
     };
@@ -199,7 +234,11 @@ pub fn inspector(props: &InspectorProps) -> Html {
         (true, "Run history", IconData::LUCIDE_HISTORY),
     ];
     html! {
-        <aside data-icon-pairs-inspector="" aria-label="Vocabulary inspector" class="h-48 min-w-0 overflow-y-auto rounded-xl border border-line bg-surface p-3 lg:h-full lg:max-h-[28rem]">
+        <aside
+            data-icon-pairs-inspector=""
+            aria-label="Vocabulary inspector"
+            class="h-48 min-w-0 overflow-y-auto rounded-xl border border-line bg-surface p-3 lg:h-full lg:max-h-[28rem]"
+        >
             <div class="mb-3 flex gap-2 border-b border-line pb-2">
                 {for tabs.into_iter().map(|(history, label, icon)| {
                     let view = view.clone();
@@ -228,7 +267,16 @@ pub fn inspector(props: &InspectorProps) -> Html {
                         view.dispatch(action);
                     });
                     html! {
-                        <IconButton class={class} label={label} title={label} pressed={selected.to_string()} on_click={onclick} icon={icon} width="20px" height="20px" />
+                        <IconButton
+                            class={class}
+                            label={label}
+                            title={label}
+                            pressed={selected.to_string()}
+                            on_click={onclick}
+                            icon={icon}
+                            width="20px"
+                            height="20px"
+                        />
                     }
                 })}
             </div>

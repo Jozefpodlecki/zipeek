@@ -49,13 +49,23 @@ fn navigate(event: KeyboardEvent) {
 #[function_component(TabButton)]
 pub fn tab_button(props: &TabButtonProps) -> Html {
     props.data.apply(html! {
-        <button type="button" role="tab" aria-selected={props.selected.to_string()}
-            id={props.id.clone()} aria-controls={props.controls.clone()}
+        <button
+            type="button"
+            role="tab"
+            aria-selected={props.selected.to_string()}
+            id={props.id.clone()}
+            aria-controls={props.controls.clone()}
             tabindex={if props.selected && !props.disabled { "0" } else { "-1" }}
-            data-ui="tab-button" data-selected={props.selected.to_string()} data-disabled={props.disabled.to_string()}
+            data-ui="tab-button"
+            data-selected={props.selected.to_string()}
+            data-disabled={props.disabled.to_string()}
             onkeydown={Callback::from(navigate)}
-            class={props.class.clone()} disabled={props.disabled} aria-label={props.label.clone()}
-            title={props.title.clone()} onclick={props.on_select.reform(|_: MouseEvent| ())}>
+            class={props.class.clone()}
+            disabled={props.disabled}
+            aria-label={props.label.clone()}
+            title={props.title.clone()}
+            onclick={props.on_select.reform(|_: MouseEvent| ())}
+        >
             {for props.children.iter()}
         </button>
     })

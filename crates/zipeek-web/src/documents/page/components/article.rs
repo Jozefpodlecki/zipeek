@@ -43,12 +43,18 @@ pub fn docs_article(props: &ArticleProps) -> Html {
                         show_raw={*show_raw}
                         on_toc={props.on_toc.clone()}
                     />
-                    <ArticleNavigation previous={previous.cloned()} next={next.cloned()} />
+                    <ArticleNavigation
+                        previous={previous.cloned()}
+                        next={next.cloned()}
+                    />
                 </>
             }
         }
         None => html! {
-            <DocsLanding entries={props.entries.clone()} on_browse={props.on_browse.clone()} />
+            <DocsLanding
+                entries={props.entries.clone()}
+                on_browse={props.on_browse.clone()}
+            />
         },
     };
     html! {

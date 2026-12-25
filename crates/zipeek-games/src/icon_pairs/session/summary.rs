@@ -40,25 +40,71 @@ pub fn session_summary(props: &SessionSummaryProps) -> Html {
         ),
     ];
     html! {
-        <section class="m-auto w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-5" aria-label="Icon Pairs results">
+        <section
+            class="m-auto w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-5"
+            aria-label="Icon Pairs results"
+        >
             <h2 class="text-center text-lg font-semibold">{"Game results"}</h2>
-            <div class="grid grid-cols-3 gap-2" data-icon-pairs-summary-outcomes="">
+            <div
+                class="grid grid-cols-3 gap-2"
+                data-icon-pairs-summary-outcomes=""
+            >
                 {for outcomes.into_iter().map(|(label, count, icon, color)| html! {
-                    <div class="flex flex-col items-center gap-2 rounded-lg bg-raised p-3" title={label} aria-label={format!("{label}: {count}")}>
-                        <Icon data={icon} width="24px" height="24px" class={color} />
-                        <strong class="text-xl tabular-nums" data-outcome-count={label}>{count}</strong>
+                    <div
+                        class="flex flex-col items-center gap-2 rounded-lg bg-raised p-3"
+                        title={label}
+                        aria-label={format!("{label}: {count}")}
+                    >
+                        <Icon
+                            data={icon}
+                            width="24px"
+                            height="24px"
+                            class={color}
+                        />
+                        <strong
+                            class="text-xl tabular-nums"
+                            data-outcome-count={label}
+                        >{count}</strong>
                     </div>
                 })}
             </div>
             if props.reason == Termination::NoBoard {
-                <p role="alert" class={Typography::BodyMuted.class()}>{"No compatible next round could be generated."}</p>
+                <p
+                    role="alert"
+                    class={Typography::BodyMuted.class()}
+                >{"No compatible next round could be generated."}</p>
             }
             <div class="flex justify-center gap-2">
                 if props.can_review {
-                    <IconButton variant={ButtonVariant::IconOutline} label="Review difficult pairs" title="Review difficult pairs" on_click={props.on_review.clone()} data={DataAttributes::default().with("data-icon-pairs-summary-review", "")} icon={IconData::LUCIDE_ROTATE_CCW} width="20px" height="20px" />
+                    <IconButton
+                        variant={ButtonVariant::IconOutline}
+                        label="Review difficult pairs"
+                        title="Review difficult pairs"
+                        on_click={props.on_review.clone()}
+                        data={DataAttributes::default().with("data-icon-pairs-summary-review", "")}
+                        icon={IconData::LUCIDE_ROTATE_CCW}
+                        width="20px"
+                        height="20px"
+                    />
                 }
-                <IconButton variant={ButtonVariant::IconPrimary} label="Game settings" title="Game settings" on_click={props.on_setup.clone()} icon={IconData::LUCIDE_SETTINGS} width="20px" height="20px" />
-                <IconButton variant={ButtonVariant::IconOutline} label="Exit" title="Exit" on_click={props.on_exit.clone()} icon={IconData::LUCIDE_LOG_OUT} width="20px" height="20px" />
+                <IconButton
+                    variant={ButtonVariant::IconPrimary}
+                    label="Game settings"
+                    title="Game settings"
+                    on_click={props.on_setup.clone()}
+                    icon={IconData::LUCIDE_SETTINGS}
+                    width="20px"
+                    height="20px"
+                />
+                <IconButton
+                    variant={ButtonVariant::IconOutline}
+                    label="Exit"
+                    title="Exit"
+                    on_click={props.on_exit.clone()}
+                    icon={IconData::LUCIDE_LOG_OUT}
+                    width="20px"
+                    height="20px"
+                />
             </div>
         </section>
     }

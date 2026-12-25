@@ -74,7 +74,11 @@ pub fn hunt_progress() -> Html {
                 <div
                     class="flex items-center justify-between gap-3"
                 >
-                    <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
+                    <Icon
+                        data={IconData::LUCIDE_BOOK_OPEN}
+                        width="18px"
+                        height="18px"
+                    />
                     <span
                         class="text-sm tabular-nums"
                         data-hunt-progress=""

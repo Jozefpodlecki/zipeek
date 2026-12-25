@@ -1,4 +1,6 @@
 mod progress;
+mod diagnostics;
+use diagnostics::RuntimeDiagnostics;
 use crate::app::routing::Route;
 use crate::app::shell::theme_toggle::ThemeToggle;
 use crate::platform::desktop::window::*;
@@ -46,7 +48,14 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                 <div
                     class="flex shrink-0 items-center gap-3"
                 >
-                    <Button class={element_classes_1} label="Toggle navigation" controls="app-drawer" expanded={props.expanded.to_string()} on_click={props.on_drawer_toggle.clone()} data={DataAttributes::default().with("data-drawer-toggle", "")}>
+                    <Button
+                        class={element_classes_1}
+                        label="Toggle navigation"
+                        controls="app-drawer"
+                        expanded={props.expanded.to_string()}
+                        on_click={props.on_drawer_toggle.clone()}
+                        data={DataAttributes::default().with("data-drawer-toggle", "")}
+                    >
                         <span
                             aria-hidden="true"
                         >
@@ -72,18 +81,32 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                             </strong>
                         </Link<Route>>
                     </span>
+                    <RuntimeDiagnostics />
                 </div>
                 <div
                     data-tauri-drag-region={custom_window.then_some("")}
                     class={classes!("min-w-0", "flex-1", "px-1", "sm:px-3", "lg:px-7", if custom_window { "flex self-stretch items-center" } else { "hidden sm:block" })}
                 >
                     if custom_window {
-                        <div class="hidden w-full sm:block" data-tauri-drag-region="">
-                            <HeaderProgress key={props.recording_enabled.to_string()} recording_enabled={props.recording_enabled} />
+                        <div
+                            class="hidden w-full sm:block"
+                            data-tauri-drag-region=""
+                        >
+                            <HeaderProgress
+                                key={props.recording_enabled.to_string()}
+                                recording_enabled={props.recording_enabled}
+                            />
                         </div>
-                        <div class="h-full w-8 shrink-0 select-none" data-tauri-drag-region="" aria-hidden="true" />
+                        <div
+                            class="h-full w-8 shrink-0 select-none"
+                            data-tauri-drag-region=""
+                            aria-hidden="true"
+                        />
                     } else {
-                        <HeaderProgress key={props.recording_enabled.to_string()} recording_enabled={props.recording_enabled} />
+                        <HeaderProgress
+                            key={props.recording_enabled.to_string()}
+                            recording_enabled={props.recording_enabled}
+                        />
                     }
                 </div>
                 <div

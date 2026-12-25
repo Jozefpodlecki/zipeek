@@ -72,18 +72,42 @@ pub fn game_tile(props: &GameTileProps) -> Html {
         _ => None,
     };
     html! {
-        <Button class={classes!(class)} label={label} pressed={selected.to_string()} disabled={props.disabled} on_click={onclick} data={DataAttributes::default().with("data-icon-pairs-tile", "").with("data-icon-choice", tile.icon.then(|| tile.word_index.to_string())).with("data-hanzi-choice", (!tile.icon).then(|| tile.word_index.to_string())).with("data-icon-pairs-incorrect", (props.state == TileState::Incorrect).to_string()).with("data-icon-pairs-matched", matched.to_string()).with("data-icon-pairs-failed", (props.state == TileState::Failed).to_string()).with("data-icon-pairs-hinted", (props.state == TileState::Hinted).to_string())}>
+        <Button
+            class={classes!(class)}
+            label={label}
+            pressed={selected.to_string()}
+            disabled={props.disabled}
+            on_click={onclick}
+            data={DataAttributes::default().with("data-icon-pairs-tile", "").with("data-icon-choice", tile.icon.then(|| tile.word_index.to_string())).with("data-hanzi-choice", (!tile.icon).then(|| tile.word_index.to_string())).with("data-icon-pairs-incorrect", (props.state == TileState::Incorrect).to_string()).with("data-icon-pairs-matched", matched.to_string()).with("data-icon-pairs-failed", (props.state == TileState::Failed).to_string()).with("data-icon-pairs-hinted", (props.state == TileState::Hinted).to_string())}
+        >
             if let Some(data) = marker {
-                <span class="absolute right-2 top-2" aria-hidden="true">
-                    <Icon {data} width="14px" height="14px" />
+                <span
+                    class="absolute right-2 top-2"
+                    aria-hidden="true"
+                >
+                    <Icon
+                        {data}
+                        width="14px"
+                        height="14px"
+                    />
                 </span>
             }
             if tile.icon {
-                <Icon data={word.icon} width="44px" height="44px" />
+                <Icon
+                    data={word.icon}
+                    width="44px"
+                    height="44px"
+                />
             } else {
-                <span lang="zh-Hans" class={format!("max-w-full break-words text-center font-semibold leading-tight {}", props.font.classes())}>{word.hanzi}</span>
+                <span
+                    lang="zh-Hans"
+                    class={format!("max-w-full break-words text-center font-semibold leading-tight {}", props.font.classes())}
+                >{word.hanzi}</span>
                 if props.show_pinyin {
-                    <span data-icon-pairs-pinyin="" class="max-w-full break-words text-center text-xs leading-tight sm:text-sm">{&props.candidate.reading}</span>
+                    <span
+                        data-icon-pairs-pinyin=""
+                        class="max-w-full break-words text-center text-xs leading-tight sm:text-sm"
+                    >{&props.candidate.reading}</span>
                 }
             }
         </Button>

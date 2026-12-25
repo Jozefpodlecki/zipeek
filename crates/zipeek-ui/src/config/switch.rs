@@ -22,8 +22,12 @@ pub fn switch(props: &SwitchProps) -> Html {
 
 fn switch_surface(props: &SwitchProps, variant: &'static str) -> Html {
     html! {
-        <label data-ui="switch" data-variant={variant} data-checked={props.checked.to_string()}
-            data-disabled={props.disabled.to_string()}>
+        <label
+            data-ui="switch"
+            data-variant={variant}
+            data-checked={props.checked.to_string()}
+            data-disabled={props.disabled.to_string()}
+        >
             <span data-part="content">
                 <span data-part="label">{&props.label}</span>
                 if !props.description.is_empty() {
@@ -34,8 +38,12 @@ fn switch_surface(props: &SwitchProps, variant: &'static str) -> Html {
                     </span>
                 }
             </span>
-            <SwitchControl checked={props.checked} disabled={props.disabled}
-                on_change={props.on_change.clone()} data={props.data.clone()} />
+            <SwitchControl
+                checked={props.checked}
+                disabled={props.disabled}
+                on_change={props.on_change.clone()}
+                data={props.data.clone()}
+            />
         </label>
     }
 }

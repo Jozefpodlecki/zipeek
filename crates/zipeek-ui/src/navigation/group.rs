@@ -155,9 +155,15 @@ fn selection_group(props: &SelectionGroupProps) -> Html {
         })
     };
     group.data.apply(html! {
-        <div ref={root.clone()} id={format!("{prefix}-list")} role={if tabs { "tablist" } else { "group" }}
-            aria-label={group.label.clone()} data-ui={if tabs { "tab-list" } else { "segmented-control" }} data-value={group.value.clone()}
-            class={classes!("flex", "min-w-0", "items-center", "gap-1", if group.scrollable { "flex-nowrap overflow-x-auto overscroll-x-contain" } else { "flex-wrap" }, group.class.clone())}>
+        <div
+            ref={root.clone()}
+            id={format!("{prefix}-list")}
+            role={if tabs { "tablist" } else { "group" }}
+            aria-label={group.label.clone()}
+            data-ui={if tabs { "tab-list" } else { "segmented-control" }}
+            data-value={group.value.clone()}
+            class={classes!("flex", "min-w-0", "items-center", "gap-1", if group.scrollable { "flex-nowrap overflow-x-auto overscroll-x-contain" } else { "flex-wrap" }, group.class.clone())}
+        >
             {for group.options.iter().enumerate().map(|(index, option)| {
                 let selected = option.value == group.value;
                 let value = option.value.clone();
@@ -181,14 +187,27 @@ fn selection_group(props: &SelectionGroupProps) -> Html {
                     })
                 };
                 option.data.apply(html! {
-                    <button key={value.to_string()} type="button" id={navigation_item_id(prefix, option.value.as_str())}
-                        role={tabs.then_some("tab")} aria-selected={tabs.then(|| selected.to_string())}
-                        aria-pressed={(!tabs).then(|| selected.to_string())} aria-label={option.label.clone()}
+                    <button
+                        key={value.to_string()}
+                        type="button"
+                        id={navigation_item_id(prefix, option.value.as_str())}
+                        role={tabs.then_some("tab")}
+                        aria-selected={tabs.then(|| selected.to_string())}
+                        aria-pressed={(!tabs).then(|| selected.to_string())}
+                        aria-label={option.label.clone()}
                         aria-controls={if tabs { group.panel_id.clone() } else { None }}
-                        tabindex={if focus_index == Some(index) { "0" } else { "-1" }} disabled={option.disabled}
-                        data-part="option" data-navigation-index={index.to_string()} data-selected={selected.to_string()}
-                        data-disabled={option.disabled.to_string()} {onfocus} onblur={onblur.clone()} {onclick} {onkeydown}
-                        class={classes!("inline-flex", "min-h-10", "min-w-0", "items-center", "justify-center", "gap-2", "px-3", "py-2", "text-sm", "font-medium", "focus-visible:outline-2", "focus-visible:outline-accent", "disabled:opacity-50", "max-sm:min-h-12", group.scrollable.then_some("shrink-0"), group.style.item_class(), group.item_class.clone())}>
+                        tabindex={if focus_index == Some(index) { "0" } else { "-1" }}
+                        disabled={option.disabled}
+                        data-part="option"
+                        data-navigation-index={index.to_string()}
+                        data-selected={selected.to_string()}
+                        data-disabled={option.disabled.to_string()}
+                        {onfocus}
+                        onblur={onblur.clone()}
+                        {onclick}
+                        {onkeydown}
+                        class={classes!("inline-flex", "min-h-10", "min-w-0", "items-center", "justify-center", "gap-2", "px-3", "py-2", "text-sm", "font-medium", "focus-visible:outline-2", "focus-visible:outline-accent", "disabled:opacity-50", "max-sm:min-h-12", group.scrollable.then_some("shrink-0"), group.style.item_class(), group.item_class.clone())}
+                    >
                         {option.content.clone().unwrap_or_else(|| html! { {option.label.clone()} })}
                     </button>
                 })

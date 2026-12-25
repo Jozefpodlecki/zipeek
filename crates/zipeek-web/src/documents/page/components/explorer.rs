@@ -50,12 +50,21 @@ pub fn docs_explorer(props: &ExplorerProps) -> Html {
     };
     let content = match &props.index {
         LoadState::Loading => html! {
-            <p class="px-2 text-sm text-muted" role="status">{"Loading documentation"}</p>
+            <p
+                class="px-2 text-sm text-muted"
+                role="status"
+            >{"Loading documentation"}</p>
         },
         LoadState::Error(_) => html! {
             <div class="space-y-2 px-2">
-                <p role="alert" class={Typography::BodyMuted.class()}>{"Documentation could not be loaded."}</p>
-                <Button variant={ButtonVariant::TextAction} on_click={on_catalogue_retry}>
+                <p
+                    role="alert"
+                    class={Typography::BodyMuted.class()}
+                >{"Documentation could not be loaded."}</p>
+                <Button
+                    variant={ButtonVariant::TextAction}
+                    on_click={on_catalogue_retry}
+                >
                     {"Retry"}
                 </Button>
             </div>
@@ -102,7 +111,10 @@ pub fn docs_explorer(props: &ExplorerProps) -> Html {
         >
             <div class="space-y-3 p-3 sm:p-4">
                 <div class="relative">
-                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted" aria-hidden="true">
+                    <span
+                        class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted"
+                        aria-hidden="true"
+                    >
                         <Icon
                             data={IconData::LUCIDE_SEARCH}
                             width="16px"

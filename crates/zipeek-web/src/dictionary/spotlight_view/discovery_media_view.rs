@@ -20,7 +20,10 @@ pub(super) struct DiscoveryMediaViewProps {
 pub(super) fn discovery_media_view(props: &DiscoveryMediaViewProps) -> Html {
     let content = match &props.media {
         DiscoveryMedia::Preparing => html! {
-            <LoadingState label="Preparing media" size={SpinnerSize::Compact} />
+            <LoadingState
+                label="Preparing media"
+                size={SpinnerSize::Compact}
+            />
         },
         DiscoveryMedia::Text(_) => return Html::default(),
         DiscoveryMedia::Audio(audio) => html! {
@@ -73,7 +76,11 @@ pub(super) fn discovery_fallback(props: &DiscoveryFallbackProps) -> Html {
             role="status"
             title={reason}
         >
-            <Icon data={IconData::LUCIDE_INFO} width="13px" height="13px" />
+            <Icon
+                data={IconData::LUCIDE_INFO}
+                width="13px"
+                height="13px"
+            />
             {reason}
         </span>
     }

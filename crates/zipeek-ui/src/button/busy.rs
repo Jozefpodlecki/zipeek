@@ -25,9 +25,16 @@ pub struct BusyButtonProps {
 #[function_component(BusyButton)]
 pub fn busy_button(props: &BusyButtonProps) -> Html {
     html! {
-        <Button variant={props.variant} class={props.class.clone()} on_click={props.on_click.clone()} disabled={props.disabled}
-            title={props.title.clone()} label={props.label.clone()} data={props.data.clone()}
-            busy={props.pending.then_some("true")}>
+        <Button
+            variant={props.variant}
+            class={props.class.clone()}
+            on_click={props.on_click.clone()}
+            disabled={props.disabled}
+            title={props.title.clone()}
+            label={props.label.clone()}
+            data={props.data.clone()}
+            busy={props.pending.then_some("true")}
+        >
             if props.pending { <Spinner size={SpinnerSize::Small} /> } else { {for props.children.iter()} }
         </Button>
     }

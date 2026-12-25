@@ -34,8 +34,15 @@ pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
         }
     };
     html! {
-        <ActivityFrame heading={heading} stimulus={props.stimulus.clone()} visual={props.visual.clone()} size={props.size} embedded={props.embedded} translucent={props.translucent}
-            data={DataAttributes::default().with("data-practice-exercise-surface", "")}>
+        <ActivityFrame
+            heading={heading}
+            stimulus={props.stimulus.clone()}
+            visual={props.visual.clone()}
+            size={props.size}
+            embedded={props.embedded}
+            translucent={props.translucent}
+            data={DataAttributes::default().with("data-practice-exercise-surface", "")}
+        >
             {for props.children.iter()}
         </ActivityFrame>
     }

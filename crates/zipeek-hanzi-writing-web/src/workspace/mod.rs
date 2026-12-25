@@ -179,22 +179,41 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                             study={(*study).clone()}
                             drawing={state.ink.is_drawing()}
                             guide={state.guide}
-                            {on_replay} {on_undo} {on_clear} {on_toggle_guide}
+                            {on_replay}
+                            {on_undo}
+                            {on_clear}
+                            {on_toggle_guide}
                             allow_animation={!is_practice || practice_options.animation}
                             allow_guide_toggle={!is_practice}
                         />
                         if props.on_completed.is_some() {
-                            <div class={if is_practice { "flex size-11 shrink-0 items-center justify-end" } else { "flex items-center justify-center" }} data-hanzi-completion-slot="">
+                            <div
+                                class={if is_practice { "flex size-11 shrink-0 items-center justify-end" } else { "flex items-center justify-center" }}
+                                data-hanzi-completion-slot=""
+                            >
                                 if view.complete {
                                     if let Some(on_completed) = &on_completion_clicked {
-                                        <IconButton on_click={on_completed.clone()} label="Continue" title="Continue" class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white" data={DataAttributes::default().with("data-action", "complete-hanzi-exercise")} icon={IconData::LUCIDE_ARROW_RIGHT} width="20" height="20" />
+                                        <IconButton
+                                            on_click={on_completed.clone()}
+                                            label="Continue"
+                                            title="Continue"
+                                            class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white"
+                                            data={DataAttributes::default().with("data-action", "complete-hanzi-exercise")}
+                                            icon={IconData::LUCIDE_ARROW_RIGHT}
+                                            width="20"
+                                            height="20"
+                                        />
                                     }
                                 }
                             </div>
                         }
                     </div>
                     if matches!(study, Some(Err(_))) {
-                        <Button on_click={on_retry} class="rounded-lg border border-line bg-raised px-4 py-2 text-sm font-semibold" data={DataAttributes::default().with("data-action", "retry-hanzi-reference")}>
+                        <Button
+                            on_click={on_retry}
+                            class="rounded-lg border border-line bg-raised px-4 py-2 text-sm font-semibold"
+                            data={DataAttributes::default().with("data-action", "retry-hanzi-reference")}
+                        >
                             {"Retry loading reference"}
                         </Button>
                     }

@@ -65,23 +65,45 @@ fn dialogue_play(props: &DialoguePlayProps) -> Html {
         Callback::from(move |_: MouseEvent| state.dispatch(DialogueAction::Restart))
     };
     html! {
-        <section data-dialogue-quest="" class="mx-auto flex w-full max-w-3xl flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-8">
+        <section
+            data-dialogue-quest=""
+            class="mx-auto flex w-full max-w-3xl flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-8"
+        >
             {recording}
             <PageHeader title="Dialogue Quest">
-                <Button on_click={props.on_setup.clone()} variant={ButtonVariant::Outline}>{"Change setup"}</Button>
+                <Button
+                    on_click={props.on_setup.clone()}
+                    variant={ButtonVariant::Outline}
+                >{"Change setup"}</Button>
             </PageHeader>
-            <p data-game-progress="" class={Typography::BodyMuted.class()}>{format!("{} / {} conversations | {} mistakes", state.0.step, state.0.rounds.len(), state.0.mistakes)}</p>
-            <progress class="w-full" value={state.0.step.to_string()} max={state.0.rounds.len().to_string()} />
+            <p
+                data-game-progress=""
+                class={Typography::BodyMuted.class()}
+            >{format!("{} / {} conversations | {} mistakes", state.0.step, state.0.rounds.len(), state.0.mistakes)}</p>
+            <progress
+                class="w-full"
+                value={state.0.step.to_string()}
+                max={state.0.rounds.len().to_string()}
+            />
             if state.0.complete() {
-                <div data-game-complete="" class="space-y-3 text-center">
+                <div
+                    data-game-complete=""
+                    class="space-y-3 text-center"
+                >
                     <h2 class="text-xl font-bold">{"Conversation complete"}</h2>
-                    <Button class="rounded-lg bg-brand-action px-5 py-3 text-white" on_click={on_restart}>{"Play again"}</Button>
+                    <Button
+                        class="rounded-lg bg-brand-action px-5 py-3 text-white"
+                        on_click={on_restart}
+                    >{"Play again"}</Button>
                 </div>
             } else if let Some(round) = state.0.current() {
                 <p class={Typography::BodyMuted.class()}>{round.context.clone()}</p>
                 <div class="rounded-xl bg-raised p-5">
                     <p class="text-sm font-semibold text-accent">{round.speaker.clone()}</p>
-                    <p class="mt-2 text-2xl" lang="zh-Hans">{round.prompt.clone()}</p>
+                    <p
+                        class="mt-2 text-2xl"
+                        lang="zh-Hans"
+                    >{round.prompt.clone()}</p>
                 </div>
                 <h2 class={Typography::Heading.class()}>{"Choose your response"}</h2>
                 <div class="grid gap-3">

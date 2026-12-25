@@ -161,16 +161,35 @@ pub fn select_field(props: &SelectFieldProps) -> Html {
         })
     };
     let trigger = props.data.apply(html! {
-        <button ref={dropdown.anchor.clone()} type="button" role="combobox" aria-haspopup="listbox"
-            id={props.id.clone()} aria-label={props.label.clone()} title={props.title.clone()}
-            aria-expanded={dropdown.expanded().to_string()} aria-controls={dropdown.list_id()}
-            aria-activedescendant={dropdown.active_id(&props.options)} aria-invalid={props.invalid.then_some("true")}
-            popovertarget={dropdown.popup_id()} disabled={props.disabled}
-            data-part="trigger" data-value={props.value.clone()} data-placeholder={selected.is_none().to_string()}
-            class={classes!(props.style.class(), props.class.clone())} onclick={on_click} onkeydown={on_keydown}
-            onblur={dropdown.on_blur()}>
+        <button
+            ref={dropdown.anchor.clone()}
+            type="button"
+            role="combobox"
+            aria-haspopup="listbox"
+            id={props.id.clone()}
+            aria-label={props.label.clone()}
+            title={props.title.clone()}
+            aria-expanded={dropdown.expanded().to_string()}
+            aria-controls={dropdown.list_id()}
+            aria-activedescendant={dropdown.active_id(&props.options)}
+            aria-invalid={props.invalid.then_some("true")}
+            popovertarget={dropdown.popup_id()}
+            disabled={props.disabled}
+            data-part="trigger"
+            data-value={props.value.clone()}
+            data-placeholder={selected.is_none().to_string()}
+            class={classes!(props.style.class(), props.class.clone())}
+            onclick={on_click}
+            onkeydown={on_keydown}
+            onblur={dropdown.on_blur()}
+        >
             if let Some(icon) = selected.and_then(|option| option.icon) {
-                <Icon data={icon} width="18px" height="18px" class="shrink-0" />
+                <Icon
+                    data={icon}
+                    width="18px"
+                    height="18px"
+                    class="shrink-0"
+                />
             }
             <span
                 data-part="value"
@@ -188,8 +207,14 @@ pub fn select_field(props: &SelectFieldProps) -> Html {
             data-invalid={props.invalid.to_string()}
         >
             {trigger}
-            <DropdownPopup dropdown={dropdown} contents={DropdownContents::Options(props.options.clone())} label={props.label.clone()}
-                selected={props.value.clone()} indicator={props.indicator} on_select={commit} />
+            <DropdownPopup
+                dropdown={dropdown}
+                contents={DropdownContents::Options(props.options.clone())}
+                label={props.label.clone()}
+                selected={props.value.clone()}
+                indicator={props.indicator}
+                on_select={commit}
+            />
         </div>
     }
 }

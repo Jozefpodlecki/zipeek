@@ -29,10 +29,17 @@ pub fn stroke_progress(props: &StrokeProgressProps) -> Html {
     let total = props.segments.len();
     let completed = props.completed;
     html! {
-        <div class="mx-auto w-full max-w-[560px] mt-2" data-hanzi-training-progress="">
-            <LinearProgress class="flex h-2.5 gap-1.5"
-                label="Completed handwritten strokes" maximum={total.to_string()}
-                value={completed.to_string()} value_text={format!("{completed} of {total} strokes completed, {} mistakes", props.mistakes)}>
+        <div
+            class="mx-auto w-full max-w-[560px] mt-2"
+            data-hanzi-training-progress=""
+        >
+            <LinearProgress
+                class="flex h-2.5 gap-1.5"
+                label="Completed handwritten strokes"
+                maximum={total.to_string()}
+                value={completed.to_string()}
+                value_text={format!("{completed} of {total} strokes completed, {} mistakes", props.mistakes)}
+            >
                 {for props.segments.iter().enumerate().map(|(index, segment)| {
                     let status = match segment.state {
                         StrokeState::Pending => "pending",
@@ -50,10 +57,14 @@ pub fn stroke_progress(props: &StrokeProgressProps) -> Html {
                         StrokeState::Mistake | StrokeState::Assisted => "border-dashed border-accent bg-accent-soft",
                     };
                     html! {
-                        <div key={index} class={classes!("relative", "min-w-0", "flex-1", "overflow-hidden", "rounded-full", "border", "transition-colors", "duration-[160ms]", "ease-in-out", "motion-reduce:transition-none", appearance)}
+                        <div
+                            key={index}
+                            class={classes!("relative", "min-w-0", "flex-1", "overflow-hidden", "rounded-full", "border", "transition-colors", "duration-[160ms]", "ease-in-out", "motion-reduce:transition-none", appearance)}
                             data-stroke-state={status}
                             data-stroke-severity={if segment.mistakes > 1 || segment.assisted { "repeated" } else { "single" }}
-                            title={label.clone()} aria-label={label} />
+                            title={label.clone()}
+                            aria-label={label}
+                        />
                     }
                 })}
             </LinearProgress>

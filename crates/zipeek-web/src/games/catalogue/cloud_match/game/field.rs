@@ -153,7 +153,10 @@ pub fn field(props: &CloudFieldProps) -> Html {
             data-cloud-motion-controller=""
             class="relative isolate min-h-80 flex-1 overflow-hidden bg-[linear-gradient(180deg,#14253f_0%,#263d5b_38%,#42637c_72%,#567b91_100%)] max-[520px]:h-84 max-[520px]:flex-none"
         >
-            <div class="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+            <div
+                class="pointer-events-none absolute inset-0 z-0"
+                aria-hidden="true"
+            >
                 {for scenes.iter().enumerate().map(|(index, scene)| {
                     let background = format!(
                         "background-image:linear-gradient(180deg,rgba(6,22,45,.34),rgba(9,29,55,.22) 52%,rgba(9,29,55,.40)),url('cloud-match-skies/{scene}.webp')"

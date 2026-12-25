@@ -76,11 +76,24 @@ pub fn confirmation_surface(props: &ConfirmationSurfaceProps) -> Html {
         if destructive { "bg-red-700 hover:bg-red-800" } else { "bg-brand-action hover:bg-brand-hover" },
         if icon_actions { "size-10 max-sm:size-12" } else { "px-4" });
     html! {
-        <dialog ref={dialog} role="alertdialog" aria-modal="true" aria-labelledby={title_id.clone()} aria-describedby={description_id.clone()}
-            aria-busy={blocked.to_string()} data-ui="confirmation" data-state={props.state.name()}
-            data-intent={if destructive { "destructive" } else { "neutral" }} data-variant={if props.wide { "wide" } else { "standard" }}
-            class="fixed inset-0 m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-ink backdrop:bg-black/65 data-[variant=wide]:max-w-xl">
-            <div ref={props.motion.clone()} data-stage-motion="" class="w-full">
+        <dialog
+            ref={dialog}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby={title_id.clone()}
+            aria-describedby={description_id.clone()}
+            aria-busy={blocked.to_string()}
+            data-ui="confirmation"
+            data-state={props.state.name()}
+            data-intent={if destructive { "destructive" } else { "neutral" }}
+            data-variant={if props.wide { "wide" } else { "standard" }}
+            class="fixed inset-0 m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-ink backdrop:bg-black/65 data-[variant=wide]:max-w-xl"
+        >
+            <div
+                ref={props.motion.clone()}
+                data-stage-motion=""
+                class="w-full"
+            >
                 <section
                     ref={panel}
                     tabindex="-1"
@@ -100,7 +113,10 @@ pub fn confirmation_surface(props: &ConfirmationSurfaceProps) -> Html {
                             {props.title.clone()}
                         </h2>
                     </div>
-                    <div id={description_id} class="space-y-4 text-sm leading-relaxed text-muted">
+                    <div
+                        id={description_id}
+                        class="space-y-4 text-sm leading-relaxed text-muted"
+                    >
                         <p>{props.description.clone()}</p>
                         if !props.children.is_empty() { <div class="space-y-4" inert={blocked}>{props.children.clone()}</div> }
                     </div>
@@ -136,7 +152,10 @@ pub fn confirmation_surface(props: &ConfirmationSurfaceProps) -> Html {
                         </Button>
                     </div>
                     if props.state == OverlayState::Pending {
-                        <p role="status" class="text-sm text-muted">{"Working..."}</p>
+                        <p
+                            role="status"
+                            class="text-sm text-muted"
+                        >{"Working..."}</p>
                     }
                 </section>
             </div>

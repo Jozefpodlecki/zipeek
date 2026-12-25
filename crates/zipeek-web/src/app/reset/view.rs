@@ -125,22 +125,42 @@ pub fn reset_runner(props: &Props) -> Html {
         })
     };
     html! {
-        <main class="mx-auto flex min-h-screen max-w-xl items-center px-5 py-12" data-component="reset-runner">
-            <section class="w-full space-y-4 rounded-2xl border border-line bg-surface p-6 text-ink" aria-labelledby="reset-heading" aria-busy={running.to_string()}>
-                <h1 id="reset-heading" class="text-2xl font-semibold">{"Reset app"}</h1>
+        <main
+            class="mx-auto flex min-h-screen max-w-xl items-center px-5 py-12"
+            data-component="reset-runner"
+        >
+            <section
+                class="w-full space-y-4 rounded-2xl border border-line bg-surface p-6 text-ink"
+                aria-labelledby="reset-heading"
+                aria-busy={running.to_string()}
+            >
+                <h1
+                    id="reset-heading"
+                    class="text-2xl font-semibold"
+                >{"Reset app"}</h1>
                 if *running {
                     <p role="status">{"Clearing your data. Keep this window open."}</p>
                 } else if !props.confirmed {
                     <p>{"Reset has not been confirmed. Return to Settings to start over."}</p>
                 }
                 if let Some(failure) = &*error {
-                    <div data-reset-error="" class="space-y-3 rounded-lg border border-line bg-raised p-4">
-                        <div role="alert" class="space-y-2">
+                    <div
+                        data-reset-error=""
+                        class="space-y-3 rounded-lg border border-line bg-raised p-4"
+                    >
+                        <div
+                            role="alert"
+                            class="space-y-2"
+                        >
                             <p class={Typography::Heading.class()}>{failure.title()}</p>
                             <p class={Typography::BodyMuted.class()}>{failure.message()}</p>
                         </div>
                         if let Some(details) = failure.details() {
-                            <DisclosurePanel class="text-sm text-muted" summary_class="cursor-theme-pointer" summary={html! {{"Technical details"}}}>
+                            <DisclosurePanel
+                                class="text-sm text-muted"
+                                summary_class="cursor-theme-pointer"
+                                summary={html! {{"Technical details"}}}
+                            >
                                 <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-3 text-xs">{details}</pre>
                             </DisclosurePanel>
                         }
@@ -149,9 +169,16 @@ pub fn reset_runner(props: &Props) -> Html {
                 if !*running {
                     <div class="flex flex-wrap gap-3">
                         if props.confirmed {
-                            <Button on_click={retry} class="rounded-lg bg-accent px-4 py-2 text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-reset-retry", "")}>{"Retry reset"}</Button>
+                            <Button
+                                on_click={retry}
+                                class="rounded-lg bg-accent px-4 py-2 text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                data={DataAttributes::default().with("data-reset-retry", "")}
+                            >{"Retry reset"}</Button>
                         }
-                        <Button on_click={back} class="rounded-lg border border-line px-4 py-2 focus-visible:outline-2 focus-visible:outline-accent">{"Return to Settings"}</Button>
+                        <Button
+                            on_click={back}
+                            class="rounded-lg border border-line px-4 py-2 focus-visible:outline-2 focus-visible:outline-accent"
+                        >{"Return to Settings"}</Button>
                     </div>
                 }
             </section>

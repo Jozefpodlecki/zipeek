@@ -52,12 +52,26 @@ pub fn slider(props: &SliderProps) -> Html {
         })
     };
     html! {
-        <span data-ui="slider" data-disabled={disabled.to_string()} data-value={value.to_string()}
-            style={format!("--slider-fill: {fill:.3}%")}>
+        <span
+            data-ui="slider"
+            data-disabled={disabled.to_string()}
+            data-value={value.to_string()}
+            style={format!("--slider-fill: {fill:.3}%")}
+        >
             {props.data.apply(html! {
-                <input id={props.id.clone()} type="range" data-part="input"
-                    min={range.min().to_string()} max={range.max().to_string()} step={range.step().to_string()}
-                    value={value.to_string()} aria-label={props.label.clone()} {disabled} {oninput} {onchange} />
+                <input
+                    id={props.id.clone()}
+                    type="range"
+                    data-part="input"
+                    min={range.min().to_string()}
+                    max={range.max().to_string()}
+                    step={range.step().to_string()}
+                    value={value.to_string()}
+                    aria-label={props.label.clone()}
+                    {disabled}
+                    {oninput}
+                    {onchange}
+                />
             })}
         </span>
     }
@@ -88,7 +102,10 @@ pub fn config_range_field(props: &ConfigRangeFieldProps) -> Html {
             data-variant={if props.compact { "compact" } else { "standard" }}
         >
             <div data-part="header">
-                <label for={props.slider_id.clone()} data-part="label">
+                <label
+                    for={props.slider_id.clone()}
+                    data-part="label"
+                >
                     <Icon
                         data={props.icon}
                         width="16px"

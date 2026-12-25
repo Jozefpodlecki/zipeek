@@ -14,10 +14,20 @@ pub struct SpotlightStatusProps {
 pub fn spotlight_status(props: &SpotlightStatusProps) -> Html {
     if let Some(error) = &props.error {
         html! {
-            <div data-component="word-spotlight-status" data-state="error" class="space-y-2 py-5 text-center">
-                <p role="alert" class={Typography::BodyMuted.class()}>{error}</p>
+            <div
+                data-component="word-spotlight-status"
+                data-state="error"
+                class="space-y-2 py-5 text-center"
+            >
+                <p
+                    role="alert"
+                    class={Typography::BodyMuted.class()}
+                >{error}</p>
                 if let Some(retry) = &props.on_retry {
-                    <Button class="rounded-lg border border-line px-3 py-1.5 text-sm text-accent" on_click={retry.clone()}>{"Retry"}</Button>
+                    <Button
+                        class="rounded-lg border border-line px-3 py-1.5 text-sm text-accent"
+                        on_click={retry.clone()}
+                    >{"Retry"}</Button>
                 }
             </div>
         }

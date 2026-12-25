@@ -29,15 +29,24 @@ pub fn material_set_summary(props: &MaterialSetSummaryProps) -> Html {
     );
     html! {
         <>
-            <div class="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"
-                title={presentation.singular} aria-label={presentation.singular}>
-                <Icon data={presentation.icon} width="24px" height="24px" />
+            <div
+                class="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"
+                title={presentation.singular}
+                aria-label={presentation.singular}
+            >
+                <Icon
+                    data={presentation.icon}
+                    width="24px"
+                    height="24px"
+                />
             </div>
             <div class="min-w-0 flex-1 space-y-1">
                 <h3 class="text-sm font-semibold leading-snug wrap-break-word">{&props.set.title}</h3>
-                <p class="text-xs text-muted tabular-nums"
+                <p
+                    class="text-xs text-muted tabular-nums"
                     data-material-learned={progress.map(|row| row.learned_items.to_string())}
-                    data-material-total={props.set.member_count.to_string()}>{count}</p>
+                    data-material-total={props.set.member_count.to_string()}
+                >{count}</p>
             </div>
         </>
     }

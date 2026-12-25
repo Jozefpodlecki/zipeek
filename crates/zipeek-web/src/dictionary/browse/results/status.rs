@@ -33,7 +33,10 @@ pub fn browse_loading() -> Html {
 #[function_component(BrowseEmpty)]
 pub fn browse_empty() -> Html {
     html! {
-        <div data-browse-empty="" data-component="browse-empty">
+        <div
+            data-browse-empty=""
+            data-component="browse-empty"
+        >
             <EmptyState
                 title="No matches"
                 message="Try another search term or adjust your filters."
@@ -51,8 +54,14 @@ pub struct BrowseErrorProps {
 #[function_component(BrowseError)]
 pub fn browse_error(props: &BrowseErrorProps) -> Html {
     html! {
-        <div data-browse-error="" data-component="browse-error">
-            <ErrorState error={props.failure.presentation()} on_retry={Some(props.on_retry.clone())} />
+        <div
+            data-browse-error=""
+            data-component="browse-error"
+        >
+            <ErrorState
+                error={props.failure.presentation()}
+                on_retry={Some(props.on_retry.clone())}
+            />
         </div>
     }
 }

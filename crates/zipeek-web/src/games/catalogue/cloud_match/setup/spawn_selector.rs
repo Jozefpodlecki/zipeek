@@ -21,7 +21,10 @@ pub fn spawn_selector(props: &SpawnSelectorProps) -> Html {
     };
     html! {
         <>
-            <div class="space-y-2" data-cloud-match-spawn-mode="">
+            <div
+                class="space-y-2"
+                data-cloud-match-spawn-mode=""
+            >
                 <p class={Typography::Heading.class()}>{"Cloud arrival"}</p>
                 <div class="grid grid-cols-2 gap-2">
                     {for [(SpawnMode::Waves, "Waves"), (SpawnMode::Continuous, "Continuous")].into_iter().map(|(spawn, label)| {
@@ -52,9 +55,15 @@ pub fn spawn_selector(props: &SpawnSelectorProps) -> Html {
                     }}
                 </p>
             </div>
-            <div class="space-y-2" data-cloud-match-hint-option="">
+            <div
+                class="space-y-2"
+                data-cloud-match-hint-option=""
+            >
                 <label class="flex cursor-theme-pointer items-start gap-3 rounded-lg border border-line bg-raised px-4 py-3">
-                    <Checkbox state={CheckState::from(setup.highlight_partner)} on_change={on_hint} />
+                    <Checkbox
+                        state={CheckState::from(setup.highlight_partner)}
+                        on_change={on_hint}
+                    />
                     <span class="space-y-1">
                         <span class="block font-semibold">{"Highlight matching cloud"}</span>
                         <span class="block text-xs text-muted">{"When you select a cloud, its matching partner glows until your next choice. A learner aid; no automatic match."}</span>

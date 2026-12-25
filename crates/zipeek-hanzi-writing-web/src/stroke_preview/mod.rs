@@ -136,11 +136,24 @@ pub fn hanzi_stroke_preview(props: &HanziStrokePreviewProps) -> Html {
         Callback::from(move |_| state.dispatch(PreviewAction::PlayAll))
     };
     html! {
-        <section data-component="hanzi-stroke-preview" class="space-y-3 border-t border-line pt-4" aria-label="Stroke order">
+        <section
+            data-component="hanzi-stroke-preview"
+            class="space-y-3 border-t border-line pt-4"
+            aria-label="Stroke order"
+        >
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class={Typography::Heading.class()}>{"Stroke order"}</h2>
-                <Button on_click={play_all} disabled={!state.ready()} class="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40" data={DataAttributes::default().with("data-stroke-play-all", "")}>
-                    <Icon data={IconData::LUCIDE_PLAY} width="16" height="16" />{"Play all"}
+                <Button
+                    on_click={play_all}
+                    disabled={!state.ready()}
+                    class="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                    data={DataAttributes::default().with("data-stroke-play-all", "")}
+                >
+                    <Icon
+                        data={IconData::LUCIDE_PLAY}
+                        width="16"
+                        height="16"
+                    />{"Play all"}
                 </Button>
             </div>
             <div class={FlowStyle::WrappingRow.class()}>
@@ -153,17 +166,44 @@ pub fn hanzi_stroke_preview(props: &HanziStrokePreviewProps) -> Html {
                     };
                     let label = format!("Play stroke order for {character}");
                     html! {
-                        <div key={index} class="w-20 space-y-1">
-                            <Button on_click={on_play} disabled={!matches!(reference, Some(Ok(_)))} label={label.clone()} title={label} pressed={playing.is_some().to_string()} class="relative block aspect-square w-full rounded-lg border border-line bg-raised text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" data={DataAttributes::default().with("data-stroke-character", character.to_string())}>
+                        <div
+                            key={index}
+                            class="w-20 space-y-1"
+                        >
+                            <Button
+                                on_click={on_play}
+                                disabled={!matches!(reference, Some(Ok(_)))}
+                                label={label.clone()}
+                                title={label}
+                                pressed={playing.is_some().to_string()}
+                                class="relative block aspect-square w-full rounded-lg border border-line bg-raised text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+                                data={DataAttributes::default().with("data-stroke-character", character.to_string())}
+                            >
                                 if let Some(Ok(reference)) = reference {
-                                    <svg viewBox="0 0 1024 1024" aria-hidden="true" class="h-full w-full">
-                                        <path d="M 512 0 V 1024 M 0 512 H 1024" stroke="currentColor" stroke-opacity="0.12" stroke-dasharray="24 24" fill="none" />
+                                    <svg
+                                        viewBox="0 0 1024 1024"
+                                        aria-hidden="true"
+                                        class="h-full w-full"
+                                    >
+                                        <path
+                                            d="M 512 0 V 1024 M 0 512 H 1024"
+                                            stroke="currentColor"
+                                            stroke-opacity="0.12"
+                                            stroke-dasharray="24 24"
+                                            fill="none"
+                                        />
                                         <g transform="scale(1 -1) translate(0 -900)">
                                             if let Some(active) = playing {
                                                 {for reference.strokes.iter().map(|path| html! { <path d={path.clone()} fill="currentColor" opacity="0.12" /> })}
                                                 if let Ok(strokes) = reference_medians(&reference.medians, reference.strokes.len()) {
-                                                    <StrokeReplay key={active.epoch} paths={reference.strokes.clone()} strokes={strokes}
-                                                        namespace={format!("{}-{index}-{}", props.namespace, active.epoch)} speed={speed} fill="currentColor" />
+                                                    <StrokeReplay
+                                                        key={active.epoch}
+                                                        paths={reference.strokes.clone()}
+                                                        strokes={strokes}
+                                                        namespace={format!("{}-{index}-{}", props.namespace, active.epoch)}
+                                                        speed={speed}
+                                                        fill="currentColor"
+                                                    />
                                                 }
                                             } else {
                                                 {for reference.strokes.iter().map(|path| html! { <path d={path.clone()} fill="currentColor" /> })}
@@ -171,10 +211,16 @@ pub fn hanzi_stroke_preview(props: &HanziStrokePreviewProps) -> Html {
                                         </g>
                                     </svg>
                                 } else {
-                                    <span lang={props.language.clone()} class="text-4xl">{character}</span>
+                                    <span
+                                        lang={props.language.clone()}
+                                        class="text-4xl"
+                                    >{character}</span>
                                 }
                             </Button>
-                            <p class="text-center text-xs text-muted" role="status">
+                            <p
+                                class="text-center text-xs text-muted"
+                                role="status"
+                            >
                                 {match reference {
                                     None => "Loading",
                                     Some(Err(_)) => "Unavailable",

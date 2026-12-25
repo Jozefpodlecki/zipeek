@@ -33,21 +33,33 @@ pub fn courses_page() -> Html {
     };
     let content = match world.inventory() {
         LoadState::Idle | LoadState::Loading(_) => html! {
-            <LoadingState class="absolute inset-0 grid place-items-center" label="Loading Courses" />
+            <LoadingState
+                class="absolute inset-0 grid place-items-center"
+                label="Loading Courses"
+            />
         },
         LoadState::Failed(error) => html! {
-            <ErrorState error={ErrorPresentation {
+            <ErrorState
+                error={ErrorPresentation {
                 title: "Courses could not be loaded".into(),
                 message: "Try loading your material again.".into(),
                 code: "courses-world-load", details: Some(error.to_string()), recovery: ErrorRecovery::Retry,
-            }} on_retry={retry} retry_icon_only={true} />
+            }}
+                on_retry={retry}
+                retry_icon_only={true}
+            />
         },
         LoadState::Ready(inventory) => {
             let progress =
                 feature_progress(inventory, material_progress.rows().unwrap_or_default());
             html! {
-                <WorldMap features={inventory.features.clone()} feature_identities={inventory.feature_identities.clone()}
-                    {progress} selected={selection.clone()} on_select={select} />
+                <WorldMap
+                    features={inventory.features.clone()}
+                    feature_identities={inventory.feature_identities.clone()}
+                    {progress}
+                    selected={selection.clone()}
+                    on_select={select}
+                />
             }
         }
     };
@@ -56,16 +68,34 @@ pub fn courses_page() -> Html {
         _ => None,
     };
     html! {
-        <div data-component="courses-world" data-state={world.inventory().label()} data-progress-state={material_progress.label()}
-            class="relative h-full min-h-0 w-full overflow-hidden bg-canvas" aria-label="Courses">
+        <div
+            data-component="courses-world"
+            data-state={world.inventory().label()}
+            data-progress-state={material_progress.label()}
+            class="relative h-full min-h-0 w-full overflow-hidden bg-canvas"
+            aria-label="Courses"
+        >
             {content}
             if material_progress.failed() {
-                <Button label="Retry material progress" title="Retry material progress" class="absolute top-3 left-3 grid size-9 place-items-center rounded-lg border border-line bg-surface text-accent cursor-theme-pointer hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" on_click={retry_progress} data={DataAttributes::default().with("data-component", "world-progress-retry")}>
-                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" />
+                <Button
+                    label="Retry material progress"
+                    title="Retry material progress"
+                    class="absolute top-3 left-3 grid size-9 place-items-center rounded-lg border border-line bg-surface text-accent cursor-theme-pointer hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                    on_click={retry_progress}
+                    data={DataAttributes::default().with("data-component", "world-progress-retry")}
+                >
+                    <Icon
+                        data={IconData::LUCIDE_REFRESH_CW}
+                        width="18px"
+                    />
                 </Button>
             }
             if let Some(feature) = selected {
-                <MaterialPanel key={feature.id.to_string()} world={world.clone()} set_count={feature.set_count} />
+                <MaterialPanel
+                    key={feature.id.to_string()}
+                    world={world.clone()}
+                    set_count={feature.set_count}
+                />
             }
         </div>
     }

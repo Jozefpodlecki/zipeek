@@ -40,10 +40,21 @@ pub struct TextAreaProps {
 #[function_component(TextArea)]
 pub fn text_area(props: &TextAreaProps) -> Html {
     props.data.apply(html! {
-        <textarea class={classes!(props.style.class(), props.class.clone())} value={props.value.clone()} oninput={props.on_input.clone()}
-            id={props.id.clone()} aria-label={props.label.clone()} aria-describedby={props.described_by.clone()}
-            lang={props.lang.clone()} rows={props.rows.clone()} maxlength={props.maxlength.clone()}
-            placeholder={props.placeholder.clone()} spellcheck={props.spellcheck.clone()}
-            disabled={props.disabled} ref={props.node_ref.clone()} onkeydown={props.on_keydown.clone()} />
+        <textarea
+            class={classes!(props.style.class(), props.class.clone())}
+            value={props.value.clone()}
+            oninput={props.on_input.clone()}
+            id={props.id.clone()}
+            aria-label={props.label.clone()}
+            aria-describedby={props.described_by.clone()}
+            lang={props.lang.clone()}
+            rows={props.rows.clone()}
+            maxlength={props.maxlength.clone()}
+            placeholder={props.placeholder.clone()}
+            spellcheck={props.spellcheck.clone()}
+            disabled={props.disabled}
+            ref={props.node_ref.clone()}
+            onkeydown={props.on_keydown.clone()}
+        />
     })
 }

@@ -63,16 +63,22 @@ pub fn activity_frame(props: &ActivityFrameProps) -> Html {
         None => props.stimulus.clone(),
     };
     props.data.apply(html! {
-        <section class={classes!(
+        <section
+            class={classes!(
             "mx-auto", "w-full", "min-w-0", "space-y-4", "rounded-2xl", "border",
             "border-line", "p-4", "sm:p-6",
             if props.embedded { "border-transparent shadow-none bg-transparent" } else { "shadow-sm" },
             if props.translucent { "bg-surface/75 backdrop-blur-md" } else if props.embedded { "" } else { "bg-surface" },
             props.size.width_class(),
             backdrop.is_some().then_some("activity-frame-backdrop"),
-        )} data-activity-visual={props.visual.as_ref().map(|visual| visual.placement.name())}>
+        )}
+            data-activity-visual={props.visual.as_ref().map(|visual| visual.placement.name())}
+        >
             if let Some(visual) = backdrop {
-                <div class="activity-backdrop-layer" aria-hidden="true">
+                <div
+                    class="activity-backdrop-layer"
+                    aria-hidden="true"
+                >
                     if let Some(asset) = &visual.asset {
                         <VisualMedia
                             key={asset.url.to_string()}

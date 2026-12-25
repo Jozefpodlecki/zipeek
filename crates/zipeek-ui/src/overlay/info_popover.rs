@@ -65,7 +65,10 @@ pub fn info_popover(props: &InfoPopoverProps) -> Html {
             class={body_class}
         >
             <header class={header_class}>
-                <h3 id={title_id} class="min-w-0 break-words font-semibold">
+                <h3
+                    id={title_id}
+                    class="min-w-0 break-words font-semibold"
+                >
                     {props.title.clone()}
                 </h3>
                 <button

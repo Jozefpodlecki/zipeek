@@ -50,7 +50,10 @@ pub fn hunt_exit() -> Html {
                         <div
                             class="flex flex-wrap gap-3"
                         >
-                        <Button on_click={cancel} class="min-h-11 rounded-xl bg-brand-action px-4 py-2 text-white">
+                        <Button
+                            on_click={cancel}
+                            class="min-h-11 rounded-xl bg-brand-action px-4 py-2 text-white"
+                        >
                             {"Keep playing"}
                         </Button>
                         <a
@@ -70,7 +73,11 @@ pub fn hunt_exit() -> Html {
     };
     html! {
         <>
-            <Button on_click={show} class="min-h-11 rounded-xl border border-line bg-surface px-4 py-2 hover:border-accent" data={DataAttributes::default().with("data-hunt-exit", "")}>
+            <Button
+                on_click={show}
+                class="min-h-11 rounded-xl border border-line bg-surface px-4 py-2 hover:border-accent"
+                data={DataAttributes::default().with("data-hunt-exit", "")}
+            >
                 {"Exit practice"}
             </Button>
             {exit_confirmation_content}

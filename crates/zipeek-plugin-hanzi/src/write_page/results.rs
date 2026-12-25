@@ -120,7 +120,10 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
             };
 
             html! {
-                <p class={Typography::BodyMuted.class()} role="status">
+                <p
+                    class={Typography::BodyMuted.class()}
+                    role="status"
+                >
                     {message}
                 </p>
             }
@@ -142,11 +145,20 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
                         let selected = props.selected.as_ref().is_some_and(|choice| choice.id == word.id);
                         let active = props.selected.is_none() && index == props.highlighted;
                         html! {
-                            <ResultRow key={word.id.as_i32()} word={(**word).clone()} {selected} {active} />
+                            <ResultRow
+                                key={word.id.as_i32()}
+                                word={(**word).clone()}
+                                {selected}
+                                {active}
+                            />
                         }
                     })}
                 </OptionList>
-                <PaginationControls page={page} {page_count} on_change={props.on_page.clone()} />
+                <PaginationControls
+                    page={page}
+                    {page_count}
+                    on_change={props.on_page.clone()}
+                />
             </div>
         },
     }

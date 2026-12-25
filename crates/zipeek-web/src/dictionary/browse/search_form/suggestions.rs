@@ -38,7 +38,8 @@ pub fn browse_filter_suggestions(props: &BrowseFilterSuggestionsProps) -> Html {
                         id={format!("browse-filter-option-{index}")}
                         selected={selected}
                     >
-                        <Button class={classes!(
+                        <Button
+                            class={classes!(
                                 "w-full",
                                 "rounded-lg",
                                 "px-3",
@@ -47,7 +48,10 @@ pub fn browse_filter_suggestions(props: &BrowseFilterSuggestionsProps) -> Html {
                                 "text-sm",
                                 "hover:bg-accent-soft",
                                 selected.then_some("bg-accent-soft"),
-                            )} on_click={on_choose} data={DataAttributes::default().with("data-action", "choose-browse-filter")}>
+                            )}
+                            on_click={on_choose}
+                            data={DataAttributes::default().with("data-action", "choose-browse-filter")}
+                        >
                             <>{choice.label()}</>
                         </Button>
                     </OptionItem>

@@ -50,14 +50,21 @@ pub fn docs_table_of_contents(props: &TableOfContentsProps) -> Html {
                 },
             );
             html! {
-                <Button key={heading.id.clone()} class={heading_classes} on_click={onclick}>
+                <Button
+                    key={heading.id.clone()}
+                    class={heading_classes}
+                    on_click={onclick}
+                >
                     <>{&heading.title}</>
                 </Button>
             }
         })
         .collect::<Html>();
     html! {
-        <aside aria-label="On this page" class={aside_classes}>
+        <aside
+            aria-label="On this page"
+            class={aside_classes}
+        >
             <h2 class="text-sm font-bold mb-4">{"On this page"}</h2>
             {headings}
         </aside>

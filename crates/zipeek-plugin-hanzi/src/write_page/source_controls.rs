@@ -103,10 +103,19 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                                             if props.mode == value { "text-white" } else { "text-muted" },
                                         );
                             html! {
-                                <IconButton key={value.as_str()} disabled={value == VocabularyMode::Sets && !has_sets}
-                                    pressed={(props.mode == value).to_string()} class={element_classes_1} on_click={on_switch_mode}
-                                    label={label} title={label} icon={icon} width="20px" height="20px"
-                                    data={DataAttributes::default().with("data-vocabulary-source", value.as_str())} />
+                                <IconButton
+                                    key={value.as_str()}
+                                    disabled={value == VocabularyMode::Sets && !has_sets}
+                                    pressed={(props.mode == value).to_string()}
+                                    class={element_classes_1}
+                                    on_click={on_switch_mode}
+                                    label={label}
+                                    title={label}
+                                    icon={icon}
+                                    width="20px"
+                                    height="20px"
+                                    data={DataAttributes::default().with("data-vocabulary-source", value.as_str())}
+                                />
                             }
                         })}
                     </div>
@@ -131,7 +140,11 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                         on_focus={props.on_focus.clone()}
                     />
                     {search_progress_indicator}
-                    <SearchActions value={props.query.clone()} input={input} on_change={props.on_query_input.clone()} />
+                    <SearchActions
+                        value={props.query.clone()}
+                        input={input}
+                        on_change={props.on_query_input.clone()}
+                    />
                 </SearchFrame>
             </div>
             }

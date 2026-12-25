@@ -60,12 +60,19 @@ pub fn discovery_settings(props: &DiscoverySettingsProps) -> Html {
         html! {
             <label class="flex items-center justify-between gap-3 py-1.5 text-sm">
                 <span>{label}</span>
-                <Checkbox state={CheckState::from(checked)} on_change={change} data={DataAttributes::default().with("data-discover-preference", marker)} />
+                <Checkbox
+                    state={CheckState::from(checked)}
+                    on_change={change}
+                    data={DataAttributes::default().with("data-discover-preference", marker)}
+                />
             </label>
         }
     };
     html! {
-        <div class="mt-3 space-y-3 border-t border-line pt-3" data-component="discover-settings">
+        <div
+            class="mt-3 space-y-3 border-t border-line pt-3"
+            data-component="discover-settings"
+        >
             <fieldset>
                 <legend class={Typography::BodyMuted.class()}>{"Presentation"}</legend>
                 {field(Setting::Images, "Images", "images", settings.images)}
@@ -79,7 +86,10 @@ pub fn discovery_settings(props: &DiscoverySettingsProps) -> Html {
                 {field(Setting::Autoplay, "Autoplay audio discoveries", "autoplay", settings.autoplay)}
             </fieldset>
             if let Some(message) = error.as_ref() {
-                <p role="alert" class="text-sm text-danger">{message}</p>
+                <p
+                    role="alert"
+                    class="text-sm text-danger"
+                >{message}</p>
             }
         </div>
     }

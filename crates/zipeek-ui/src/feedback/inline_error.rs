@@ -20,7 +20,10 @@ pub fn inline_error_view(props: &InlineErrorViewProps) -> Html {
             data-component="inline-error"
             data-error-code={props.code}
         >
-            <div class="flex items-start gap-2" role="alert">
+            <div
+                class="flex items-start gap-2"
+                role="alert"
+            >
                 <Icon
                     data={IconData::LUCIDE_ALERT_TRIANGLE}
                     class="shrink-0 text-danger"

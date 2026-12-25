@@ -163,14 +163,30 @@ pub fn number_field(props: &NumberFieldProps) -> Html {
         })
     };
     props.data.apply(html! {
-        <input ref={input} type="number" data-ui="number-field" data-part="input"
+        <input
+            ref={input}
+            type="number"
+            data-ui="number-field"
+            data-part="input"
             data-state={if live { "live" } else if edit.is_some() { "editing" } else { "committed" }}
-            data-invalid={invalid.to_string()} aria-invalid={invalid.to_string()}
-            data-disabled={props.disabled.to_string()} class={classes!(props.style.class(), props.class.clone())}
-            value={text} min={range.min().to_string()} max={range.max().to_string()} step={range.step().to_string()}
-            aria-label={props.label.clone()} id={props.id.clone()} inputmode="numeric"
-            placeholder={props.placeholder.clone()} disabled={props.disabled}
-            {oninput} {onchange} {onblur} {onkeydown} />
+            data-invalid={invalid.to_string()}
+            aria-invalid={invalid.to_string()}
+            data-disabled={props.disabled.to_string()}
+            class={classes!(props.style.class(), props.class.clone())}
+            value={text}
+            min={range.min().to_string()}
+            max={range.max().to_string()}
+            step={range.step().to_string()}
+            aria-label={props.label.clone()}
+            id={props.id.clone()}
+            inputmode="numeric"
+            placeholder={props.placeholder.clone()}
+            disabled={props.disabled}
+            {oninput}
+            {onchange}
+            {onblur}
+            {onkeydown}
+        />
     })
 }
 

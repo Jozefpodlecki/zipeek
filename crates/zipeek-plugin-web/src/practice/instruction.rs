@@ -18,9 +18,19 @@ pub struct ExerciseInstructionProps {
 pub(super) fn exercise_instruction(props: &ExerciseInstructionProps) -> Html {
     let icon = props.icon.data();
     html! {
-        <div class="flex items-center gap-3" data-practice-instruction="">
-            <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-hidden="true">
-                <Icon data={icon} width="22" height="22" />
+        <div
+            class="flex items-center gap-3"
+            data-practice-instruction=""
+        >
+            <span
+                class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent"
+                aria-hidden="true"
+            >
+                <Icon
+                    data={icon}
+                    width="22"
+                    height="22"
+                />
             </span>
             <p class="font-medium text-ink">{&props.text}</p>
         </div>

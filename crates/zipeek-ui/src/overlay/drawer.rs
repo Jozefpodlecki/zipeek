@@ -45,11 +45,17 @@ pub fn drawer_surface(props: &DrawerSurfaceProps) -> Html {
     let on_close = { let callback = props.on_close.clone(); Callback::from(move |()| { if !blocked { callback.emit(()); } }) };
     use_modal_dialog(panel.clone(), close.clone(), on_close.clone(), props.on_failure.clone());
     html! {
-        <dialog ref={panel} aria-modal="true" aria-label={props.title.clone()}
+        <dialog
+            ref={panel}
+            aria-modal="true"
+            aria-label={props.title.clone()}
             class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-full overflow-hidden border-l border-line bg-canvas p-0 text-ink shadow-xl backdrop:bg-black/45 lg:data-[variant=wide]:w-[75vw] sm:data-[variant=standard]:w-[min(38rem,100vw)]"
-            data-context-drawer="" data-ui="drawer" data-state={props.state.name()}
+            data-context-drawer=""
+            data-ui="drawer"
+            data-state={props.state.name()}
             data-variant={match props.width { DrawerWidth::Standard => "standard", DrawerWidth::Wide => "wide" }}
-            data-scroll={match props.scroll { DrawerScroll::Surface => "surface", DrawerScroll::Content => "content" }}>
+            data-scroll={match props.scroll { DrawerScroll::Surface => "surface", DrawerScroll::Content => "content" }}
+        >
             <div
                 ref={props.motion.clone()}
                 data-stage-motion=""

@@ -51,13 +51,20 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
         }
     } else {
         html! {
-            <span data-choose-word-set="" title="Choose a Word Set to save this word">
+            <span
+                data-choose-word-set=""
+                title="Choose a Word Set to save this word"
+            >
             <Link<Route>
                 to={Route::Profile}
                 classes="grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
             >
                 <span class="sr-only">{"Choose a Word Set to save this word"}</span>
-                <Icon data={IconData::LUCIDE_BOOKMARK_PLUS} width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_BOOKMARK_PLUS}
+                    width="18px"
+                    height="18px"
+                />
             </Link<Route>>
             </span>
         }
@@ -72,7 +79,10 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
             data-expression-subtype={props.word.expression_subtype.clone().unwrap_or_default()}
         >
             <Link<Route> to={Route::BrowseEntry { id }} classes="browse-entry-link flex min-w-0 flex-1 flex-col gap-1" >
-                <LexicalEntryFields {descriptor} profile={props.profile.clone()} />
+                <LexicalEntryFields
+                    {descriptor}
+                    profile={props.profile.clone()}
+                />
             </Link<Route>>
             <div class="flex shrink-0 items-center gap-1">
                 <ListenButton
@@ -82,7 +92,10 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
                 />
                 {toggle_button}
                 <Link<Route> to={Route::BrowseEntry { id }} classes="grid size-8 place-items-center text-muted" >
-                    <span data-browse-open-entry="" class="sr-only">{"Open entry"}</span><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
+                    <span
+                        data-browse-open-entry=""
+                        class="sr-only"
+                    >{"Open entry"}</span><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
                 </Link<Route>>
             </div>
         </li>

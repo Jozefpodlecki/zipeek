@@ -92,7 +92,10 @@ pub fn pitch_contour(props: &PitchContourProps) -> Html {
         )
     };
     html! {
-        <div class="min-w-0 space-y-1" data-component="pitch-contour">
+        <div
+            class="min-w-0 space-y-1"
+            data-component="pitch-contour"
+        >
             <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>{&props.label}</span>
                 <div class="flex items-center gap-2">
@@ -149,7 +152,12 @@ pub fn pitch_contour(props: &PitchContourProps) -> Html {
                     stroke-linecap="round"
                     stroke-linejoin="round"
                 />
-                <text x={LEFT.to_string()} y="106" font-size="9" fill="currentColor">{"0 s"}</text>
+                <text
+                    x={LEFT.to_string()}
+                    y="106"
+                    font-size="9"
+                    fill="currentColor"
+                >{"0 s"}</text>
                 <text
                     x={(LEFT + WIDTH).to_string()}
                     y="106"

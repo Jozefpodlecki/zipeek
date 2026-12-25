@@ -153,7 +153,11 @@ fn game_card_content(props: &GameCardContentProps) -> Html {
     html! {
         <>
             <span class="grid size-10 place-items-center rounded-xl border border-line bg-raised text-accent">
-                <Icon data={props.icon} width="24px" height="24px" />
+                <Icon
+                    data={props.icon}
+                    width="24px"
+                    height="24px"
+                />
             </span>
             <div class="space-y-1.5">
                 <h2 class="text-lg font-bold">{props.title}</h2>
@@ -191,25 +195,42 @@ pub fn games_page() -> Html {
                         icon={game.icon.clone()}
                     />
                     if featured {
-                        <div data-game-featured={game.title} class="flex flex-1 items-center justify-center rounded-xl border border-line/60 bg-raised/40" aria-hidden="true">
-                            <Icon data={game.icon} width="88px" height="88px" />
+                        <div
+                            data-game-featured={game.title}
+                            class="flex flex-1 items-center justify-center rounded-xl border border-line/60 bg-raised/40"
+                            aria-hidden="true"
+                        >
+                            <Icon
+                                data={game.icon}
+                                width="88px"
+                                height="88px"
+                            />
                         </div>
                     }
                 </Link<Route>>
             }
         }).collect::<Html>();
     html! {
-        <main data-component="games-gallery" class="mx-auto flex w-full max-w-5xl flex-col gap-4 py-3">
+        <main
+            data-component="games-gallery"
+            class="mx-auto flex w-full max-w-5xl flex-col gap-4 py-3"
+        >
             <header class="space-y-1">
                 <p class="text-sm font-semibold text-accent">{"Learn through play"}</p>
                 <p class={Typography::BodyMuted.class()}>
                     {"Play curated rounds or choose HSK and Word Set vocabulary in supported games."}
                 </p>
             </header>
-            <section class="grid auto-rows-fr grid-flow-row-dense gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label="Available games">
+            <section
+                class="grid auto-rows-fr grid-flow-row-dense gap-3 md:grid-cols-2 xl:grid-cols-3"
+                aria-label="Available games"
+            >
                 {visible_games}
             </section>
-            <nav aria-label="Games pages" class="flex items-center justify-center gap-4 py-1">
+            <nav
+                aria-label="Games pages"
+                class="flex items-center justify-center gap-4 py-1"
+            >
                 <IconButton
                     label="Previous games page"
                     class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40"
@@ -219,7 +240,10 @@ pub fn games_page() -> Html {
                     width="20px"
                     height="20px"
                 />
-                <span class="min-w-24 text-center text-sm text-muted" aria-live="polite">
+                <span
+                    class="min-w-24 text-center text-sm text-muted"
+                    aria-live="polite"
+                >
                     {format!("Page {} of {}", page_index + 1, page_count)}
                 </span>
                 <IconButton

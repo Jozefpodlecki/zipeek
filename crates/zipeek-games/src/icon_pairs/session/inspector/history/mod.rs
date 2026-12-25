@@ -130,8 +130,15 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
     let on_next = props.on_change.reform(move |_: MouseEvent| query.next());
     let pagination_class = classes!(CONTROL_CLASS, "border-line", "hover:bg-raised");
     html! {
-        <div class="space-y-2" data-icon-pairs-history-page={query.page.saturating_add(1).to_string()}>
-            <div class="flex flex-wrap gap-1" role="group" aria-label="History outcome filter">
+        <div
+            class="space-y-2"
+            data-icon-pairs-history-page={query.page.saturating_add(1).to_string()}
+        >
+            <div
+                class="flex flex-wrap gap-1"
+                role="group"
+                aria-label="History outcome filter"
+            >
                 {for filters.into_iter().map(|filter| {
                     let selected = query.filter == filter;
                     let label = format!("{} history outcomes", filter.label());
@@ -145,19 +152,53 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
                     );
                     let onclick = props.on_change.reform(move |_: MouseEvent| query.filtered(filter));
                     html! {
-                        <IconButton class={class} label={label.clone()} title={label} pressed={selected.to_string()} on_click={onclick} data={DataAttributes::default().with("data-history-filter", filter.label())} icon={filter.icon()} width="18px" height="18px" />
+                        <IconButton
+                            class={class}
+                            label={label.clone()}
+                            title={label}
+                            pressed={selected.to_string()}
+                            on_click={onclick}
+                            data={DataAttributes::default().with("data-history-filter", filter.label())}
+                            icon={filter.icon()}
+                            width="18px"
+                            height="18px"
+                        />
                     }
                 })}
             </div>
             if has_previous || has_next {
                 <div class="flex justify-between gap-2 border-b border-line pb-2">
-                    <span class="sr-only" role="status">{format!("History page {}", query.page.saturating_add(1))}</span>
-                    <IconButton class={pagination_class.clone()} label="Previous history page" title="Previous history page" disabled={!has_previous} on_click={on_previous} icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
-                    <IconButton class={pagination_class} label="Next history page" title="Next history page" disabled={!has_next} on_click={on_next} icon={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
+                    <span
+                        class="sr-only"
+                        role="status"
+                    >{format!("History page {}", query.page.saturating_add(1))}</span>
+                    <IconButton
+                        class={pagination_class.clone()}
+                        label="Previous history page"
+                        title="Previous history page"
+                        disabled={!has_previous}
+                        on_click={on_previous}
+                        icon={IconData::LUCIDE_CHEVRON_LEFT}
+                        width="18px"
+                        height="18px"
+                    />
+                    <IconButton
+                        class={pagination_class}
+                        label="Next history page"
+                        title="Next history page"
+                        disabled={!has_next}
+                        on_click={on_next}
+                        icon={IconData::LUCIDE_CHEVRON_RIGHT}
+                        width="18px"
+                        height="18px"
+                    />
                 </div>
             }
             if entries.is_empty() {
-                <div class="grid min-h-16 place-items-center text-sm text-muted" role="status">
+                <div
+                    class="grid min-h-16 place-items-center text-sm text-muted"
+                    role="status"
+                >
                     {"No resolved pairs"}
                 </div>
             } else {
@@ -179,14 +220,37 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
                             Outcome::Failed => "shrink-0 text-danger",
                         };
                         html! {
-                            <Button class="flex min-h-11 w-full items-center gap-2 rounded-lg p-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" label={label.clone()} title={label} on_click={onclick} data={DataAttributes::default().with("data-icon-pairs-history-entry", "").with("data-history-outcome", entry.outcome.label())}>
-                                <Icon data={word.association.icon} width="24px" height="24px" />
+                            <Button
+                                class="flex min-h-11 w-full items-center gap-2 rounded-lg p-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                                label={label.clone()}
+                                title={label}
+                                on_click={onclick}
+                                data={DataAttributes::default().with("data-icon-pairs-history-entry", "").with("data-history-outcome", entry.outcome.label())}
+                            >
+                                <Icon
+                                    data={word.association.icon}
+                                    width="24px"
+                                    height="24px"
+                                />
                                 <span class="min-w-0 flex-1 break-words">
-                                    <span class="block font-medium" lang="zh-Hans">{word.association.hanzi}</span>
-                                    <span class="block text-xs text-muted" lang="zh-Latn-pinyin">{&word.reading}</span>
+                                    <span
+                                        class="block font-medium"
+                                        lang="zh-Hans"
+                                    >{word.association.hanzi}</span>
+                                    <span
+                                        class="block text-xs text-muted"
+                                        lang="zh-Latn-pinyin"
+                                    >{&word.reading}</span>
                                 </span>
-                                <span class={outcome_class} aria-hidden="true">
-                                    <Icon data={outcome_icon(entry.outcome)} width="18px" height="18px" />
+                                <span
+                                    class={outcome_class}
+                                    aria-hidden="true"
+                                >
+                                    <Icon
+                                        data={outcome_icon(entry.outcome)}
+                                        width="18px"
+                                        height="18px"
+                                    />
                                 </span>
                             </Button>
                         }

@@ -387,6 +387,7 @@ impl SpeechService {
                         .state
                         .source
                         .set(Some(PronunciationSource::Recorded));
+                    service.notifications.publish(SpeechNotification::PlaybackSourceSelected);
                     *service.state.recording_ranges.borrow_mut() = vec![asset.clip()];
                     service
                         .audio_player
@@ -400,6 +401,10 @@ impl SpeechService {
             service.state.complete_playback(ticket, result);
         });
         PronunciationPlayback { ticket, completion }
+    }
+
+    pub fn latest_pronunciation_source(&self) -> Option<PronunciationSource> {
+        self.state.source.get()
     }
 
     pub fn pronunciation_source(&self, ticket: PlaybackTicket) -> Option<PronunciationSource> {
@@ -551,6 +556,7 @@ impl SpeechService {
             return Err(SpeechError::Cancelled);
         }
         self.state.source.set(prepared.source());
+        self.notifications.publish(SpeechNotification::PlaybackSourceSelected);
         *self.state.recording_ranges.borrow_mut() = match &prepared.payload {
             PronunciationPayload::Audio(audio) => audio.recording_ranges.clone(),
             _ => Vec::new(),

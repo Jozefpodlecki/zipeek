@@ -72,22 +72,45 @@ fn sentence_play(props: &SentencePlayProps) -> Html {
     let on_check = on_action.reform(|_: MouseEvent| GeneratedSentenceAction::Check);
     let on_restart = on_action.reform(|_: MouseEvent| GeneratedSentenceAction::Restart);
     html! {
-        <section data-ai-sentence-game="" class="mx-auto flex w-full max-w-3xl flex-col gap-5 rounded-2xl border border-line bg-surface p-5 sm:p-8">
+        <section
+            data-ai-sentence-game=""
+            class="mx-auto flex w-full max-w-3xl flex-col gap-5 rounded-2xl border border-line bg-surface p-5 sm:p-8"
+        >
             {recording}
             <PageHeader title="Sentence Relay">
-                <Button variant={ButtonVariant::PaddedCompactOutline} on_click={props.on_setup.clone()}>{"Change setup"}</Button>
+                <Button
+                    variant={ButtonVariant::PaddedCompactOutline}
+                    on_click={props.on_setup.clone()}
+                >{"Change setup"}</Button>
             </PageHeader>
-            <p role="status" data-game-progress="" class={Typography::BodyMuted.class()}>{format!("{} / {} sentences | {} mistakes", state.0.step, state.0.rounds.len(), state.0.mistakes)}</p>
-            <progress class="w-full accent-blue-500" value={state.0.step.to_string()} max={state.0.rounds.len().to_string()} />
+            <p
+                role="status"
+                data-game-progress=""
+                class={Typography::BodyMuted.class()}
+            >{format!("{} / {} sentences | {} mistakes", state.0.step, state.0.rounds.len(), state.0.mistakes)}</p>
+            <progress
+                class="w-full accent-blue-500"
+                value={state.0.step.to_string()}
+                max={state.0.rounds.len().to_string()}
+            />
             if state.0.complete() {
-                <div data-game-complete="" class="space-y-4 text-center">
+                <div
+                    data-game-complete=""
+                    class="space-y-4 text-center"
+                >
                     <h2 class="text-xl font-bold">{"Session complete"}</h2>
-                    <Button class="rounded-lg bg-brand-action px-5 py-3 text-white" on_click={on_restart}>{"Play again"}</Button>
+                    <Button
+                        class="rounded-lg bg-brand-action px-5 py-3 text-white"
+                        on_click={on_restart}
+                    >{"Play again"}</Button>
                 </div>
             } else if let Some(question) = state.0.current() {
                 <p class={Typography::BodyMuted.class()}>{"Arrange the Chinese words to match:"}</p>
                 <h2 class={Typography::Subheading.class()}>{question.english.clone()}</h2>
-                <div class="flex min-h-16 flex-wrap gap-2 rounded-lg border border-line bg-raised p-3" aria-label="Your sentence">
+                <div
+                    class="flex min-h-16 flex-wrap gap-2 rounded-lg border border-line bg-raised p-3"
+                    aria-label="Your sentence"
+                >
                     {for state.0.selected.iter().map(|&index| {
                         let on_remove = on_action.reform(move |_: MouseEvent| GeneratedSentenceAction::Remove(index));
                         html! {
@@ -103,7 +126,10 @@ fn sentence_play(props: &SentencePlayProps) -> Html {
                         }
                     })}
                 </div>
-                <div class={FlowStyle::WrappingRow.class()} aria-label="Available words">
+                <div
+                    class={FlowStyle::WrappingRow.class()}
+                    aria-label="Available words"
+                >
                     {for question.tokens.iter().enumerate().map(|(index, token)| {
                         let onclick = on_action.reform(move |_: MouseEvent| GeneratedSentenceAction::Select(index));
                         html! {
@@ -123,9 +149,20 @@ fn sentence_play(props: &SentencePlayProps) -> Html {
                 </div>
                 if state.0.rejected { <p role="status" class="text-sm text-amber-400">{"Not quite. Edit your sentence and try again."}</p> }
                 <div class={FlowStyle::WrappingRow.class()}>
-                    <Button variant={ButtonVariant::PaddedOutline} on_click={on_undo}>{"Undo"}</Button>
-                    <Button variant={ButtonVariant::PaddedOutline} on_click={on_clear}>{"Clear"}</Button>
-                    <Button class="rounded-lg bg-brand-action px-4 py-3 text-white disabled:opacity-40" disabled={state.0.selected.len() != question.tokens.len() || state.0.rejected} on_click={on_check} data={DataAttributes::default().with("data-sentence-check", "")}>{"Check sentence"}</Button>
+                    <Button
+                        variant={ButtonVariant::PaddedOutline}
+                        on_click={on_undo}
+                    >{"Undo"}</Button>
+                    <Button
+                        variant={ButtonVariant::PaddedOutline}
+                        on_click={on_clear}
+                    >{"Clear"}</Button>
+                    <Button
+                        class="rounded-lg bg-brand-action px-4 py-3 text-white disabled:opacity-40"
+                        disabled={state.0.selected.len() != question.tokens.len() || state.0.rejected}
+                        on_click={on_check}
+                        data={DataAttributes::default().with("data-sentence-check", "")}
+                    >{"Check sentence"}</Button>
                 </div>
             }
         </section>

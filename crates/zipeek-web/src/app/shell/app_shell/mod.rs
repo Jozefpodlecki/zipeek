@@ -102,9 +102,14 @@ pub fn app_shell(props: &AppShellProps) -> Html {
             "province-quest-shell"
         };
         return html! {
-            <div data-component={component} data-shell-mode="immersive-game"
+            <div
+                data-component={component}
+                data-shell-mode="immersive-game"
                 class="relative isolate h-dvh min-h-0 overflow-hidden bg-canvas text-ink"
-                id="main-content" tabindex="-1" ref={content}>
+                id="main-content"
+                tabindex="-1"
+                ref={content}
+            >
                 <SessionBackground />
                 <div class="relative z-10 h-full min-h-0 overflow-hidden">
                     {props.children.clone()}
@@ -114,9 +119,14 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     }
     if matches!(route.as_ref(), Some(Route::LocalPracticeSession { .. })) {
         return html! {
-            <div data-component="practice-session-shell" data-shell-mode="practice-session" id="main-content"
+            <div
+                data-component="practice-session-shell"
+                data-shell-mode="practice-session"
+                id="main-content"
                 class="relative isolate min-h-dvh bg-canvas text-ink"
-                tabindex="-1" ref={content}>
+                tabindex="-1"
+                ref={content}
+            >
                 <SessionBackground />
                 <div class="relative z-10">
                     {props.children.clone()}

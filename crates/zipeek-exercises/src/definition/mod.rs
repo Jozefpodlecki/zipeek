@@ -380,6 +380,7 @@ mod tests {
                         | "word-mosaics"
                         | "character-hunt"
                         | "speaking"
+                        | "write-hanzi"
                 )
             );
         }

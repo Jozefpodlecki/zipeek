@@ -109,7 +109,13 @@ pub fn view(
             <div
                 class="flex items-center gap-2"
             >
-                <Button class="grid size-10 place-items-center rounded-xl border border-white/30 bg-white/10 text-lg font-bold text-white transition-colors hover:enabled:bg-white/25 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:opacity-50" label={if round.paused {"Resume game"} else {"Pause game"}} title={if round.paused {"Resume"} else {"Pause"}} disabled={round.finished} on_click={on_pause}>
+                <Button
+                    class="grid size-10 place-items-center rounded-xl border border-white/30 bg-white/10 text-lg font-bold text-white transition-colors hover:enabled:bg-white/25 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:opacity-50"
+                    label={if round.paused {"Resume game"} else {"Pause game"}}
+                    title={if round.paused {"Resume"} else {"Pause"}}
+                    disabled={round.finished}
+                    on_click={on_pause}
+                >
                     {if round.paused { html! {
                         <Icon
                             data={IconData::LUCIDE_PLAY}

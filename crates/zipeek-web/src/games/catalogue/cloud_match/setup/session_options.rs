@@ -14,7 +14,10 @@ pub fn session_options(props: &SessionOptionsProps) -> Html {
     let setup = props.setup.clone();
     html! {
         <>
-            <div class="space-y-2" data-cloud-match-game-length="">
+            <div
+                class="space-y-2"
+                data-cloud-match-game-length=""
+            >
                 <p class={Typography::Heading.class()}>{"Game length"}</p>
                 <div class="grid grid-cols-4 gap-2">
                     {for [(GameLength::Fixed(10), "10"), (GameLength::Fixed(20), "20"), (GameLength::Fixed(30), "30"), (GameLength::Endless, "Endless")].into_iter().map(|(length, label)| {
@@ -38,7 +41,10 @@ pub fn session_options(props: &SessionOptionsProps) -> Html {
                     })}
                 </div>
             </div>
-            <div class="space-y-2" data-cloud-match-life-limit="">
+            <div
+                class="space-y-2"
+                data-cloud-match-life-limit=""
+            >
                 <p class={Typography::Heading.class()}>{"Lives"}</p>
                 <div class="grid grid-cols-4 gap-2">
                     {for [(LifeLimit::Fixed(1), "1"), (LifeLimit::Fixed(2), "2"), (LifeLimit::Fixed(3), "3"), (LifeLimit::Endless, "Endless")].into_iter().map(|(lives, label)| {

@@ -26,7 +26,11 @@ pub fn browse_pagination(props: &BrowsePaginationProps) -> Html {
     let end = props.disabled || position.at_end();
     let style = "grid size-8 place-items-center rounded-lg border border-line bg-surface disabled:opacity-40 hover:border-accent";
     html! {
-        <nav data-component="browse-pagination" class="flex items-center justify-center gap-2" aria-label="Browse pages">
+        <nav
+            data-component="browse-pagination"
+            class="flex items-center justify-center gap-2"
+            aria-label="Browse pages"
+        >
             <IconButton
                 class={style}
                 disabled={start}
@@ -49,7 +53,10 @@ pub fn browse_pagination(props: &BrowsePaginationProps) -> Html {
                 width="16px"
                 height="16px"
             />
-            <div class="min-w-24 text-center text-sm tabular-nums text-muted" aria-live="polite"><span data-browse-page="">{position.label()}</span><span class="block text-xs">{format!("{} entries", props.total)}</span></div>
+            <div
+                class="min-w-24 text-center text-sm tabular-nums text-muted"
+                aria-live="polite"
+            ><span data-browse-page="">{position.label()}</span><span class="block text-xs">{format!("{} entries", props.total)}</span></div>
             <IconButton
                 class={style}
                 disabled={end}

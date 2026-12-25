@@ -56,32 +56,50 @@ pub fn material_panel(props: &MaterialPanelProps) -> Html {
     let content = match world.catalogue() {
         CatalogueState::Closed => Html::default(),
         CatalogueState::Loading(_) => html! {
-            <LoadingState class="grid place-items-center p-4" label="Loading material sets" />
+            <LoadingState
+                class="grid place-items-center p-4"
+                label="Loading material sets"
+            />
         },
         CatalogueState::Failed(_, error) => html! {
-            <ErrorState error={ErrorPresentation {
+            <ErrorState
+                error={ErrorPresentation {
                 title: "Material sets unavailable".into(), message: "Try loading this location again.".into(),
                 code: "courses-catalogue", details: Some(error.to_string()), recovery: ErrorRecovery::Retry,
-            }} on_retry={retry} retry_icon_only={true} />
+            }}
+                on_retry={retry}
+                retry_icon_only={true}
+            />
         },
         CatalogueState::Ready(_, sets) if sets.is_empty() => {
             html! { <p class={Typography::BodyMuted.class()}>{"No material sets"}</p> }
         }
         CatalogueState::Ready(_, sets) => html! {
-            <div class="space-y-2" data-component="world-material-sets">
+            <div
+                class="space-y-2"
+                data-component="world-material-sets"
+            >
                 {for sets.iter().map(|set| html! {
-                    <SetPanel key={set.id.to_string()} set={set.clone()}
+                    <SetPanel
+                        key={set.id.to_string()}
+                        set={set.clone()}
                         acquisition={world.acquisition(&set.id)}
                         progress={progress.rows().and_then(|rows| rows.iter().find(|row| row.set_id == set.id)).cloned()}
-                        on_acquire={on_acquire.clone()} />
+                        on_acquire={on_acquire.clone()}
+                    />
                 })}
             </div>
         },
     };
     html! {
-        <aside onkeydown={escape} aria-label="Acquirable material sets" data-component="world-material-panel"
-            data-set-page={page.to_string()} data-set-total={props.set_count.to_string()}
-            class="absolute inset-x-2 bottom-2 z-10 flex max-h-[min(65%,calc(100%_-_1rem))] min-h-0 flex-col gap-2 rounded-xl border border-line bg-canvas p-3 shadow-lg sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:max-h-[calc(100%_-_1.5rem)] sm:w-[min(360px,calc(100%_-_1.5rem))]">
+        <aside
+            onkeydown={escape}
+            aria-label="Acquirable material sets"
+            data-component="world-material-panel"
+            data-set-page={page.to_string()}
+            data-set-total={props.set_count.to_string()}
+            class="absolute inset-x-2 bottom-2 z-10 flex max-h-[min(65%,calc(100%_-_1rem))] min-h-0 flex-col gap-2 rounded-xl border border-line bg-canvas p-3 shadow-lg sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:max-h-[calc(100%_-_1.5rem)] sm:w-[min(360px,calc(100%_-_1.5rem))]"
+        >
             <div class="flex shrink-0 items-center justify-between gap-2">
                 <h2 class="sr-only">{"Material sets"}</h2>
                 <Icon
@@ -90,15 +108,27 @@ pub fn material_panel(props: &MaterialPanelProps) -> Html {
                     height="20px"
                     class="text-accent"
                 />
-                <Button title="Close" label="Close location" on_click={close} class="grid size-8 shrink-0 place-items-center rounded-md hover:bg-raised cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent">
-                    <Icon data={IconData::LUCIDE_X} width="18px" />
+                <Button
+                    title="Close"
+                    label="Close location"
+                    on_click={close}
+                    class="grid size-8 shrink-0 place-items-center rounded-md hover:bg-raised cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                    <Icon
+                        data={IconData::LUCIDE_X}
+                        width="18px"
+                    />
                 </Button>
             </div>
             if let LoadState::Failed(error) = world.ownership() {
-                <ErrorState error={ErrorPresentation {
+                <ErrorState
+                    error={ErrorPresentation {
                     title: "Acquisitions unavailable".into(), message: "Try loading your collections again.".into(),
                     code: "courses-ownership", details: Some(error.to_string()), recovery: ErrorRecovery::Retry,
-                }} on_retry={retry_ownership} retry_icon_only={true} />
+                }}
+                    on_retry={retry_ownership}
+                    retry_icon_only={true}
+                />
             }
             <div class="min-h-0 overflow-y-auto overscroll-contain">{content}</div>
             <SetPagination

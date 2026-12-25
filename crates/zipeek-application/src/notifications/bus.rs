@@ -58,6 +58,7 @@ impl Debug for Notifications {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpeechNotification {
     Unavailable,
+    PlaybackSourceSelected,
 }
 
 type SpeechListener = dyn Fn(SpeechNotification);

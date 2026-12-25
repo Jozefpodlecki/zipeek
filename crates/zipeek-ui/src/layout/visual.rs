@@ -113,7 +113,10 @@ pub fn visual_media(props: &VisualMediaProps) -> Html {
         props.contain.then_some("activity-visual-image-contain"),
     );
     html! {
-        <div class="activity-visual-media" data-visual-load={(*load).name()}>
+        <div
+            class="activity-visual-media"
+            data-visual-load={(*load).name()}
+        >
             if props.show_loading && *load == VisualLoad::Pending {
                 <LoadingState
                     label="Loading illustration"
@@ -144,10 +147,16 @@ pub struct AdaptiveStimulusProps {
 pub fn adaptive_stimulus(props: &AdaptiveStimulusProps) -> Html {
     html! {
         <div class="activity-stimulus-container">
-            <div class="activity-stimulus" data-stimulus-placement={props.visual.placement.name()}>
+            <div
+                class="activity-stimulus"
+                data-stimulus-placement={props.visual.placement.name()}
+            >
                 <div class="activity-stimulus-image">
                     if let Some(asset) = &props.visual.asset {
-                        <VisualMedia key={asset.url.to_string()} asset={asset.clone()} />
+                        <VisualMedia
+                            key={asset.url.to_string()}
+                            asset={asset.clone()}
+                        />
                     }
                 </div>
                 <div class="activity-stimulus-content">{for props.children.iter()}</div>

@@ -41,10 +41,21 @@ pub struct ButtonProps {
 pub fn button(props: &ButtonProps) -> Html {
     let class = classes!(props.variant.class(), props.class.clone());
     props.data.apply(html! {
-        <button type={props.kind.native_type()} {class} disabled={props.disabled} title={props.title.clone()}
-            aria-label={props.label.clone()} aria-pressed={props.pressed.clone()} aria-expanded={props.expanded.clone()}
-            aria-controls={props.controls.clone()} aria-busy={props.busy.clone()} id={props.id.clone()}
-            tabindex={props.tabindex.clone()} ref={props.node_ref.clone()} onclick={props.on_click.clone()}>
+        <button
+            type={props.kind.native_type()}
+            {class}
+            disabled={props.disabled}
+            title={props.title.clone()}
+            aria-label={props.label.clone()}
+            aria-pressed={props.pressed.clone()}
+            aria-expanded={props.expanded.clone()}
+            aria-controls={props.controls.clone()}
+            aria-busy={props.busy.clone()}
+            id={props.id.clone()}
+            tabindex={props.tabindex.clone()}
+            ref={props.node_ref.clone()}
+            onclick={props.on_click.clone()}
+        >
             {for props.children.iter()}
         </button>
     })

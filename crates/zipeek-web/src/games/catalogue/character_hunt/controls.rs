@@ -38,7 +38,10 @@ pub fn hunt_controls() -> Html {
     let completion_action = {
         if completed && context.hosted() {
             html! {
-                <ContinueExercise on_continue={on_host_continue} kind={ContinueExerciseKind::CharacterHunt} />
+                <ContinueExercise
+                    on_continue={on_host_continue}
+                    kind={ContinueExerciseKind::CharacterHunt}
+                />
             }
         } else if completed && !last_round {
             html! {

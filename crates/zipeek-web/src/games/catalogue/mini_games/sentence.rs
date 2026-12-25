@@ -34,32 +34,61 @@ pub fn sentence_round(props: &SentenceRoundProps) -> Html {
                 {for props.game.selected.iter().map(|&index| {
                     let on_remove = props.on_remove.reform(move |_: MouseEvent| index);
                     html! {
-                        <Button key={index} label={format!("Remove {} from your sentence", question.tokens[index])} title="Remove tile" on_click={on_remove} class="min-h-11 rounded-lg bg-brand-action px-3 py-2 text-lg text-white focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-sentence-selected-tile", index.to_string())}>
+                        <Button
+                            key={index}
+                            label={format!("Remove {} from your sentence", question.tokens[index])}
+                            title="Remove tile"
+                            on_click={on_remove}
+                            class="min-h-11 rounded-lg bg-brand-action px-3 py-2 text-lg text-white focus-visible:outline-2 focus-visible:outline-accent"
+                            data={DataAttributes::default().with("data-sentence-selected-tile", index.to_string())}
+                        >
                             <>{question.tokens[index]}</>
                         </Button>
                     }
                 })}
             </div>
-            <div class={FlowStyle::WrappingRow.class()} aria-label="Available words">
+            <div
+                class={FlowStyle::WrappingRow.class()}
+                aria-label="Available words"
+            >
                 {for question.tokens[..question.count].iter().enumerate().map(|(index, word)| {
                     let selected = props.game.selected.contains(&index);
                     let on_select = props.on_select.reform(move |_: MouseEvent| index);
                     html! {
-                        <Button key={index} disabled={selected} on_click={on_select} class="min-h-12 rounded-xl border border-line bg-surface px-4 text-xl hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-sentence-tile", index.to_string())}>
+                        <Button
+                            key={index}
+                            disabled={selected}
+                            on_click={on_select}
+                            class="min-h-12 rounded-xl border border-line bg-surface px-4 text-xl hover:border-accent disabled:opacity-40"
+                            data={DataAttributes::default().with("data-sentence-tile", index.to_string())}
+                        >
                             <>{*word}</>
                         </Button>
                     }
                 })}
             </div>
             <div class={FlowStyle::WrappingRow.class()}>
-                <Button on_click={props.on_undo.clone()} disabled={props.game.selected.is_empty()} class="min-h-11 rounded-lg border border-line px-4 disabled:opacity-40">
+                <Button
+                    on_click={props.on_undo.clone()}
+                    disabled={props.game.selected.is_empty()}
+                    class="min-h-11 rounded-lg border border-line px-4 disabled:opacity-40"
+                >
                     {"Undo"}
                 </Button>
-                <Button on_click={props.on_clear.clone()} disabled={props.game.selected.is_empty()} class="min-h-11 rounded-lg border border-line px-4 disabled:opacity-40">
+                <Button
+                    on_click={props.on_clear.clone()}
+                    disabled={props.game.selected.is_empty()}
+                    class="min-h-11 rounded-lg border border-line px-4 disabled:opacity-40"
+                >
                     {"Clear"}
                 </Button>
-                <Button on_click={props.on_check.clone()} disabled={props.game.selected.len() != question.count
-                        || props.game.notice == Some("Tap any selected word to change its position")} class="min-h-11 rounded-lg bg-brand-action px-5 font-semibold text-white disabled:opacity-40" data={DataAttributes::default().with("data-sentence-check", "")}>
+                <Button
+                    on_click={props.on_check.clone()}
+                    disabled={props.game.selected.len() != question.count
+                        || props.game.notice == Some("Tap any selected word to change its position")}
+                    class="min-h-11 rounded-lg bg-brand-action px-5 font-semibold text-white disabled:opacity-40"
+                    data={DataAttributes::default().with("data-sentence-check", "")}
+                >
                     {"Check sentence"}
                 </Button>
             </div>

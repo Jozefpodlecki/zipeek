@@ -28,9 +28,17 @@ pub fn docs_landing(props: &DocsLandingProps) -> Html {
         let on_browse = props.on_browse.clone();
         let on_open = Callback::from(move |_| on_browse.emit(domain_key.clone()));
         html! {
-            <Button key={domain.clone()} on_click={on_open} class="group flex min-h-20 items-center justify-between rounded-xl border border-line bg-raised p-5 text-left font-semibold transition-colors hover:border-accent hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <Button
+                key={domain.clone()}
+                on_click={on_open}
+                class="group flex min-h-20 items-center justify-between rounded-xl border border-line bg-raised p-5 text-left font-semibold transition-colors hover:border-accent hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
                 {domain}
-                <Icon data={IconData::LUCIDE_ARROW_RIGHT} width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_ARROW_RIGHT}
+                    width="18px"
+                    height="18px"
+                />
             </Button>
         }
     }).collect::<Html>();

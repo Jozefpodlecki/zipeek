@@ -64,7 +64,10 @@ pub fn browse_results() -> Html {
                 != state.snapshot().request);
     let status_component = match &state.snapshot().status {
         SearchState::Loading if state.snapshot().visible_words.is_empty() => html! {
-            <p class="flex min-h-40 items-center justify-center text-sm text-muted" role="status">
+            <p
+                class="flex min-h-40 items-center justify-center text-sm text-muted"
+                role="status"
+            >
                 {"Loading dictionary results…"}
             </p>
         },
@@ -120,10 +123,16 @@ pub fn browse_results() -> Html {
         >
             if let Some(failure) = failure {
                 <div class="rounded-xl border border-line bg-surface">
-                    <BrowseError {failure} on_retry={retry} />
+                    <BrowseError
+                        {failure}
+                        on_retry={retry}
+                    />
                 </div>
                 if show_viewport {
-                    <p class={Typography::BodyMuted.class()} role="status">
+                    <p
+                        class={Typography::BodyMuted.class()}
+                        role="status"
+                    >
                         {"Showing previous results. The latest search failed."}
                     </p>
                 }

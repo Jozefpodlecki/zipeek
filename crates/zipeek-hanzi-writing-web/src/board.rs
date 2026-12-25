@@ -59,11 +59,22 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
             aria-hidden="true"
         >
             if let Some((epoch, _, fading)) = replay {
-                <g key={format!("replay-{epoch}")} data-hanzi-replay="" data-replay-fading={fading.to_string()} data-replay-start={replay_start.to_string()} class={if fading { "hanzi-demo-fade" } else { "" }} style={format!("--hanzi-demo-fade-duration: {DEMO_FADE_MS}ms")} transform="scale(1 -1) translate(0 -900)">
-                    <StrokeReplay paths={props.study.paths.clone()}
+                <g
+                    key={format!("replay-{epoch}")}
+                    data-hanzi-replay=""
+                    data-replay-fading={fading.to_string()}
+                    data-replay-start={replay_start.to_string()}
+                    class={if fading { "hanzi-demo-fade" } else { "" }}
+                    style={format!("--hanzi-demo-fade-duration: {DEMO_FADE_MS}ms")}
+                    transform="scale(1 -1) translate(0 -900)"
+                >
+                    <StrokeReplay
+                        paths={props.study.paths.clone()}
                         strokes={props.study.session.reference_strokes().to_vec()}
-                        namespace={format!("hanzi-replay-{epoch}")} start={replay_start}
-                        speed={props.animation_speed} />
+                        namespace={format!("hanzi-replay-{epoch}")}
+                        start={replay_start}
+                        speed={props.animation_speed}
+                    />
                 </g>
             }
             if let Some((epoch, index)) = assist {
@@ -71,27 +82,93 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
                     props.study.paths.get(index),
                     props.study.session.reference_strokes().get(index).and_then(replay_median_path),
                 ) {
-                    <g key={format!("assist-{epoch}")} data-hanzi-assist="" transform="scale(1 -1) translate(0 -900)">
-                        <mask id={format!("hanzi-assist-{epoch}")} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style="mask-type: alpha" x="0" y="-124" width="1024" height="1024">
-                            <path d={path} stroke="white" stroke-width="200" fill="none"
-                                stroke-linecap="round" stroke-linejoin="round" pathLength="100"
-                                stroke-dasharray="100" stroke-dashoffset="100" opacity="0"
-                                class="hanzi-replay-mask motion-reduce:[animation-duration:1ms]" />
+                    <g
+                        key={format!("assist-{epoch}")}
+                        data-hanzi-assist=""
+                        transform="scale(1 -1) translate(0 -900)"
+                    >
+                        <mask
+                            id={format!("hanzi-assist-{epoch}")}
+                            maskUnits="userSpaceOnUse"
+                            maskContentUnits="userSpaceOnUse"
+                            style="mask-type: alpha"
+                            x="0"
+                            y="-124"
+                            width="1024"
+                            height="1024"
+                        >
+                            <path
+                                d={path}
+                                stroke="white"
+                                stroke-width="200"
+                                fill="none"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                pathLength="100"
+                                stroke-dasharray="100"
+                                stroke-dashoffset="100"
+                                opacity="0"
+                                class="hanzi-replay-mask motion-reduce:[animation-duration:1ms]"
+                            />
                         </mask>
-                        <path d={outline.clone()} fill="var(--hanzi-board-complete)" mask={format!("url(#hanzi-assist-{epoch})")}/>
+                        <path
+                            d={outline.clone()}
+                            fill="var(--hanzi-board-complete)"
+                            mask={format!("url(#hanzi-assist-{epoch})")}
+                        />
                     </g>
                 }
             }
             if let Some((epoch, index, ink)) = accepting {
                 if let Some(raw) = median_path(ink) {
-                    <path key={format!("ink-{epoch}")} d={raw} fill="none" stroke="var(--hanzi-board-ink)" stroke-width="25.6" stroke-linecap="round" stroke-linejoin="round" class="hanzi-accepted-ink" style={format!("--hanzi-accept-duration: {ACCEPT_MS}ms")}/>
+                    <path
+                        key={format!("ink-{epoch}")}
+                        d={raw}
+                        fill="none"
+                        stroke="var(--hanzi-board-ink)"
+                        stroke-width="25.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="hanzi-accepted-ink"
+                        style={format!("--hanzi-accept-duration: {ACCEPT_MS}ms")}
+                    />
                 }
                 if let (Some(outline), Some(path)) = (props.study.paths.get(index), props.study.session.reference_strokes().get(index).and_then(replay_median_path)) {
-                    <g key={format!("accept-{epoch}")} data-hanzi-accept="" transform="scale(1 -1) translate(0 -900)">
-                        <mask id={format!("hanzi-accept-{epoch}")} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style="mask-type: alpha" x="0" y="-124" width="1024" height="1024">
-                            <path d={path} stroke="white" stroke-width="200" fill="none" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" opacity="0" class="hanzi-replay-mask" style={format!("--hanzi-replay-duration: {ACCEPT_MS}ms")}/>
+                    <g
+                        key={format!("accept-{epoch}")}
+                        data-hanzi-accept=""
+                        transform="scale(1 -1) translate(0 -900)"
+                    >
+                        <mask
+                            id={format!("hanzi-accept-{epoch}")}
+                            maskUnits="userSpaceOnUse"
+                            maskContentUnits="userSpaceOnUse"
+                            style="mask-type: alpha"
+                            x="0"
+                            y="-124"
+                            width="1024"
+                            height="1024"
+                        >
+                            <path
+                                d={path}
+                                stroke="white"
+                                stroke-width="200"
+                                fill="none"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                pathLength="100"
+                                stroke-dasharray="100"
+                                stroke-dashoffset="100"
+                                opacity="0"
+                                class="hanzi-replay-mask"
+                                style={format!("--hanzi-replay-duration: {ACCEPT_MS}ms")}
+                            />
                         </mask>
-                        <path d={outline.clone()} fill="var(--hanzi-board-complete)" mask={format!("url(#hanzi-accept-{epoch})")}/>
+                        <path
+                            d={outline.clone()}
+                            fill="var(--hanzi-board-complete)"
+                            mask={format!("url(#hanzi-accept-{epoch})")}
+                        />
                     </g>
                 }
             }

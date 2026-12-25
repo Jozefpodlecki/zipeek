@@ -1,29 +1,56 @@
-use web_sys::Clipboard;
-
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::JsFuture;
+use web_sys::{Clipboard, Navigator};
 
-pub async fn copy_hanzi(clipboard: &Clipboard, text: &str) -> Result<(), JsValue> {
-    if text.trim().is_empty() {
-        return Err(JsValue::from_str("No Chinese text to copy"));
-    }
-    let value = JsValue::from(clipboard.clone());
-    if value.is_undefined() || value.is_null() {
-        return Err(JsValue::from_str(
-            "Clipboard is unavailable. Use HTTPS or localhost.",
-        ));
-    }
-    JsFuture::from(clipboard.write_text(text)).await?;
-    Ok(())
+#[derive(Clone, Debug)]
+pub enum ClipboardError {
+    Unavailable,
+    EmptyText,
+    InvalidText,
+    Rejected(JsValue),
 }
 
-pub async fn read_text(clipboard: &Clipboard) -> Result<String, JsValue> {
-    let value = JsValue::from(clipboard.clone());
-    if value.is_undefined() || value.is_null() {
-        return Err(JsValue::from_str("Clipboard is unavailable"));
+/// Browser clipboard capability. Resolve availability at operation time.
+#[derive(Clone)]
+pub struct BrowserClipboard {
+    navigator: Navigator,
+}
+
+impl BrowserClipboard {
+    pub fn new(navigator: Navigator) -> Self {
+        Self { navigator }
     }
-    JsFuture::from(clipboard.read_text())
-        .await?
-        .as_string()
-        .ok_or_else(|| JsValue::from_str("Clipboard text unavailable"))
+
+    fn clipboard(&self) -> Result<Clipboard, ClipboardError> {
+        let clipboard = self.navigator.clipboard();
+        let value = JsValue::from(clipboard.clone());
+        if value.is_undefined() || value.is_null() {
+            return Err(ClipboardError::Unavailable);
+        }
+        Ok(clipboard)
+    }
+
+    pub async fn write_text(&self, text: &str) -> Result<(), ClipboardError> {
+        let clipboard = self.clipboard()?;
+        JsFuture::from(clipboard.write_text(text))
+            .await
+            .map_err(ClipboardError::Rejected)?;
+        Ok(())
+    }
+
+    pub async fn write_nonempty_text(&self, text: &str) -> Result<(), ClipboardError> {
+        if text.trim().is_empty() {
+            return Err(ClipboardError::EmptyText);
+        }
+        self.write_text(text).await
+    }
+
+    pub async fn read_text(&self) -> Result<String, ClipboardError> {
+        let clipboard = self.clipboard()?;
+        JsFuture::from(clipboard.read_text())
+            .await
+            .map_err(ClipboardError::Rejected)?
+            .as_string()
+            .ok_or(ClipboardError::InvalidText)
+    }
 }

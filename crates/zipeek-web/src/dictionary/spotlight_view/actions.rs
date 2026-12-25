@@ -98,12 +98,20 @@ pub fn spotlight_actions(props: &ActionsProps) -> Html {
         registry.lexical_entry_actions(props.word_id.as_i32()).collect::<Vec<_>>()
     });
     html! {
-        <div class={classes!("flex", "flex-wrap", "items-center", "justify-center", "gap-2", if props.daily { "mt-2" } else { "" })} data-spotlight-actions="">
+        <div
+            class={classes!("flex", "flex-wrap", "items-center", "justify-center", "gap-2", if props.daily { "mt-2" } else { "" })}
+            data-spotlight-actions=""
+        >
             {props.leading.clone()}
             if !props.daily {
                 <SpotlightWordSetAction word_id={props.word_id} />
             }
-            <a class={action_classes.clone()} href={props.dictionary_link.clone()} aria-label="Open dictionary entry" title="Dictionary">
+            <a
+                class={action_classes.clone()}
+                href={props.dictionary_link.clone()}
+                aria-label="Open dictionary entry"
+                title="Dictionary"
+            >
                 <Icon
                     data={IconData::LUCIDE_BOOK_OPEN}
                     width="18px"
@@ -112,13 +120,30 @@ pub fn spotlight_actions(props: &ActionsProps) -> Html {
                 if labels { {"Dictionary"} }
             </a>
             {for lexical_actions.into_iter().map(|action| html! {
-                <a key={action.id.clone()} data-lexical-entry-action={action.id} class={action_classes.clone()} href={action.href} aria-label={action.label} title={action.label}>
-                    <Icon data={action.icon} width="18px" height="18px" />
+                <a
+                    key={action.id.clone()}
+                    data-lexical-entry-action={action.id}
+                    class={action_classes.clone()}
+                    href={action.href}
+                    aria-label={action.label}
+                    title={action.label}
+                >
+                    <Icon
+                        data={action.icon}
+                        width="18px"
+                        height="18px"
+                    />
                     if labels { {action.label} }
                 </a>
             })}
             if props.ai_configured {
-                <a data-example-sentence="" href={props.sentences_link.clone()} aria-label="Generate sentences" title="Generate sentences" class={action_classes.clone()}>
+                <a
+                    data-example-sentence=""
+                    href={props.sentences_link.clone()}
+                    aria-label="Generate sentences"
+                    title="Generate sentences"
+                    class={action_classes.clone()}
+                >
                     <Icon
                         data={IconData::LUCIDE_WAND_2}
                         width="18px"
@@ -127,7 +152,13 @@ pub fn spotlight_actions(props: &ActionsProps) -> Html {
                     if labels { {"Sentences"} }
                 </a>
             } else if props.daily {
-                <span data-sentences-unavailable="" title="Choose an AI model in Settings to generate sentences" role="note" aria-label="Sentences unavailable until an AI model is configured" class="grid size-10 place-items-center rounded-lg border border-line text-muted opacity-50">
+                <span
+                    data-sentences-unavailable=""
+                    title="Choose an AI model in Settings to generate sentences"
+                    role="note"
+                    aria-label="Sentences unavailable until an AI model is configured"
+                    class="grid size-10 place-items-center rounded-lg border border-line text-muted opacity-50"
+                >
                     <Icon
                         data={IconData::LUCIDE_WAND_2}
                         width="18px"

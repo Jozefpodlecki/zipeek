@@ -120,15 +120,30 @@ fn toggle_input(props: &ToggleInputProps) -> Html {
         })
     };
     html! {
-        <span data-ui={if props.as_switch { "switch-control" } else { "checkbox" }}
-            data-checked={state.attribute()} data-disabled={props.disabled.to_string()} class={props.class.clone()}>
+        <span
+            data-ui={if props.as_switch { "switch-control" } else { "checkbox" }}
+            data-checked={state.attribute()}
+            data-disabled={props.disabled.to_string()}
+            class={props.class.clone()}
+        >
             {props.data.apply(html! {
-                <input ref={input} type="checkbox" role={props.as_switch.then_some("switch")}
-                    data-part="input" data-checked={state.attribute()}
-                    aria-checked={state.attribute()} checked={state.checked()} disabled={props.disabled}
-                    aria-label={props.label.clone()} {onchange} />
+                <input
+                    ref={input}
+                    type="checkbox"
+                    role={props.as_switch.then_some("switch")}
+                    data-part="input"
+                    data-checked={state.attribute()}
+                    aria-checked={state.attribute()}
+                    checked={state.checked()}
+                    disabled={props.disabled}
+                    aria-label={props.label.clone()}
+                    {onchange}
+                />
             })}
-            <span data-part="indicator" aria-hidden="true"><span data-part="mark" /></span>
+            <span
+                data-part="indicator"
+                aria-hidden="true"
+            ><span data-part="mark" /></span>
         </span>
     }
 }

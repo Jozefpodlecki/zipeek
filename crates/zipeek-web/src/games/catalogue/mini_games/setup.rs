@@ -64,7 +64,10 @@ pub struct GameSetupProps {
 #[function_component(GameSetup)]
 pub fn game_setup(props: &GameSetupProps) -> Html {
     html! {
-        <section data-game-setup={props.title} class="mx-auto flex w-full max-w-3xl flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-8">
+        <section
+            data-game-setup={props.title}
+            class="mx-auto flex w-full max-w-3xl flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-8"
+        >
             <header class="space-y-2">
                 <p class="text-sm font-semibold text-accent">{"Ready to play?"}</p>
                 <h1 class={Typography::PageTitle.class()}>{props.title}</h1>
@@ -72,12 +75,26 @@ pub fn game_setup(props: &GameSetupProps) -> Html {
             </header>
             <div class="space-y-3">
                 <h2 class={Typography::SectionTitle.class()}>{"Choose vocabulary"}</h2>
-                <VocabularyPicker path={props.path} sets={props.sets.clone()} />
-                <p data-game-source="" class={Typography::BodyMuted.class()}>{props.source.clone()}</p>
+                <VocabularyPicker
+                    path={props.path}
+                    sets={props.sets.clone()}
+                />
+                <p
+                    data-game-source=""
+                    class={Typography::BodyMuted.class()}
+                >{props.source.clone()}</p>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-raised p-4">
-                <span data-game-available="" class={Typography::BodyMuted.class()}>{format!("{} available rounds", props.available)}</span>
-                <Button class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white disabled:cursor-theme-disabled disabled:opacity-40" disabled={props.available == 0} on_click={props.on_start.clone()} data={DataAttributes::default().with("data-game-start", "")}>{"Start game"}</Button>
+                <span
+                    data-game-available=""
+                    class={Typography::BodyMuted.class()}
+                >{format!("{} available rounds", props.available)}</span>
+                <Button
+                    class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white disabled:cursor-theme-disabled disabled:opacity-40"
+                    disabled={props.available == 0}
+                    on_click={props.on_start.clone()}
+                    data={DataAttributes::default().with("data-game-start", "")}
+                >{"Start game"}</Button>
             </div>
         </section>
     }
@@ -94,13 +111,20 @@ pub struct SimpleGameSetupProps {
 #[function_component(SimpleGameSetup)]
 pub fn simple_game_setup(props: &SimpleGameSetupProps) -> Html {
     html! {
-        <section data-game-setup={props.title} class="mx-auto flex w-full max-w-3xl flex-col gap-5 rounded-2xl border border-line bg-surface p-6 sm:p-8">
+        <section
+            data-game-setup={props.title}
+            class="mx-auto flex w-full max-w-3xl flex-col gap-5 rounded-2xl border border-line bg-surface p-6 sm:p-8"
+        >
             <p class="text-sm font-semibold text-accent">{"Learn through play"}</p>
             <h1 class={Typography::PageTitle.class()}>{props.title}</h1>
             <p class="leading-relaxed text-muted">{props.description}</p>
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised p-4">
                 <span class={Typography::BodyMuted.class()}>{format!("{} authored rounds", props.rounds)}</span>
-                <Button class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white" on_click={props.on_start.clone()} data={DataAttributes::default().with("data-game-start", "")}>{"Start game"}</Button>
+                <Button
+                    class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white"
+                    on_click={props.on_start.clone()}
+                    data={DataAttributes::default().with("data-game-start", "")}
+                >{"Start game"}</Button>
             </div>
         </section>
     }

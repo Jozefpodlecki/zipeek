@@ -23,7 +23,10 @@ pub fn badge_group(props: &BadgeGroupProps) -> Html {
         props.class.clone()
     );
     props.data.apply(html! {
-        <span {class} aria-label={props.label.clone()}>
+        <span
+            {class}
+            aria-label={props.label.clone()}
+        >
             {for props.children.iter()}
         </span>
     })

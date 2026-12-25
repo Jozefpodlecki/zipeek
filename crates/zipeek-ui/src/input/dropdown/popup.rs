@@ -429,24 +429,44 @@ pub fn dropdown_popup(props: &DropdownPopupProps) -> Html {
         }
     }).collect::<Vec<_>>();
     html! {
-        <div ref={dropdown.popup.clone()} id={dropdown.popup_id()} popover="auto"
-            data-ui="dropdown-popup" data-part="popup" data-state={dropdown.state()}
+        <div
+            ref={dropdown.popup.clone()}
+            id={dropdown.popup_id()}
+            popover="auto"
+            data-ui="dropdown-popup"
+            data-part="popup"
+            data-state={dropdown.state()}
             data-status={props.contents.status()}
             data-sizing={if props.indicator == SelectionIndicator::Highlight { "compact" } else { "standard" }}
-            ontoggle={on_toggle}>
-            <OptionList id={dropdown.list_id()} class="" kind={OptionListKind::Block} label={props.label.clone()}
-                busy={matches!(&props.contents, DropdownContents::Pending(_))}>
+            ontoggle={on_toggle}
+        >
+            <OptionList
+                id={dropdown.list_id()}
+                class=""
+                kind={OptionListKind::Block}
+                label={props.label.clone()}
+                busy={matches!(&props.contents, DropdownContents::Pending(_))}
+            >
                 {for groups}
             </OptionList>
             {match &props.contents {
                 DropdownContents::Pending(_) => html! {
-                    <p data-part="status" role="status"><Spinner size={SpinnerSize::Small} /><span>{"Loading options…"}</span></p>
+                    <p
+                        data-part="status"
+                        role="status"
+                    ><Spinner size={SpinnerSize::Small} /><span>{"Loading options…"}</span></p>
                 },
                 DropdownContents::Failed { message, .. } => html! {
-                    <p data-part="status" role="status">{message.clone()}</p>
+                    <p
+                        data-part="status"
+                        role="status"
+                    >{message.clone()}</p>
                 },
                 DropdownContents::Options(options) if options.is_empty() => html! {
-                    <p data-part="status" role="status">{props.empty_text.clone()}</p>
+                    <p
+                        data-part="status"
+                        role="status"
+                    >{props.empty_text.clone()}</p>
                 },
                 DropdownContents::Options(_) => Html::default(),
             }}

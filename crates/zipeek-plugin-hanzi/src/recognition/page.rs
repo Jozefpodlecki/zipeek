@@ -16,8 +16,14 @@ pub fn recognize_hanzi_page(props: &RecognizeHanziPageProps) -> Html {
     let controls = controller.controls();
     let results = controller.results();
     html! {
-        <section data-component="recognize-hanzi-page" class="w-full min-w-0">
-            <div data-recognition-layout="" class="grid min-w-0 items-start gap-3">
+        <section
+            data-component="recognize-hanzi-page"
+            class="w-full min-w-0"
+        >
+            <div
+                data-recognition-layout=""
+                class="grid min-w-0 items-start gap-3"
+            >
                 <div class="min-w-0">
                     <WorkspacePanel
                         canvas={workspace.canvas}

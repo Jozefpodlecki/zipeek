@@ -114,28 +114,58 @@ pub fn direction_guide(props: &DirectionGuideProps) -> Html {
     let endpoint = preview_endpoint(&props.stroke, fraction).unwrap_or(*start);
     let show_path = props.guidance == WritingGuidance::FullGuide;
     html! {
-        <g data-hanzi-direction-guide="" data-hanzi-guide-stroke={props.stroke_index.to_string()}
-            data-hanzi-hint-fraction={fraction.to_string()}>
+        <g
+            data-hanzi-direction-guide=""
+            data-hanzi-guide-stroke={props.stroke_index.to_string()}
+            data-hanzi-hint-fraction={fraction.to_string()}
+        >
             if show_path {
-                <path data-hanzi-stroke-preview="" d={path.clone()} fill="none"
-                    stroke="var(--hanzi-board-cue)" stroke-opacity="0.45"
-                    stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-                <path data-hanzi-direction-motion="" d={path} fill="none"
-                    stroke="var(--hanzi-board-cue)" stroke-width="10"
-                    stroke-linecap="round" stroke-linejoin="round"
-                    pathLength="100" stroke-dasharray="12 88" class="hanzi-direction-motion" />
-                <circle cx={(endpoint.x * VIEWBOX_SIDE).to_string()}
+                <path
+                    data-hanzi-stroke-preview=""
+                    d={path.clone()}
+                    fill="none"
+                    stroke="var(--hanzi-board-cue)"
+                    stroke-opacity="0.45"
+                    stroke-width="14"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+                <path
+                    data-hanzi-direction-motion=""
+                    d={path}
+                    fill="none"
+                    stroke="var(--hanzi-board-cue)"
+                    stroke-width="10"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    pathLength="100"
+                    stroke-dasharray="12 88"
+                    class="hanzi-direction-motion"
+                />
+                <circle
+                    cx={(endpoint.x * VIEWBOX_SIDE).to_string()}
                     cy={(endpoint.y * VIEWBOX_SIDE).to_string()}
-                    r="4" fill="var(--hanzi-board-cue)" opacity="0.6" />
+                    r="4"
+                    fill="var(--hanzi-board-cue)"
+                    opacity="0.6"
+                />
             }
-            <circle data-hanzi-next-stroke-start=""
+            <circle
+                data-hanzi-next-stroke-start=""
                 cx={(start.x * VIEWBOX_SIDE).to_string()}
                 cy={(start.y * VIEWBOX_SIDE).to_string()}
-                r="22" fill="none" stroke="var(--hanzi-board-cue)"
-                stroke-width="5" class="hanzi-start-ring" />
-            <circle cx={(start.x * VIEWBOX_SIDE).to_string()}
+                r="22"
+                fill="none"
+                stroke="var(--hanzi-board-cue)"
+                stroke-width="5"
+                class="hanzi-start-ring"
+            />
+            <circle
+                cx={(start.x * VIEWBOX_SIDE).to_string()}
                 cy={(start.y * VIEWBOX_SIDE).to_string()}
-                r="11" fill="var(--hanzi-board-cue)" />
+                r="11"
+                fill="var(--hanzi-board-cue)"
+            />
         </g>
     }
 }

@@ -304,16 +304,45 @@ pub fn autocomplete(props: &AutocompleteProps) -> Html {
         })
     };
     html! {
-        <div class={props.root_class.clone()} data-ui="autocomplete" data-variant={if props.style == FieldStyle::SearchInline { "search-inline" } else { "default" }} data-state={dropdown.state()} data-disabled={props.disabled.to_string()}
-            data-invalid={props.invalid.to_string()} data-composing={composition_draft.is_some().to_string()}>
-            <Combobox class={classes!(props.style.class(), props.class.clone())} node_ref={dropdown.anchor.clone()}
-                id={props.id.clone()} label={props.label.clone()} search={props.search} maxlength={props.maxlength.clone()}
-                value={composition_draft.as_ref().unwrap_or(&props.query).clone()} placeholder={props.placeholder.clone()}
-                disabled={props.disabled} invalid={props.invalid} expanded={dropdown.expanded()}
-                controls={dropdown.list_id()} active_id={dropdown.active_id(options)} autocomplete="off"
-                on_input={on_input} on_keydown={on_keydown} on_click={on_click} {on_focus} on_blur={dropdown.on_blur()} data={props.data.clone()} />
-            <DropdownPopup dropdown={dropdown} {contents} selected={props.value.clone()} label={Some(props.label.clone())}
-                on_select={commit} empty_text={props.empty_text.clone()} />
+        <div
+            class={props.root_class.clone()}
+            data-ui="autocomplete"
+            data-variant={if props.style == FieldStyle::SearchInline { "search-inline" } else { "default" }}
+            data-state={dropdown.state()}
+            data-disabled={props.disabled.to_string()}
+            data-invalid={props.invalid.to_string()}
+            data-composing={composition_draft.is_some().to_string()}
+        >
+            <Combobox
+                class={classes!(props.style.class(), props.class.clone())}
+                node_ref={dropdown.anchor.clone()}
+                id={props.id.clone()}
+                label={props.label.clone()}
+                search={props.search}
+                maxlength={props.maxlength.clone()}
+                value={composition_draft.as_ref().unwrap_or(&props.query).clone()}
+                placeholder={props.placeholder.clone()}
+                disabled={props.disabled}
+                invalid={props.invalid}
+                expanded={dropdown.expanded()}
+                controls={dropdown.list_id()}
+                active_id={dropdown.active_id(options)}
+                autocomplete="off"
+                on_input={on_input}
+                on_keydown={on_keydown}
+                on_click={on_click}
+                {on_focus}
+                on_blur={dropdown.on_blur()}
+                data={props.data.clone()}
+            />
+            <DropdownPopup
+                dropdown={dropdown}
+                {contents}
+                selected={props.value.clone()}
+                label={Some(props.label.clone())}
+                on_select={commit}
+                empty_text={props.empty_text.clone()}
+            />
         </div>
     }
 }

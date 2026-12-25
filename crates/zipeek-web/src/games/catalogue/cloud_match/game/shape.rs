@@ -39,9 +39,18 @@ pub fn view(variant: usize, gradient_id: &str) -> Html {
                     x2="20%"
                     y2="100%"
                 >
-                    <stop offset="0%" stop-color="#ffffff" />
-                    <stop offset="48%" stop-color="#eff7ff" />
-                    <stop offset="100%" stop-color="#b8d3e9" />
+                    <stop
+                        offset="0%"
+                        stop-color="#ffffff"
+                    />
+                    <stop
+                        offset="48%"
+                        stop-color="#eff7ff"
+                    />
+                    <stop
+                        offset="100%"
+                        stop-color="#b8d3e9"
+                    />
                 </linearGradient>
             </defs>
             <path

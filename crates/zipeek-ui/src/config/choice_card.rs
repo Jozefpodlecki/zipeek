@@ -42,8 +42,13 @@ pub fn choice_card(props: &ChoiceCardProps) -> Html {
             data={props.data.clone()}
             {on_click}
         >
-            <ChoiceContent label={props.label.clone()} description={props.description.clone()}
-                icon={props.icon} selected={props.selected} show_check={props.show_check} />
+            <ChoiceContent
+                label={props.label.clone()}
+                description={props.description.clone()}
+                icon={props.icon}
+                selected={props.selected}
+                show_check={props.show_check}
+            />
         </Button>
     }
 }

@@ -28,21 +28,34 @@ pub fn preset_grid(props: &PresetGridProps) -> Html {
                     if selected { classes!("border-accent", "bg-accent-soft") } else { classes!("border-line", "bg-surface") },
                 );
                 html! {
-                    <Segment key={preset.key()} selected={selected} on_select={onclick} class={class} data={DataAttributes::default().with("data-theme-option", preset.key())}>
+                    <Segment
+                        key={preset.key()}
+                        selected={selected}
+                        on_select={onclick}
+                        class={class}
+                        data={DataAttributes::default().with("data-theme-option", preset.key())}
+                    >
                         <PalettePreview palette={preset} detailed=true />
                         <div class="flex items-center justify-between gap-3 px-1 pt-3">
                             <div>
                                 <div class="flex items-center gap-2">
                                     <strong class="block text-base">{preset.name()}</strong>
-                                    <span aria-hidden="true" data-cursor-preview={preset.key()}
-                                        class="theme-cursor-preview size-8 shrink-0 bg-contain bg-center bg-no-repeat" />
+                                    <span
+                                        aria-hidden="true"
+                                        data-cursor-preview={preset.key()}
+                                        class="theme-cursor-preview size-8 shrink-0 bg-contain bg-center bg-no-repeat"
+                                    />
                                 </div>
                                 <span class={Typography::BodyMuted.class()}>{preset.description()}</span>
                             </div>
                             {if selected {
                                 html! {
                                     <span class="inline-flex items-center gap-1 rounded-full bg-brand-action px-2 py-1 text-xs font-bold text-white">
-                                        <Icon data={IconData::LUCIDE_CHECK} width="12px" height="12px" />
+                                        <Icon
+                                            data={IconData::LUCIDE_CHECK}
+                                            width="12px"
+                                            height="12px"
+                                        />
                                         {"Selected"}
                                     </span>
                                 }

@@ -52,15 +52,27 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
             }
         }
         WordPreparation::Failed(error) => html! {
-            <div class="space-y-3" role="alert">
+            <div
+                class="space-y-3"
+                role="alert"
+            >
                 <p>{error}</p>
-                <Button on_click={loaded.retry} class="min-h-11 rounded-lg border border-line px-4 font-semibold" data={DataAttributes::default().with("data-action", "retry-writing-vocabulary")}>{"Retry loading vocabulary"}</Button>
+                <Button
+                    on_click={loaded.retry}
+                    class="min-h-11 rounded-lg border border-line px-4 font-semibold"
+                    data={DataAttributes::default().with("data-action", "retry-writing-vocabulary")}
+                >{"Retry loading vocabulary"}</Button>
             </div>
         },
         WordPreparation::Ready(prepared) => html! {
-            <WritingExerciseInstance key={loaded.identity.to_string()} {prepared}
-                options={props.options} seed={props.seed} on_completed={props.on_completed.clone()}
-                on_ready_change={props.on_ready_change.clone()} />
+            <WritingExerciseInstance
+                key={loaded.identity.to_string()}
+                {prepared}
+                options={props.options}
+                seed={props.seed}
+                on_completed={props.on_completed.clone()}
+                on_ready_change={props.on_ready_change.clone()}
+            />
         },
     }
 }
@@ -96,15 +108,27 @@ fn writing_exercise_instance(props: &WritingExerciseInstanceProps) -> Html {
         })
     };
     html! {
-        <section data-exercise="write-hanzi" data-exercise-owner="hanzi" data-writing-practice-workspace="" data-practice-exercise-surface="" aria-label="Write the displayed Chinese character"
-            class="grid w-full min-w-0 items-center gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-4">
-            <WritingPrompt word={word.clone()} options={props.options}
-                source_index={character.source_index} />
-            <HanziWriting key={character.source_index.to_string()}
+        <section
+            data-exercise="write-hanzi"
+            data-exercise-owner="hanzi"
+            data-writing-practice-workspace=""
+            data-practice-exercise-surface=""
+            aria-label="Write the displayed Chinese character"
+            class="grid w-full min-w-0 items-center gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-4"
+        >
+            <WritingPrompt
+                word={word.clone()}
+                options={props.options}
+                source_index={character.source_index}
+            />
+            <HanziWriting
+                key={character.source_index.to_string()}
                 character={character.character.to_string()}
                 on_completed={Some(on_next)}
                 on_completion_change={Some(props.on_ready_change.clone())}
-                options={Some(props.options)} seed={props.seed.wrapping_add(character.source_index as u64)} />
+                options={Some(props.options)}
+                seed={props.seed.wrapping_add(character.source_index as u64)}
+            />
         </section>
     }
 }

@@ -29,7 +29,11 @@ pub struct OutcomeProgressProps {
 #[function_component(OutcomeProgress)]
 pub fn outcome_progress(props: &OutcomeProgressProps) -> Html {
     html! {
-        <div class="flex gap-1" role="group" aria-label={props.label.clone()}>
+        <div
+            class="flex gap-1"
+            role="group"
+            aria-label={props.label.clone()}
+        >
             {for props.segments.iter().enumerate().map(|(slot, segment)| {
                 let (label, color, mark) = segment.presentation();
                 let class = format!("flex h-4 min-w-0 flex-1 items-center justify-center rounded-sm border border-line text-xs {color}");

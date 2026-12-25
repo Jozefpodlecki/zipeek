@@ -55,9 +55,21 @@ pub fn word_spotlight_header(props: &WordSpotlightHeaderProps) -> Html {
                     aria-label="Word actions"
                 >
                     if props.show_listen {
-                        <ListenButton hanzi={props.simplified.clone()} pinyin={Some(AttrValue::from(props.pinyin.clone()))} />
+                        <ListenButton
+                            hanzi={props.simplified.clone()}
+                            pinyin={Some(AttrValue::from(props.pinyin.clone()))}
+                        />
                     }
-                    <IconButton on_click={props.on_copy.clone()} title="Copy Chinese characters" label="Copy Chinese characters" class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-raised text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-copy-hanzi", "").with("data-action", "copy-spotlight-hanzi")} icon={IconData::LUCIDE_COPY} width="19px" height="19px" />
+                    <IconButton
+                        on_click={props.on_copy.clone()}
+                        title="Copy Chinese characters"
+                        label="Copy Chinese characters"
+                        class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-raised text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        data={DataAttributes::default().with("data-copy-hanzi", "").with("data-action", "copy-spotlight-hanzi")}
+                        icon={IconData::LUCIDE_COPY}
+                        width="19px"
+                        height="19px"
+                    />
                 </div>
                 }
             </div>

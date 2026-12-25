@@ -56,7 +56,11 @@ pub fn write_hanzi_page() -> Html {
         <>
             <WriteHanziRouteStatus message={vocabulary.direct().message()} />
             if let DirectWordState::Failed(error) = vocabulary.direct() {
-                <InlineError message="Could not load selected word" code="DICTIONARY_WORD" details={error.clone()} />
+                <InlineError
+                    message="Could not load selected word"
+                    code="DICTIONARY_WORD"
+                    details={error.clone()}
+                />
             }
         </>
     };
@@ -73,7 +77,8 @@ pub fn write_hanzi_page() -> Html {
             class="flex w-full min-w-0 flex-col gap-3"
         >
             <div
-                data-studio-writing-layout="" class="grid min-w-0 items-start gap-3"
+                data-studio-writing-layout=""
+                class="grid min-w-0 items-start gap-3"
             >
                 <section
                     class="min-h-0 min-w-0 rounded-2xl border border-line bg-surface p-3 flex flex-col gap-3"
@@ -85,20 +90,32 @@ pub fn write_hanzi_page() -> Html {
                             <span class="studio-word-heading">{"Words"}</span>
                             if !vocabulary_open {
                                 if let Some(word) = &word {
-                                    <span class="studio-word-summary" lang="zh-Hans">{word.simplified.clone()}</span>
+                                    <span
+                                        class="studio-word-summary"
+                                        lang="zh-Hans"
+                                    >{word.simplified.clone()}</span>
                                 }
                             }
                         </h2>
                         if word.is_some() {
-                            <IconButton node_ref={picker_toggle} class="studio-word-toggle" variant={ButtonVariant::RaisedIcon}
+                            <IconButton
+                                node_ref={picker_toggle}
+                                class="studio-word-toggle"
+                                variant={ButtonVariant::RaisedIcon}
                                 icon={if vocabulary_open { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_SEARCH }}
                                 label={if vocabulary_open { "Hide word picker" } else { "Choose another word" }}
                                 title={if vocabulary_open { "Hide word picker" } else { "Choose another word" }}
-                                expanded={vocabulary_open.to_string()} controls="studio-word-picker" on_click={toggle_vocabulary} />
+                                expanded={vocabulary_open.to_string()}
+                                controls="studio-word-picker"
+                                on_click={toggle_vocabulary}
+                            />
                         }
                     </div>
                     {direct_word_status}
-                    <div id="studio-word-picker" class="flex min-h-0 min-w-0 flex-col gap-3">
+                    <div
+                        id="studio-word-picker"
+                        class="flex min-h-0 min-w-0 flex-col gap-3"
+                    >
                         <VocabularySourceControls
                             mode={source.mode}
                             selected_set={source.selected_set}

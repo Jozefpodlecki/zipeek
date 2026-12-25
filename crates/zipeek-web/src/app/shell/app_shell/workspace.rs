@@ -279,10 +279,18 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
                 {"Skip to content"}
             </a>
             {standard_navigation_content}
-            <SessionReminder route={props.route.clone()} drawer_expanded={props.expanded} />
+            <SessionReminder
+                route={props.route.clone()}
+                drawer_expanded={props.expanded}
+            />
             <OtherTabIndicator />
             if *mobile_open && !props.game_workspace {
-                <button type="button" aria-label="Close navigation" onclick={close_mobile} class="fixed inset-x-0 bottom-0 top-(--topbar-height) z-30 bg-black/50 md:hidden" />
+                <button
+                    type="button"
+                    aria-label="Close navigation"
+                    onclick={close_mobile}
+                    class="fixed inset-x-0 bottom-0 top-(--topbar-height) z-30 bg-black/50 md:hidden"
+                />
             }
             <aside
                 data-component="navigation-drawer"

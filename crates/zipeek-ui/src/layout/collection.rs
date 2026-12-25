@@ -74,9 +74,19 @@ pub struct CollectionListRowProps {
 #[function_component(CollectionListRow)]
 pub fn collection_list_row(props: &CollectionListRowProps) -> Html {
     props.data.apply(html! {
-        <button type="button" class={classes!("flex", "w-full", "max-lg:min-h-12", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-left", "hover:bg-raised", "focus-visible:ring-2", "focus-visible:ring-accent", "disabled:opacity-50", if props.selected { "bg-accent-soft" } else { "" })}
-            onclick={props.on_select.clone()} disabled={props.disabled} aria-current={props.selected.then_some("true")} title={props.tooltip.clone()}>
-            <Icon data={props.icon} width="18px" height="18px" />
+        <button
+            type="button"
+            class={classes!("flex", "w-full", "max-lg:min-h-12", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-left", "hover:bg-raised", "focus-visible:ring-2", "focus-visible:ring-accent", "disabled:opacity-50", if props.selected { "bg-accent-soft" } else { "" })}
+            onclick={props.on_select.clone()}
+            disabled={props.disabled}
+            aria-current={props.selected.then_some("true")}
+            title={props.tooltip.clone()}
+        >
+            <Icon
+                data={props.icon}
+                width="18px"
+                height="18px"
+            />
             <span class="min-w-0 flex-1 break-words text-sm">{&props.title}</span>
             <span class="shrink-0 text-xs text-muted tabular-nums">{&props.detail}</span>
         </button>

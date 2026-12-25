@@ -96,7 +96,10 @@ pub fn view(label: &str, primary: bool) -> Html {
         },
     );
     html! {
-        <span data-cloud-label="" class={label_classes}>
+        <span
+            data-cloud-label=""
+            class={label_classes}
+        >
             {visible}
         </span>
     }

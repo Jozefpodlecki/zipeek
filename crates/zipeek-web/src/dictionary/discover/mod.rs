@@ -30,11 +30,20 @@ pub fn discover() -> Html {
         Callback::from(move |value: DiscoveryPreferences| preferences.set(value))
     };
     html! {
-        <main data-component="discover-page" class="mx-auto flex w-full max-w-2xl flex-col gap-3 py-3">
+        <main
+            data-component="discover-page"
+            class="mx-auto flex w-full max-w-2xl flex-col gap-3 py-3"
+        >
             <header class="flex items-center justify-between gap-3">
                 <h1 class={Typography::Subheading.class()}>{"Discover"}</h1>
-                <LexicalFilterPicker criteria={(*criteria).clone()} {on_change}>
-                    <DiscoverySettings preferences={*preferences} on_change={on_preferences} />
+                <LexicalFilterPicker
+                    criteria={(*criteria).clone()}
+                    {on_change}
+                >
+                    <DiscoverySettings
+                        preferences={*preferences}
+                        on_change={on_preferences}
+                    />
                 </LexicalFilterPicker>
             </header>
             <WordSpotlight compact=true criteria={(*criteria).clone()} discovery_preferences={*preferences} discovery_seed={*seed} />

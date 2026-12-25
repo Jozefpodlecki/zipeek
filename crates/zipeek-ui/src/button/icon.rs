@@ -43,11 +43,22 @@ pub struct IconButtonProps {
 #[function_component(IconButton)]
 pub fn icon_button(props: &IconButtonProps) -> Html {
     html! {
-        <Button class={props.class.clone()} variant={props.variant} disabled={props.disabled}
-            label={props.label.clone()} title={props.title.clone()} pressed={props.pressed.clone()}
-            expanded={props.expanded.clone()} controls={props.controls.clone()} busy={props.busy.clone()}
-            id={props.id.clone()} tabindex={props.tabindex.clone()} node_ref={props.node_ref.clone()}
-            data={props.data.clone()} on_click={props.on_click.clone()}>
+        <Button
+            class={props.class.clone()}
+            variant={props.variant}
+            disabled={props.disabled}
+            label={props.label.clone()}
+            title={props.title.clone()}
+            pressed={props.pressed.clone()}
+            expanded={props.expanded.clone()}
+            controls={props.controls.clone()}
+            busy={props.busy.clone()}
+            id={props.id.clone()}
+            tabindex={props.tabindex.clone()}
+            node_ref={props.node_ref.clone()}
+            data={props.data.clone()}
+            on_click={props.on_click.clone()}
+        >
             <Icon
                 data={props.icon}
                 width={props.width.clone()}

@@ -82,7 +82,10 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
         })
     };
     html! {
-        <div class="relative" data-write-hanzi-set-picker="">
+        <div
+            class="relative"
+            data-write-hanzi-set-picker=""
+        >
             <Combobox
                 label="Choose word set"
                 controls="write-hanzi-word-set-options"
@@ -97,8 +100,10 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
                 on_keydown={on_keydown}
             />
             if *open {
-                <OptionList id="write-hanzi-word-set-options"
-                    class="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-lg">
+                <OptionList
+                    id="write-hanzi-word-set-options"
+                    class="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-lg"
+                >
                     {for filtered.iter().enumerate().map(|(index, set)| {
                         let id = set.id.clone();
                         let choice_id = id.clone();
@@ -117,7 +122,8 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
                                     id={format!("write-hanzi-set-option-{index}")}
                                     selected={props.selected.as_ref() == Some(&id)}
                                     class={classes!("w-full", "rounded-lg", "px-3", "py-2", "text-left", "text-sm", "hover:bg-raised", (*highlighted == index).then_some("bg-accent-soft"))}
-                                    on_select={on_choose}>
+                                    on_select={on_choose}
+                                >
                                     <span class="block truncate font-medium">{&set.name}</span>
                                     <span class={Typography::Caption.class()}>{format!("{} words", set.word_ids.len())}</span>
                                 </ListOption>

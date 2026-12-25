@@ -221,7 +221,12 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             class={classes!("fixed", "left-3", "bottom-3", "z-50", "w-[min(18.75rem,calc(100vw-1.5rem))]", "rounded-xl", "border", "border-line", "bg-surface", "p-3", "shadow-lg", if props.drawer_expanded { "md:left-[calc(15rem+0.75rem)]" } else { "md:left-[calc(4.5rem+0.75rem)]" })}
         >
             <div class="flex items-center gap-2">
-                <Icon data={IconData::LUCIDE_PAUSE} width="15px" height="15px" class="text-muted" />
+                <Icon
+                    data={IconData::LUCIDE_PAUSE}
+                    width="15px"
+                    height="15px"
+                    class="text-muted"
+                />
                 <h2 class="flex-1 text-sm font-medium text-ink">
                     {if completed { "Practice complete" } else if inventory.stored.is_some() { "Practice paused" } else { "Practice session expired" }}
                 </h2>
@@ -259,8 +264,18 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                                 <span class="text-muted">{"Progress"}</span>
                                 <span class="font-medium tabular-nums text-ink">{count}</span>
                             </div>
-                            <LinearProgress class="h-1.5 overflow-hidden rounded-full bg-raised border border-line" label="Practice progress" maximum={total.to_string()} value={current.to_string()} value_text={format!("{current} of {total} exercises completed")} data={DataAttributes::default().with("data-practice-reminder-progress", "")}>
-                                <div class="h-full rounded-full bg-accent transition-[width] duration-300 motion-reduce:transition-none" style={format!("width: {percent}%")} />
+                            <LinearProgress
+                                class="h-1.5 overflow-hidden rounded-full bg-raised border border-line"
+                                label="Practice progress"
+                                maximum={total.to_string()}
+                                value={current.to_string()}
+                                value_text={format!("{current} of {total} exercises completed")}
+                                data={DataAttributes::default().with("data-practice-reminder-progress", "")}
+                            >
+                                <div
+                                    class="h-full rounded-full bg-accent transition-[width] duration-300 motion-reduce:transition-none"
+                                    style={format!("width: {percent}%")}
+                                />
                             </LinearProgress>
                         </div>
                     }
@@ -279,7 +294,11 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                             to={resume}
                             classes="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
                         >
-                            <Icon data={IconData::LUCIDE_PLAY} width="16" height="16" />
+                            <Icon
+                                data={IconData::LUCIDE_PLAY}
+                                width="16"
+                                height="16"
+                            />
                             <span class="sr-only">{if completed { "View practice results" } else { "Resume practice" }}</span>
                         </Link<Route>>
                     }

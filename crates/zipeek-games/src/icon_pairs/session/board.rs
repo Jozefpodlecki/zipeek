@@ -36,8 +36,16 @@ pub fn board(props: &BoardProps) -> Html {
         };
         let key = format!("{}-{}", tile.word_index, tile.icon);
         html! {
-            <GameTile {key} {tile} {candidate} {state} show_pinyin={props.config.pinyin}
-                font={props.config.font} disabled={props.disabled} on_choose={props.on_choose.clone()} />
+            <GameTile
+                {key}
+                {tile}
+                {candidate}
+                {state}
+                show_pinyin={props.config.pinyin}
+                font={props.config.font}
+                disabled={props.disabled}
+                on_choose={props.on_choose.clone()}
+            />
         }
     }).collect::<Html>();
     html! {

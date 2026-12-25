@@ -236,7 +236,10 @@ pub fn browse_search_form() -> Html {
                 height="20px"
             />
             </div>
-            <div class="relative rounded-lg border border-line bg-canvas p-2" hidden={!*focused}>
+            <div
+                class="relative rounded-lg border border-line bg-canvas p-2"
+                hidden={!*focused}
+            >
                 <label
                     class="flex flex-col gap-1 text-xs text-muted"
                 >
@@ -253,17 +256,25 @@ pub fn browse_search_form() -> Html {
                         on_keydown={on_filter_key}
                         on_focus={on_filter_focus}
                         placeholder="Try idioms, proverbs, HSK 3 or noun…"
-                     data={DataAttributes::default().with("data-browse-filter-autocomplete", "").with("data-action", "search-browse-filters")} />
+                        data={DataAttributes::default().with("data-browse-filter-autocomplete", "").with("data-action", "search-browse-filters")}
+                    />
                 </label>
                 if metadata.is_none() {
-                    <p role="status" class={Typography::Caption.class()}>{"Loading dictionary categories and grammatical filters…"}</p>
+                    <p
+                        role="status"
+                        class={Typography::Caption.class()}
+                    >{"Loading dictionary categories and grammatical filters…"}</p>
                 } else if let Some(Err(error)) = &metadata {
                     <InlineError
                         message="Dictionary filters unavailable"
                         code="DICTIONARY_FILTERS"
                         details={error.to_string()}
                     />
-                    <Button class="text-sm text-accent" on_click={retry_metadata} data={DataAttributes::default().with("data-filter-catalogue-retry", "")}>{"Retry dictionary filter catalogue"}</Button>
+                    <Button
+                        class="text-sm text-accent"
+                        on_click={retry_metadata}
+                        data={DataAttributes::default().with("data-filter-catalogue-retry", "")}
+                    >{"Retry dictionary filter catalogue"}</Button>
                 }
                 <BrowseFilterSuggestions
                     choices={filter_options.clone()}
@@ -284,7 +295,12 @@ pub fn browse_search_form() -> Html {
                         state.set_input(BrowseInput::RemoveFilter(filter.clone()));
                     });
                     html! {
-                        <FilterChip key={key} label={label} on_remove={on_remove_filter} data={DataAttributes::default().with("data-action", "remove-browse-filter")} />}
+                        <FilterChip
+                            key={key}
+                            label={label}
+                            on_remove={on_remove_filter}
+                            data={DataAttributes::default().with("data-action", "remove-browse-filter")}
+                        />}
                 })}
 
             </div>

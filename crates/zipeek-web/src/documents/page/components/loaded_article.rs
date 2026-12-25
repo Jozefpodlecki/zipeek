@@ -93,7 +93,10 @@ pub fn loaded_article(props: &LoadedProps) -> Html {
             </pre>
         },
         LoadState::Ready(text) => html! {
-            <MarkdownArticle path={props.path.clone()} text={text.clone()} />
+            <MarkdownArticle
+                path={props.path.clone()}
+                text={text.clone()}
+            />
         },
     }
 }

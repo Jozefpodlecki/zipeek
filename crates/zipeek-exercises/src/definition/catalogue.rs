@@ -375,7 +375,7 @@ pub const BUILD_HANZI: ExerciseDefinition = ExerciseDefinition {
 
 pub const WRITE_HANZI: ExerciseDefinition = ExerciseDefinition {
     identity: ExerciseId::WriteHanzi,
-    session_host: SessionHost::Fixed,
+    session_host: SessionHost::FixedAndEndless,
     presentation: ExercisePresentation {
         title: "Write Hanzi",
         description: "Trace vocabulary characters in canonical stroke order.",
@@ -389,8 +389,8 @@ pub const WRITE_HANZI: ExerciseDefinition = ExerciseDefinition {
     external_services: &[],
     interactions: &[ExerciseInteraction::StrokeTracing],
     version: 1,
-    description: "Trace each character of a vocabulary word in canonical stroke order, with immediate geometric feedback.",
-    visible_input_contract: "A vocabulary word, its reading, meaning, and canonical stroke reference for each character.",
+    description: "Trace one eligible character of a vocabulary word in canonical stroke order, with immediate geometric feedback.",
+    visible_input_contract: "A vocabulary word, its reading, meaning, and canonical stroke reference for the selected character.",
     learner_output_contract: "Ordered pointer traces matched locally against the canonical character strokes; unverified geometry is never accepted as a completed exercise.",
     verdict_authority: VerdictAuthority::PracticeOnly,
 };

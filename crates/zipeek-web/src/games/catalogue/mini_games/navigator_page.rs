@@ -85,8 +85,16 @@ pub fn navigator_page() -> Html {
                         on_start={on_start}
                     />
                 } else {
-                    <Button class="self-start rounded-lg border border-line px-4 py-2 text-sm hover:border-accent" on_click={on_change_setup} data={DataAttributes::default().with("data-game-change-setup", "")}>{"Change setup"}</Button>
-                    <GameSession key={session_key} rounds={rounds} source={source_label} />
+                    <Button
+                        class="self-start rounded-lg border border-line px-4 py-2 text-sm hover:border-accent"
+                        on_click={on_change_setup}
+                        data={DataAttributes::default().with("data-game-change-setup", "")}
+                    >{"Change setup"}</Button>
+                    <GameSession
+                        key={session_key}
+                        rounds={rounds}
+                        source={source_label}
+                    />
                 }
             } else {
                 <GameSetup
@@ -148,10 +156,21 @@ fn game_session(props: &GameSessionProps) -> Html {
     };
     let game = &state.0;
     html! {
-        <GameShell source={props.source.clone()} title="Listening Navigator" step={game.step} total={game.total()} mistakes={game.mistakes} notice={game.notice}>
+        <GameShell
+            source={props.source.clone()}
+            title="Listening Navigator"
+            step={game.step}
+            total={game.total()}
+            mistakes={game.mistakes}
+            notice={game.notice}
+        >
             {recording}
             if game.complete() {
-                <GameSummary rounds={game.total()} mistakes={game.mistakes} on_restart={on_restart} />
+                <GameSummary
+                    rounds={game.total()}
+                    mistakes={game.mistakes}
+                    on_restart={on_restart}
+                />
             } else {
                 <NavigatorRound
                     game={game.clone()}

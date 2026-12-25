@@ -274,13 +274,33 @@ pub fn world_map_canvas(properties: &WorldMapCanvasProps) -> Html {
     let active_id = enabled.get(*active).map(|feature| feature.id.to_string());
     html! {
         <>
-            <div ref={host.clone()} class={MAP_CLASSES} data-component="courses-map" role="listbox" tabindex="0"
-                aria-label="World locations" aria-activedescendant={active_id} onkeydown={keyboard}
-                onpointerdown={down} onpointermove={motion} onpointerup={up} onpointercancel={cancel.clone()}
-                onlostpointercapture={cancel} ondblclick={double_click} />
+            <div
+                ref={host.clone()}
+                class={MAP_CLASSES}
+                data-component="courses-map"
+                role="listbox"
+                tabindex="0"
+                aria-label="World locations"
+                aria-activedescendant={active_id}
+                onkeydown={keyboard}
+                onpointerdown={down}
+                onpointermove={motion}
+                onpointerup={up}
+                onpointercancel={cancel.clone()}
+                onlostpointercapture={cancel}
+                ondblclick={double_click}
+            />
             <div class="absolute bottom-3 left-3 flex gap-1 rounded-lg border border-line bg-surface p-1">
                 {for [(IconData::LUCIDE_PLUS, "Zoom in", 1.25), (IconData::LUCIDE_MINUS, "Zoom out", 0.8), (IconData::LUCIDE_MAXIMIZE, "Fit map", 0.0)].into_iter().map(|(icon, label, factor)| html! {
-                    <IconButton label={label} title={label} class={CONTROL_CLASSES} on_click={zoom_button(factor)} icon={icon} width="18px" height="18px" />
+                    <IconButton
+                        label={label}
+                        title={label}
+                        class={CONTROL_CLASSES}
+                        on_click={zoom_button(factor)}
+                        icon={icon}
+                        width="18px"
+                        height="18px"
+                    />
                 })}
             </div>
         </>

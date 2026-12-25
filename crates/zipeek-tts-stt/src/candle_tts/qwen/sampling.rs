@@ -84,7 +84,7 @@ impl SamplingRng {
         nanos ^ (id() as u64).rotate_left(17)
     }
 
-    fn unit_f64(&mut self) -> f64 {
+    pub(crate) fn unit_f64(&mut self) -> f64 {
         self.state ^= self.state >> 12;
         self.state ^= self.state << 25;
         self.state ^= self.state >> 27;

@@ -1,10 +1,9 @@
-use crate::contexts::browser::use_browser_navigator;
+use crate::contexts::browser::use_clipboard;
 use crate::contexts::notifications::use_notification_service;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use zipeek_browser::clipboard::read_text;
 use zipeek_ui::input::SearchActionControls;
 
 #[derive(Properties, PartialEq)]
@@ -18,7 +17,7 @@ pub struct SearchActionsProps {
 
 #[function_component(SearchActions)]
 pub fn search_actions(props: &SearchActionsProps) -> Html {
-    let clipboard = use_browser_navigator().clipboard();
+    let clipboard = use_clipboard();
     let notifications = use_notification_service();
     let generation = use_mut_ref(|| Rc::new(Cell::new(0_u64))).borrow().clone();
     {
@@ -52,7 +51,7 @@ pub fn search_actions(props: &SearchActionsProps) -> Html {
             let input = input.clone();
             let notifications = notifications.clone();
             spawn_local(async move {
-                let result = read_text(&clipboard).await;
+                let result = clipboard.read_text().await;
                 if generation.get() != request {
                     return;
                 }

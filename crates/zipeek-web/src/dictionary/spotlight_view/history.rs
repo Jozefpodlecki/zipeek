@@ -18,7 +18,10 @@ pub(super) fn spotlight_history(props: &SpotlightHistoryProps) -> Html {
         .with("data-next-random-word", "")
         .with("data-action", "refresh-spotlight-word");
     html! {
-        <div class="mt-4 flex items-center justify-center gap-3 border-t border-line pt-3" aria-label="Discovery history">
+        <div
+            class="mt-4 flex items-center justify-center gap-3 border-t border-line pt-3"
+            aria-label="Discovery history"
+        >
             <IconButton
                 label="Previous discovery"
                 title="Previous discovery"
@@ -39,7 +42,11 @@ pub(super) fn spotlight_history(props: &SpotlightHistoryProps) -> Html {
                 data={next_data}
             >
                 <span class="inline-flex items-center gap-2">
-                    <Icon data={IconData::LUCIDE_DICE_5} width="18px" height="18px" />
+                    <Icon
+                        data={IconData::LUCIDE_DICE_5}
+                        width="18px"
+                        height="18px"
+                    />
                     {"Next"}
                 </span>
             </Button>

@@ -119,7 +119,14 @@ pub struct ExercisePrimaryActionProps {
 #[function_component(ExercisePrimaryAction)]
 pub fn exercise_primary_action(props: &ExercisePrimaryActionProps) -> Html {
     html! {
-        <Button class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" on_click={props.on_activate.clone()} disabled={props.disabled} title={props.label.clone()} label={props.label.clone()} data={DataAttributes::default().with("data-practice-primary-action", "").with("data-generated-translation-check", props.translation.then_some("")).with("data-sentence-transformation-check", props.sentence_transformation.then_some("")).with("data-exercise-check", props.vocabulary.then_some(""))}>
+        <Button
+            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            on_click={props.on_activate.clone()}
+            disabled={props.disabled}
+            title={props.label.clone()}
+            label={props.label.clone()}
+            data={DataAttributes::default().with("data-practice-primary-action", "").with("data-generated-translation-check", props.translation.then_some("")).with("data-sentence-transformation-check", props.sentence_transformation.then_some("")).with("data-exercise-check", props.vocabulary.then_some(""))}
+        >
             if props.children.is_empty() { <Icon data={IconData::LUCIDE_CHECK} width="20" height="20" /> } else { {for props.children.iter()} }
         </Button>
     }
@@ -141,11 +148,16 @@ pub fn exercise_submit_action(props: &ExerciseSubmitActionProps) -> Html {
             type="submit"
             class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             disabled={props.disabled}
-            title={props.label.clone()} aria-label={props.label.clone()}
+            title={props.label.clone()}
+            aria-label={props.label.clone()}
             data-practice-primary-action=""
             data-spot-mistake-check={props.spot_mistake.then_some("")}
         >
-            <Icon data={IconData::LUCIDE_CHECK} width="20" height="20" />
+            <Icon
+                data={IconData::LUCIDE_CHECK}
+                width="20"
+                height="20"
+            />
         </button>
     }
 }
@@ -205,9 +217,20 @@ pub fn continue_exercise(props: &ContinueExerciseProps) -> Html {
     html! {
         <div
             class="flex shrink-0 flex-wrap items-center justify-end gap-3"
-            data-practice-actions="" data-exercise-review-actions={props.reserved.then_some("")}
+            data-practice-actions=""
+            data-exercise-review-actions={props.reserved.then_some("")}
         >
-            <IconButton class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" title={label.clone()} label={label} on_click={props.on_continue.clone()} disabled={props.disabled} data={DataAttributes::default().with("data-practice-continue", "").with("data-exercise-kind", props.kind.key())} icon={IconData::LUCIDE_ARROW_RIGHT} width="18" height="18" />
+            <IconButton
+                class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                title={label.clone()}
+                label={label}
+                on_click={props.on_continue.clone()}
+                disabled={props.disabled}
+                data={DataAttributes::default().with("data-practice-continue", "").with("data-exercise-kind", props.kind.key())}
+                icon={IconData::LUCIDE_ARROW_RIGHT}
+                width="18"
+                height="18"
+            />
         </div>
     }
 }
@@ -233,9 +256,19 @@ pub struct ExerciseReviewProps {
 #[function_component(ExerciseReview)]
 pub fn exercise_review(props: &ExerciseReviewProps) -> Html {
     html! {
-        <ExerciseFeedback verdict={props.verdict} theme_neutral={props.theme_neutral} reserved={props.reserved}>
+        <ExerciseFeedback
+            verdict={props.verdict}
+            theme_neutral={props.theme_neutral}
+            reserved={props.reserved}
+        >
             if props.reserved {
-                <div class="min-h-0 flex-1 space-y-1 overflow-y-auto break-words pr-1" tabindex="0" role="region" aria-label="Answer feedback" data-exercise-review-body="">{for props.children.iter()}</div>
+                <div
+                    class="min-h-0 flex-1 space-y-1 overflow-y-auto break-words pr-1"
+                    tabindex="0"
+                    role="region"
+                    aria-label="Answer feedback"
+                    data-exercise-review-body=""
+                >{for props.children.iter()}</div>
             } else {
                 {for props.children.iter()}
             }

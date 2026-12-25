@@ -23,7 +23,11 @@ pub fn navigator_round(props: &NavigatorRoundProps) -> Html {
             class="space-y-5 rounded-2xl border border-line bg-raised p-6 text-center"
         >
             <p class="text-muted">{"Listen to the Mandarin direction, then move through the city."}</p>
-            <Button on_click={props.on_listen.clone()} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white" data={DataAttributes::default().with("data-navigator-listen", "")}>
+            <Button
+                on_click={props.on_listen.clone()}
+                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white"
+                data={DataAttributes::default().with("data-navigator-listen", "")}
+            >
                 <Icon
                     data={IconData::LUCIDE_VOLUME_2}
                     width="20"
@@ -32,9 +36,15 @@ pub fn navigator_round(props: &NavigatorRoundProps) -> Html {
                 {"Listen to direction"}
             </Button>
             if let Some(error) = &props.audio_error {
-                <p role="alert" class="text-sm text-danger">{error.clone()}</p>
+                <p
+                    role="alert"
+                    class="text-sm text-danger"
+                >{error.clone()}</p>
             }
-            <div class="mx-auto grid w-full max-w-xs grid-cols-3 gap-2" aria-label="City grid">
+            <div
+                class="mx-auto grid w-full max-w-xs grid-cols-3 gap-2"
+                aria-label="City grid"
+            >
                 {for (0..9).map(|index| {
                     let x = index % 3;
                     let y = index / 3;
@@ -55,11 +65,20 @@ pub fn navigator_round(props: &NavigatorRoundProps) -> Html {
                     }
                 })}
             </div>
-            <div class="grid grid-cols-4 gap-2" aria-label="Movement controls">
+            <div
+                class="grid grid-cols-4 gap-2"
+                aria-label="Movement controls"
+            >
                 {for Direction::ALL.into_iter().map(|direction| {
                     let on_move = props.on_move.reform(move |_: MouseEvent| direction);
                     html! {
-                        <Button key={direction.label()} disabled={props.game.last_wrong_direction == Some(direction)} on_click={on_move} class="min-h-12 rounded-xl border border-line bg-surface font-semibold hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40" data={DataAttributes::default().with("data-navigator-direction", direction.label())}>
+                        <Button
+                            key={direction.label()}
+                            disabled={props.game.last_wrong_direction == Some(direction)}
+                            on_click={on_move}
+                            class="min-h-12 rounded-xl border border-line bg-surface font-semibold hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40"
+                            data={DataAttributes::default().with("data-navigator-direction", direction.label())}
+                        >
                             <>{direction.label()}</>
                         </Button>
                     }

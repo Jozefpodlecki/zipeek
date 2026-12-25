@@ -16,12 +16,17 @@ pub fn playback_waveform(props: &PlaybackWaveformProps) -> Html {
             aria-hidden="true"
             data-audio-playback-progress={format!("{:.2}", props.progress)}
         >
-            <Icon data={IconData::LUCIDE_PLAY} width="18" height="18" />
+            <Icon
+                data={IconData::LUCIDE_PLAY}
+                width="18"
+                height="18"
+            />
             <span class="flex h-9 min-w-0 flex-1 items-center justify-center gap-[2px] overflow-hidden">
                 {for props.peaks.iter().enumerate().map(|(index, peak)| {
                     let (height, played) = waveform_bar(*peak, index, props.peaks.len(), props.progress);
                     html! {
-                        <span key={index}
+                        <span
+                            key={index}
                             class={classes!("w-[3px]", "shrink", "min-w-0", "rounded-full", "transition-colors", "duration-75", "motion-reduce:transition-none", if played { "bg-brand-action" } else { "bg-brand-action/30" })}
                             style={format!("height: {height:.1}px")}
                         />

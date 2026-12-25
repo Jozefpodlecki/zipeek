@@ -54,13 +54,19 @@ pub fn browse_detail(props: &BrowseDetailProps) -> Html {
         Callback::from(move |_: MouseEvent| revision.set((*revision).wrapping_add(1)))
     };
     html! {
-        <section data-component="browse-detail" class="mx-auto flex w-full max-w-6xl flex-col gap-4 p-3">
+        <section
+            data-component="browse-detail"
+            class="mx-auto flex w-full max-w-6xl flex-col gap-4 p-3"
+        >
             <div class="space-y-5 rounded-xl border border-line bg-surface p-4 sm:p-6">
                 <Link<Route> to={Route::Browse} classes="grid size-10 place-items-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" ><span class="sr-only">{"Back to Browse"}</span><Icon data={IconData::LUCIDE_ARROW_LEFT} width="20px" height="20px" /></Link<Route>>
                 {match &*result {
                     Some(Ok(Some(entry))) => html! {
                         <>
-                            <EntryContent entry={entry.clone()} id={props.id} />
+                            <EntryContent
+                                entry={entry.clone()}
+                                id={props.id}
+                            />
                         </>
                     },
                     Some(Ok(None)) => html! {
@@ -69,7 +75,10 @@ pub fn browse_detail(props: &BrowseDetailProps) -> Html {
                         </p>
                     },
                     Some(Err(error)) => html! {
-                        <ErrorState error={error.presentation()} on_retry={Some(on_retry.clone())} />
+                        <ErrorState
+                            error={error.presentation()}
+                            on_retry={Some(on_retry.clone())}
+                        />
                     },
                     None => html! {
                         <div
@@ -119,10 +128,16 @@ fn entry_content(props: &EntryContentProps) -> Html {
         <article class="flex min-w-0 flex-col gap-4">
             <header class="flex items-start justify-between gap-3">
                 <div class="min-w-0 space-y-3">
-                    <h1 class={headword_class} lang={language}>{written}</h1>
+                    <h1
+                        class={headword_class}
+                        lang={language}
+                    >{written}</h1>
                     if has_traditional {
                         <div class="flex flex-wrap items-center gap-3 text-muted">
-                            <span lang={alternate_language} class="text-2xl">{alternate}</span>
+                            <span
+                                lang={alternate_language}
+                                class="text-2xl"
+                            >{alternate}</span>
                             <IconButton
                                 on_click={toggle_script}
                                 pressed={traditional.to_string()}
@@ -151,7 +166,10 @@ fn entry_content(props: &EntryContentProps) -> Html {
                 namespace={format!("browse-{}", props.id)}
                 language={language}
             />
-            <section data-browse-sense-panel="" class="space-y-3 border-t border-line pt-4">
+            <section
+                data-browse-sense-panel=""
+                class="space-y-3 border-t border-line pt-4"
+            >
                 <h2 class={Typography::Heading.class()}>{"Meanings"}</h2>
                 if entry.senses.is_empty() {
                     <p class={Typography::BodyMuted.class()}>{"No recorded meanings"}</p>
@@ -160,7 +178,11 @@ fn entry_content(props: &EntryContentProps) -> Html {
                     let items = entry.items.iter().filter(|item| item.sense_order == sense.sense_order);
                     let glosses: Vec<_> = items.clone().filter(|item| item.kind == SenseItemKind::Gloss).collect();
                     html! {
-                        <section data-dictionary-sense="" id={format!("sense-{}", sense.sense_order)} class="flex gap-3 border-b border-line pb-3 last:border-b-0">
+                        <section
+                            data-dictionary-sense=""
+                            id={format!("sense-{}", sense.sense_order)}
+                            class="flex gap-3 border-b border-line pb-3 last:border-b-0"
+                        >
                             <span class="text-sm tabular-nums text-muted">{sense.sense_order}</span>
                             <div class="min-w-0 flex-1 space-y-2">
                                 <div class="flex flex-wrap gap-2 text-xs text-muted">
@@ -191,7 +213,10 @@ fn entry_content(props: &EntryContentProps) -> Html {
                                     </p>
                                 })}
                                 {for entry.grammar.iter().filter(|link| link.sense_order == sense.sense_order).map(|link| html! {
-                                    <div data-dictionary-grammar="" class="text-sm">
+                                    <div
+                                        data-dictionary-grammar=""
+                                        class="text-sm"
+                                    >
                                         <Link<Route> to={Route::Courses} classes="text-accent underline">{&link.label}</Link<Route>>
                                         <span class="text-muted">{format!(" \u{00b7} {}", link.role)}</span>
                                         if let Some(note) = &link.note { <p class="text-muted">{note}</p> }
@@ -203,7 +228,10 @@ fn entry_content(props: &EntryContentProps) -> Html {
                     }
                 })}
             </section>
-            <section data-browse-examples="" class="space-y-3 border-t border-line pt-4">
+            <section
+                data-browse-examples=""
+                class="space-y-3 border-t border-line pt-4"
+            >
                 <h2 class={Typography::Heading.class()}>{"Example sentences"}</h2>
                 if entry.examples.is_empty() {
                     <p class={Typography::BodyMuted.class()}>{"No stored examples yet."}</p>
@@ -215,9 +243,16 @@ fn entry_content(props: &EntryContentProps) -> Html {
                         (&example.chinese, "zh-Hans")
                     };
                     html! {
-                    <div key={example.sentence_id} data-browse-example={example.sentence_id.to_string()} class="flex items-start justify-between gap-3 border-l-2 border-line pl-3">
+                    <div
+                        key={example.sentence_id}
+                        data-browse-example={example.sentence_id.to_string()}
+                        class="flex items-start justify-between gap-3 border-l-2 border-line pl-3"
+                    >
                         <div class="min-w-0 space-y-1">
-                            <p lang={lang} class="text-xl">{text}</p>
+                            <p
+                                lang={lang}
+                                class="text-xl"
+                            >{text}</p>
                             if let Some(pinyin) = &example.pinyin { <p lang="zh-Latn-pinyin" class={Typography::BodyMuted.class()}>{display_pinyin(pinyin)}</p> }
                             if let Some(english) = &example.english { <p>{english}</p> }
                             if let Some(context) = &example.sense_context { <p class={Typography::Caption.class()}>{format!("Meaning {context}")}</p> }
@@ -229,8 +264,16 @@ fn entry_content(props: &EntryContentProps) -> Html {
                         />
                     </div>
                 }})}
-                <a data-more-sentences="" class="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" href={sentences_href}>
-                    <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18" height="18" />{"More sentences"}<Icon data={IconData::LUCIDE_ARROW_RIGHT} width="16" height="16" />
+                <a
+                    data-more-sentences=""
+                    class="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                    href={sentences_href}
+                >
+                    <Icon
+                        data={IconData::LUCIDE_BOOK_OPEN}
+                        width="18"
+                        height="18"
+                    />{"More sentences"}<Icon data={IconData::LUCIDE_ARROW_RIGHT} width="16" height="16" />
                 </a>
             </section>
             {for [("Literal meaning", &head.literal_gloss), ("Origin", &head.origin), ("Story", &head.story)].into_iter().filter_map(|(label, value)| value.as_ref().filter(|value| !value.trim().is_empty()).map(|value| html! {

@@ -47,13 +47,22 @@ pub fn view(game: &CloudGame, replay: Callback<MouseEvent>, back: Callback<Mouse
                     html! {
                         <div class="w-full text-left">
                             <h3 class="mb-2 text-lg font-semibold">{"Pairs to review"}</h3>
-                            <ul class="max-h-52 space-y-2 overflow-y-auto" data-cloud-match-review="true">
+                            <ul
+                                class="max-h-52 space-y-2 overflow-y-auto"
+                                data-cloud-match-review="true"
+                            >
                                 {for review.iter().map(|(pair, reason)| {
                                     let (question, answer) = pair.labels(game.mode);
                                     html! {
-                                        <li key={pair.id.to_string()} class="rounded-lg bg-white/10 px-4 py-2">
+                                        <li
+                                            key={pair.id.to_string()}
+                                            class="rounded-lg bg-white/10 px-4 py-2"
+                                        >
                                             <span class={Typography::Heading.class()}>{question}</span>
-                                            <span class="px-2" aria-hidden="true">{"—"}</span>
+                                            <span
+                                                class="px-2"
+                                                aria-hidden="true"
+                                            >{"—"}</span>
                                             <span>{answer}</span>
                                             <span class="ml-2 text-sm text-white/80">
                                                 {match (reason.incorrect_pair, reason.wave_expired) {
@@ -71,8 +80,14 @@ pub fn view(game: &CloudGame, replay: Callback<MouseEvent>, back: Callback<Mouse
                     }
                 }}
                 <div class="flex flex-wrap justify-center gap-3">
-                    <Button class="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-5 py-3 font-bold text-white focus-visible:outline-4" on_click={replay}><Icon data={IconData::LUCIDE_PLAY} width="18" height="18" />{"Play again"}</Button>
-                    <Button class="inline-flex items-center gap-2 rounded-xl border border-white/50 px-5 py-3 font-semibold text-white focus-visible:outline-4" on_click={back}><Icon data={IconData::LUCIDE_ARROW_LEFT} width="18" height="18" />{"Back to setup"}</Button>
+                    <Button
+                        class="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-5 py-3 font-bold text-white focus-visible:outline-4"
+                        on_click={replay}
+                    ><Icon data={IconData::LUCIDE_PLAY} width="18" height="18" />{"Play again"}</Button>
+                    <Button
+                        class="inline-flex items-center gap-2 rounded-xl border border-white/50 px-5 py-3 font-semibold text-white focus-visible:outline-4"
+                        on_click={back}
+                    ><Icon data={IconData::LUCIDE_ARROW_LEFT} width="18" height="18" />{"Back to setup"}</Button>
                 </div>
             </div>
         </section>

@@ -15,7 +15,10 @@ pub fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
         return Html::default();
     }
     html! {
-        <section data-dictionary-relations="" class="space-y-1 text-sm">
+        <section
+            data-dictionary-relations=""
+            class="space-y-1 text-sm"
+        >
             <h3 class={Typography::Heading.class()}>{"Related entries"}</h3>
             {for props.relations.iter().map(|relation| {
                 let direction = match relation.direction {

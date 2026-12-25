@@ -16,7 +16,10 @@ pub fn character_hunt_page() -> Html {
     let candidate_loading_content = {
         match &pool {
             VocabularyLoadState::Empty => html! {
-                <p role="alert" class="rounded-xl border border-line bg-surface p-5">
+                <p
+                    role="alert"
+                    class="rounded-xl border border-line bg-surface p-5"
+                >
                     {"No eligible Character Hunt words were found. Choose a larger vocabulary source."}
                 </p>
             },

@@ -1,3 +1,5 @@
+use std::cell::RefCell;
+
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{AbortController, Blob};
@@ -65,15 +67,78 @@ fn valid_speaker(speaker: &str) -> bool {
     !speaker.is_empty() && speaker.len() <= 64 && speaker.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
+#[derive(Default)]
+struct VoiceBag {
+    pool: Vec<String>,
+    remaining: Vec<String>,
+    last: Option<String>,
+}
+
+impl VoiceBag {
+    fn next(&mut self, pool: Vec<String>) -> Option<String> {
+        if pool.is_empty() { return None; }
+        if self.pool != pool || self.remaining.is_empty() {
+            self.pool = pool;
+            self.remaining = self.pool.clone();
+            for i in (1..self.remaining.len()).rev() {
+                let j = (js_sys::Math::random() * (i + 1) as f64) as usize;
+                self.remaining.swap(i, j);
+            }
+        }
+        let end = self.remaining.len() - 1;
+        if self.remaining[end..].first() == self.last.as_ref() && end > 0 {
+            self.remaining.swap(0, end);
+        }
+        let selected = self.remaining.pop();
+        self.last = selected.clone();
+        selected
+    }
+}
+
+thread_local! {
+    static VOICE_BAGS: RefCell<[VoiceBag; 2]> = RefCell::new(Default::default());
+    static LAST_SPEAKER: RefCell<[Option<String>; 2]> = RefCell::new(Default::default());
+}
+
+pub fn last_selected_speaker(expressive: bool) -> Option<String> {
+    LAST_SPEAKER.with(|state| state.borrow()[usize::from(expressive)].clone())
+}
+
+async fn resolve_speaker(preference: String, expressive: bool) -> Result<String, JsValue> {
+    if !valid_speaker(&preference) { return Err(rejected("Invalid saved speaker key")); }
+    if !preference.starts_with("random") { return Ok(preference); }
+    let capabilities = super::service_capabilities().await?;
+    let keys = capabilities.diagnostics.get("tts_supported_speaker_keys")
+        .ok_or_else(|| rejected("Service does not advertise speakers"))?;
+    let mask = match preference.as_str() {
+        "random" => 3,
+        "random_all" => 31,
+        _ => preference.strip_prefix("random_").and_then(|value| value.parse::<u8>().ok())
+            .filter(|value| (1..=31).contains(value))
+            .ok_or_else(|| rejected("Invalid random speaker pool"))?,
+    };
+    let pool = ["vivian", "serena", "uncle_fu", "dylan", "eric"].into_iter().enumerate()
+        .filter(|(index, speaker)| mask & (1_u8 << *index) != 0 && keys.split(',').any(|key| key == *speaker))
+        .map(|(_, speaker)| speaker.to_owned()).collect();
+    VOICE_BAGS.with(|bags| bags.borrow_mut()[usize::from(expressive)].next(pool))
+        .ok_or_else(|| rejected("No compatible random voices"))
+}
+
 async fn synthesize_profile(text: &str, limit: usize, expressive: bool, test: bool) -> Result<Blob, JsValue> {
     let base = match (expressive, test) {
         (false, false) => "/v1/tts", (false, true) => "/v1/tts/test",
         (true, false) => "/v1/tts/expressive", (true, true) => "/v1/tts/expressive/test",
     };
     let path = match voice_preference(expressive) {
-        Some(speaker) if valid_speaker(&speaker) => format!("{base}?speaker={speaker}"),
-        Some(_) => return Err(rejected("Invalid saved speaker key")),
-        None => base.to_owned(),
+        Some(preference) => {
+            let speaker = resolve_speaker(preference, expressive).await?;
+            LAST_SPEAKER.with(|state| state.borrow_mut()[usize::from(expressive)] = Some(speaker.clone()));
+            format!("{base}?speaker={speaker}")
+        }
+        None => {
+            LAST_SPEAKER.with(|state| state.borrow_mut()[usize::from(expressive)] = None);
+            base.to_owned()
+        }
     };
     synthesize_path(text, limit, &path).await
 }

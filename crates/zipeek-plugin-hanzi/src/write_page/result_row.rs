@@ -63,7 +63,10 @@ pub fn result_row(props: &ResultRowProps) -> Html {
                 selected={props.selected}
                 class={classes}
             >
-                <strong lang="zh-Hans" class="block text-lg">{&word.simplified}</strong>
+                <strong
+                    lang="zh-Hans"
+                    class="block text-lg"
+                >{&word.simplified}</strong>
                 <span class="block text-xs text-muted">{&word.pinyin}</span>
                 <span class="block line-clamp-2 text-xs text-muted">
                     {word.english.as_deref().unwrap_or("Meaning unavailable").replace('|', " · ")}

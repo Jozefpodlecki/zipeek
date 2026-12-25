@@ -39,13 +39,37 @@ pub fn stroke_replay(props: &StrokeReplayProps) -> Html {
                 html! {
                     <g key={index}>
                         if let Some(path) = path {
-                            <mask id={id.clone()} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style="mask-type: alpha" x="0" y="-124" width="1024" height="1024">
-                                <path d={path} stroke="white" stroke-width="200" fill="none"
-                                    stroke-linecap="round" stroke-linejoin="round"
-                                    pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" opacity="0"
-                                    class="hanzi-replay-mask" style={format!("animation-delay: {delay}ms")}/>
+                            <mask
+                                id={id.clone()}
+                                maskUnits="userSpaceOnUse"
+                                maskContentUnits="userSpaceOnUse"
+                                style="mask-type: alpha"
+                                x="0"
+                                y="-124"
+                                width="1024"
+                                height="1024"
+                            >
+                                <path
+                                    d={path}
+                                    stroke="white"
+                                    stroke-width="200"
+                                    fill="none"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    pathLength="100"
+                                    stroke-dasharray="100"
+                                    stroke-dashoffset="100"
+                                    opacity="0"
+                                    class="hanzi-replay-mask"
+                                    style={format!("animation-delay: {delay}ms")}
+                                />
                             </mask>
-                            <path d={outline.clone()} fill={props.fill.clone()} mask={format!("url(#{id})")} data-replay-outline={index.to_string()}/>
+                            <path
+                                d={outline.clone()}
+                                fill={props.fill.clone()}
+                                mask={format!("url(#{id})")}
+                                data-replay-outline={index.to_string()}
+                            />
                         }
                     </g>
                 }

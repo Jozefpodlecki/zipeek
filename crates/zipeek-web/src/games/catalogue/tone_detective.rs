@@ -23,12 +23,20 @@ fn tone_detective_welcome(props: &ToneDetectiveWelcomeProps) -> Html {
             data-component="tone-detective-welcome"
             class="mx-auto flex max-w-xl flex-col items-center gap-5 rounded-2xl border border-line bg-surface p-8 text-center"
         >
-            <Icon data={IconData::LUCIDE_EAR} width="48px" height="48px" />
+            <Icon
+                data={IconData::LUCIDE_EAR}
+                width="48px"
+                height="48px"
+            />
             <h2 class={Typography::PageTitleCompact.class()}>{"Hear the tone. Find the answer."}</h2>
             <p class="text-muted">
                 {"Listen to a single Mandarin syllable and identify its tone. Each round has 12 questions covering all four tones. Speech playback uses your browser's Mandarin voice."}
             </p>
-            <Button on_click={props.on_start.clone()} class="rounded-xl bg-brand-action px-6 py-3 font-semibold text-white" data={DataAttributes::default().with("data-tone-start", "").with("data-action", "start-tone-detective")}>
+            <Button
+                on_click={props.on_start.clone()}
+                class="rounded-xl bg-brand-action px-6 py-3 font-semibold text-white"
+                data={DataAttributes::default().with("data-tone-start", "").with("data-action", "start-tone-detective")}
+            >
                 {"Start game"}
             </Button>
         </section>
@@ -167,10 +175,17 @@ pub fn tone_detective_page() -> Html {
                     Html::default()
                 }}
                 <div class="flex flex-wrap justify-center gap-3">
-                    <Button on_click={on_new_game.clone()} class="rounded-xl bg-brand-action px-5 py-3 font-semibold text-white" data={DataAttributes::default().with("data-tone-replay", "")}>
+                    <Button
+                        on_click={on_new_game.clone()}
+                        class="rounded-xl bg-brand-action px-5 py-3 font-semibold text-white"
+                        data={DataAttributes::default().with("data-tone-replay", "")}
+                    >
                         {"Play again"}
                     </Button>
-                    <Button on_click={on_exit} class="rounded-xl border border-line px-5 py-3 font-semibold">
+                    <Button
+                        on_click={on_exit}
+                        class="rounded-xl border border-line px-5 py-3 font-semibold"
+                    >
                         {"Back to setup"}
                     </Button>
                 </div>
@@ -214,7 +229,14 @@ pub fn tone_detective_page() -> Html {
                     },
                 );
                 html! {
-                    <Button key={tone} disabled={answer.is_some()} pressed={(answer == Some(tone)).to_string()} on_click={on_answer} class={element_classes_1} data={DataAttributes::default().with("data-tone-answer", tone.to_string())}>
+                    <Button
+                        key={tone}
+                        disabled={answer.is_some()}
+                        pressed={(answer == Some(tone)).to_string()}
+                        on_click={on_answer}
+                        class={element_classes_1}
+                        data={DataAttributes::default().with("data-tone-answer", tone.to_string())}
+                    >
                         <>{label}</>
                     </Button>
                 }
@@ -245,7 +267,11 @@ pub fn tone_detective_page() -> Html {
                         <p class={Typography::BodyMuted.class()}>
                             {prompt.meaning}
                         </p>
-                        <Button on_click={on_listen} class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-accent px-5 py-2 font-semibold" data={DataAttributes::default().with("data-tone-listen", "")}>
+                        <Button
+                            on_click={on_listen}
+                            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-accent px-5 py-2 font-semibold"
+                            data={DataAttributes::default().with("data-tone-listen", "")}
+                        >
                             <Icon
                                 data={IconData::LUCIDE_VOLUME_2}
                                 width="20px"
@@ -286,7 +312,11 @@ pub fn tone_detective_page() -> Html {
                                 <p>
                                     {format!("{} ({}) - tone {}", prompt.hanzi, prompt.pinyin, prompt.tone)}
                                 </p>
-                                <Button on_click={on_next} class="self-start rounded-xl bg-brand-action px-5 py-3 font-semibold text-white" data={DataAttributes::default().with("data-tone-next", "")}>
+                                <Button
+                                    on_click={on_next}
+                                    class="self-start rounded-xl bg-brand-action px-5 py-3 font-semibold text-white"
+                                    data={DataAttributes::default().with("data-tone-next", "")}
+                                >
                                     <>{if round.completed() == round.total() {
                                         "See results"
                                     } else {

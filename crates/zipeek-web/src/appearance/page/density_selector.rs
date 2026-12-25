@@ -13,7 +13,11 @@ pub struct DensitySelectorProps {
 #[function_component(DensitySelector)]
 pub fn density_selector(props: &DensitySelectorProps) -> Html {
     html! {
-        <div role="group" aria-label="Page layout density" class="flex rounded-xl border border-line bg-surface p-1">
+        <div
+            role="group"
+            aria-label="Page layout density"
+            class="flex rounded-xl border border-line bg-surface p-1"
+        >
             {for Density::ALL.into_iter().map(|density| {
                 let selected = density == props.density;
                 let on_select = props.on_select.clone();
@@ -24,7 +28,13 @@ pub fn density_selector(props: &DensitySelectorProps) -> Html {
                     if selected { "bg-brand-action text-white" } else { "text-muted hover:bg-raised" },
                 );
                 html! {
-                    <Segment key={density.key()} selected={selected} on_select={onclick} class={class} data={DataAttributes::default().with("data-density", density.key())}>
+                    <Segment
+                        key={density.key()}
+                        selected={selected}
+                        on_select={onclick}
+                        class={class}
+                        data={DataAttributes::default().with("data-density", density.key())}
+                    >
                         <>{density.name()}</>
                     </Segment>
                 }

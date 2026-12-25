@@ -3,11 +3,10 @@ use js_sys::encode_uri_component;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_application::preferences::DiscoveryPreferences;
-use zipeek_browser::clipboard::copy_hanzi;
 
 use crate::dictionary::*;
 use crate::platform::ai::use_ai_runtime;
-use crate::platform::browser::use_browser_navigator;
+use crate::platform::browser::use_clipboard;
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
 
 mod actions;
@@ -52,7 +51,7 @@ pub struct WordSpotlightProps {
 #[function_component(WordSpotlight)]
 pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     let ai_client = use_ai_runtime();
-    let cap_navigator = use_browser_navigator();
+    let clipboard_handle = use_clipboard();
     let mounted = use_mut_ref(|| true);
     {
         let mounted = mounted.clone();
@@ -111,7 +110,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                 let link = format!("#/browse/{}", word.id.as_i32());
 
                 let on_copy = {
-                    let clipboard = cap_navigator.clipboard();
+                    let clipboard = clipboard_handle.clone();
                     let hanzi = word.simplified.clone();
                     let toast = toast.clone();
                     let mounted = mounted.clone();
@@ -121,7 +120,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         let toast = toast.clone();
                         let mounted = mounted.clone();
                         spawn_local(async move {
-                            let copied = copy_hanzi(&clipboard, &hanzi).await;
+                            let copied = clipboard.write_nonempty_text(&hanzi).await;
                             if !*mounted.borrow() {
                                 return;
                             }
@@ -202,7 +201,10 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                             />
                             {word_display_meaning}
                             <SpotlightRelations relations={relations.clone()} />
-                            <SpotlightMetadata entry={entry.clone()} show_kind={!props.daily} />
+                            <SpotlightMetadata
+                                entry={entry.clone()}
+                                show_kind={!props.daily}
+                            />
                             <SpotlightActions
                                 daily={actions.daily}
                                 compact={actions.compact}

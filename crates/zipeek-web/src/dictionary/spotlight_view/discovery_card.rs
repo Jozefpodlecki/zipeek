@@ -113,7 +113,10 @@ pub(super) fn discovery_card(props: &DiscoveryCardProps) -> Html {
             />
             <DiscoveryFallback reason={fallback} />
             if *recording {
-                <SpeakingRecorder {target} {reference} />
+                <SpeakingRecorder
+                    {target}
+                    {reference}
+                />
             }
         </div>
     }

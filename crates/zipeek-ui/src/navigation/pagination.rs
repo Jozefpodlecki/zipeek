@@ -132,13 +132,24 @@ pub fn pagination(props: &PaginationProps) -> Html {
             props.action_markers.then(|| action.marker()),
         );
         html! {
-            <IconButton icon={action.icon()} {label} {title} {data} {on_click}
-                class={props.button_class.clone()} disabled={props.disabled || action.disabled(position)}
-                width={props.icon_size.clone()} height={props.icon_size.clone()} />
+            <IconButton
+                icon={action.icon()}
+                {label}
+                {title}
+                {data}
+                {on_click}
+                class={props.button_class.clone()}
+                disabled={props.disabled || action.disabled(position)}
+                width={props.icon_size.clone()}
+                height={props.icon_size.clone()}
+            />
         }
     };
     props.data.apply(html! {
-        <nav class={props.class.clone()} aria-label={props.label.clone()}>
+        <nav
+            class={props.class.clone()}
+            aria-label={props.label.clone()}
+        >
             if props.mode == PaginationMode::FirstLast { {render(PageAction::First)} }
             {render(PageAction::Previous)}
             <span

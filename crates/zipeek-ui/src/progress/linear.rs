@@ -24,9 +24,17 @@ pub struct LinearProgressProps {
 #[function_component(LinearProgress)]
 pub fn linear_progress(props: &LinearProgressProps) -> Html {
     props.data.apply(html! {
-        <div class={props.class.clone()} role="progressbar" aria-label={props.label.clone()}
-            aria-valuemin="0" aria-valuemax={props.maximum.clone()} aria-valuenow={props.value.clone()}
-            aria-valuetext={props.value_text.clone()} title={props.title.clone()} tabindex={props.tabindex.clone()}>
+        <div
+            class={props.class.clone()}
+            role="progressbar"
+            aria-label={props.label.clone()}
+            aria-valuemin="0"
+            aria-valuemax={props.maximum.clone()}
+            aria-valuenow={props.value.clone()}
+            aria-valuetext={props.value_text.clone()}
+            title={props.title.clone()}
+            tabindex={props.tabindex.clone()}
+        >
             {for props.children.iter()}
         </div>
     })

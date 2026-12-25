@@ -76,11 +76,13 @@ async fn capabilities(State(speech): State<Arc<Speech>>, headers: HeaderMap) -> 
         speech.neural_tts_failure(),
         speech.neural_stt_failure()
     );
+    details.push_str(concat!("service_version=", env!("CARGO_PKG_VERSION"), "\n"));
     details.push_str(&format!("tts_pronunciation_speaker={}\ntts_expressive_speaker={}\ntts_supported_speaker_keys={}\n",
         speech.default_speaker(SynthesisProfile::Pronunciation).key(),
         speech.default_speaker(SynthesisProfile::Expressive).key(),
         speech.available_speakers().iter().copied().map(Speaker::key).collect::<Vec<_>>().join(",")));
 
+    details.push_str(&format!("tts_backend={}\n", speech.synthesis_backend()));
     details.push_str(&speech.model_diagnostics());
     (
         [

@@ -98,7 +98,12 @@ pub fn context_menu(props: &ContextMenuProps) -> Html {
                         class="flex min-h-9 w-full items-center gap-2 rounded-md px-3 py-1.5 text-start text-sm hover:bg-raised focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 disabled:hover:bg-transparent max-lg:min-h-12"
                         onclick={on_click}
                     >
-                        <Icon data={item.icon} width="16px" height="16px" class="shrink-0" />
+                        <Icon
+                            data={item.icon}
+                            width="16px"
+                            height="16px"
+                            class="shrink-0"
+                        />
                         <span class="min-w-0 break-words">{item.label.clone()}</span>
                     </button>
                 }

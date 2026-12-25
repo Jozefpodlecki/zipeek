@@ -77,7 +77,11 @@ pub fn listen_button(props: &ListenButtonProps) -> Html {
                 width="18px"
                 height="18px"
             />
-            <ContextMenu {anchor} label="Pronunciation actions" {items} />
+            <ContextMenu
+                {anchor}
+                label="Pronunciation actions"
+                {items}
+            />
         </>
     }
 }

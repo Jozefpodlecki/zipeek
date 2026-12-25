@@ -43,21 +43,43 @@ pub fn recognition_controls(props: &RecognitionControlsProps) -> Html {
         "Recognize with AI"
     };
     html! {
-        <div class="flex w-full flex-wrap justify-center gap-2" role="group" aria-label="Recognition controls">
-            <IconButton on_click={props.on_strokes.clone()} disabled={props.busy || !props.strokes_available || !props.input.accepts_strokes()}
+        <div
+            class="flex w-full flex-wrap justify-center gap-2"
+            role="group"
+            aria-label="Recognition controls"
+        >
+            <IconButton
+                on_click={props.on_strokes.clone()}
+                disabled={props.busy || !props.strokes_available || !props.input.accepts_strokes()}
                 class="inline-flex size-12 items-center justify-center rounded-xl bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
-                title={stroke_title} label={strokes_label} busy={recognizing_strokes.to_string()}
+                title={stroke_title}
+                label={strokes_label}
+                busy={recognizing_strokes.to_string()}
                 icon={if recognizing_strokes { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_PENCIL }}
                 icon_class={classes!(recognizing_strokes.then_some("animate-spin motion-reduce:animate-none"))}
-                width="21px" height="21px" data={DataAttributes::default().with("data-recognition-strokes", "")} />
-            <IconButton on_click={props.on_ai.clone()} disabled={props.busy || !props.model_configured || !props.input.has_input()}
+                width="21px"
+                height="21px"
+                data={DataAttributes::default().with("data-recognition-strokes", "")}
+            />
+            <IconButton
+                on_click={props.on_ai.clone()}
+                disabled={props.busy || !props.model_configured || !props.input.has_input()}
                 class="inline-flex size-12 items-center justify-center rounded-xl border border-line bg-raised text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
-                title={ai_title} label={ai_label} busy={recognizing_ai.to_string()}
+                title={ai_title}
+                label={ai_label}
+                busy={recognizing_ai.to_string()}
                 icon={if recognizing_ai { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_CPU }}
                 icon_class={classes!(recognizing_ai.then_some("animate-spin motion-reduce:animate-none"))}
-                width="21px" height="21px" data={DataAttributes::default().with("data-recognition-submit", "").with("data-recognition-ai", "")} />
+                width="21px"
+                height="21px"
+                data={DataAttributes::default().with("data-recognition-submit", "").with("data-recognition-ai", "")}
+            />
             if !props.strokes_available {
-                <p role="status" data-recognition-strokes-unavailable="" class="w-full text-center text-sm text-muted">
+                <p
+                    role="status"
+                    data-recognition-strokes-unavailable=""
+                    class="w-full text-center text-sm text-muted"
+                >
                     {"Offline recognition is unavailable: no handwriting references are installed."}
                 </p>
             }

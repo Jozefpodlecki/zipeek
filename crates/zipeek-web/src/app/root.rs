@@ -83,12 +83,18 @@ pub fn app(props: &AppEnvironment) -> Html {
     let application = match lifecycle {
         StorageLifecycle::Ready => application,
         StorageLifecycle::Reloading => html! {
-            <main role="status" class="flex min-h-dvh items-center justify-center text-ink">
+            <main
+                role="status"
+                class="flex min-h-dvh items-center justify-center text-ink"
+            >
                 {"Returning to onboarding…"}
             </main>
         },
         StorageLifecycle::Unavailable(message) => html! {
-            <ErrorPage title={Some(AttrValue::from("Browser storage unavailable"))} message={Some(AttrValue::from(message))} />
+            <ErrorPage
+                title={Some(AttrValue::from("Browser storage unavailable"))}
+                message={Some(AttrValue::from(message))}
+            />
         },
     };
     let application = match props.services.runtime() {

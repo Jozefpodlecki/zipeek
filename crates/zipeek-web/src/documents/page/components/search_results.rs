@@ -41,10 +41,19 @@ pub fn search_results(props: &SearchResultsProps) -> Html {
         LoadState::Ready(_) => format!("{} matching documents", results.len()),
     };
     html! {
-        <section aria-label="Documentation search results" class="space-y-2">
-            <p class="px-2 text-xs text-muted" role="status">{status}</p>
+        <section
+            aria-label="Documentation search results"
+            class="space-y-2"
+        >
+            <p
+                class="px-2 text-xs text-muted"
+                role="status"
+            >{status}</p>
             if let LoadState::Error(_) = &props.index {
-                <Button variant={ButtonVariant::TextAction} on_click={props.on_retry.clone()}>
+                <Button
+                    variant={ButtonVariant::TextAction}
+                    on_click={props.on_retry.clone()}
+                >
                     {"Retry search"}
                 </Button>
             }

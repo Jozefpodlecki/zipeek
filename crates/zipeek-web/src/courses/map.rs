@@ -35,10 +35,14 @@ pub fn world_map(props: &WorldMapProps) -> Html {
         },
         ArtworkState::Failed(error) => html! {
             <div class="absolute inset-0 grid place-items-center overflow-auto">
-                <ErrorState error={ErrorPresentation {
+                <ErrorState
+                    error={ErrorPresentation {
                     title: "Map unavailable".into(), message: "Try loading the map again.".into(),
                     code: "courses-artwork", details: Some(error.to_string()), recovery: ErrorRecovery::Retry,
-                }} on_retry={retry} retry_icon_only={true} />
+                }}
+                    on_retry={retry}
+                    retry_icon_only={true}
+                />
             </div>
         },
         ArtworkState::Ready(artwork) => html! {
@@ -50,7 +54,11 @@ pub fn world_map(props: &WorldMapProps) -> Html {
         },
     };
     html! {
-        <div class="absolute inset-0" data-component="courses-map-resource" data-state={resource.state().label()}>
+        <div
+            class="absolute inset-0"
+            data-component="courses-map-resource"
+            data-state={resource.state().label()}
+        >
             {content}
         </div>
     }

@@ -75,7 +75,10 @@ pub fn article_header(props: &ArticleHeaderProps) -> Html {
     }).unwrap_or_default();
     html! {
         <header>
-            <nav aria-label="Breadcrumb" class="mb-5 flex flex-wrap gap-2 text-xs text-muted">
+            <nav
+                aria-label="Breadcrumb"
+                class="mb-5 flex flex-wrap gap-2 text-xs text-muted"
+            >
                 <Link<Route> to={Route::Docs}>{"Docs"}</Link<Route>>
                 {breadcrumb}
             </nav>

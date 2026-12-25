@@ -73,24 +73,49 @@ pub fn radio_group(props: &RadioGroupProps) -> Html {
         })
     };
     html! {
-        <div ref={group} data-ui="radio-group" role="radiogroup" aria-label={props.label.clone()}
-            aria-disabled={props.disabled.to_string()} data-disabled={props.disabled.to_string()}
+        <div
+            ref={group}
+            data-ui="radio-group"
+            role="radiogroup"
+            aria-label={props.label.clone()}
+            aria-disabled={props.disabled.to_string()}
+            data-disabled={props.disabled.to_string()}
             data-variant={match props.layout { ConfigLayout::Segments => "segments", ConfigLayout::Cards => "cards", ConfigLayout::List => "list" }}
-            data-value={props.value.clone()} {onchange}>
+            data-value={props.value.clone()}
+            {onchange}
+        >
             {for props.options.iter().map(|choice| {
                 let option = &choice.option;
                 let selected = props.value.as_ref() == Some(&option.value);
                 let disabled = props.disabled || option.disabled;
                 html! {
-                    <label key={option.value.to_string()} data-part="option" data-selected={selected.to_string()}
-                        data-disabled={disabled.to_string()} title={choice.title.clone()}>
+                    <label
+                        key={option.value.to_string()}
+                        data-part="option"
+                        data-selected={selected.to_string()}
+                        data-disabled={disabled.to_string()}
+                        title={choice.title.clone()}
+                    >
                         {choice.data.apply(html! {
-                            <input type="radio" data-part="input" data-selected={selected.to_string()}
-                                name={name.clone()} value={option.value.clone()} checked={selected} disabled={disabled} />
+                            <input
+                                type="radio"
+                                data-part="input"
+                                data-selected={selected.to_string()}
+                                name={name.clone()}
+                                value={option.value.clone()}
+                                checked={selected}
+                                disabled={disabled}
+                            />
                         })}
-                        <span data-part="indicator" aria-hidden="true"><span data-part="mark" /></span>
+                        <span
+                            data-part="indicator"
+                            aria-hidden="true"
+                        ><span data-part="mark" /></span>
                         if let Some(icon) = option.icon {
-                            <span data-part="icon" aria-hidden="true"><Icon data={icon} width="20px" height="20px" /></span>
+                            <span
+                                data-part="icon"
+                                aria-hidden="true"
+                            ><Icon data={icon} width="20px" height="20px" /></span>
                         }
                         <span data-part="content">
                             <span
@@ -107,7 +132,10 @@ pub fn radio_group(props: &RadioGroupProps) -> Html {
                             }
                         </span>
                         if selected && props.show_check {
-                            <span data-part="check" aria-hidden="true"><Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /></span>
+                            <span
+                                data-part="check"
+                                aria-hidden="true"
+                            ><Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /></span>
                         }
                     </label>
                 }

@@ -40,6 +40,15 @@ pub fn material_practice_action(props: &MaterialPracticeActionProps) -> Html {
         }
     });
     html! {
-        <IconButton title={label} label={label} disabled={!available} on_click={onclick} class={MATERIAL_ACTION_CLASSES} icon={IconData::LUCIDE_PLAY} width="18px" height="18px" />
+        <IconButton
+            title={label}
+            label={label}
+            disabled={!available}
+            on_click={onclick}
+            class={MATERIAL_ACTION_CLASSES}
+            icon={IconData::LUCIDE_PLAY}
+            width="18px"
+            height="18px"
+        />
     }
 }

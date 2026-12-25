@@ -25,7 +25,10 @@ pub fn article_navigation(props: &ArticleNavigationProps) -> Html {
         .map(|entry| reading_link(entry, true))
         .unwrap_or_default();
     html! {
-        <nav aria-label="Document reading order" class="mt-12 grid grid-cols-1 gap-3 border-t border-line pt-6 sm:grid-cols-2">
+        <nav
+            aria-label="Document reading order"
+            class="mt-12 grid grid-cols-1 gap-3 border-t border-line pt-6 sm:grid-cols-2"
+        >
             <div>{previous}</div>
             <div>{next}</div>
         </nav>
@@ -64,7 +67,11 @@ fn reading_link(entry: &DocumentEntry, next: bool) -> Html {
     let text_classes = classes!("min-w-0", "flex-1", next.then_some("text-right"));
     html! {
         <Link<Route> to={doc_route(&entry.path)} classes={link_classes}>
-            <Icon data={icon} width="18px" height="18px" />
+            <Icon
+                data={icon}
+                width="18px"
+                height="18px"
+            />
             <span class={text_classes}>
                 <span class="block text-xs text-muted">{label}</span>
                 <span class="mt-1 block truncate font-semibold">{&entry.title}</span>

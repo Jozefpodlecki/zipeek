@@ -20,9 +20,18 @@ pub fn set_pagination(props: &SetPaginationProps) -> Html {
     let on_change = props.on_page.reform(|page: usize| page as u32);
     let data = DataAttributes::default().with("data-component", "world-set-pagination");
     html! {
-        <Pagination {position} {on_change} {data} label="Material set pages"
+        <Pagination
+            {position}
+            {on_change}
+            {data}
+            label="Material set pages"
             class="flex shrink-0 items-center justify-center gap-3 border-t border-line pt-2"
-            button_class={ACTION_CLASSES} disabled={props.pending} titles={true}
-            previous_label="Previous set page" next_label="Next set page" icon_size="18px" />
+            button_class={ACTION_CLASSES}
+            disabled={props.pending}
+            titles={true}
+            previous_label="Previous set page"
+            next_label="Next set page"
+            icon_size="18px"
+        />
     }
 }

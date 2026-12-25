@@ -201,7 +201,12 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
     };
     let active = !selected.is_empty();
     html! {
-        <div ref={root} onkeydown={escape} class="relative flex min-w-0 flex-wrap items-center gap-2" data-lexical-filter-picker="">
+        <div
+            ref={root}
+            onkeydown={escape}
+            class="relative flex min-w-0 flex-wrap items-center gap-2"
+            data-lexical-filter-picker=""
+        >
             <IconButton
                 node_ref={toggle_ref}
                 label="Vocabulary filters"
@@ -225,13 +230,23 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                     Callback::from(move |_| on_change.emit(criteria.clone()))
                 };
                 html! {
-                    <Button key={format!("{filter:?}")} on_click={remove} disabled={props.disabled} label={format!("Remove {label}")} class="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2 py-1 text-xs text-accent disabled:opacity-40" data={DataAttributes::default().with("data-lexical-filter-chip", "")}>
+                    <Button
+                        key={format!("{filter:?}")}
+                        on_click={remove}
+                        disabled={props.disabled}
+                        label={format!("Remove {label}")}
+                        class="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2 py-1 text-xs text-accent disabled:opacity-40"
+                        data={DataAttributes::default().with("data-lexical-filter-chip", "")}
+                    >
                         {label}<Icon data={IconData::LUCIDE_X} width="12px" height="12px" />
                     </Button>
                 }
             })}
             if picker.open && !props.disabled {
-                <div data-lexical-filter-panel="" class={classes!("absolute", "top-full", "z-30", "mt-2", "w-[min(24rem,80vw)]", "rounded-xl", "border", "border-line", "bg-canvas", "p-3", "shadow-lg", if props.children.is_empty() { "left-0" } else { "right-0" })}>
+                <div
+                    data-lexical-filter-panel=""
+                    class={classes!("absolute", "top-full", "z-30", "mt-2", "w-[min(24rem,80vw)]", "rounded-xl", "border", "border-line", "bg-canvas", "p-3", "shadow-lg", if props.children.is_empty() { "left-0" } else { "right-0" })}
+                >
                     <SearchField
                         node_ref={input}
                         label="Search vocabulary filters"
@@ -244,7 +259,11 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                     />
                     {match &metadata {
                         None => html! {
-                            <div class="grid place-items-center p-3" role="status" aria-label="Loading vocabulary filters">
+                            <div
+                                class="grid place-items-center p-3"
+                                role="status"
+                                aria-label="Loading vocabulary filters"
+                            >
                                 <Icon
                                     data={IconData::LUCIDE_REFRESH_CW}
                                     width="18px"
@@ -270,13 +289,20 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                             </p>
                         },
                         Some(Ok(_)) => html! {
-                            <ul class="mt-1 space-y-0.5" aria-label="Vocabulary filter suggestions">
+                            <ul
+                                class="mt-1 space-y-0.5"
+                                aria-label="Vocabulary filter suggestions"
+                            >
                                 {for choices.iter().enumerate().filter_map(|(index, choice)| {
                                     let filter = choice.lexical_filter()?.clone();
                                     let choose = choose.clone();
                                     Some(html! {
                                         <li key={format!("{filter:?}")}>
-                                            <Button on_click={Callback::from(move |_| choose.emit(filter.clone()))} class={classes!("w-full", "rounded-lg", "px-2", "py-1.5", "text-left", "text-sm", "hover:bg-raised", (index == highlight).then_some("bg-accent-soft"))} data={DataAttributes::default().with("data-lexical-filter-choice", "")}>
+                                            <Button
+                                                on_click={Callback::from(move |_| choose.emit(filter.clone()))}
+                                                class={classes!("w-full", "rounded-lg", "px-2", "py-1.5", "text-left", "text-sm", "hover:bg-raised", (index == highlight).then_some("bg-accent-soft"))}
+                                                data={DataAttributes::default().with("data-lexical-filter-choice", "")}
+                                            >
                                                 <>{choice.label()}</>
                                             </Button>
                                         </li>
