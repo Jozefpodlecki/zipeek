@@ -100,19 +100,34 @@ pub fn budget_card(props: &BudgetProps) -> Html {
         html! {
             <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <div class="flex min-w-0 items-center gap-2 text-sm">
-                    <Icon data={field.icon()} width="18px" height="18px" class="shrink-0 text-muted" />
+                    <Icon
+                        data={field.icon()}
+                        width="18px"
+                        height="18px"
+                        class="shrink-0 text-muted"
+                    />
                     <span>{field.label()}</span>
                 </div>
-                <SelectField style={FieldStyle::RaisedSelect} value={value.to_string()} {on_change}
-                    {label} disabled={props.disabled} class="max-w-full text-sm"
-                    options={options.into_iter().map(|option| SelectOption::new(option, field.display(option))).collect::<Vec<_>>()} />
+                <SelectField
+                    style={FieldStyle::RaisedSelect}
+                    value={value.to_string()}
+                    {on_change}
+                    {label}
+                    disabled={props.disabled}
+                    class="max-w-full text-sm"
+                    options={options.into_iter().map(|option| SelectOption::new(option, field.display(option))).collect::<Vec<_>>()}
+                />
             </div>
         }
     });
     html! {
         <section class="min-w-0 space-y-3 rounded-xl border border-line p-3 sm:p-4">
             <h3 class={classes!(Typography::SmallHeading.class(), "flex", "items-center", "gap-2")}>
-                <Icon data={props.icon} width="20px" height="20px" />{props.title.clone()}
+                <Icon
+                    data={props.icon}
+                    width="20px"
+                    height="20px"
+                />{props.title.clone()}
             </h3>
             {for fields}
             <p class="break-words text-xs text-muted">{format!("Startup budget: {} memory · {} threads · {} spill", size(props.startup.memory_mib), props.startup.threads, size(props.startup.spill_mib))}</p>

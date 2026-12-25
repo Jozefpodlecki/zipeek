@@ -50,14 +50,18 @@ fn hsk_standard_button(props: &HskStandardButtonProps) -> Html {
         Callback::from(move |_| on_select.emit(number))
     };
     html! {
-        <Button pressed={props.selected.to_string()} class={classes!(
+        <Button
+            pressed={props.selected.to_string()}
+            class={classes!(
                 "min-h-10", "rounded-lg", "px-4", "text-sm", "font-semibold",
                 if props.selected {
                     classes!("bg-brand-action", "text-white")
                 } else {
                     classes!("text-muted", "hover:bg-surface", "hover:text-ink")
                 }
-            )} on_click={on_click}>
+            )}
+            on_click={on_click}
+        >
             <>{props.option.label}</>
         </Button>
     }
@@ -79,14 +83,18 @@ fn hsk_band_button(props: &HskBandButtonProps) -> Html {
         Callback::from(move |_| on_toggle.emit(band))
     };
     html! {
-        <Button pressed={props.selected.to_string()} class={classes!(
+        <Button
+            pressed={props.selected.to_string()}
+            class={classes!(
                 "min-h-10", "rounded-lg", "border", "px-4", "text-sm",
                 if props.selected {
                     classes!("border-brand-action", "bg-brand-action", "text-white")
                 } else {
                     classes!("border-line", "bg-raised", "hover:bg-surface")
                 }
-            )} on_click={on_click}>
+            )}
+            on_click={on_click}
+        >
             <>{&props.label}</>
         </Button>
     }

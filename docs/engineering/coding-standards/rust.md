@@ -10,6 +10,8 @@ Prefer ordinary `pub` for intentional exports throughout the workspace. In priva
 
 ### Associated methods and behavioural ownership
 
+- Expose semantic operations on behavioral handles, controllers and services rather than public callback fields, reducer handles, mutable state, transport clients or lifecycle machinery. Keep these details private unless their exposure is an intentional contract. Plain data and configuration records may expose fields. For example, use `clipboard.write_text(&text).await` rather than `clipboard.copy.emit(text)`. Preserve typed errors and caller-owned feedback; do not add fire-and-forget aliases that hide failures.
+
 - Prefer inherent methods for behaviour that has a natural owning struct, enum or newtype. Operations that primarily inspect, validate or mutate a value should generally use `&self`, `&mut self` or `self` instead of a standalone function taking that value as its first argument.
 - Use associated constructors, validated factories and type-specific conversions where appropriate. Preserve construction invariants, especially for types that own resources or implement `Drop`.
 - Keep enum-specific configuration, validation and intrinsic mappings on the owning enum. Use `Self::Variant` within its implementation.

@@ -33,7 +33,13 @@ pub fn theme_presets() -> Html {
             },
         );
         html! {
-            <Button key={preset.key()} pressed={active.to_string()} on_click={onclick} class={button_classes} data={DataAttributes::default().with("data-background-preset", preset.key())}>
+            <Button
+                key={preset.key()}
+                pressed={active.to_string()}
+                on_click={onclick}
+                class={button_classes}
+                data={DataAttributes::default().with("data-background-preset", preset.key())}
+            >
                 <img
                     src={format!("backgrounds/{}", preset.background())}
                     alt={format!("{}: {}", preset.name(), preset.description())}
@@ -44,8 +50,11 @@ pub fn theme_presets() -> Html {
                 <PalettePreview palette={preset} />
                 <div class="flex min-w-0 flex-1 items-center justify-between gap-1">
                     <strong class="min-w-0 break-words">{preset.name()}</strong>
-                    <span aria-hidden="true" data-cursor-preview={preset.key()}
-                        class="theme-cursor-preview size-6 shrink-0 bg-contain bg-center bg-no-repeat" />
+                    <span
+                        aria-hidden="true"
+                        data-cursor-preview={preset.key()}
+                        class="theme-cursor-preview size-6 shrink-0 bg-contain bg-center bg-no-repeat"
+                    />
                 </div>
             </Button>
         }
@@ -55,7 +64,10 @@ pub fn theme_presets() -> Html {
             <h3 class={Typography::SmallHeading.class()}>
                 {"Theme preset"}
             </h3>
-            <div data-settings-theme-grid="" class="grid min-w-0 gap-2">
+            <div
+                data-settings-theme-grid=""
+                class="grid min-w-0 gap-2"
+            >
                 {for presets}
             </div>
         </>

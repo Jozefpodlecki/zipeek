@@ -141,7 +141,10 @@ pub fn database_diagnostics() -> Html {
             />
         },
         Some(Ok(info)) => html! {
-            <dl data-duckdb-statistics="" class="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <dl
+                data-duckdb-statistics=""
+                class="mt-3 grid grid-cols-2 gap-2 text-sm"
+            >
                 <dt class="text-muted">{"Size"}</dt><dd>{&info.database_size}</dd>
                 <dt class="text-muted">{"Block size (bytes)"}</dt><dd>{&info.block_size}</dd>
                 <dt class="text-muted">{"Total blocks"}</dt><dd>{&info.total_blocks}</dd>
@@ -172,7 +175,10 @@ pub fn database_diagnostics() -> Html {
     let fts_diagnostics = Html::default();
 
     html! {
-        <section class="rounded-xl border border-line bg-raised p-4" data-duckdb-diagnostics="">
+        <section
+            class="rounded-xl border border-line bg-raised p-4"
+            data-duckdb-diagnostics=""
+        >
             <h3 class={Typography::Heading.class()}>{"Dictionary"}</h3>
             {manifest_details}
             {storage_details}

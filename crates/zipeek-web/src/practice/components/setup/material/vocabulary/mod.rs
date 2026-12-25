@@ -88,17 +88,30 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
     let explicit = material.has_explicit_sources();
     let dictionary = material.dictionary.is_some();
     html! {
-        <section class={PanelStyle::Surface.class()} data-component="practice-vocabulary-source" data-practice-step-panel="vocabulary">
+        <section
+            class={PanelStyle::Surface.class()}
+            data-component="practice-vocabulary-source"
+            data-practice-step-panel="vocabulary"
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="flex items-center gap-2 font-semibold">
-                    <Icon data={IconData::LUCIDE_BOOK_OPEN} width="20px" />
+                    <Icon
+                        data={IconData::LUCIDE_BOOK_OPEN}
+                        width="20px"
+                    />
                     {"Vocabulary"}
                 </h3>
                 <MaterialPreview resolution={props.resolution.clone()} />
             </div>
             <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
                 <div class="min-w-0 space-y-2 rounded-xl border border-line p-2 sm:space-y-3 sm:p-4">
-                    <Button class="flex w-full items-center gap-3 text-left min-h-11" label="Include dictionary vocabulary" pressed={dictionary.to_string()} on_click={toggle_dictionary} data={DataAttributes::default().with("data-vocabulary-dictionary", "")}>
+                    <Button
+                        class="flex w-full items-center gap-3 text-left min-h-11"
+                        label="Include dictionary vocabulary"
+                        pressed={dictionary.to_string()}
+                        on_click={toggle_dictionary}
+                        data={DataAttributes::default().with("data-vocabulary-dictionary", "")}
+                    >
                         <Icon
                             data={IconData::LUCIDE_SLIDERS_HORIZONTAL}
                             width="19px"
@@ -113,7 +126,10 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                         />
                     </Button>
                     if let Some(filters) = &material.dictionary {
-                        <div class="space-y-3 border-t border-line pt-3" data-vocabulary-panel="source">
+                        <div
+                            class="space-y-3 border-t border-line pt-3"
+                            data-vocabulary-panel="source"
+                        >
                             <p class={Typography::SmallHeading.class()}>
                                 {"HSK"}
                             </p>
@@ -123,7 +139,10 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                                 on_standard={props.on_select_hsk_standard.clone()}
                                 on_toggle={props.on_toggle_hsk_band.clone()}
                             />
-                            <CategoryMaterial material={material.clone()} on_change={change.clone()} />
+                            <CategoryMaterial
+                                material={material.clone()}
+                                on_change={change.clone()}
+                            />
                             <p class={Typography::Caption.class()}>
                                 {"Levels within HSK and categories within Categories are OR; filter groups are AND."}
                             </p>
@@ -131,7 +150,11 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                     } else { <p class={Typography::Caption.class()}>{"Choose HSK levels and categories to include dictionary words or restrict collections."}</p> }
                 </div>
                 <div class="min-w-0 space-y-3 rounded-xl border border-line p-2 sm:space-y-4 sm:p-4">
-                    <DisclosurePanel class={classes!("min-w-0")} summary_class={classes!("min-h-12", "cursor-pointer", "font-semibold", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent")} data={DataAttributes::default().with("data-practice-material-section", "collections")} summary={html! {
+                    <DisclosurePanel
+                        class={classes!("min-w-0")}
+                        summary_class={classes!("min-h-12", "cursor-pointer", "font-semibold", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent")}
+                        data={DataAttributes::default().with("data-practice-material-section", "collections")}
+                        summary={html! {
                         <>
                             <span class="min-w-0 flex-1">
                                 {"Vocabulary collections"}
@@ -140,7 +163,8 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                                 {material.collections.len()}
                             </span>
                         </>
-                    }}>
+                    }}
+                    >
                         <CollectionMaterial
                             material={material.clone()}
                             personal_sets={props.personal_sets.clone()}
@@ -148,7 +172,11 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                             on_change={change.clone()}
                         />
                     </DisclosurePanel>
-                    <DisclosurePanel class={classes!("min-w-0", "border-t", "border-line", "pt-2")} summary_class={classes!("min-h-12", "cursor-pointer", "font-semibold", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent")} data={DataAttributes::default().with("data-practice-material-section", "words")} summary={html! {
+                    <DisclosurePanel
+                        class={classes!("min-w-0", "border-t", "border-line", "pt-2")}
+                        summary_class={classes!("min-h-12", "cursor-pointer", "font-semibold", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent")}
+                        data={DataAttributes::default().with("data-practice-material-section", "words")}
+                        summary={html! {
                         <>
                             <span class="min-w-0 flex-1">
                                 {"Individual words"}
@@ -157,11 +185,22 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                                 {material.individual_words.len()}
                             </span>
                         </>
-                    }}>
-                        <IndividualWords material={material.clone()} on_change={change.clone()} />
+                    }}
+                    >
+                        <IndividualWords
+                            material={material.clone()}
+                            on_change={change.clone()}
+                        />
                     </DisclosurePanel>
                     <div class="border-t border-line pt-2">
-                        <Button class="flex w-full min-h-11 items-center gap-3 text-left disabled:opacity-50" label="Include recall vocabulary" pressed={material.include_recall.to_string()} disabled={!material.include_recall && (!props.supports_review || props.review_count.is_none_or(|count| count < 10))} on_click={toggle_review} data={DataAttributes::default().with("data-vocabulary-review", "")}>
+                        <Button
+                            class="flex w-full min-h-11 items-center gap-3 text-left disabled:opacity-50"
+                            label="Include recall vocabulary"
+                            pressed={material.include_recall.to_string()}
+                            disabled={!material.include_recall && (!props.supports_review || props.review_count.is_none_or(|count| count < 10))}
+                            on_click={toggle_review}
+                            data={DataAttributes::default().with("data-vocabulary-review", "")}
+                        >
                             <Icon
                                 data={IconData::LUCIDE_REFRESH_CW}
                                 width="19px"
@@ -184,13 +223,26 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                 </div>
             </div>
             if dictionary && explicit {
-                <div class="space-y-2 rounded-xl border border-line p-3" aria-label="Vocabulary combination">
+                <div
+                    class="space-y-2 rounded-xl border border-line p-3"
+                    aria-label="Vocabulary combination"
+                >
                     <p class={Typography::SmallHeading.class()}>
                         {"Combine vocabulary"}
                     </p>
-                    <div class="grid gap-2 sm:grid-cols-2" role="group" aria-label="Combination policy">
+                    <div
+                        class="grid gap-2 sm:grid-cols-2"
+                        role="group"
+                        aria-label="Combination policy"
+                    >
                         {for [(VocabularyCombination::Union, "Include all sources", "Matching dictionary words plus selected collections and words (OR)."), (VocabularyCombination::FilterCollections, "Filter selected sources", "Only selected collection, individual and recall words that match dictionary filters (AND).")].into_iter().map(|(policy, title, detail)| html! {
-                            <Button class={classes!(CONFIG_CHOICE_CLASS, "flex", "items-start", "gap-3", "text-left", "min-h-14")} label={title} pressed={(material.combination == policy).to_string()} on_click={choose_policy(policy)} data={DataAttributes::default().with("data-material-combination", if policy == VocabularyCombination::Union { "union" } else { "filter_collections" })}>
+                            <Button
+                                class={classes!(CONFIG_CHOICE_CLASS, "flex", "items-start", "gap-3", "text-left", "min-h-14")}
+                                label={title}
+                                pressed={(material.combination == policy).to_string()}
+                                on_click={choose_policy(policy)}
+                                data={DataAttributes::default().with("data-material-combination", if policy == VocabularyCombination::Union { "union" } else { "filter_collections" })}
+                            >
                                 <Icon
                                     data={if policy == VocabularyCombination::Union { IconData::LUCIDE_LAYERS } else { IconData::LUCIDE_FILTER }}
                                     width="18px"
@@ -217,7 +269,10 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                     on_click={reset_dictionary}
                     data={DataAttributes::default().with("data-material-dictionary-only", "")}
                 >
-                    <Icon data={IconData::LUCIDE_ROTATE_CCW} width="16px" />
+                    <Icon
+                        data={IconData::LUCIDE_ROTATE_CCW}
+                        width="16px"
+                    />
                     {"Use dictionary only"}
                 </Button>
             }

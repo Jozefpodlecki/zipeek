@@ -136,7 +136,10 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                         {"Language structures"}
                     </h3>
                     if let Some(error) = catalogue_error {
-                        <p role="status" class={Typography::Caption.class()}>{format!("Grammar catalogue unavailable: {error}")}</p>
+                        <p
+                            role="status"
+                            class={Typography::Caption.class()}
+                        >{format!("Grammar catalogue unavailable: {error}")}</p>
                     }
                     {for catalogue_matches.iter().map(|finding| {
                         let provenance = match finding.kind {
@@ -144,7 +147,10 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                             GrammarMatchKind::MarkerSequenceCandidate => "Possible catalogue pattern",
                         };
                         html! {
-                            <div class="rounded-lg border border-line bg-raised p-3" data-grammar-catalogue-pattern={finding.pattern_id.to_string()}>
+                            <div
+                                class="rounded-lg border border-line bg-raised p-3"
+                                data-grammar-catalogue-pattern={finding.pattern_id.to_string()}
+                            >
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <strong class="text-sm">{finding.label.clone()}</strong>
                                     <span class={Typography::Caption.class()}>{provenance}</span>

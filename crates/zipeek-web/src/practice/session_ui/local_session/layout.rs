@@ -23,26 +23,51 @@ pub fn session_layout(props: &SessionLayoutProps) -> Html {
     html! {
         <div class="relative isolate w-full">
             if let Some(vocabulary) = &props.vocabulary {
-                <PracticeAmbientVocabulary vocabulary={vocabulary.clone()} panel={panel.clone()} />
+                <PracticeAmbientVocabulary
+                    vocabulary={vocabulary.clone()}
+                    panel={panel.clone()}
+                />
             }
-            <main ref={panel}
+            <main
+                ref={panel}
                 data-component="local-practice-session-page"
                 data-state={props.state.as_str()}
                 class={classes!("relative", "mx-auto", "flex", "min-h-dvh", "w-full", "max-w-4xl", "flex-col", "px-3", "py-4", "sm:px-5", "sm:py-6", props.showing_summary.then_some("justify-center"))}
             >
-                <div class="mb-1 flex min-h-24 w-full shrink-0 items-center justify-center" data-practice-session-toolbar="">
+                <div
+                    class="mb-1 flex min-h-24 w-full shrink-0 items-center justify-center"
+                    data-practice-session-toolbar=""
+                >
                     if let Some(progress) = &props.progress {
-                        <CreatureProgress completed={progress.completed} total={progress.total} endless={progress.endless} />
-                        <div class="practice-compact-progress hidden w-full items-center gap-2" role="status">
+                        <CreatureProgress
+                            completed={progress.completed}
+                            total={progress.total}
+                            endless={progress.endless}
+                        />
+                        <div
+                            class="practice-compact-progress hidden w-full items-center gap-2"
+                            role="status"
+                        >
                             if !progress.endless {
-                                <progress class="min-w-0 flex-1" value={progress.completed.to_string()} max={progress.total.max(1).to_string()} aria-label="Practice progress" />
+                                <progress
+                                    class="min-w-0 flex-1"
+                                    value={progress.completed.to_string()}
+                                    max={progress.total.max(1).to_string()}
+                                    aria-label="Practice progress"
+                                />
                             }
                             <span class="text-xs text-muted">{if progress.endless { format!("{} completed", progress.completed) } else { format!("{} / {}", progress.completed, progress.total) }}</span>
                         </div>
                     }
                 </div>
-                <div class="w-full min-w-0" data-practice-progress-layout="top">
-                    <div class="relative mx-auto w-full max-w-3xl" data-practice-exercise-workspace="">
+                <div
+                    class="w-full min-w-0"
+                    data-practice-progress-layout="top"
+                >
+                    <div
+                        class="relative mx-auto w-full max-w-3xl"
+                        data-practice-exercise-workspace=""
+                    >
                         {for props.children.iter()}
                     </div>
                 </div>

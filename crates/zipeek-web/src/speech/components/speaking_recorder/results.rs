@@ -57,10 +57,16 @@ pub(super) fn recording_results(props: &RecordingResultsProps) -> Html {
                 </div>
             }
             if transcription.running() {
-                <p role="status" class={Typography::BodyMuted.class()}>{"Recognising speech…"}</p>
+                <p
+                    role="status"
+                    class={Typography::BodyMuted.class()}
+                >{"Recognising speech…"}</p>
             }
             if let CheckState::Finished(result) = transcription {
-                <p role={if result.is_ok() {"status"} else {"alert"}} class="text-sm">
+                <p
+                    role={if result.is_ok() {"status"} else {"alert"}}
+                    class="text-sm"
+                >
                     {if result.is_ok() {"Mandarin transcript: "} else {"Transcription failed: "}}
                     if let Ok(text) = result {
                         <span lang="zh-CN">{text}</span>
@@ -69,11 +75,17 @@ pub(super) fn recording_results(props: &RecordingResultsProps) -> Html {
                     }
                 </p>
                 if let (Some(target), Ok(transcript)) = (&props.target, result) {
-                    <TargetVerificationView target={target.clone()} transcript={transcript.clone()} />
+                    <TargetVerificationView
+                        target={target.clone()}
+                        transcript={transcript.clone()}
+                    />
                 }
             }
             if acoustic.running() {
-                <p role="status" class={Typography::BodyMuted.class()}>{"Measuring pitch…"}</p>
+                <p
+                    role="status"
+                    class={Typography::BodyMuted.class()}
+                >{"Measuring pitch…"}</p>
             }
             if let CheckState::Finished(result) = acoustic {
                 {match result {
@@ -119,7 +131,11 @@ fn target_verification_view(props: &TargetVerificationProps) -> Html {
         }
     };
     html! {
-        <div class="space-y-1" role="status" data-component="target-verification">
+        <div
+            class="space-y-1"
+            role="status"
+            data-component="target-verification"
+        >
             <p class={Typography::BodyMuted.class()}>{message}</p>
             <p class="text-sm">{"Expected: "}<span lang="zh-CN">{props.target.text()}</span></p>
             <p class={Typography::Caption.class()}>{"Text recognition only; pronunciation and tones are not assessed."}</p>

@@ -143,9 +143,15 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
         </>
     };
     html! {
-        <div class="w-full" data-generated-translation="">
+        <div
+            class="w-full"
+            data-generated-translation=""
+        >
             <ExerciseSurface icon={InstructionIcon::Exercise("sentence-translation")} instruction="Translate the sentence" embedded=true {stimulus} {visual}>
-            <span class="sr-only" data-generated-translation-target="">
+            <span
+                class="sr-only"
+                data-generated-translation-target=""
+            >
                 {if source_is_chinese {"English"} else {"Chinese"}}
             </span>
             <SentenceWordBank
@@ -162,7 +168,8 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
                 on_move_to_end={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |tile| state.dispatch(TranslationAction::Move { movement: TileMove::End(tile), bank_size }))}}
                 on_reorder={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |(tile, target)| state.dispatch(TranslationAction::Move { movement: TileMove::Before { tile, target }, bank_size }))}}
             />
-            <ExerciseReviewSlot mode={ReviewMode::Ai}
+            <ExerciseReviewSlot
+                mode={ReviewMode::Ai}
                 phase={if checked { ReviewPhase::Reviewed } else if evaluating { ReviewPhase::Reviewing } else { ReviewPhase::Awaiting }}
                 notice={evaluation.as_ref().and_then(|result| result.as_ref().err()).map(|message| html! {
                     <p
@@ -180,11 +187,19 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
                         on_reset={actions.reset.clone()}
                         on_check={actions.check.clone()}
                     />
-                }}>
+                }}
+            >
                 if let Some(Ok(verdict)) = evaluation.as_ref() {
-                    <div class="h-full min-h-0" data-generated-translation-next="">
+                    <div
+                        class="h-full min-h-0"
+                        data-generated-translation-next=""
+                    >
                         <ExerciseReview reserved=true verdict={if verdict.accurate { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue_translation.clone()}>
-                            <div class="space-y-1" data-generated-translation-feedback="" data-generated-translation-result={if verdict.accurate {"correct"} else {"incorrect"}}>
+                            <div
+                                class="space-y-1"
+                                data-generated-translation-feedback=""
+                                data-generated-translation-result={if verdict.accurate {"correct"} else {"incorrect"}}
+                            >
                                 if !verdict.feedback.trim().is_empty() && !matches!(verdict.feedback.trim(), "Correct translation." | "Review this translation.") {
                                     <p>{&verdict.feedback}</p>
                                 }

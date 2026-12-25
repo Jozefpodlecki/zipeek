@@ -93,11 +93,27 @@ pub fn interaction_examples() -> Html {
     html! {
         <Panel style={PanelStyle::Standard}>
             <h4 class={Typography::Heading.class()}>{"Selection and navigation"}</h4>
-            <Combobox id="gallery-search" label="Example suggestion search" class="w-full rounded-lg border border-line bg-raised px-3 py-2" value={(*query).clone()}
-                expanded={*open} controls="gallery-options" active_id={(*open && *active < matches.len()).then(|| AttrValue::from(format!("gallery-option-{}", *active)))}
-                placeholder="Search examples…" autocomplete="off" {on_input} {on_keydown} {on_focus} {on_blur} />
+            <Combobox
+                id="gallery-search"
+                label="Example suggestion search"
+                class="w-full rounded-lg border border-line bg-raised px-3 py-2"
+                value={(*query).clone()}
+                expanded={*open}
+                controls="gallery-options"
+                active_id={(*open && *active < matches.len()).then(|| AttrValue::from(format!("gallery-option-{}", *active)))}
+                placeholder="Search examples…"
+                autocomplete="off"
+                {on_input}
+                {on_keydown}
+                {on_focus}
+                {on_blur}
+            />
             if *open {
-                <OptionList id="gallery-options" class="max-h-40 overflow-auto rounded-lg border border-line p-1" label="Example suggestions">
+                <OptionList
+                    id="gallery-options"
+                    class="max-h-40 overflow-auto rounded-lg border border-line p-1"
+                    label="Example suggestions"
+                >
                     {for matches.iter().enumerate().map(|(index, choice)| {
                         let choice = *choice;
                         let on_select = on_choose.reform(move |_: MouseEvent| choice);
@@ -107,8 +123,14 @@ pub fn interaction_examples() -> Html {
                     if matches.is_empty() { <li class="p-2 text-sm text-muted">{"No matching examples"}</li> }
                 </OptionList>
             }
-            <Pagination position={PagePosition { index: *page, count: 5 }} label="Example pagination" mode={PaginationMode::FirstLast}
-                class="flex items-center gap-2" button_class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50" on_change={on_page} />
+            <Pagination
+                position={PagePosition { index: *page, count: 5 }}
+                label="Example pagination"
+                mode={PaginationMode::FirstLast}
+                class="flex items-center gap-2"
+                button_class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50"
+                on_change={on_page}
+            />
             if *chip { <FilterChip label="HSK 3" {on_remove} /> }
             else { <Button on_click={Callback::from(move |_: MouseEvent| chip.set(true))} class="text-sm text-accent">{"Restore filter"}</Button> }
         </Panel>

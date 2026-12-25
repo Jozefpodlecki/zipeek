@@ -18,7 +18,17 @@ pub fn translation_submit_action(props: &TranslationSubmitActionProps) -> Html {
         <div
             class="mt-3 flex flex-wrap items-center justify-end gap-3"
         >
-            <IconButton disabled={props.busy || !props.model_ready || !props.has_source} on_click={props.on_submit.clone()} label={if props.analyse_only { "Analyse sentence" } else { "Translate and analyse" }} title={if props.analyse_only { "Analyse · Ctrl+Enter / ⌘+Enter" } else { "Translate · Ctrl+Enter / ⌘+Enter" }} class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-50" data={DataAttributes::default().with("data-translate-submit", "")} icon={if props.analyse_only { IconData::LUCIDE_SEARCH } else { IconData::LUCIDE_LANGUAGES }} width="19px" height="19px" />
+            <IconButton
+                disabled={props.busy || !props.model_ready || !props.has_source}
+                on_click={props.on_submit.clone()}
+                label={if props.analyse_only { "Analyse sentence" } else { "Translate and analyse" }}
+                title={if props.analyse_only { "Analyse · Ctrl+Enter / ⌘+Enter" } else { "Translate · Ctrl+Enter / ⌘+Enter" }}
+                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-50"
+                data={DataAttributes::default().with("data-translate-submit", "")}
+                icon={if props.analyse_only { IconData::LUCIDE_SEARCH } else { IconData::LUCIDE_LANGUAGES }}
+                width="19px"
+                height="19px"
+            />
         </div>
     }
 }

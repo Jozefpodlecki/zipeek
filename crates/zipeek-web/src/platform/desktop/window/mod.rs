@@ -66,8 +66,15 @@ pub fn window_chrome_provider(props: &Props) -> Html {
         <ContextProvider<WindowContext> context={context}>
             {props.children.clone()}
             if fallback {
-                <div class="fixed top-0 right-0 z-[100] flex h-10 items-stretch rounded-bl-lg border-b border-l border-line bg-canvas text-ink shadow-sm" data-component="window-fallback">
-                    <div data-tauri-drag-region="" class="w-12 select-none" aria-hidden="true" />
+                <div
+                    class="fixed top-0 right-0 z-[100] flex h-10 items-stretch rounded-bl-lg border-b border-l border-line bg-canvas text-ink shadow-sm"
+                    data-component="window-fallback"
+                >
+                    <div
+                        data-tauri-drag-region=""
+                        class="w-12 select-none"
+                        aria-hidden="true"
+                    />
                     <WindowControls />
                 </div>
             }

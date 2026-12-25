@@ -67,7 +67,11 @@ fn provider_tile(
             {class}
             data={DataAttributes::default().with("data-ai-provider", key)}
         >
-            <Icon data={icon} width="20px" height="20px" />
+            <Icon
+                data={icon}
+                width="20px"
+                height="20px"
+            />
             <span class="min-w-0 flex-1">
                 <span class="block text-sm font-semibold">{name}</span>
                 <span class="block text-xs text-muted">{detail}</span>
@@ -114,9 +118,15 @@ pub fn ai_translation_settings() -> Html {
         IconData::LUCIDE_PLUG
     };
     html! {
-        <section data-settings-ai="" class="space-y-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <section
+            data-settings-ai=""
+            class="space-y-3 rounded-2xl border border-line bg-surface p-4 sm:p-5"
+        >
             <h2 class={Typography::Subheading.class()}>{"Language AI"}</h2>
-            <nav class="flex flex-wrap gap-1 border-b border-line pb-2" aria-label="Language AI sections">
+            <nav
+                class="flex flex-wrap gap-1 border-b border-line pb-2"
+                aria-label="Language AI sections"
+            >
                 {for tabs.into_iter().filter(|(value, _, _)| *value != AiSettingsTab::Models || is_desktop).map(|(value, label, icon)| {
                     let tab = tab.clone();
                     let active = *tab == value;
@@ -126,8 +136,12 @@ pub fn ai_translation_settings() -> Html {
                         if active { "bg-accent-soft text-accent" } else { "text-muted hover:bg-raised" }
                     );
                     html! {
-                        <Segment selected={active} on_select={onclick} {class}
-                            data={DataAttributes::default().with("data-ai-settings-subtab", value.key())}>
+                        <Segment
+                            selected={active}
+                            on_select={onclick}
+                            {class}
+                            data={DataAttributes::default().with("data-ai-settings-subtab", value.key())}
+                        >
                             <Icon
                                 data={icon}
                                 width="16px"
@@ -140,7 +154,11 @@ pub fn ai_translation_settings() -> Html {
             </nav>
             if *tab == AiSettingsTab::Provider {
                 if is_desktop {
-                    <div class="grid gap-2 sm:grid-cols-2" role="group" aria-label="AI provider">
+                    <div
+                        class="grid gap-2 sm:grid-cols-2"
+                        role="group"
+                        aria-label="AI provider"
+                    >
                         {provider_tile("local", "Zipeek Local AI", "On-device inference", IconData::LUCIDE_CPU, local, controller.on_local.clone())}
                         {provider_tile("lmstudio", "OpenAI-compatible API", "LM Studio or external server", IconData::LUCIDE_SERVER, !local, controller.on_lmstudio.clone())}
                     </div>
@@ -149,9 +167,15 @@ pub fn ai_translation_settings() -> Html {
                     <div class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <h3 class={Typography::SmallHeading.class()}>{"Model"}</h3>
-                            <IconButton variant={ButtonVariant::CompactIconOutline} on_click={on_models}
-                                icon={IconData::LUCIDE_FILE_BOX} width="16px" height="16px"
-                                label="Manage local models" title="Manage local models" />
+                            <IconButton
+                                variant={ButtonVariant::CompactIconOutline}
+                                on_click={on_models}
+                                icon={IconData::LUCIDE_FILE_BOX}
+                                width="16px"
+                                height="16px"
+                                label="Manage local models"
+                                title="Manage local models"
+                            />
                         </div>
                         <SelectedAiModel status={service.status.clone()} />
                     </div>
@@ -172,15 +196,28 @@ pub fn ai_translation_settings() -> Html {
                         <p class="break-all">{format!("Model: {}", state.model)}</p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <IconButton variant={ButtonVariant::RaisedIcon} on_click={controller.on_test.clone()}
+                        <IconButton
+                            variant={ButtonVariant::RaisedIcon}
+                            on_click={controller.on_test.clone()}
                             disabled={busy || state.dirty() || state.model.trim().is_empty()}
-                            title="Test inference" label="Test inference" icon={test_icon} width="16px" height="16px"
+                            title="Test inference"
+                            label="Test inference"
+                            icon={test_icon}
+                            width="16px"
+                            height="16px"
                             icon_class={if state.test_busy() {"animate-spin motion-reduce:animate-none"} else {""}}
-                            data={DataAttributes::default().with("data-ai-test-connection", "")} />
+                            data={DataAttributes::default().with("data-ai-test-connection", "")}
+                        />
                         if state.test_busy() {
-                            <IconButton variant={ButtonVariant::RaisedIcon} on_click={controller.on_cancel_test.clone()}
-                                title="Dismiss connection test" label="Dismiss connection test"
-                                icon={IconData::LUCIDE_X} width="16px" height="16px" />
+                            <IconButton
+                                variant={ButtonVariant::RaisedIcon}
+                                on_click={controller.on_cancel_test.clone()}
+                                title="Dismiss connection test"
+                                label="Dismiss connection test"
+                                icon={IconData::LUCIDE_X}
+                                width="16px"
+                                height="16px"
+                            />
                         }
                     </div>
                 </div>
@@ -188,10 +225,16 @@ pub fn ai_translation_settings() -> Html {
                 {trace(state)}
             }
             if show_local_service {
-                <NativeServicePanel service={service} compact={true} />
+                <NativeServicePanel
+                    service={service}
+                    compact={true}
+                />
             }
             if let Some(error) = &state.persistence_error {
-                <StatusNotice kind={StatusKind::Error} message={error.clone()} />
+                <StatusNotice
+                    kind={StatusKind::Error}
+                    message={error.clone()}
+                />
             }
         </section>
     }

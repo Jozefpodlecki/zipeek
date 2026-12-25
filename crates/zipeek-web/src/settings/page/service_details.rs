@@ -180,9 +180,16 @@ pub fn service_details(props: &ServiceDetailsProps) -> Html {
             density={InfoPopoverDensity::Compact}
             data={DataAttributes::default().with("data-service-identity", props.status.service.name())}
         >
-            <section class="min-w-0 space-y-1 text-sm" aria-label="Current service status">
+            <section
+                class="min-w-0 space-y-1 text-sm"
+                aria-label="Current service status"
+            >
                 <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <p data-part="current-status" data-tone={props.tone} class="min-w-0 font-semibold [overflow-wrap:anywhere] data-[tone=accent]:text-accent data-[tone=danger]:text-danger">
+                    <p
+                        data-part="current-status"
+                        data-tone={props.tone}
+                        class="min-w-0 font-semibold [overflow-wrap:anywhere] data-[tone=accent]:text-accent data-[tone=danger]:text-danger"
+                    >
                         {props.current_status}
                     </p>
                     <p class="min-w-0 text-muted [overflow-wrap:anywhere]">
@@ -193,7 +200,10 @@ pub fn service_details(props: &ServiceDetailsProps) -> Html {
                     <p class="text-muted">{"Checking health…"}</p>
                 }
                 if let Some(error) = &props.check_error {
-                    <p class="text-danger [overflow-wrap:anywhere]" role="alert">
+                    <p
+                        class="text-danger [overflow-wrap:anywhere]"
+                        role="alert"
+                    >
                         {format!("Health check: {}", error.lines().next().unwrap_or(error))}
                     </p>
                 }
@@ -210,11 +220,17 @@ pub fn service_details(props: &ServiceDetailsProps) -> Html {
                 }
             </section>
             if !details.runtime.is_empty() {
-                <section class="min-w-0 border-t border-line pt-1" aria-label="Last reported runtime information">
+                <section
+                    class="min-w-0 border-t border-line pt-1"
+                    aria-label="Last reported runtime information"
+                >
                     if props.snapshot_pending {
                         <h4 class="mb-1 text-xs text-muted">{"Last reported runtime"}</h4>
                     }
-                    <DescriptionList items={details.runtime} density={DescriptionListDensity::Compact} />
+                    <DescriptionList
+                        items={details.runtime}
+                        density={DescriptionListDensity::Compact}
+                    />
                 </section>
             }
             <DisclosurePanel
@@ -223,9 +239,15 @@ pub fn service_details(props: &ServiceDetailsProps) -> Html {
                 summary_class="min-h-8 cursor-theme-pointer rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent max-lg:min-h-12"
                 data={DataAttributes::default().with("data-part", "process-identity")}
             >
-                <DescriptionList items={details.reported.into_iter().chain(details.identity).collect::<Vec<_>>()} density={DescriptionListDensity::Compact} />
+                <DescriptionList
+                    items={details.reported.into_iter().chain(details.identity).collect::<Vec<_>>()}
+                    density={DescriptionListDensity::Compact}
+                />
             </DisclosurePanel>
-            <CopyButton label="Copy diagnostics" {on_copy} />
+            <CopyButton
+                label="Copy diagnostics"
+                {on_copy}
+            />
         </InfoPopover>
     }
 }

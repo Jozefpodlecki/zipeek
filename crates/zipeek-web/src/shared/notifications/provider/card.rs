@@ -93,11 +93,19 @@ pub fn notification_card(props: &CardProps) -> Html {
     html! {
         <div class={card_classes}>
             <div class="min-h-0 overflow-hidden">
-                <ToastSurface {role} title={notification.title.clone()} message={notification.message.clone()}
-                    icon={notification_icon(notification.kind)} icon_class={icon_classes}
+                <ToastSurface
+                    {role}
+                    title={notification.title.clone()}
+                    message={notification.message.clone()}
+                    icon={notification_icon(notification.kind)}
+                    icon_class={icon_classes}
                     actions={notification.receipt.as_ref().map(|receipt| html! { <ReceiptActions receipt={receipt.clone()} /> }).unwrap_or_default()}
-                    on_mouse_enter={onmouseenter} on_mouse_leave={onmouseleave}
-                    on_focus_in={onfocusin} on_focus_out={onfocusout} on_dismiss={dismiss} />
+                    on_mouse_enter={onmouseenter}
+                    on_mouse_leave={onmouseleave}
+                    on_focus_in={onfocusin}
+                    on_focus_out={onfocusout}
+                    on_dismiss={dismiss}
+                />
             </div>
         </div>
     }

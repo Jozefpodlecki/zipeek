@@ -74,7 +74,10 @@ pub fn learning_settings() -> Html {
         *tab
     };
     html! {
-        <section data-settings-learning="" class="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
+        <section
+            data-settings-learning=""
+            class="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5"
+        >
             <h2 class="flex items-center gap-2 text-lg font-semibold">
                 <Icon
                     data={IconData::LUCIDE_GRADUATION_CAP}
@@ -83,18 +86,29 @@ pub fn learning_settings() -> Html {
                 />
                 {"Learning"}
             </h2>
-            <nav aria-label="Learning settings sections" class="flex flex-wrap gap-1 border-b border-line pb-3" data-learning-settings-tabs="">
+            <nav
+                aria-label="Learning settings sections"
+                class="flex flex-wrap gap-1 border-b border-line pb-3"
+                data-learning-settings-tabs=""
+            >
                 {for LearningTab::ALL.into_iter().map(|target| {
                     let selected = visible_tab == target;
                     let locked = !*enabled && matches!(target, LearningTab::Progression | LearningTab::Review);
                     let tab = tab.clone();
                     let onclick = Callback::from(move |_: MouseEvent| tab.set(target));
                     html! {
-                        <button key={target.key()} type="button" data-learning-settings-tab={target.key()}
-                            aria-pressed={selected.to_string()} aria-controls="learning-settings-panel"
-                            aria-selected={selected.to_string()} disabled={locked}
+                        <button
+                            key={target.key()}
+                            type="button"
+                            data-learning-settings-tab={target.key()}
+                            aria-pressed={selected.to_string()}
+                            aria-controls="learning-settings-panel"
+                            aria-selected={selected.to_string()}
+                            disabled={locked}
                             title={if locked { "Enable learning first" } else { target.label() }}
-                            {onclick} class={classes!(CONFIG_NAV_ITEM_CLASS, "sm:w-auto", "disabled:opacity-40", "disabled:cursor-theme-disabled")}>
+                            {onclick}
+                            class={classes!(CONFIG_NAV_ITEM_CLASS, "sm:w-auto", "disabled:opacity-40", "disabled:cursor-theme-disabled")}
+                        >
                             <Icon
                                 data={target.icon()}
                                 width="16px"
@@ -105,7 +119,12 @@ pub fn learning_settings() -> Html {
                     }
                 })}
             </nav>
-            <div id="learning-settings-panel" role="region" aria-label={visible_tab.label()} data-learning-settings-panel={visible_tab.key()}>
+            <div
+                id="learning-settings-panel"
+                role="region"
+                aria-label={visible_tab.label()}
+                data-learning-settings-panel={visible_tab.key()}
+            >
                 {match visible_tab {
                     LearningTab::General => html! { <RecordingControl /> },
                     LearningTab::Progression => html! { <ProgressionSettings /> },

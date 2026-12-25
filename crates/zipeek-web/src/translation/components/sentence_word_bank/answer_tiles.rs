@@ -48,7 +48,11 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                     }
                 } else { Html::default() }}
                 <div
-                    data-translation-assembly="" data-sentence-transformation-selection={props.transformation.then_some("")} data-sentence-builder-selection={(props.presentation == WordBankPresentation::Builder).then_some("")} role="group" aria-label="Constructed sentence"
+                    data-translation-assembly=""
+                    data-sentence-transformation-selection={props.transformation.then_some("")}
+                    data-sentence-builder-selection={(props.presentation == WordBankPresentation::Builder).then_some("")}
+                    role="group"
+                    aria-label="Constructed sentence"
                     class="flex min-h-24 flex-wrap items-center gap-2 rounded-xl border border-dashed border-accent/60 bg-surface focus-within:border-accent p-3"
                     data-sort-zone="ordered"
                 >
@@ -126,8 +130,12 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                             >
                                 <button
                                     type="button"
-                                    data-sort-item={index.to_string()} data-pointer-sort-source={(props.drag_source == Some(index)).then_some("")} draggable="false"
-                                    data-answer-tile={index.to_string()} data-transformation-selected-tile={props.transformation.then(|| index.to_string())} data-transformation-tile-position={props.transformation.then(|| position.to_string())}
+                                    data-sort-item={index.to_string()}
+                                    data-pointer-sort-source={(props.drag_source == Some(index)).then_some("")}
+                                    draggable="false"
+                                    data-answer-tile={index.to_string()}
+                                    data-transformation-selected-tile={props.transformation.then(|| index.to_string())}
+                                    data-transformation-tile-position={props.transformation.then(|| position.to_string())}
                                     disabled={props.disabled}
                                     class={element_classes_1}
                                     aria-label={format!("Remove {} from answer{}", props.words[index], if is_first && is_last {", correct first and last word"} else if is_first {", correct first word"} else if is_last {", correct last word"} else {""})}
@@ -139,7 +147,13 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                     if let Some(pinyin) = props.pinyin.get(index).filter(|p| !p.is_empty()) { <span lang="zh-Latn" class="block text-xs text-muted">{pinyin}</span> }
                                 </button>
                                 {if minimal { Html::default() } else { html! { <div class="flex flex-col gap-1">
-                                    <Button class="rounded border border-line px-2 text-xs disabled:opacity-40" disabled={props.disabled || move_left.is_none()} label={format!("Move {} left", props.words[index])} on_click={on_add_separator} data={DataAttributes::default().with("data-tile-move-left", index.to_string())}>
+                                    <Button
+                                        class="rounded border border-line px-2 text-xs disabled:opacity-40"
+                                        disabled={props.disabled || move_left.is_none()}
+                                        label={format!("Move {} left", props.words[index])}
+                                        on_click={on_add_separator}
+                                        data={DataAttributes::default().with("data-tile-move-left", index.to_string())}
+                                    >
                                         {html! {
                                             <Icon
                                                 data={IconData::LUCIDE_CHEVRON_LEFT}
@@ -148,7 +162,13 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                             />
                                         }}
                                     </Button>
-                                    <Button class="rounded border border-line px-2 text-xs disabled:opacity-40" disabled={props.disabled || move_right.is_none()} label={format!("Move {} right", props.words[index])} on_click={on_add_space} data={DataAttributes::default().with("data-tile-move-right", index.to_string())}>
+                                    <Button
+                                        class="rounded border border-line px-2 text-xs disabled:opacity-40"
+                                        disabled={props.disabled || move_right.is_none()}
+                                        label={format!("Move {} right", props.words[index])}
+                                        on_click={on_add_space}
+                                        data={DataAttributes::default().with("data-tile-move-right", index.to_string())}
+                                    >
                                         {html! {
                                             <Icon
                                                 data={IconData::LUCIDE_CHEVRON_RIGHT}
@@ -163,9 +183,13 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                     })}
                     if let Some(slots) = props.answer_slots {
                         {for (selected_len..slots).map(|position| html! {
-                            <span key={format!("slot-{position}")} data-assembly-empty-slot="" aria-hidden="true"
+                            <span
+                                key={format!("slot-{position}")}
+                                data-assembly-empty-slot=""
+                                aria-hidden="true"
                                 data-assembly-group-start={props.group_starts.contains(&position).then_some("")}
-                                class={classes!("size-11", "shrink-0", "rounded-lg", "border", "border-dashed", "border-line", "bg-raised/40", props.group_starts.contains(&position).then_some("ml-3"))} />
+                                class={classes!("size-11", "shrink-0", "rounded-lg", "border", "border-dashed", "border-line", "bg-raised/40", props.group_starts.contains(&position).then_some("ml-3"))}
+                            />
                         })}
                     }
                     {if props.presentation == WordBankPresentation::Guided { html! {

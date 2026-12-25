@@ -37,9 +37,17 @@ pub fn drawer(props: &DrawerProps) -> Html {
         })
     };
     let surface = html! {
-        <DrawerSurface title={props.title.clone()} {on_close} {on_failure}
-            width={props.width} scroll={props.scroll} state={transition.state} motion={transition.motion}
-            title_suffix={props.title_suffix.clone()} header_actions={props.header_actions.clone()}>
+        <DrawerSurface
+            title={props.title.clone()}
+            {on_close}
+            {on_failure}
+            width={props.width}
+            scroll={props.scroll}
+            state={transition.state}
+            motion={transition.motion}
+            title_suffix={props.title_suffix.clone()}
+            header_actions={props.header_actions.clone()}
+        >
             {for props.children.iter()}
         </DrawerSurface>
     };

@@ -21,10 +21,16 @@ pub fn sentence_prompt(props: &SentencePromptProps) -> Html {
     let cap_preferences = use_preferences_service();
     let typography = cap_preferences.exercise_typography();
     html! {
-        <div class="rounded-xl border border-line p-4 text-center sm:p-5" data-generated-translation-prompt={props.translation.then_some("")}>
+        <div
+            class="rounded-xl border border-line p-4 text-center sm:p-5"
+            data-generated-translation-prompt={props.translation.then_some("")}
+        >
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <p class={classes!("min-w-0", "font-semibold", "leading-relaxed", if props.source_is_chinese { typography.prompt() } else { classes!("text-xl") })}
-                    data-generated-translation-source={props.translation.then_some("")} lang={if props.source_is_chinese { "zh-Hans" } else { "en" }}>{&props.source}</p>
+                <p
+                    class={classes!("min-w-0", "font-semibold", "leading-relaxed", if props.source_is_chinese { typography.prompt() } else { classes!("text-xl") })}
+                    data-generated-translation-source={props.translation.then_some("")}
+                    lang={if props.source_is_chinese { "zh-Hans" } else { "en" }}
+                >{&props.source}</p>
                 if let Some(audio) = &props.audio {
                     <IconButton
                         class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line text-ui-secondary hover:bg-raised hover:text-ink"
@@ -38,7 +44,11 @@ pub fn sentence_prompt(props: &SentencePromptProps) -> Html {
                 }
             </div>
             if props.source_is_chinese && !props.pinyin.is_empty() {
-                <p class="mt-2 text-sm text-muted" lang="zh-Latn" data-generated-translation-pinyin={props.translation.then_some("")}>{&props.pinyin}</p>
+                <p
+                    class="mt-2 text-sm text-muted"
+                    lang="zh-Latn"
+                    data-generated-translation-pinyin={props.translation.then_some("")}
+                >{&props.pinyin}</p>
             }
         </div>
     }
@@ -80,7 +90,11 @@ pub fn sentence_actions(props: &SentenceActionsProps) -> Html {
         "Reset"
     };
     html! {
-        <div class="flex flex-wrap justify-end gap-3" data-practice-action-row="" data-sentence-builder-actions={builder.then_some("")}>
+        <div
+            class="flex flex-wrap justify-end gap-3"
+            data-practice-action-row=""
+            data-sentence-builder-actions={builder.then_some("")}
+        >
             if let Some(undo) = &props.undo {
                 <IconButton
                     class={secondary}

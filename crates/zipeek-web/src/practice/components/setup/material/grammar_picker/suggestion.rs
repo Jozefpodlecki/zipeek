@@ -51,10 +51,16 @@ pub fn grammar_suggestion(props: &GrammarSuggestionProps) -> Html {
         IconData::LUCIDE_PLUS
     };
     html! {
-        <ListOption id={format!("grammar-option-{id}")}
-            title={entry.explanation.clone()} data={DataAttributes::default().with("data-grammar-pattern-id", id.to_string())}
-            selected={props.selected} pressed={props.selected.to_string()}
-            disabled={props.disabled} on_select={onclick} {class}>
+        <ListOption
+            id={format!("grammar-option-{id}")}
+            title={entry.explanation.clone()}
+            data={DataAttributes::default().with("data-grammar-pattern-id", id.to_string())}
+            selected={props.selected}
+            pressed={props.selected.to_string()}
+            disabled={props.disabled}
+            on_select={onclick}
+            {class}
+        >
             {suggestion_content(entry, props.active)}
             <Icon
                 data={icon}
@@ -69,7 +75,10 @@ pub fn grammar_suggestion(props: &GrammarSuggestionProps) -> Html {
 fn suggestion_content(entry: &GrammarPatternRow, active: bool) -> Html {
     html! {
         <>
-            <span class="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-accent" title={if entry.function_labels.is_empty() { "Grammar pattern".to_owned() } else { entry.function_labels.clone() }}>
+            <span
+                class="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-accent"
+                title={if entry.function_labels.is_empty() { "Grammar pattern".to_owned() } else { entry.function_labels.clone() }}
+            >
                 <Icon
                     data={grammar_function_icon(entry.icon_key.as_deref())}
                     width="22px"
@@ -94,7 +103,10 @@ fn suggestion_content(entry: &GrammarPatternRow, active: bool) -> Html {
                         </span>
                     }
                     if let Some(example) = &entry.example {
-                        <span data-grammar-example="" class="block border-l-2 border-accent pl-2">
+                        <span
+                            data-grammar-example=""
+                            class="block border-l-2 border-accent pl-2"
+                        >
                             <span class="block text-sm">
                                 {example}
                             </span>

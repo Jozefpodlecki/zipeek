@@ -3,7 +3,7 @@ use std::rc::Rc;
 use zipeek_ui::button::*;
 
 use serde_json::{Map, Value};
-use wasm_bindgen_futures::{JsFuture, spawn_local};
+use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -82,13 +82,13 @@ impl Reducible for CellInteractionState {
 
 #[hook]
 pub fn use_cell_copy() -> Callback<String> {
-    let clipboard = use_browser_navigator().clipboard();
+    let clipboard = use_clipboard();
     let notifications = use_notification_service();
     Callback::from(move |text: String| {
         let clipboard = clipboard.clone();
         let notifications = notifications.clone();
         spawn_local(async move {
-            match JsFuture::from(clipboard.write_text(&text)).await {
+            match clipboard.write_text(&text).await {
                 Ok(_) => notifications.success("Copied to clipboard"),
                 Err(_) => notifications.error("Could not copy to clipboard"),
             }
@@ -172,9 +172,17 @@ pub fn grid_cell(props: &GridCellProps) -> Html {
     };
     html! {
         <td class="max-w-64 p-0 border-b border-line/60">
-            <button type="button" ref={anchor} {onclick} {ondblclick} {oncontextmenu} {onkeydown}
-                aria-pressed={selected.to_string()} title="Right-click for cell actions; double-click to inspect"
-                class={classes!("block", "min-h-9", "w-full", "truncate", "px-3", "py-2", "text-left", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { "bg-accent-soft" } else { "hover:bg-raised" })}>
+            <button
+                type="button"
+                ref={anchor}
+                {onclick}
+                {ondblclick}
+                {oncontextmenu}
+                {onkeydown}
+                aria-pressed={selected.to_string()}
+                title="Right-click for cell actions; double-click to inspect"
+                class={classes!("block", "min-h-9", "w-full", "truncate", "px-3", "py-2", "text-left", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { "bg-accent-soft" } else { "hover:bg-raised" })}
+            >
                 {cell.value()}
             </button>
         </td>
@@ -265,25 +273,57 @@ pub fn cell_overlay(props: &CellOverlayProps) -> Html {
             let x = (*x).clamp(8, (width - 208).max(8));
             let y = (*y).clamp(8, (height - 144).max(8));
             html! {
-                <div role="group" aria-label="Cell actions" {onkeydown} style={format!("left:{x}px;top:{y}px")}
-                    class="fixed z-[112] flex w-48 flex-col gap-1 rounded-lg border border-line bg-raised p-1.5 shadow-xl text-xs">
-                    <Button node_ref={first.clone()} on_click={copy_cell} variant={ButtonVariant::MenuAction}>
-                        <Icon data={IconData::LUCIDE_COPY} width="14" height="14" />
+                <div
+                    role="group"
+                    aria-label="Cell actions"
+                    {onkeydown}
+                    style={format!("left:{x}px;top:{y}px")}
+                    class="fixed z-[112] flex w-48 flex-col gap-1 rounded-lg border border-line bg-raised p-1.5 shadow-xl text-xs"
+                >
+                    <Button
+                        node_ref={first.clone()}
+                        on_click={copy_cell}
+                        variant={ButtonVariant::MenuAction}
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_COPY}
+                            width="14"
+                            height="14"
+                        />
                         {"Copy cell"}
                     </Button>
-                    <Button on_click={copy_row} variant={ButtonVariant::MenuAction}>
-                        <Icon data={IconData::LUCIDE_COPY} width="14" height="14" />
+                    <Button
+                        on_click={copy_row}
+                        variant={ButtonVariant::MenuAction}
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_COPY}
+                            width="14"
+                            height="14"
+                        />
                         {"Copy row as JSON"}
                     </Button>
-                    <Button on_click={inspect} variant={ButtonVariant::MenuAction}>
-                        <Icon data={IconData::LUCIDE_SEARCH} width="14" height="14" />
+                    <Button
+                        on_click={inspect}
+                        variant={ButtonVariant::MenuAction}
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_SEARCH}
+                            width="14"
+                            height="14"
+                        />
                         {"Inspect value"}
                     </Button>
                 </div>
             }
         }
         Popup::Inspector => html! {
-            <section role="dialog" aria-label="Full cell value" {onkeydown} class="fixed left-1/2 top-1/2 z-[112] w-[min(44rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-raised p-4 shadow-xl">
+            <section
+                role="dialog"
+                aria-label="Full cell value"
+                {onkeydown}
+                class="fixed left-1/2 top-1/2 z-[112] w-[min(44rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-raised p-4 shadow-xl"
+            >
                 <div class="flex items-center gap-2">
                     <strong class="min-w-0 flex-1 truncate text-sm">
                         {&cell.column}

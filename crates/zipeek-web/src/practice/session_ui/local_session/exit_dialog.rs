@@ -84,10 +84,19 @@ pub fn session_exit_dialog(props: &SessionExitDialogProps) -> Html {
         "Early finish requires an endless session with completed exercises"
     };
     let surface = html! {
-        <dialog ref={panel} aria-modal="true" aria-label="Leave practice?" data-practice-finish-confirmation=""
-            class="fixed inset-0 m-auto w-[min(24rem,90vw)] rounded-xl border border-line bg-surface p-5 text-ink shadow-xl backdrop:bg-black/65">
+        <dialog
+            ref={panel}
+            aria-modal="true"
+            aria-label="Leave practice?"
+            data-practice-finish-confirmation=""
+            class="fixed inset-0 m-auto w-[min(24rem,90vw)] rounded-xl border border-line bg-surface p-5 text-ink shadow-xl backdrop:bg-black/65"
+        >
             <header class="mb-4 flex items-center gap-2">
-                <Icon data={IconData::LUCIDE_LOG_OUT} width="22px" height="22px" />
+                <Icon
+                    data={IconData::LUCIDE_LOG_OUT}
+                    width="22px"
+                    height="22px"
+                />
                 <h2 class="flex-1 text-lg font-semibold">{"Leave practice?"}</h2>
                 <IconButton
                     node_ref={cancel}

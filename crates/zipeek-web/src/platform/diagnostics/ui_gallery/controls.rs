@@ -63,8 +63,14 @@ pub fn control_examples() -> Html {
         <Panel style={PanelStyle::Standard}>
             <h4 class={Typography::Heading.class()}>{"Buttons and form controls"}</h4>
             <ActionToolbar>
-                <Button variant={ButtonVariant::CompactPrimary} on_click={on_click.clone()}>{"Primary"}</Button>
-                <Button variant={ButtonVariant::CompactSecondary} on_click={on_click.clone()}>{"Secondary"}</Button>
+                <Button
+                    variant={ButtonVariant::CompactPrimary}
+                    on_click={on_click.clone()}
+                >{"Primary"}</Button>
+                <Button
+                    variant={ButtonVariant::CompactSecondary}
+                    on_click={on_click.clone()}
+                >{"Secondary"}</Button>
                 <Button variant={ButtonVariant::CompactSecondary} disabled=true>{"Disabled"}</Button>
                 <IconButton
                     icon={IconData::LUCIDE_PLUS}
@@ -72,11 +78,23 @@ pub fn control_examples() -> Html {
                     variant={ButtonVariant::CompactIconOutline}
                     on_click={on_click}
                 />
-                <BusyButton pending={*busy} on_click={toggle_busy.clone()} class="min-h-9 rounded-lg border border-line px-3" label="Toggle example busy state">{"Start busy example"}</BusyButton>
+                <BusyButton
+                    pending={*busy}
+                    on_click={toggle_busy.clone()}
+                    class="min-h-9 rounded-lg border border-line px-3"
+                    label="Toggle example busy state"
+                >{"Start busy example"}</BusyButton>
                 if *busy { <Button variant={ButtonVariant::CompactSecondary} on_click={toggle_busy}>{"Reset busy example"}</Button> }
-                <span class={Typography::BodyMuted.class()} role="status">{format!("Actions: {}", *count)}</span>
+                <span
+                    class={Typography::BodyMuted.class()}
+                    role="status"
+                >{format!("Actions: {}", *count)}</span>
             </ActionToolbar>
-            <FormField label="Example text" description="Local gallery input" error={if text.len() > 24 { "Use 24 characters or fewer" } else { "" }}>
+            <FormField
+                label="Example text"
+                description="Local gallery input"
+                error={if text.len() > 24 { "Use 24 characters or fewer" } else { "" }}
+            >
                 <TextField
                     style={FieldStyle::RaisedBlockInk}
                     value={(*text).clone()}
@@ -84,7 +102,10 @@ pub fn control_examples() -> Html {
                     invalid={(text.len() > 24).then_some("true")}
                 />
             </FormField>
-            <div data-gallery-toggle-examples="" class="grid min-w-0 gap-2">
+            <div
+                data-gallery-toggle-examples=""
+                class="grid min-w-0 gap-2"
+            >
                 <label class="flex items-center gap-2 text-sm"><Checkbox state={CheckState::from(*enabled)} {on_change}
                     data={DataAttributes::default().with("data-gallery-checkbox", "standard")} />{"Enable example"}</label>
                 <label class="flex items-center gap-2 text-sm"><Checkbox state={*mixed} on_change={on_mixed}
@@ -93,8 +114,12 @@ pub fn control_examples() -> Html {
                     data={DataAttributes::default().with("data-gallery-checkbox", "disabled")} />{"Disabled checked option"}</label>
                 <label class="flex items-center gap-2 text-sm"><Checkbox state={CheckState::Checked} on_change={reject_toggle.clone()}
                     data={DataAttributes::default().with("data-gallery-checkbox", "rejected")} />{"Owner declines change (controlled example)"}</label>
-                <Switch label="Example switch" checked={*enabled} on_change={on_switch}
-                    data={DataAttributes::default().with("data-gallery-switch", "standard")} />
+                <Switch
+                    label="Example switch"
+                    checked={*enabled}
+                    on_change={on_switch}
+                    data={DataAttributes::default().with("data-gallery-switch", "standard")}
+                />
                 <Switch label="Disabled switch" checked=false disabled=true on_change={reject_toggle}
                     data={DataAttributes::default().with("data-gallery-switch", "disabled")} />
             </div>
@@ -107,8 +132,13 @@ pub fn control_examples() -> Html {
                 />
             </FormField>
             <FormField label="Example selection">
-                <SelectField value={(*selected).clone()} label="Example selection" on_change={on_select} style={FieldStyle::RaisedBlock}
-                    options={vec![SelectOption::new("basic", "Basic"), SelectOption::new("advanced", "Advanced")]} />
+                <SelectField
+                    value={(*selected).clone()}
+                    label="Example selection"
+                    on_change={on_select}
+                    style={FieldStyle::RaisedBlock}
+                    options={vec![SelectOption::new("basic", "Basic"), SelectOption::new("advanced", "Advanced")]}
+                />
             </FormField>
             <RadioGroup name="gallery-radio" label="Example radio group" layout={ConfigLayout::Cards} show_check=true
                 value={Some(AttrValue::from((*choice).to_string()))}

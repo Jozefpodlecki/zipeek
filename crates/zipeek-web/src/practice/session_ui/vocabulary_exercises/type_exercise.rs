@@ -104,8 +104,14 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
             data-answer-kind={kind.id()}
             data-prompt-kind={props.options.prompt_kind.id()}
         >
-            <ExerciseSurface icon={InstructionIcon::Exercise("type")} instruction={format!("Type the {} for the displayed cue.", label.to_lowercase())}>
-                <p class={classes!("font-semibold", if props.options.prompt_kind == TypePromptKind::Hanzi { typography.prompt() } else { classes!("text-5xl") })} lang={if props.options.prompt_kind == TypePromptKind::Hanzi {"zh-Hans"} else if props.options.prompt_kind == TypePromptKind::Pinyin {"zh-Latn-pinyin"} else {"en"}}>{prompt}</p>
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("type")}
+                instruction={format!("Type the {} for the displayed cue.", label.to_lowercase())}
+            >
+                <p
+                    class={classes!("font-semibold", if props.options.prompt_kind == TypePromptKind::Hanzi { typography.prompt() } else { classes!("text-5xl") })}
+                    lang={if props.options.prompt_kind == TypePromptKind::Hanzi {"zh-Hans"} else if props.options.prompt_kind == TypePromptKind::Pinyin {"zh-Latn-pinyin"} else {"en"}}
+                >{prompt}</p>
                 {if kind == TypedAnswerKind::Pinyin {
                     html! {
                         <PinyinInput
@@ -121,7 +127,10 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
                 } else {
                     html! {
                         <>
-                            <label for="type-answer" class="block text-left text-sm font-semibold">{label}</label>
+                            <label
+                                for="type-answer"
+                                class="block text-left text-sm font-semibold"
+                            >{label}</label>
                             <ChineseTextInput
                                 id="type-answer"
                                 aria_label={label}
@@ -138,7 +147,10 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
                 }}
                 {if let AnswerPhase::Reviewed { correct } = answer.phase {
                     html! {
-                        <VocabularyAnswerReview word={props.word.clone()} {correct} />
+                        <VocabularyAnswerReview
+                            word={props.word.clone()}
+                            {correct}
+                        />
                     }
                 } else { Html::default() }}
                 <div class="flex flex-wrap items-center justify-end gap-3">

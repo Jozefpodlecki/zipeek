@@ -144,10 +144,20 @@ pub fn onboarding_form(props: &Props) -> Html {
     } = use_onboarding_controller(props.on_enter.clone());
     let saving = *submission == Submission::Saving;
     html! {
-        <main data-onboarding-form="" class="flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6">
-            <WelcomePanel on_panel={props.on_panel.clone()} class={classes!("p-5", "sm:p-7")}>
+        <main
+            data-onboarding-form=""
+            class="flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6"
+        >
+            <WelcomePanel
+                on_panel={props.on_panel.clone()}
+                class={classes!("p-5", "sm:p-7")}
+            >
                 <h1 class="text-center font-welcome-serif text-3xl font-semibold leading-tight sm:text-4xl">{"Choose your atmosphere"}</h1>
-                <div role="group" aria-label="Theme" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                <div
+                    role="group"
+                    aria-label="Theme"
+                    class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3"
+                >
                     {for Preset::ALL.into_iter().map(|preset| {
                         let chosen = *selected == preset;
                         let selected = selected.clone();
@@ -169,13 +179,28 @@ pub fn onboarding_form(props: &Props) -> Html {
                             },
                         );
                         html! {
-                            <Button key={preset.key()} pressed={chosen.to_string()} disabled={saving} on_click={onclick} class={tile_classes} data={DataAttributes::default().with("data-onboarding-theme", preset.key())}>
-                                <img src={format!("backgrounds/{}", preset.background())} alt="" loading="lazy" class="aspect-[2.4/1] w-full rounded-lg object-cover" />
+                            <Button
+                                key={preset.key()}
+                                pressed={chosen.to_string()}
+                                disabled={saving}
+                                on_click={onclick}
+                                class={tile_classes}
+                                data={DataAttributes::default().with("data-onboarding-theme", preset.key())}
+                            >
+                                <img
+                                    src={format!("backgrounds/{}", preset.background())}
+                                    alt=""
+                                    loading="lazy"
+                                    class="aspect-[2.4/1] w-full rounded-lg object-cover"
+                                />
                                 <span class="flex min-h-8 items-center justify-between gap-1 px-1 text-xs font-medium sm:text-sm">
                                     <span class="flex min-w-0 items-center gap-1">
                                         {preset.name()}
-                                        <span aria-hidden="true" data-cursor-preview={preset.key()}
-                                            class="theme-cursor-preview size-6 shrink-0 bg-contain bg-center bg-no-repeat" />
+                                        <span
+                                            aria-hidden="true"
+                                            data-cursor-preview={preset.key()}
+                                            class="theme-cursor-preview size-6 shrink-0 bg-contain bg-center bg-no-repeat"
+                                        />
                                     </span>
                                     if chosen { <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /> }
                                 </span>
@@ -216,7 +241,12 @@ pub fn onboarding_form(props: &Props) -> Html {
                     }
                 } else { Html::default() }}
                 <div class="flex justify-center">
-                    <Button disabled={saving || !ready} on_click={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-welcome-action px-8 font-semibold text-welcome-action-ink transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none" data={DataAttributes::default().with("data-onboarding-finish", "")}>
+                    <Button
+                        disabled={saving || !ready}
+                        on_click={on_save}
+                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-welcome-action px-8 font-semibold text-welcome-action-ink transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none"
+                        data={DataAttributes::default().with("data-onboarding-finish", "")}
+                    >
                         <>{if saving { "Saving…" } else { "Start" }}</>
                         <span aria-hidden="true"><Icon data={IconData::LUCIDE_PLAY} width="16px" height="16px" /></span>
                     </Button>

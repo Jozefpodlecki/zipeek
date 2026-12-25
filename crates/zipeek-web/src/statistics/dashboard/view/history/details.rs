@@ -29,14 +29,22 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
         DetailLoadState::Ready(event) => event,
         DetailLoadState::Loading => {
             return html! {
-                <div class="my-3 rounded-xl bg-raised p-3 text-sm text-muted" role="status" data-history-detail-loading="">
+                <div
+                    class="my-3 rounded-xl bg-raised p-3 text-sm text-muted"
+                    role="status"
+                    data-history-detail-loading=""
+                >
                     {"Loading saved evidence…"}
                 </div>
             };
         }
         DetailLoadState::Failed(error) => {
             return html! {
-                <div class="my-3 rounded-xl bg-raised p-3 text-sm" role="alert" data-history-evidence-error="">
+                <div
+                    class="my-3 rounded-xl bg-raised p-3 text-sm"
+                    role="alert"
+                    data-history-evidence-error=""
+                >
                     <p class="font-medium">
                         {"This record could not be read"}
                     </p>
@@ -62,7 +70,10 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
                 <>
                     <ul class="divide-y divide-line">
                         {for attempts.iter().skip(current * ATTEMPTS_PER_PAGE).take(ATTEMPTS_PER_PAGE).map(|attempt| html! {
-                            <li key={attempt.id.0.clone()} class="flex flex-wrap justify-between gap-3 py-2 text-sm">
+                            <li
+                                key={attempt.id.0.clone()}
+                                class="flex flex-wrap justify-between gap-3 py-2 text-sm"
+                            >
                                 <span>
                                     {exercise_title(&attempt.exercise_id)}
                                 </span>
@@ -71,8 +82,14 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
                                 </span>
                                 if let ExerciseOutcome::Assessed(assessment) = &attempt.outcome {
                                     {for assessment.item_evidence.iter().filter(|evidence| evidence.capability == AssessmentCapability::LexicalCombination).map(|evidence| html! {
-                                        <div class="w-full space-y-1" data-history-phrase="">
-                                            <p lang="zh-Hans" class="text-lg font-medium">
+                                        <div
+                                            class="w-full space-y-1"
+                                            data-history-phrase=""
+                                        >
+                                            <p
+                                                lang="zh-Hans"
+                                                class="text-lg font-medium"
+                                            >
                                                 {&evidence.target}
                                             </p>
                                             <p class={Typography::Caption.class()}>
@@ -85,16 +102,31 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
                         })}
                     </ul>
                     if page_count > 1 {
-                        <nav class="flex items-center justify-end gap-2" aria-label="Attempt details pages">
-                            <Button class={CONTROL} disabled={current == 0} label="Previous attempts" title="Previous attempts" on_click={{
+                        <nav
+                            class="flex items-center justify-end gap-2"
+                            aria-label="Attempt details pages"
+                        >
+                            <Button
+                                class={CONTROL}
+                                disabled={current == 0}
+                                label="Previous attempts"
+                                title="Previous attempts"
+                                on_click={{
                                 let page = page.clone(); Callback::from(move |_: MouseEvent| page.set(current.saturating_sub(1)))
-                            }}><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" /></Button>
+                            }}
+                            ><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" /></Button>
                             <span class="text-xs tabular-nums text-muted">
                                 {format!("{} / {page_count}", current + 1)}
                             </span>
-                            <Button class={CONTROL} disabled={current + 1 >= page_count} label="Next attempts" title="Next attempts" on_click={{
+                            <Button
+                                class={CONTROL}
+                                disabled={current + 1 >= page_count}
+                                label="Next attempts"
+                                title="Next attempts"
+                                on_click={{
                                 let page = page.clone(); Callback::from(move |_: MouseEvent| page.set(current + 1))
-                            }}><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" /></Button>
+                            }}
+                            ><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" /></Button>
                         </nav>
                     }
                 </>
@@ -113,7 +145,10 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
         }
     };
     html! {
-        <div class="my-3 space-y-3 rounded-xl bg-raised p-3" data-history-details="">
+        <div
+            class="my-3 space-y-3 rounded-xl bg-raised p-3"
+            data-history-details=""
+        >
             if event.source == RecordingSource::Simulator {
                 <p class={Typography::Caption.class()}>
                     {"Synthetic evidence generated by the learning simulator."}
@@ -125,8 +160,15 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
                 </p>
             }
             {details}
-            <Button class="inline-flex items-center gap-2 rounded-lg text-xs text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent" on_click={toggle_technical} expanded={technical_open.to_string()}>
-                <Icon data={IconData::LUCIDE_FILE_TEXT} width="16px" />
+            <Button
+                class="inline-flex items-center gap-2 rounded-lg text-xs text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                on_click={toggle_technical}
+                expanded={technical_open.to_string()}
+            >
+                <Icon
+                    data={IconData::LUCIDE_FILE_TEXT}
+                    width="16px"
+                />
                 {"Inspect saved evidence"}
             </Button>
             if *technical_open {
@@ -232,7 +274,10 @@ fn synthetic_outcomes_view(props: &SyntheticOutcomesProps) -> Html {
         })
         .collect::<Vec<_>>();
     html! {
-        <div class="space-y-2" data-history-synthetic-rounds="">
+        <div
+            class="space-y-2"
+            data-history-synthetic-rounds=""
+        >
             <p class={Typography::Caption.class()}>
                 {"Synthetic rounds; numerical prompt identities are not vocabulary evidence."}
             </p>
@@ -259,18 +304,31 @@ fn synthetic_outcomes_view(props: &SyntheticOutcomesProps) -> Html {
                 })}
             </ul>
             if page_count > 1 {
-                <nav class="flex items-center justify-end gap-2" aria-label="Synthetic round pages">
-                    <Button class={CONTROL} label="Previous rounds" disabled={current == 0} on_click={{
+                <nav
+                    class="flex items-center justify-end gap-2"
+                    aria-label="Synthetic round pages"
+                >
+                    <Button
+                        class={CONTROL}
+                        label="Previous rounds"
+                        disabled={current == 0}
+                        on_click={{
                         let page = page.clone();
                         Callback::from(move |_: MouseEvent| page.set(current.saturating_sub(1)))
-                    }}><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" /></Button>
+                    }}
+                    ><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" /></Button>
                     <span class="text-xs tabular-nums">
                         {format!("{} / {page_count}", current + 1)}
                     </span>
-                    <Button class={CONTROL} label="Next rounds" disabled={current + 1 >= page_count} on_click={{
+                    <Button
+                        class={CONTROL}
+                        label="Next rounds"
+                        disabled={current + 1 >= page_count}
+                        on_click={{
                         let page = page.clone();
                         Callback::from(move |_: MouseEvent| page.set(current + 1))
-                    }}><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" /></Button>
+                    }}
+                    ><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" /></Button>
                 </nav>
             }
         </div>
@@ -289,7 +347,10 @@ fn game_details(result: &GameResult) -> Html {
             })
             .collect::<Vec<_>>();
         return html! {
-            <div class="space-y-3" data-history-icon-pairs="">
+            <div
+                class="space-y-3"
+                data-history-icon-pairs=""
+            >
                 <OutcomeProgress
                     {segments}
                     label="Recorded pair outcomes"
@@ -304,7 +365,10 @@ fn game_details(result: &GameResult) -> Html {
                         };
                         let association = catalogue.iter().find(|word| word.icon_key == pair.icon_key && word.hanzi == pair.hanzi && word.pinyin == pair.pinyin);
                         html! {
-                            <li key={format!("{}:{}", pair.icon_key, pair.hanzi)} class="flex flex-wrap items-center gap-3 py-2 text-sm">
+                            <li
+                                key={format!("{}:{}", pair.icon_key, pair.hanzi)}
+                                class="flex flex-wrap items-center gap-3 py-2 text-sm"
+                            >
                                 if let Some(word) = association {
                                     <Icon
                                         data={word.icon}
@@ -323,8 +387,15 @@ fn game_details(result: &GameResult) -> Html {
                                         {format!("{} mistakes", pair.mistakes)}
                                     </p>
                                 </div>
-                                <span class="inline-flex items-center gap-1 text-xs" title={label}>
-                                    <Icon data={icon} width="16px" height="16px" />
+                                <span
+                                    class="inline-flex items-center gap-1 text-xs"
+                                    title={label}
+                                >
+                                    <Icon
+                                        data={icon}
+                                        width="16px"
+                                        height="16px"
+                                    />
                                     {label}
                                 </span>
                             </li>

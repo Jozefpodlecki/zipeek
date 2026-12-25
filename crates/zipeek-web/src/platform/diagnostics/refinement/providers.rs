@@ -60,7 +60,11 @@ pub fn provider_panel(props: &Props) -> Html {
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-muted">
-                            <Icon data={IconData::LUCIDE_BOOK_OPEN} width="20" height="20" />
+                            <Icon
+                                data={IconData::LUCIDE_BOOK_OPEN}
+                                width="20"
+                                height="20"
+                            />
                         </span>
                         <div>
                             <h4 class="font-medium">{"Kaikki · Wiktionary"}</h4>
@@ -68,7 +72,11 @@ pub fn provider_panel(props: &Props) -> Html {
                         </div>
                     </div>
                     if can_prepare || *index_busy {
-                        <Button class={BUTTON} disabled={*index_busy || !can_prepare} on_click={prepare}>
+                        <Button
+                            class={BUTTON}
+                            disabled={*index_busy || !can_prepare}
+                            on_click={prepare}
+                        >
                             <Icon
                                 data={if *index_busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_DATABASE }}
                                 width="16"
@@ -80,7 +88,10 @@ pub fn provider_panel(props: &Props) -> Html {
                     }
                 </div>
                 if let Some(SourceStatus { kaikki: KaikkiStatus::Failed { error }, .. }) = status {
-                    <p role="status" class="break-words text-sm text-danger">{error}</p>
+                    <p
+                        role="status"
+                        class="break-words text-sm text-danger"
+                    >{error}</p>
                 }
                 <LookupTest
                     provider={EvidenceProvider::Kaikki}

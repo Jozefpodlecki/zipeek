@@ -153,20 +153,33 @@ pub fn external_ai_service_panel(props: &ExternalAiServicePanelProps) -> Html {
         return Html::default();
     }
     html! {
-        <section class={PanelStyle::Surface.class()} data-external-service="lmstudio">
+        <section
+            class={PanelStyle::Surface.class()}
+            data-external-service="lmstudio"
+        >
             <div class="flex flex-wrap items-center gap-3">
                 <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-raised text-accent">
-                    <Icon data={IconData::LUCIDE_SERVER} width="20px" height="20px" />
+                    <Icon
+                        data={IconData::LUCIDE_SERVER}
+                        width="20px"
+                        height="20px"
+                    />
                 </span>
                 <div class="min-w-0 flex-1">
                     <h3 class={Typography::SmallHeading.class()}>
                         {"OpenAI-compatible server"}
                     </h3>
-                    <p role="status" class={Typography::Caption.class()}>
+                    <p
+                        role="status"
+                        class={Typography::Caption.class()}
+                    >
                         {state.label()}
                     </p>
                 </div>
-                <InfoPopover title="External server connection" label="Information about external server">
+                <InfoPopover
+                    title="External server connection"
+                    label="Information about external server"
+                >
                     <p class={Typography::BodyMuted.class()}>
                         {"Loopback ports are configurable; LM Studio defaults to 1234. Changing the endpoint clears its model and session key. Configure authentication in Language AI."}
                     </p>
@@ -202,12 +215,18 @@ pub fn external_ai_service_panel(props: &ExternalAiServicePanelProps) -> Html {
                 </label>
             </div>
             if let Err(failure) = &parsed {
-                <p role="alert" class={Typography::Caption.class()}>
+                <p
+                    role="alert"
+                    class={Typography::Caption.class()}
+                >
                     {failure.to_string()}
                 </p>
             }
             if let Some(message) = error.as_ref() {
-                <p role="alert" class={Typography::Caption.class()}>
+                <p
+                    role="alert"
+                    class={Typography::Caption.class()}
+                >
                     {message}
                 </p>
             }

@@ -54,7 +54,11 @@ pub fn landing_page(props: &LandingProps) -> Html {
                                 on_panel={on_panel.clone()}
                             />
                         } else {
-                            <LandingContent {status} {on_begin} {on_panel} />
+                            <LandingContent
+                                {status}
+                                {on_begin}
+                                {on_panel}
+                            />
                         }
                     </AppStageTransition>
                 </StageEntrance>

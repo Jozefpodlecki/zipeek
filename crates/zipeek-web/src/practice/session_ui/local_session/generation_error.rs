@@ -1,4 +1,4 @@
-use crate::platform::browser::use_browser_navigator;
+use crate::platform::browser::use_clipboard;
 use std::{cell::RefCell, rc::Rc};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
@@ -6,10 +6,9 @@ use zipeek_ui::interaction::*;
 use zipeek_ui::typography::Typography;
 
 use wasm_bindgen_futures::spawn_local;
-use web_sys::Clipboard;
+use zipeek_browser::clipboard::BrowserClipboard;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 
 use zipeek_application::practice::GenerationFailure;
@@ -28,7 +27,7 @@ pub struct GenerationErrorProps {
 }
 
 fn copy_action(
-    clipboard: Clipboard,
+    clipboard: BrowserClipboard,
     text: String,
     status: UseStateHandle<Option<&'static str>>,
     mounted: Rc<RefCell<bool>>,
@@ -39,7 +38,7 @@ fn copy_action(
         let status = status.clone();
         let mounted = mounted.clone();
         spawn_local(async move {
-            let result = copy_hanzi(&clipboard, &text).await;
+            let result = clipboard.write_nonempty_text(&text).await;
             if *mounted.borrow() {
                 status.set(Some(if result.is_ok() {
                     "Copied to clipboard"
@@ -53,7 +52,7 @@ fn copy_action(
 
 #[function_component(GenerationErrorView)]
 pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
-    let clipboard = use_browser_navigator().clipboard();
+    let clipboard = use_clipboard();
     let inspector_open = use_disclosure(false);
     let formatted = use_disclosure(false);
     let status = use_state(|| None::<&'static str>);
@@ -155,16 +154,30 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
         failure.response.as_deref()
     };
     html! {
-        <section class="w-full space-y-4" data-component="practice-generation-error" data-state="failed" data-practice-generation-error="">
+        <section
+            class="w-full space-y-4"
+            data-component="practice-generation-error"
+            data-state="failed"
+            data-practice-generation-error=""
+        >
             <div class="flex items-center gap-3">
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-raised text-accent" aria-hidden="true"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="20px" height="20px" /></span>
+                <span
+                    class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-raised text-accent"
+                    aria-hidden="true"
+                ><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="20px" height="20px" /></span>
                 <div class="min-w-0 flex-1">
                     <h2 class="text-lg font-semibold text-ink">{"Exercise generation failed"}</h2>
                     <p class={Typography::Caption.class()}>{"No score was recorded."}</p>
                 </div>
             </div>
-            <p role="alert" class="break-words rounded-lg border border-line bg-raised p-3 text-sm text-ink">{&failure.message}</p>
-            <section class="rounded-xl border border-line bg-surface p-3" data-practice-error-diagnostics="">
+            <p
+                role="alert"
+                class="break-words rounded-lg border border-line bg-raised p-3 text-sm text-ink"
+            >{&failure.message}</p>
+            <section
+                class="rounded-xl border border-line bg-surface p-3"
+                data-practice-error-diagnostics=""
+            >
                 <h3 class="mb-2 text-sm font-medium text-ink">{"Diagnostics"}</h3>
                 <dl class="grid grid-cols-[minmax(6rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-2 text-xs">
                     {for rows.iter().map(|(label, value)| html! {
@@ -173,7 +186,10 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
                 </dl>
             </section>
             if !failure.previous_attempts.is_empty() {
-                <details class="rounded-lg border border-line p-3 text-sm" data-generation-retry-history="">
+                <details
+                    class="rounded-lg border border-line p-3 text-sm"
+                    data-generation-retry-history=""
+                >
                     <summary class="cursor-pointer">{"Previous attempts"}</summary>
                     <ol class="mt-2 list-decimal space-y-1 pl-5">
                         {for failure.previous_attempts.iter().map(|attempt| html! {
@@ -185,7 +201,10 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
                 </details>
             }
             if *inspector_open {
-                <section class="space-y-2 rounded-xl border border-line bg-raised p-3" data-practice-generation-response="">
+                <section
+                    class="space-y-2 rounded-xl border border-line bg-raised p-3"
+                    data-practice-generation-response=""
+                >
                     <div class="flex items-center justify-between gap-2">
                         <h3 class="text-sm font-medium text-ink">{if *formatted { "Parsed JSON" } else { "Model response" }}</h3>
                         <div class="flex gap-1">
@@ -215,7 +234,10 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
                     </div>
                     if failure.response_truncated { <p class={Typography::Caption.class()}>{"Response truncated to the diagnostic size limit."}</p> }
                     if let Some(response) = shown_response {
-                        <pre class="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-surface p-3 text-xs text-ink" tabindex="0">{response}</pre>
+                        <pre
+                            class="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-surface p-3 text-xs text-ink"
+                            tabindex="0"
+                        >{response}</pre>
                     } else { <p class={Typography::Caption.class()}>{"No model response was returned."}</p> }
                 </section>
             }

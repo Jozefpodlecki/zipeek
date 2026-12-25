@@ -51,7 +51,10 @@ pub fn record_view(props: &RecordViewProps) -> Html {
                 <LivePanel />
             } else {
             if let Some(message) = state.error.as_ref().filter(|message| !message.starts_with("No speech was recognized")) {
-                <p class="flex items-center gap-2 text-sm text-amber-300" role="alert">
+                <p
+                    class="flex items-center gap-2 text-sm text-amber-300"
+                    role="alert"
+                >
                     <Icon
                         data={IconData::LUCIDE_ALERT_TRIANGLE}
                         width="16px"

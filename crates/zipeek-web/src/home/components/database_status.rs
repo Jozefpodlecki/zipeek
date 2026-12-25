@@ -19,7 +19,10 @@ pub fn welcome_database_status(props: &Props) -> Html {
 
     match &props.status {
         DatabaseStatus::Loading => html! {
-            <p role="status" data-welcome-database-state="loading">
+            <p
+                role="status"
+                data-welcome-database-state="loading"
+            >
                 {"Preparing dictionary…"}
             </p>
         },
@@ -33,11 +36,26 @@ pub fn welcome_database_status(props: &Props) -> Html {
                 class="w-full space-y-3 rounded-xl border border-white/35 bg-black/30 p-4 text-left"
             >
                 <h2 class={Typography::Heading.class()}>{failure.title()}</h2>
-                <p data-database-error-message="" class="text-sm">
+                <p
+                    data-database-error-message=""
+                    class="text-sm"
+                >
                     {failure.message()}
                 </p>
-                <IconButton on_click={retry} label="Try again" title="Try again" class="grid size-10 place-items-center rounded-lg border border-white/40 cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" data={DataAttributes::default().with("data-database-retry", "")} icon={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
-                <TechnicalDetails code={failure.code()} details={failure.to_string()} />
+                <IconButton
+                    on_click={retry}
+                    label="Try again"
+                    title="Try again"
+                    class="grid size-10 place-items-center rounded-lg border border-white/40 cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    data={DataAttributes::default().with("data-database-retry", "")}
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    width="20px"
+                    height="20px"
+                />
+                <TechnicalDetails
+                    code={failure.code()}
+                    details={failure.to_string()}
+                />
             </section>
         },
     }

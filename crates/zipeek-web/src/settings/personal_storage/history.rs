@@ -124,7 +124,11 @@ pub fn personal_learning_history_panel() -> Html {
     };
     let disabled = busy.is_some() || simulator_busy;
     html! {
-        <section data-personal-learning-history="" class="divide-y divide-line rounded-lg border border-line" aria-label="Learning database controls">
+        <section
+            data-personal-learning-history=""
+            class="divide-y divide-line rounded-lg border border-line"
+            aria-label="Learning database controls"
+        >
             <div class="flex items-center justify-between gap-3 px-3 py-3">
                 <div class="min-w-0 space-y-1">
                     <h3 class={Typography::SmallHeading.class()}>{"Export learning database"}</h3>
@@ -162,10 +166,17 @@ pub fn personal_learning_history_panel() -> Html {
             if *confirm_wipe { <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Wipe learning progress?" description="Permanently clear recorded activity and course progress. Word Sets, character collections, preferences and dictionary data are kept." confirm_label="Wipe progress" on_cancel={on_cancel_wipe} on_confirm={on_confirm_wipe} /> }
             if simulator_busy { <p role="status" class="p-3 text-xs text-muted">{"Stop the Learning Simulator before managing learning data."}</p> }
             if let Some(operation) = *busy {
-                <p role="status" class="p-3 text-sm text-muted">{match operation { Operation::Export => "Preparing database snapshot...", Operation::Wipe => "Clearing learning progress..." }}</p>
+                <p
+                    role="status"
+                    class="p-3 text-sm text-muted"
+                >{match operation { Operation::Export => "Preparing database snapshot...", Operation::Wipe => "Clearing learning progress..." }}</p>
             }
             if let Some(result) = feedback.as_ref() {
-                <p role={if result.is_ok() { "status" } else { "alert" }} data-learning-data-feedback="" class="break-words p-3 text-sm text-ink">
+                <p
+                    role={if result.is_ok() { "status" } else { "alert" }}
+                    data-learning-data-feedback=""
+                    class="break-words p-3 text-sm text-ink"
+                >
                     {match result { Ok(message) | Err(message) => message }}
                 </p>
             }

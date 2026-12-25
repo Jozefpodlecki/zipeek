@@ -50,12 +50,21 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
                 .zip(&characters)
                 .all(|(glyph, character)| glyph.character == *character);
         html! {
-            <p class={classes!(class, "flex", "flex-wrap", "gap-x-0.5", "gap-y-2")} lang="zh-CN">
+            <p
+                class={classes!(class, "flex", "flex-wrap", "gap-x-0.5", "gap-y-2")}
+                lang="zh-CN"
+            >
                 {for characters.into_iter().enumerate().map(|(index, character)| {
                     let pinyin = if aligned {props.readings[index].pinyin.as_deref()} else {None};
                     html! {
-                        <span key={index} class="inline-flex min-w-0 flex-col items-center justify-end align-bottom">
-                            <span class="min-h-4 text-xs font-normal leading-4 text-muted" lang="zh-Latn">{pinyin.unwrap_or("\u{00a0}")}</span>
+                        <span
+                            key={index}
+                            class="inline-flex min-w-0 flex-col items-center justify-end align-bottom"
+                        >
+                            <span
+                                class="min-h-4 text-xs font-normal leading-4 text-muted"
+                                lang="zh-Latn"
+                            >{pinyin.unwrap_or("\u{00a0}")}</span>
                             <span class={if index < highlighted {"text-violet-300"} else {"text-ink"}}>{character}</span>
                         </span>
                     }
@@ -64,14 +73,21 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
         }
     };
     html! {
-        <section class="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5" aria-label="Reference text">
+        <section
+            class="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
+            aria-label="Reference text"
+        >
             <div class="min-h-32 space-y-1">
                 if state.mode == TargetMode::Sentence {
                     {render_text(if state.sentence.trim().is_empty() {"Enter a sentence above"} else {state.sentence.as_str()}, "break-words text-2xl font-semibold leading-relaxed")}
                 } else {
                     {match &state.vocabulary {
                         VocabularyTarget::Pending { .. } => html! {
-                            <div role="status" aria-label="Loading vocabulary" class="grid place-items-center py-5 text-muted">
+                            <div
+                                role="status"
+                                aria-label="Loading vocabulary"
+                                class="grid place-items-center py-5 text-muted"
+                            >
                                 <Icon
                                     data={IconData::LUCIDE_REFRESH_CW}
                                     width="20px"
@@ -81,7 +97,10 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
                             </div>
                         },
                         VocabularyTarget::Ready(word) => html! {
-                            <div data-record-target-word={word.simplified.clone()} data-record-target-id={word.id.as_i32().to_string()}>
+                            <div
+                                data-record-target-word={word.simplified.clone()}
+                                data-record-target-id={word.id.as_i32().to_string()}
+                            >
                                 {render_text(&word.simplified, "text-4xl font-semibold leading-tight sm:text-5xl")}
                                 if let Some(meaning) = word.english.as_ref() {
                                     <p class="mt-1 line-clamp-2 text-sm text-muted">{meaning.split('|').next().unwrap_or(meaning)}</p>
@@ -123,7 +142,10 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
                     />
                 }
                 if props.status == ReferenceStatus::Loading {
-                    <div class="flex h-10 items-center justify-center gap-2 text-xs text-muted" role="status">
+                    <div
+                        class="flex h-10 items-center justify-center gap-2 text-xs text-muted"
+                        role="status"
+                    >
                         <Icon
                             data={IconData::LUCIDE_REFRESH_CW}
                             width="16px"
@@ -133,9 +155,23 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
                         {"Preparing audio"}
                     </div>
                 } else if matches!(props.status, ReferenceStatus::Failed | ReferenceStatus::PlaybackOnly) {
-                    <div class="flex items-center justify-center gap-2" data-record-reference-playback-only="">
-                        <Button on_click={props.on_play.clone()} disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None} title="Play pronunciation (waveform unavailable)" label="Play pronunciation" class="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-surface disabled:opacity-40" data={DataAttributes::default().with("data-record-play-direct", "")}>
-                            <Icon data={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />{"Play pronunciation"}
+                    <div
+                        class="flex items-center justify-center gap-2"
+                        data-record-reference-playback-only=""
+                    >
+                        <Button
+                            on_click={props.on_play.clone()}
+                            disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None}
+                            title="Play pronunciation (waveform unavailable)"
+                            label="Play pronunciation"
+                            class="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-surface disabled:opacity-40"
+                            data={DataAttributes::default().with("data-record-play-direct", "")}
+                        >
+                            <Icon
+                                data={IconData::LUCIDE_VOLUME_2}
+                                width="18px"
+                                height="18px"
+                            />{"Play pronunciation"}
                         </Button>
                         <IconButton
                             on_click={props.on_retry.clone()}

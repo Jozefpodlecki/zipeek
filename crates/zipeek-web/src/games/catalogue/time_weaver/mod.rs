@@ -138,7 +138,8 @@ pub fn time_weaver_page() -> Html {
                 data-component="time-weaver-page"
                 data-state="setup"
                 data-time-weaver-setup=""
-                class="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-6 sm:py-10">
+                class="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-6 sm:py-10"
+            >
                 <section class="w-full space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-lg sm:p-8">
                     <header class="space-y-2">
                         <p class="text-xs font-semibold uppercase tracking-wide text-accent">{"Game setup"}</p>
@@ -150,14 +151,27 @@ pub fn time_weaver_page() -> Html {
                         on_select={on_count}
                     />
                     <ResponsiveGrid style={GridStyle::TwoColumns}>
-                        <SwitchCard label="Show pinyin" description="Reading beneath Chinese tiles" checked={options.show_pinyin}
-                            on_change={on_pinyin} data={DataAttributes::default().with("data-time-weaver-pinyin-setting", "")} />
-                        <SwitchCard label="Speak on tap" description="Play Mandarin when choosing a tile" checked={options.audio_on_click}
-                            on_change={on_audio} data={DataAttributes::default().with("data-time-weaver-audio-setting", "")} />
+                        <SwitchCard
+                            label="Show pinyin"
+                            description="Reading beneath Chinese tiles"
+                            checked={options.show_pinyin}
+                            on_change={on_pinyin}
+                            data={DataAttributes::default().with("data-time-weaver-pinyin-setting", "")}
+                        />
+                        <SwitchCard
+                            label="Speak on tap"
+                            description="Play Mandarin when choosing a tile"
+                            checked={options.audio_on_click}
+                            on_change={on_audio}
+                            data={DataAttributes::default().with("data-time-weaver-audio-setting", "")}
+                        />
                     </ResponsiveGrid>
                     <fieldset class="space-y-2">
                         <legend class="mb-2 text-sm font-semibold text-ink">{"Chinese tile size"}</legend>
-                        <div class="grid grid-cols-3 gap-2" data-time-weaver-size-setting="">
+                        <div
+                            class="grid grid-cols-3 gap-2"
+                            data-time-weaver-size-setting=""
+                        >
                             {for [TileSize::Compact, TileSize::Standard, TileSize::Large].into_iter().map(|size| {
                                 let selected = options.tile_size == size;
                                 let on_click = {
@@ -165,22 +179,38 @@ pub fn time_weaver_page() -> Html {
                                     Callback::from(move |_: MouseEvent| on_size.emit(size))
                                 };
                                 html! {
-                                    <Segment key={size.label()} selected={selected} on_select={on_click} class={classes!(format!("flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}", if selected { "border-accent bg-brand-action/15 text-ink" } else { "border-line bg-raised text-ink hover:border-accent" }))} data={DataAttributes::default().with("data-time-weaver-size", size.label().to_lowercase())}>
-                                        <span lang="zh-Hans" aria-hidden="true" class={format!("font-bold {}", size.font_class())}>{"时"}</span>
+                                    <Segment
+                                        key={size.label()}
+                                        selected={selected}
+                                        on_select={on_click}
+                                        class={classes!(format!("flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}", if selected { "border-accent bg-brand-action/15 text-ink" } else { "border-line bg-raised text-ink hover:border-accent" }))}
+                                        data={DataAttributes::default().with("data-time-weaver-size", size.label().to_lowercase())}
+                                    >
+                                        <span
+                                            lang="zh-Hans"
+                                            aria-hidden="true"
+                                            class={format!("font-bold {}", size.font_class())}
+                                        >{"时"}</span>
                                         <span class="text-xs font-medium">{size.label()}</span>
                                     </Segment>
                                 }
                             })}
                         </div>
                     </fieldset>
-                    <div class="rounded-xl border border-line bg-raised/60 p-4" data-time-weaver-preview="">
+                    <div
+                        class="rounded-xl border border-line bg-raised/60 p-4"
+                        data-time-weaver-preview=""
+                    >
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs font-semibold uppercase tracking-wide text-muted">{"Live preview"}</p>
                             <span class={Typography::Caption.class()}>{if options.audio_on_click {"Audio on tap"} else {"Audio off"}}</span>
                         </div>
                         <div class="mt-3 flex justify-center">
                             <div class="flex min-h-20 min-w-24 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-surface px-5 py-3">
-                                <span lang="zh-Hans" class={format!("font-semibold text-ink {}", preview_font)}>{"星期一"}</span>
+                                <span
+                                    lang="zh-Hans"
+                                    class={format!("font-semibold text-ink {}", preview_font)}
+                                >{"星期一"}</span>
                                 {if options.show_pinyin {html! {
                                     <span
                                         lang="en"
@@ -194,7 +224,11 @@ pub fn time_weaver_page() -> Html {
                     </div>
                     <div class="space-y-2">
                         <p class="text-center text-xs text-muted">{format!("{} prompts · {} tiles · Pinyin {} · Audio {}", options.question_count, options.tile_size.label(), if options.show_pinyin {"on"} else {"off"}, if options.audio_on_click {"on"} else {"off"})}</p>
-                        <Button on_click={on_start} class="w-full rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data={DataAttributes::default().with("data-time-weaver-start", "").with("data-action", "start-time-weaver")}>{"Start game"}</Button>
+                        <Button
+                            on_click={on_start}
+                            class="w-full rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                            data={DataAttributes::default().with("data-time-weaver-start", "").with("data-action", "start-time-weaver")}
+                        >{"Start game"}</Button>
                     </div>
                 </section>
             </main>
@@ -497,25 +531,44 @@ pub fn time_weaver_page() -> Html {
 
     html! {
         <main
-                data-component="time-weaver-page"
-                data-state="playing"
-                data-time-weaver-game=""
-                class="mx-auto flex w-full max-w-xl flex-col justify-center gap-4 px-4 py-5 sm:py-8">
+            data-component="time-weaver-page"
+            data-state="playing"
+            data-time-weaver-game=""
+            class="mx-auto flex w-full max-w-xl flex-col justify-center gap-4 px-4 py-5 sm:py-8"
+        >
             <header class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <h1 class="text-xl font-bold text-ink">{"Time Weaver"}</h1>
                 </div>
-                <div class="flex flex-wrap items-center justify-end gap-2 text-xs" data-time-weaver-progress="">
+                <div
+                    class="flex flex-wrap items-center justify-end gap-2 text-xs"
+                    data-time-weaver-progress=""
+                >
                     <span class="rounded-full border border-line bg-surface px-3 py-1.5 font-medium text-ink">{format!("Question {} of {}", game.index() + 1, game.total())}</span>
-                    <span class="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-3 py-1.5 font-semibold text-ink" aria-label={format!("Score: {} out of {} questions", game.score(), game.total())}>
-                        <Icon data={IconData::LUCIDE_CHECK} width="14" height="14" />
+                    <span
+                        class="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-3 py-1.5 font-semibold text-ink"
+                        aria-label={format!("Score: {} out of {} questions", game.score(), game.total())}
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_CHECK}
+                            width="14"
+                            height="14"
+                        />
                         <span>{"Score"}</span>
                         <span>{format!("{} / {}", game.score(), game.total())}</span>
                     </span>
                 </div>
             </header>
-            <LinearProgress class="h-1.5 w-full overflow-hidden rounded-full bg-raised" label="Questions completed" maximum={game.total().to_string()} value={completed.to_string()}>
-                <div class="h-full rounded-full bg-brand-action transition-all" style={progress}></div>
+            <LinearProgress
+                class="h-1.5 w-full overflow-hidden rounded-full bg-raised"
+                label="Questions completed"
+                maximum={game.total().to_string()}
+                value={completed.to_string()}
+            >
+                <div
+                    class="h-full rounded-full bg-brand-action transition-all"
+                    style={progress}
+                ></div>
             </LinearProgress>
             {if *audio_error {html! {
                 <p
@@ -525,17 +578,27 @@ pub fn time_weaver_page() -> Html {
                     {"Audio playback is unavailable in this browser."}
                 </p>
             }} else {Html::default()}}
-            <section class="rounded-2xl border border-line bg-surface p-4 shadow-lg sm:p-6" data-time-weaver-question="">
+            <section
+                class="rounded-2xl border border-line bg-surface p-4 shadow-lg sm:p-6"
+                data-time-weaver-question=""
+            >
                 <div class="mb-5 space-y-2 text-center">
                     <p class="text-xs font-semibold uppercase tracking-wide text-accent">{question_label}</p>
-                    <p class="text-2xl font-bold tracking-tight text-ink sm:text-3xl" lang="en" data-time-weaver-prompt="">{prompt}</p>
+                    <p
+                        class="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+                        lang="en"
+                        data-time-weaver-prompt=""
+                    >{prompt}</p>
                     {if let Some(date) = weekday_context {
                         html! {<p class={Typography::BodyMuted.class()} lang="en">{date}</p>}
                     } else {Html::default()}}
                 </div>
                 {if is_build {
                     html! {
-                        <div class="space-y-4" data-time-weaver-build="">
+                        <div
+                            class="space-y-4"
+                            data-time-weaver-build=""
+                        >
                             <div class="space-y-2">
                                 <p class="text-xs font-semibold uppercase tracking-wide text-muted">{"Your answer"}</p>
                                 <div
@@ -591,7 +654,12 @@ pub fn time_weaver_page() -> Html {
                                         height="19"
                                     />
                                 </div>
-                                <Button on_click={on_submit} disabled={review.is_some() || chosen.len() != tile_count} class="rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data={DataAttributes::default().with("data-time-weaver-submit", "").with("data-action", "check-time-weaver-answer")}>{"Check answer"}</Button>
+                                <Button
+                                    on_click={on_submit}
+                                    disabled={review.is_some() || chosen.len() != tile_count}
+                                    class="rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                                    data={DataAttributes::default().with("data-time-weaver-submit", "").with("data-action", "check-time-weaver-answer")}
+                                >{"Check answer"}</Button>
                             </div>
                         </div>
                     }

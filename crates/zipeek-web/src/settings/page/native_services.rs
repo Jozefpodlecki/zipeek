@@ -230,7 +230,10 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
             <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
                 <div class="flex min-w-0 flex-1 items-center gap-3">
                     if !props.compact {
-                        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-raised text-accent" aria-hidden="true">
+                        <span
+                            class="grid size-9 shrink-0 place-items-center rounded-lg bg-raised text-accent"
+                            aria-hidden="true"
+                        >
                             <Icon
                                 data={props.icon()}
                                 width="19px"
@@ -242,7 +245,10 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
                         if !props.compact {
                             <h3 class="break-words font-semibold text-ink">{label}</h3>
                         }
-                        <div role="status" aria-live="polite">
+                        <div
+                            role="status"
+                            aria-live="polite"
+                        >
                             <span
                                 data-tone={phase.tone()}
                                 class="inline-flex items-center gap-1.5 text-xs font-medium text-muted data-[tone=accent]:text-accent data-[tone=danger]:text-danger"
@@ -314,17 +320,27 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
             </div>
             if let Some(message) = details {
                 <div class="mt-3 space-y-2">
-                    <p class="break-words text-sm text-danger" role="alert" data-service-error={service.name()}>
+                    <p
+                        class="break-words text-sm text-danger"
+                        role="alert"
+                        data-service-error={service.name()}
+                    >
                         if let Some(prefix) = failure_prefix {
                             {format!("{prefix}: ")}
                         }
                         {summary.unwrap_or(message)}
                     </p>
-                    <TechnicalDetails code="SERVICE_LIFECYCLE" details={message.to_owned()} />
+                    <TechnicalDetails
+                        code="SERVICE_LIFECYCLE"
+                        details={message.to_owned()}
+                    />
                 </div>
             } else if phase.external() {
                 if let Some(message) = service.status.as_ref().and_then(|status| status.acquisition_error.as_deref()) {
-                    <p class="mt-3 break-words text-sm text-muted" data-service-acquisition-error={service.name()}>
+                    <p
+                        class="mt-3 break-words text-sm text-muted"
+                        data-service-acquisition-error={service.name()}
+                    >
                         {message}
                     </p>
                 }

@@ -43,11 +43,24 @@ pub fn image_question_panel(props: &ImageQuestionPanelProps) -> Html {
                 />
             }
             if let Some(correct) = verdict {
-                <p role="status" class={if correct {"text-green-500"} else {"text-red-400"}}>
+                <p
+                    role="status"
+                    class={if correct {"text-green-500"} else {"text-red-400"}}
+                >
                     {if correct {"Correct!"} else {"Not quite. Review the correct answers."}}
                 </p>
             }
-            <IconButton disabled={session.checked || session.selected.is_empty()} on_click={props.on_check.clone()} class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" title="Check answer" label="Check answer" data={DataAttributes::default().with("data-image-check-answer", "true")} icon={IconData::LUCIDE_CHECK} width="20" height="20" />
+            <IconButton
+                disabled={session.checked || session.selected.is_empty()}
+                on_click={props.on_check.clone()}
+                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50"
+                title="Check answer"
+                label="Check answer"
+                data={DataAttributes::default().with("data-image-check-answer", "true")}
+                icon={IconData::LUCIDE_CHECK}
+                width="20"
+                height="20"
+            />
         </div>
     }
 }

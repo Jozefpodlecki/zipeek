@@ -99,11 +99,17 @@ fn practice_path_options(props: &PracticePathOptionsProps) -> Html {
                                 },
                             );
                     html! {
-                        <Button key={title} pressed={(props.advanced == is_advanced).to_string()} class={element_classes_1} on_click={on_choose_path} data={DataAttributes::default().with("data-practice-path", if is_advanced {
+                        <Button
+                            key={title}
+                            pressed={(props.advanced == is_advanced).to_string()}
+                            class={element_classes_1}
+                            on_click={on_choose_path}
+                            data={DataAttributes::default().with("data-practice-path", if is_advanced {
                                 "advanced"
                             } else {
                                 "quick"
-                            })}>
+                            })}
+                        >
                             <span class="flex items-center gap-3">
                                 <Icon
                                     data={icon}
@@ -175,7 +181,10 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
                                 </p>
 
                                 <div class="flex gap-2">
-                                    <Button on_click={props.on_confirm_delete.clone()} class="rounded-lg border border-red-500 px-3 py-2">
+                                    <Button
+                                        on_click={props.on_confirm_delete.clone()}
+                                        class="rounded-lg border border-red-500 px-3 py-2"
+                                    >
                                         <span class="inline-flex items-center gap-2">
                                             <Icon
                                                 data={IconData::LUCIDE_X}
@@ -186,7 +195,10 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
                                         </span>
                                     </Button>
 
-                                    <Button on_click={props.on_cancel_delete.clone()} variant={ButtonVariant::PaddedCompactOutline}>
+                                    <Button
+                                        on_click={props.on_cancel_delete.clone()}
+                                        variant={ButtonVariant::PaddedCompactOutline}
+                                    >
                                         {"Cancel"}
                                     </Button>
                                 </div>
@@ -195,7 +207,11 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
                     } else {
                         html! {
                             <div class="flex gap-2">
-                                <Button on_click={load} class="rounded-lg bg-brand-action px-4 py-2 font-semibold text-white" data={DataAttributes::default().with("data-practice-profile-load", "")}>
+                                <Button
+                                    on_click={load}
+                                    class="rounded-lg bg-brand-action px-4 py-2 font-semibold text-white"
+                                    data={DataAttributes::default().with("data-practice-profile-load", "")}
+                                >
                                     <span class="inline-flex items-center gap-2">
                                         <Icon
                                             data={IconData::LUCIDE_ARROW_RIGHT}
@@ -206,9 +222,17 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
                                     </span>
                                 </Button>
 
-                                <Button on_click={remove} variant={ButtonVariant::Outline} data={DataAttributes::default().with("data-practice-profile-remove", "")}>
+                                <Button
+                                    on_click={remove}
+                                    variant={ButtonVariant::Outline}
+                                    data={DataAttributes::default().with("data-practice-profile-remove", "")}
+                                >
                                     <span class="inline-flex items-center gap-2">
-                                        <Icon data={IconData::LUCIDE_X} width="16px" height="16px" />
+                                        <Icon
+                                            data={IconData::LUCIDE_X}
+                                            width="16px"
+                                            height="16px"
+                                        />
                                         {"Remove"}
                                     </span>
                                 </Button>
@@ -222,7 +246,11 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
                             class="rounded-xl border border-line bg-surface p-4 space-y-2"
                         >
                             <p class="flex items-center gap-2 font-semibold">
-                                <Icon data={IconData::LUCIDE_BOOKMARK} width="18px" height="18px" />
+                                <Icon
+                                    data={IconData::LUCIDE_BOOKMARK}
+                                    width="18px"
+                                    height="18px"
+                                />
                                 {name}
                             </p>
 
@@ -246,7 +274,10 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
         },
 
         Err(error) => html! {
-            <p role="alert" class="text-sm text-danger">
+            <p
+                role="alert"
+                class="text-sm text-danger"
+            >
                 {format!("Could not read Practice profiles: {error}")}
             </p>
         },

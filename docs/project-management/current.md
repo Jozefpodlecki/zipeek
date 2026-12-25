@@ -1,5 +1,21 @@
 # Current state
 
+R937 WIP: Yew formatting batch 10; 472 Rust files processed across ten batches. Formatting-only, conservative line-leading tags; inline/ambiguous syntax and compilation remain outstanding. See root handoff and engineering/yew-format-batches.md.
+
+R936 WIP: Yew formatting batch 09; 250 Rust files processed across nine batches. Formatting-only, conservative line-leading tags; inline/ambiguous syntax and compilation remain outstanding. See root handoff and engineering/yew-format-batches.md.
+
+R935 WIP: Yew formatting batch 08; 220 Rust files processed across eight batches. Formatting-only, conservative line-leading tags; inline/ambiguous syntax and compilation remain outstanding. See root handoff and engineering/yew-format-batches.md.
+
+R934 WIP: Yew formatting batch 07; 190 Rust files processed across seven batches. Formatting-only, conservative line-leading tags; inline/ambiguous syntax and compilation remain outstanding. See root handoff and engineering/yew-format-batches.md.
+
+R927 WIP: semantic API encapsulation rule recorded in agent and Rust standards. R926 clipboard already exposes asynchronous semantic methods with private navigator and clipboard accessor; all 13 consumers use methods, so no runtime changes were needed.
+
+R926 WIP: shared typed browser clipboard capability and plugin-web `use_clipboard` hook replace direct text clipboard access in 13 consumers. Existing feedback, empty-text policy and request guards retained. No new tests or dependencies; build and runtime verification pending.
+
+R925 WIP: random TTS selection moved from server to browser client with profile-specific shuffle bags and explicit speaker requests. Header diagnostics exposes local backend/capabilities and playback source notifications. Session pinning, retry pinning, complete lifecycle telemetry and runtime verification remain pending. No new dependencies or tests.
+
+R923 WIP: Write Hanzi admits Endless in both Rust and dictionary catalogues, using the existing shared scheduler and step-keyed plugin. Dictionary regeneration and runtime verification remain pending; the shared 1,000-step limit is unchanged. No new tests, dependencies or schema changes.
+
 R922 managed-service startup WIP: model coordinator now queues model resolution, retries the cross-process operation lock for up to 30 seconds, and releases access before parallel service launches. Native status exposes model preparation and guards abandoned/superseded starts. Local December 22 logs show successful CUDA speech startup; provider defaults and startup-time fallback are documented separately. Focused checks and remaining packaged runtime acceptance are in the root handoff. No dependency, schema, model, provider-default or personal-data changes; inherited task queue retained.
 
 R921 implementation WIP: approved TODO-07/10 batch adds bounded recovery pages and honest fixed/endless progress, Sentence Bank response fencing, shared adaptive priorities, explicit reinforcement retrieval, candidate assessment ranking and a vocabulary candidate cache. The maintenance JavaScript fixture is formatted and split into named handlers. No personal reset, new presentation persistence, dependency change or DDL change. Acceptance and remaining family/exposure/source/image work are recorded in the root handoff; TODO-06/07/10 remain partial. The inherited queue still has ten indexed tasks plus three unindexed task documents; none were fabricated or removed.

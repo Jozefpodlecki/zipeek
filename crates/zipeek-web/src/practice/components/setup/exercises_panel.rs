@@ -63,7 +63,10 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
     let can_select_all = eligible.iter().any(|id| !flow.draft.has_exercise(id));
     let can_clear = eligible.iter().any(|id| flow.draft.has_exercise(id));
     html! {
-        <div data-practice-step-panel="exercises" class="flex min-h-0 flex-col gap-3 md:h-0 md:flex-1 md:overflow-hidden">
+        <div
+            data-practice-step-panel="exercises"
+            class="flex min-h-0 flex-col gap-3 md:h-0 md:flex-1 md:overflow-hidden"
+        >
             <PracticeExerciseStageTabs
                 selected={flow.navigation.exercise_stage}
                 selected_skill={*active_skill}
@@ -76,7 +79,13 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                 {can_select_all}
                 {can_clear}
             />
-            <div data-practice-exercise-scroll="" tabindex="0" role="region" aria-label="Exercise types and settings" class="min-h-0 pr-2 md:flex-1 md:overflow-y-auto md:overscroll-contain md:[scrollbar-gutter:stable]">
+            <div
+                data-practice-exercise-scroll=""
+                tabindex="0"
+                role="region"
+                aria-label="Exercise types and settings"
+                class="min-h-0 pr-2 md:flex-1 md:overflow-y-auto md:overscroll-contain md:[scrollbar-gutter:stable]"
+            >
                 if flow.navigation.exercise_stage == ExerciseStage::Choose {
                     <PracticeBuilder
                         section={ExerciseStage::Choose}

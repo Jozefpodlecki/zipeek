@@ -65,12 +65,18 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
     };
     let detail = use_history_detail(selected_entry, props.revision, props.refresh);
     html! {
-        <section class={CARD} data-stats-history="">
+        <section
+            class={CARD}
+            data-stats-history=""
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class={Typography::Heading.class()}>
                     {"Learning history"}
                 </h2>
-                <div class="flex gap-1" aria-label="History presentation">
+                <div
+                    class="flex gap-1"
+                    aria-label="History presentation"
+                >
                     {for [(HistoryView::Timeline, "Timeline", IconData::LUCIDE_LIST), (HistoryView::Table, "Table", IconData::LUCIDE_TABLE)].map(|(view, label, icon)| {
                         let selected = props.view == view;
                         let on_view = props.on_view.clone();
@@ -102,12 +108,18 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                         />
                     },
                     CalendarLoadState::Loading => html! {
-                        <p class="min-h-24 py-3 text-xs text-muted" role="status">
+                        <p
+                            class="min-h-24 py-3 text-xs text-muted"
+                            role="status"
+                        >
                             {"Loading activity calendar…"}
                         </p>
                     },
                     CalendarLoadState::Failed(error) => html! {
-                        <p class="py-3 text-xs text-muted" role="alert">
+                        <p
+                            class="py-3 text-xs text-muted"
+                            role="alert"
+                        >
                             {format!("Calendar unavailable: {error}")}
                         </p>
                     },
@@ -122,21 +134,37 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                     {"No recorded activities match these filters."}
                 </p>
             } else if props.view == HistoryView::Timeline {
-                <div class="mt-4 divide-y divide-line" data-stats-history-view="timeline">
+                <div
+                    class="mt-4 divide-y divide-line"
+                    data-stats-history-view="timeline"
+                >
                     {for entries.iter().enumerate().map(|(index, entry)| {
                         let open = !props.busy && selected == Some(entry.id.as_str());
                         let show_date = index == 0 || entries[index - 1].local_day != entry.local_day;
                         let onclick = inspect_callback(&on_inspect, entry);
                         html! {
-                            <article key={entry.id.clone()} class="py-3" data-stats-session-id={entry.id.clone()}>
+                            <article
+                                key={entry.id.clone()}
+                                class="py-3"
+                                data-stats-session-id={entry.id.clone()}
+                            >
                                 if show_date {
                                     <p class="mb-3 text-xs font-semibold text-muted">
                                         {&entry.local_day}
                                     </p>
                                 }
-                                <Button on_click={onclick} disabled={props.busy} expanded={open.to_string()} class="flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-accent">
+                                <Button
+                                    on_click={onclick}
+                                    disabled={props.busy}
+                                    expanded={open.to_string()}
+                                    class="flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-accent"
+                                >
                                     <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-ink">
-                                        <Icon data={activity_icon(entry)} width="20px" height="20px" />
+                                        <Icon
+                                            data={activity_icon(entry)}
+                                            width="20px"
+                                            height="20px"
+                                        />
                                     </span>
                                     <span class="min-w-0 flex-1">
                                         <span class="block font-medium text-sm">
@@ -168,23 +196,38 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                     })}
                 </div>
             } else {
-                <div class="mt-4 overflow-x-auto" data-stats-history-view="table">
+                <div
+                    class="mt-4 overflow-x-auto"
+                    data-stats-history-view="table"
+                >
                     <DataTable class="w-full min-w-[34rem] text-left text-sm">
                         <caption class="sr-only">
                             {"Recorded learning events"}
                         </caption>
                         <thead class="text-xs text-muted">
                             <tr>
-                                <th scope="col" class="pb-2 pr-3">
+                                <th
+                                    scope="col"
+                                    class="pb-2 pr-3"
+                                >
                                     {"Date and time"}
                                 </th>
-                                <th scope="col" class="pb-2 pr-3">
+                                <th
+                                    scope="col"
+                                    class="pb-2 pr-3"
+                                >
                                     {"Activity"}
                                 </th>
-                                <th scope="col" class="pb-2 pr-3">
+                                <th
+                                    scope="col"
+                                    class="pb-2 pr-3"
+                                >
                                     {"Source"}
                                 </th>
-                                <th scope="col" class="pb-2 text-right">
+                                <th
+                                    scope="col"
+                                    class="pb-2 text-right"
+                                >
                                     <span class="sr-only">
                                         {"Inspect"}
                                     </span>
@@ -195,14 +238,25 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                             let open = !props.busy && selected == Some(entry.id.as_str());
                             let onclick = inspect_callback(&on_inspect, entry);
                             html! {
-                                <tbody key={entry.id.clone()} data-stats-session-id={entry.id.clone()} class="border-t border-line">
+                                <tbody
+                                    key={entry.id.clone()}
+                                    data-stats-session-id={entry.id.clone()}
+                                    class="border-t border-line"
+                                >
                                     <tr>
                                         <td class="py-3 pr-3 text-xs text-muted">
                                             {timestamp(entry)}
                                         </td>
-                                        <th scope="row" class="py-3 pr-3 font-medium">
+                                        <th
+                                            scope="row"
+                                            class="py-3 pr-3 font-medium"
+                                        >
                                             <span class="inline-flex items-center gap-2">
-                                                <Icon data={activity_icon(entry)} width="17px" height="17px" />
+                                                <Icon
+                                                    data={activity_icon(entry)}
+                                                    width="17px"
+                                                    height="17px"
+                                                />
                                                 {entry_title(entry)}
                                             </span>
                                             <span class="mt-1 block font-normal text-xs text-muted">
@@ -229,7 +283,11 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                                     if open {
                                         <tr>
                                             <td colspan="4">
-                                                <HistoryDetails key={entry.id.clone()} entry={entry.clone()} detail={detail.clone()} />
+                                                <HistoryDetails
+                                                    key={entry.id.clone()}
+                                                    entry={entry.clone()}
+                                                    detail={detail.clone()}
+                                                />
                                             </td>
                                         </tr>
                                     }

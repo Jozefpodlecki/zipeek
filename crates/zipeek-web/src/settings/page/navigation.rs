@@ -118,8 +118,12 @@ pub fn settings_navigation(props: &SettingsNavigationProps) -> Html {
             data-settings-tabs=""
             class="flex min-w-0 flex-col gap-1 rounded-2xl border border-line bg-surface p-3"
         >
-            <h1 data-settings-overview-heading="" ref={props.heading_ref.clone()} tabindex="-1"
-                class={classes!(Typography::Subheading.class(), "px-3", "pb-2", "pt-1")}>
+            <h1
+                data-settings-overview-heading=""
+                ref={props.heading_ref.clone()}
+                tabindex="-1"
+                class={classes!(Typography::Subheading.class(), "px-3", "pb-2", "pt-1")}
+            >
                 {"Settings"}
             </h1>
             {for SettingsSection::ALL.into_iter().filter(|section| section.available_on(props.runtime)).map(|section| {
@@ -148,7 +152,11 @@ pub fn settings_navigation(props: &SettingsNavigationProps) -> Html {
                             class="shrink-0"
                         />
                         <span class="min-w-0 flex-1 break-words">{section.label()}</span>
-                        <span data-settings-nav-chevron="" aria-hidden="true" class="shrink-0">
+                        <span
+                            data-settings-nav-chevron=""
+                            aria-hidden="true"
+                            class="shrink-0"
+                        >
                             <Icon
                                 data={IconData::LUCIDE_CHEVRON_RIGHT}
                                 width="16px"

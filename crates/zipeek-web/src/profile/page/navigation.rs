@@ -14,7 +14,11 @@ impl NavigationItem {
         NavigationOption {
             content: Some(html! {
                 <>
-                    <Icon data={self.icon} width="16px" height="16px" />
+                    <Icon
+                        data={self.icon}
+                        width="16px"
+                        height="16px"
+                    />
                     {self.label}
                 </>
             }),

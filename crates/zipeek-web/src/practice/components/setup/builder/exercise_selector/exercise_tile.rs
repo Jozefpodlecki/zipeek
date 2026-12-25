@@ -118,7 +118,10 @@ pub fn exercise_tile(props: &ExerciseTileProps) -> Html {
                 {props.description}
             </span>
             if !props.services.is_empty() {
-                <span class="flex flex-wrap gap-1.5" data-exercise-service-labels="">
+                <span
+                    class="flex flex-wrap gap-1.5"
+                    data-exercise-service-labels=""
+                >
                     {for props.services.iter().map(|service| {
                         let (label, marker) = match service {
                             ExternalService::AiText => ("AI", "ai"),

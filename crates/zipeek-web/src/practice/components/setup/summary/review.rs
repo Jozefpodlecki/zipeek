@@ -46,7 +46,10 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
     };
     html! {
         <div class="grid gap-3 md:grid-cols-2">
-            <section class="min-w-0 rounded-xl border border-line bg-raised p-3 sm:p-4" data-practice-summary-configuration="">
+            <section
+                class="min-w-0 rounded-xl border border-line bg-raised p-3 sm:p-4"
+                data-practice-summary-configuration=""
+            >
 
                 <div class="mb-3 flex items-center gap-2">
                     <h3 class="flex items-center gap-2 font-semibold">
@@ -69,7 +72,11 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                         let reversed = is_matching && props.draft.matching_column_order == MatchingColumnOrder::Reversed;
                         html! {
                             <li key={id.clone()}>
-                                <Button on_click={props.on_edit_exercises.clone()} label={format!("Edit {} settings", exercise_label(&id))} class="group flex w-full items-center gap-3 rounded-lg border border-line/60 bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-action/60 hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                                <Button
+                                    on_click={props.on_edit_exercises.clone()}
+                                    label={format!("Edit {} settings", exercise_label(&id))}
+                                    class="group flex w-full items-center gap-3 rounded-lg border border-line/60 bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-action/60 hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                >
                                     <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-ink">
                                         <Icon
                                             data={exercise_icon(&id)}
@@ -119,7 +126,10 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                                             }
                                         </span>
                                     </span>
-                                    <span class="shrink-0 text-muted transition-colors group-hover:text-brand-action" aria-hidden="true">
+                                    <span
+                                        class="shrink-0 text-muted transition-colors group-hover:text-brand-action"
+                                        aria-hidden="true"
+                                    >
                                         <Icon
                                             data={IconData::LUCIDE_CHEVRON_RIGHT}
                                             width="18px"
@@ -132,7 +142,10 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                     })}
                 </ul>
             </section>
-            <section class="min-w-0 rounded-xl border border-line bg-raised p-3 sm:p-4" data-practice-vocabulary-validation="on-launch">
+            <section
+                class="min-w-0 rounded-xl border border-line bg-raised p-3 sm:p-4"
+                data-practice-vocabulary-validation="on-launch"
+            >
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="flex items-center gap-2 font-semibold">
                         <Icon
@@ -143,11 +156,17 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                         {"Learning material"}
                     </h3>
                     if props.draft.requires_vocabulary() || (props.draft.has_exercise("sentence-builder") && props.draft.material.builder_sentences.saved().is_some()) {
-                        <MaterialPreview resolution={props.resolution.clone()} show_failures={false} />
+                        <MaterialPreview
+                            resolution={props.resolution.clone()}
+                            show_failures={false}
+                        />
                     }
                 </div>
                 if props.draft.accepts_saved_sentences() {
-                    <p class="mt-2 text-sm font-medium text-ink" data-practice-summary-sentence-source="">
+                    <p
+                        class="mt-2 text-sm font-medium text-ink"
+                        data-practice-summary-sentence-source=""
+                    >
                         {match &props.draft.material.sentences {
                             SentenceSource::GeneratedFromVocabulary => "AI-generated sentences from vocabulary".to_owned(),
                             SentenceSource::AllSaved => "All saved sentences".to_owned(),
@@ -157,7 +176,10 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                     </p>
                 }
                 if props.draft.has_exercise("sentence-builder") {
-                    <p class="mt-2 text-sm font-medium text-ink" data-practice-summary-builder-source="">
+                    <p
+                        class="mt-2 text-sm font-medium text-ink"
+                        data-practice-summary-builder-source=""
+                    >
                         {match &props.draft.material.builder_sentences {
                             BuilderSentenceSource::GeneratedFromVocabulary => "Sentence Builder: generated from vocabulary".to_owned(),
                             BuilderSentenceSource::BuiltIn => "Sentence Builder: built-in sentences".to_owned(),
@@ -174,7 +196,10 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                 </p>
                 {match &props.draft.material.vocabulary {
                     VocabularySource::Dictionary(filters) => html! {
-                        <div class="mt-2 flex flex-wrap gap-1.5" aria-label="Vocabulary filters">
+                        <div
+                            class="mt-2 flex flex-wrap gap-1.5"
+                            aria-label="Vocabulary filters"
+                        >
                             {for filters.categories.iter().map(|category| html! {
                                 <span
                                     key={category.clone()}
@@ -184,7 +209,10 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                                 </span>
                             })}
                             {for filters.hsk.iter().map(|band| html! {
-                                <span key={format!("{}-{}", band.system, band.level)} class="rounded-full border border-line bg-surface px-2 py-1 text-xs text-ink">
+                                <span
+                                    key={format!("{}-{}", band.system, band.level)}
+                                    class="rounded-full border border-line bg-surface px-2 py-1 text-xs text-ink"
+                                >
                                     {format!("HSK {} · {}", band.system, band.level)}
                                 </span>
                             })}
@@ -268,7 +296,10 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                     </p>
                 }
                 if material.as_ref().is_some_and(MaterialPlan::has_authored_content) {
-                    <p class="mt-2 text-sm text-muted" data-practice-authored-note="">
+                    <p
+                        class="mt-2 text-sm text-muted"
+                        data-practice-authored-note=""
+                    >
                         {"Built-in authored examples (no vocabulary filters or AI generation)."}
                     </p>
                 }

@@ -38,11 +38,25 @@ fn provider_card(
         }
     );
     html! {
-        <Segment selected={selected} on_select={onclick} class={style} data={DataAttributes::default().with("data-speech-preference", kind).with("data-speech-provider", key)}>
-            <Icon data={icon} width="18px" height="18px" />
+        <Segment
+            selected={selected}
+            on_select={onclick}
+            class={style}
+            data={DataAttributes::default().with("data-speech-preference", kind).with("data-speech-provider", key)}
+        >
+            <Icon
+                data={icon}
+                width="18px"
+                height="18px"
+            />
             {label}
             if selected {
-                <Icon data={IconData::LUCIDE_CHECK} width="14px" height="14px" class="text-accent" />
+                <Icon
+                    data={IconData::LUCIDE_CHECK}
+                    width="14px"
+                    height="14px"
+                    class="text-accent"
+                />
             }
         </Segment>
     }
@@ -83,7 +97,10 @@ pub fn speech_provider() -> Html {
     };
     html! {
         <div class="space-y-4">
-            <fieldset class="space-y-2" aria-label="Pronunciation">
+            <fieldset
+                class="space-y-2"
+                aria-label="Pronunciation"
+            >
                 <legend class="font-semibold">{"Pronunciation"}</legend>
                 <div class="flex flex-wrap gap-2">
                     {for [
@@ -98,7 +115,10 @@ pub fn speech_provider() -> Html {
                     })}
                 </div>
             </fieldset>
-            <fieldset class="space-y-2" aria-label="Speech recognition">
+            <fieldset
+                class="space-y-2"
+                aria-label="Speech recognition"
+            >
                 <legend class="font-semibold">{"Speech recognition"}</legend>
                 <div class="flex flex-wrap gap-2">
                     {for [
@@ -114,7 +134,11 @@ pub fn speech_provider() -> Html {
             if snapshot.stt_provider == SttProvider::Browser {
                 <p class={Typography::Caption.class()}>{"Browser recognition may use a cloud service."}</p>
             }
-            <DisclosurePanel class="text-xs" summary_class="cursor-theme-pointer text-muted hover:text-ink" summary={html! {{"Provider capabilities"}}}>
+            <DisclosurePanel
+                class="text-xs"
+                summary_class="cursor-theme-pointer text-muted hover:text-ink"
+                summary={html! {{"Provider capabilities"}}}
+            >
                 <p class={Typography::BodyMuted.class()}>{"Automatic prefers available local synthesis, then recorded audio, then browser playback. Explicit preferences retain their priority. Recorded and local pronunciation can supply waveforms; Matching reference audio, recording references and recorded-audio transcription still require local speech."}</p>
             </DisclosurePanel>
             if let Some(error) = &*failure { <p role="alert" class="text-sm">{error}</p> }

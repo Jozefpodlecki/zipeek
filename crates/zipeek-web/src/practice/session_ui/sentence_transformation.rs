@@ -200,8 +200,18 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
     let can_check = item.with_item(|item| state.can_check(item));
 
     html! {
-        <div class="w-full" data-practice-sentence-transformation="" data-item-id="generated-transformation" data-transformation-pattern={item.target_structure.clone()} data-transformation-method={if use_tiles {"tiles"} else {"typing"}} data-transformation-status={if checked {if correct {"correct"} else {"incorrect"}} else {"editing"}}>
-            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-transformation")} instruction="Rewrite using the requested grammar pattern">
+        <div
+            class="w-full"
+            data-practice-sentence-transformation=""
+            data-item-id="generated-transformation"
+            data-transformation-pattern={item.target_structure.clone()}
+            data-transformation-method={if use_tiles {"tiles"} else {"typing"}}
+            data-transformation-status={if checked {if correct {"correct"} else {"incorrect"}} else {"editing"}}
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("sentence-transformation")}
+                instruction="Rewrite using the requested grammar pattern"
+            >
             <SentencePrompt source={item.original.clone()} source_is_chinese=true pinyin={if props.show_pinyin { item.original_pinyin.clone() } else { String::new() }} />
             <div class="space-y-2 rounded-xl border border-line bg-raised/50 p-3 text-center">
                 <p class={Typography::Caption.class()}>{"Target construction"}</p>
@@ -209,11 +219,28 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
                 <p class="text-sm">{&item.instruction}</p>
             </div>
             {if mode == AnswerMode::Both { html! {
-                <div role="group" aria-label="Answer method" data-transformation-method-switch="" class={FlowStyle::WrappingRow.class()}>
-                    <Button on_click={use_tiles_mode} disabled={checked} pressed={use_tiles.to_string()} class={classes!("rounded-lg", "px-4", "py-2", if use_tiles {"bg-brand-action text-white"} else {"border border-line bg-raised"})} data={DataAttributes::default().with("data-transformation-select-method", "tiles")}>
+                <div
+                    role="group"
+                    aria-label="Answer method"
+                    data-transformation-method-switch=""
+                    class={FlowStyle::WrappingRow.class()}
+                >
+                    <Button
+                        on_click={use_tiles_mode}
+                        disabled={checked}
+                        pressed={use_tiles.to_string()}
+                        class={classes!("rounded-lg", "px-4", "py-2", if use_tiles {"bg-brand-action text-white"} else {"border border-line bg-raised"})}
+                        data={DataAttributes::default().with("data-transformation-select-method", "tiles")}
+                    >
                         {"Word tiles"}
                     </Button>
-                    <Button on_click={use_typing_mode} disabled={checked} pressed={(!use_tiles).to_string()} class={classes!("rounded-lg", "px-4", "py-2", if !use_tiles {"bg-brand-action text-white"} else {"border border-line bg-raised"})} data={DataAttributes::default().with("data-transformation-select-method", "typing")}>
+                    <Button
+                        on_click={use_typing_mode}
+                        disabled={checked}
+                        pressed={(!use_tiles).to_string()}
+                        class={classes!("rounded-lg", "px-4", "py-2", if !use_tiles {"bg-brand-action text-white"} else {"border border-line bg-raised"})}
+                        data={DataAttributes::default().with("data-transformation-select-method", "typing")}
+                    >
                         {"Type answer"}
                     </Button>
                 </div>
@@ -225,7 +252,10 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
                     presentation={WordBankPresentation::Compact} on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={move_to_end} />
             </> }} else {html! {
                 <div class="space-y-2">
-                    <label for="transformation-typed-answer" class="block text-sm font-semibold">{"Your Chinese sentence"}</label>
+                    <label
+                        for="transformation-typed-answer"
+                        class="block text-sm font-semibold"
+                    >{"Your Chinese sentence"}</label>
                     <TextArea
                         id="transformation-typed-answer"
                         lang="zh-CN"
@@ -240,9 +270,11 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
                     <p class={Typography::Caption.class()}>{"Spaces and final punctuation are optional. Other variations must match a generated accepted answer."}</p>
                 </div>
             }}}
-            <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(checked)}
+            <ExerciseReviewSlot
+                phase={ReviewPhase::from_reviewed(checked)}
                 actions={html! { <SentenceActions kind={SentenceActionKind::Transformation} undo={use_tiles.then_some(undo)} reset={use_tiles.then_some(clear)} check={Some(check)}
-                    has_selection={!selected.is_empty()} can_check={can_check} /> }}>
+                    has_selection={!selected.is_empty()} can_check={can_check} /> }}
+            >
                 if checked {
                     <ExerciseReview reserved=true theme_neutral=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session} kind={ContinueExerciseKind::SentenceTransformation}>
                         <span data-transformation-feedback={if correct {"correct"} else {"incorrect"}} />

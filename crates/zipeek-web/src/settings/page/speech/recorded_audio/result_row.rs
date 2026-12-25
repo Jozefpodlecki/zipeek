@@ -28,7 +28,10 @@ pub fn recording_row(props: &RecordingRowProps) -> Html {
     let busy = controller.busy();
     let asset = &props.asset;
     html! {
-        <article data-recording-result="" class="space-y-2 rounded-xl border border-line bg-surface p-3">
+        <article
+            data-recording-result=""
+            class="space-y-2 rounded-xl border border-line bg-surface p-3"
+        >
             <div class={FlowStyle::ActionRow.class()}>
                 {recording_heading(asset, props.gloss.as_deref())}
                 {recording_actions(asset, &controller)}
@@ -58,7 +61,10 @@ fn recording_heading(asset: &RecordingAsset, gloss: Option<&str>) -> Html {
                             {if asset.is_syllable() { RecordingAsset::display_reading(asset.key()) } else { asset.key().to_owned() }}
                         </span>
                         if !asset.is_syllable() && !asset.readings().is_empty() {
-                            <span lang="zh-Latn-pinyin" class="text-sm text-muted">
+                            <span
+                                lang="zh-Latn-pinyin"
+                                class="text-sm text-muted"
+                            >
                                 {asset.readings().iter().map(|reading| RecordingAsset::display_reading(reading)).collect::<Vec<_>>().join(" · ")}
                             </span>
                         }
@@ -234,7 +240,10 @@ fn recording_details(asset: &RecordingAsset, controller: &RecordingController) -
                 if controller.decoding() { <LoadingState label="Decoding recording metadata" inline={true} size={SpinnerSize::Compact} /> }
                 if let MetadataState::Loaded(Err(error)) = controller.metadata() {
                     <div class="flex items-center gap-2">
-                        <p role="alert" class="flex-1 text-xs text-danger">
+                        <p
+                            role="alert"
+                            class="flex-1 text-xs text-danger"
+                        >
                             {error}
                         </p>
                         <IconButton

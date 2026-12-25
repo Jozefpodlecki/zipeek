@@ -37,10 +37,20 @@ pub fn speaking_round(props: &SpeakingRoundProps) -> Html {
     use_auto_continue(*matched, complete.clone());
     let exercise = props.exercise.as_ref();
     html! {
-        <section data-component="speaking-page" class="mx-auto w-full max-w-lg space-y-6 text-center">
-            <div data-component="speaking-target" data-exercise-definition="speaking"
-                data-exercise-instance={exercise.word.id.to_string()} class="space-y-1">
-                <p class={classes!("font-semibold", typography.prompt())} lang="zh-Hans">{&exercise.word.simplified}</p>
+        <section
+            data-component="speaking-page"
+            class="mx-auto w-full max-w-lg space-y-6 text-center"
+        >
+            <div
+                data-component="speaking-target"
+                data-exercise-definition="speaking"
+                data-exercise-instance={exercise.word.id.to_string()}
+                class="space-y-1"
+            >
+                <p
+                    class={classes!("font-semibold", typography.prompt())}
+                    lang="zh-Hans"
+                >{&exercise.word.simplified}</p>
                 if exercise.options.speaking_pinyin {
                     <p class="text-muted">{&exercise.word.pinyin}</p>
                 }
@@ -50,8 +60,12 @@ pub fn speaking_round(props: &SpeakingRoundProps) -> Html {
                     }
                 }
             </div>
-            <SpeakingRecorder target={Some(exercise.target.clone())} reference={Some(exercise.reference.clone())}
-                on_continue={Some(complete)} {on_match} />
+            <SpeakingRecorder
+                target={Some(exercise.target.clone())}
+                reference={Some(exercise.reference.clone())}
+                on_continue={Some(complete)}
+                {on_match}
+            />
         </section>
     }
 }

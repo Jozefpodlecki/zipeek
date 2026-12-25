@@ -345,7 +345,11 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                 >
                     <div class="flex items-center gap-3">
                         <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-ink">
-                            <Icon data={IconData::LUCIDE_GAMEPAD_2} width="20px" height="20px" />
+                            <Icon
+                                data={IconData::LUCIDE_GAMEPAD_2}
+                                width="20px"
+                                height="20px"
+                            />
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between gap-2">
@@ -388,16 +392,34 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                             />
                         }
                     </div>
-                    <LinearProgress key={state.run_id().to_string()} class="mt-3 h-2 overflow-hidden rounded-full bg-raised" label="Simulation progress" maximum="100" value={state.progress.to_string()}>
-                        <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-linear motion-reduce:transition-none" fraction={state.progress as f64 / 100.0} />
+                    <LinearProgress
+                        key={state.run_id().to_string()}
+                        class="mt-3 h-2 overflow-hidden rounded-full bg-raised"
+                        label="Simulation progress"
+                        maximum="100"
+                        value={state.progress.to_string()}
+                    >
+                        <ScaledProgressFill
+                            class="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-linear motion-reduce:transition-none"
+                            fraction={state.progress as f64 / 100.0}
+                        />
                     </LinearProgress>
                 </aside>
             }
             if *report_open {
                 if let Some(configuration) = state.configuration {
-                    <Drawer width={DrawerWidth::Wide} title="Execution report" on_close={close_report} scroll={DrawerScroll::Content}
-                        title_suffix={report_state_icon(&state)} header_actions={report_stop_action(&state, onstop.clone())}>
-                        <ExecutionReport task={(*state).clone()} {configuration} />
+                    <Drawer
+                        width={DrawerWidth::Wide}
+                        title="Execution report"
+                        on_close={close_report}
+                        scroll={DrawerScroll::Content}
+                        title_suffix={report_state_icon(&state)}
+                        header_actions={report_stop_action(&state, onstop.clone())}
+                    >
+                        <ExecutionReport
+                            task={(*state).clone()}
+                            {configuration}
+                        />
                     </Drawer>
                 }
             }

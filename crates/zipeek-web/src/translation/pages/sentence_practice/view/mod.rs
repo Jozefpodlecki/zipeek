@@ -38,7 +38,11 @@ pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
                 </div>
             },
             Stage::Ready => html! {
-                <Button class="min-h-12 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white" on_click={actions.generate.clone()} data={DataAttributes::default().with("data-translation-start", "")}>
+                <Button
+                    class="min-h-12 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white"
+                    on_click={actions.generate.clone()}
+                    data={DataAttributes::default().with("data-translation-start", "")}
+                >
                     {"Generate sentence"}
                 </Button>
             },
@@ -72,7 +76,12 @@ pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
                 };
                 let sentence_answer_action = match &state.session.stage {
                     Stage::Answering(_) => html! {
-                        <Button disabled={!is_complete(&state.session.selected_tiles, sentence.word_bank.len())} class="min-h-12 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white disabled:opacity-50" on_click={actions.evaluate.clone()} data={DataAttributes::default().with("data-translation-submit", "")}>
+                        <Button
+                            disabled={!is_complete(&state.session.selected_tiles, sentence.word_bank.len())}
+                            class="min-h-12 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white disabled:opacity-50"
+                            on_click={actions.evaluate.clone()}
+                            data={DataAttributes::default().with("data-translation-submit", "")}
+                        >
                             {"Check translation"}
                         </Button>
                     },
@@ -135,7 +144,10 @@ pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
                     <p>
                         {message}
                     </p>
-                    <Button class="min-h-11 rounded-lg border border-line px-4" on_click={actions.reset.clone()}>
+                    <Button
+                        class="min-h-11 rounded-lg border border-line px-4"
+                        on_click={actions.reset.clone()}
+                    >
                         {"Retry"}
                     </Button>
                 </div>

@@ -25,7 +25,11 @@ pub fn sentence_builder(props: &SentenceBuilderProps) -> Html {
         };
     }
     html! {
-        <exercise::SentenceBuilderExercise prompt={props.challenge.clone()}
-            options={props.options} on_completed={props.on_completed.clone()} on_assessed={props.on_assessed.clone()} />
+        <exercise::SentenceBuilderExercise
+            prompt={props.challenge.clone()}
+            options={props.options}
+            on_completed={props.on_completed.clone()}
+            on_assessed={props.on_assessed.clone()}
+        />
     }
 }

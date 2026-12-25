@@ -71,8 +71,14 @@ pub fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
             aria-busy={busy.to_string()}
         >
             if props.state == TransitionState::Preparing && !props.step_id.is_empty() {
-                <div role="status" class="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2">
-                    <span class="loading-spinner" aria-hidden="true" />
+                <div
+                    role="status"
+                    class="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2"
+                >
+                    <span
+                        class="loading-spinner"
+                        aria-hidden="true"
+                    />
                     <span class="sr-only">{"Preparing next exercise"}</span>
                 </div>
             }

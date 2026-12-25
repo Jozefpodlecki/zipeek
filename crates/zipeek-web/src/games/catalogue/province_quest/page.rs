@@ -211,7 +211,10 @@ pub fn province_quest_page() -> Html {
         None
     };
     html! {
-        <main class={if playing && !matches!(&game.phase, Phase::Complete(_)) { "relative h-full min-h-0 w-full overflow-hidden" } else { "mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col gap-2 overflow-y-auto p-3" }} data-province-quest="">
+        <main
+            class={if playing && !matches!(&game.phase, Phase::Complete(_)) { "relative h-full min-h-0 w-full overflow-hidden" } else { "mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col gap-2 overflow-y-auto p-3" }}
+            data-province-quest=""
+        >
             {recording}
             if !playing {
                 <ProvinceSetup
@@ -225,7 +228,10 @@ pub fn province_quest_page() -> Html {
                     {loading}
                 />
             } else if let Phase::Complete(reason) = &game.phase {
-                <section class="m-auto w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6" data-province-results="">
+                <section
+                    class="m-auto w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6"
+                    data-province-results=""
+                >
                     <h1 class="text-xl font-bold text-center">{"China Map Challenge complete"}</h1>
                     <p class="text-center text-sm text-muted">{match reason {
                         Termination::RoundLimit => "All locations answered",
@@ -233,10 +239,24 @@ pub fn province_quest_page() -> Html {
                         Termination::Manual => "Finished manually",
                         Termination::DeckUnavailable => "Unable to continue",
                     }}</p>
-                    <div class="flex justify-center gap-6" data-province-result-metrics="" data-answered={game.round.to_string()} data-mistakes={game.mistakes.to_string()}>
-                        <span class="flex items-center gap-2" title="Locations answered"><Icon data={IconData::LUCIDE_TARGET} width="22px" height="22px" />{game.round}</span>
-                        <span class="flex items-center gap-2" title="Mistakes"><Icon data={IconData::LUCIDE_X} width="22px" height="22px" class="text-danger" />{game.mistakes}</span>
-                        <span class="flex items-center gap-2" title="Assisted answers"><Icon data={IconData::LUCIDE_EYE} width="22px" height="22px" />{game.assisted_answers}</span>
+                    <div
+                        class="flex justify-center gap-6"
+                        data-province-result-metrics=""
+                        data-answered={game.round.to_string()}
+                        data-mistakes={game.mistakes.to_string()}
+                    >
+                        <span
+                            class="flex items-center gap-2"
+                            title="Locations answered"
+                        ><Icon data={IconData::LUCIDE_TARGET} width="22px" height="22px" />{game.round}</span>
+                        <span
+                            class="flex items-center gap-2"
+                            title="Mistakes"
+                        ><Icon data={IconData::LUCIDE_X} width="22px" height="22px" class="text-danger" />{game.mistakes}</span>
+                        <span
+                            class="flex items-center gap-2"
+                            title="Assisted answers"
+                        ><Icon data={IconData::LUCIDE_EYE} width="22px" height="22px" />{game.assisted_answers}</span>
                     </div>
                     if let Some(error) = &state.continuation_error { <p role="alert" class="text-sm text-danger">{error.to_string()}</p> }
                     <div class="flex justify-center gap-2">
@@ -253,13 +273,23 @@ pub fn province_quest_page() -> Html {
                     </div>
                 </section>
             } else if let (Some(dataset),Some(region),Some(question)) = (map,current_region,question) {
-                <section class="relative isolate h-full w-full overflow-hidden" data-province-gameplay="">
+                <section
+                    class="relative isolate h-full w-full overflow-hidden"
+                    data-province-gameplay=""
+                >
                     <header class="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-2 sm:p-4">
                         <div class="pointer-events-auto flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-2">
-                            <span class="flex items-center gap-1" title="Current location" data-province-round={(game.round + 1).to_string()}><Icon data={IconData::LUCIDE_TARGET} width="19px" height="19px" />{game.round + 1}{" / "}
+                            <span
+                                class="flex items-center gap-1"
+                                title="Current location"
+                                data-province-round={(game.round + 1).to_string()}
+                            ><Icon data={IconData::LUCIDE_TARGET} width="19px" height="19px" />{game.round + 1}{" / "}
                                 if let Some(limit) = game.config.rounds.count() { {limit} } else { <Icon data={IconData::LUCIDE_INFINITY} width="17px" height="17px" /> }
                             </span>
-                            <span class="flex items-center gap-1" title="Mistakes / allowance"><Icon data={IconData::LUCIDE_X} width="19px" height="19px" class="text-danger" />{game.mistakes}{" / "}
+                            <span
+                                class="flex items-center gap-1"
+                                title="Mistakes / allowance"
+                            ><Icon data={IconData::LUCIDE_X} width="19px" height="19px" class="text-danger" />{game.mistakes}{" / "}
                                 if let Some(limit) = game.config.mistakes.count() { {limit} } else { <Icon data={IconData::LUCIDE_INFINITY} width="17px" height="17px" /> }
                             </span>
                         </div>
@@ -307,7 +337,11 @@ pub fn province_quest_page() -> Html {
                         on_select={if game.config.difficulty == Difficulty::Hard && !choice_round && !is_review && state.active_province.is_none() { on_pick_parent } else { on_answer }}
                         disabled={is_review || choice_round}
                     />
-                    <aside class="absolute bottom-3 left-16 right-3 z-10 max-h-[55%] overflow-y-auto rounded-xl border border-line bg-surface p-2 shadow-lg sm:left-auto sm:w-80 sm:p-3" aria-label="Question" data-province-question-panel="">
+                    <aside
+                        class="absolute bottom-3 left-16 right-3 z-10 max-h-[55%] overflow-y-auto rounded-xl border border-line bg-surface p-2 shadow-lg sm:left-auto sm:w-80 sm:p-3"
+                        aria-label="Question"
+                        data-province-question-panel=""
+                    >
                     <ProvincePrompt
                         region={region.clone()}
                         kind={question.kind}
@@ -319,10 +353,14 @@ pub fn province_quest_page() -> Html {
                     />
                     if game.config.difficulty == Difficulty::Hard && !choice_round && !is_review {
                         <label class="block text-sm"><span class="sr-only">{"Zoom to province"}</span>
-                            <SelectField style={FieldStyle::RaisedPadded} label="Zoom to province" on_change={on_parent}
+                            <SelectField
+                                style={FieldStyle::RaisedPadded}
+                                label="Zoom to province"
+                                on_change={on_parent}
                                 value={state.active_province.clone().unwrap_or_default()}
                                 options={once(SelectOption::new("", "Choose province"))
-                                    .chain(eligible_parent_regions(dataset).into_iter().map(|parent| SelectOption::new(&parent.id, &parent.hanzi))).collect::<Vec<_>>()} />
+                                    .chain(eligible_parent_regions(dataset).into_iter().map(|parent| SelectOption::new(&parent.id, &parent.hanzi))).collect::<Vec<_>>()}
+                            />
                         </label>
                     }
                     if choice_round {
@@ -338,7 +376,11 @@ pub fn province_quest_page() -> Html {
                         />
                     }
                     if let Phase::Reviewing {correct,..} = &game.phase {
-                        <ProvinceReview correct={*correct} region={region.clone()} on_continue={on_continue}/>
+                        <ProvinceReview
+                            correct={*correct}
+                            region={region.clone()}
+                            on_continue={on_continue}
+                        />
                     }
                     </aside>
                 </section>

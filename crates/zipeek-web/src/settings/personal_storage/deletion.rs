@@ -127,7 +127,10 @@ pub fn deletion_panel(props: &DeletionPanelProps) -> Html {
                         <label
                             class="flex items-center gap-2 text-sm"
                         >
-                            <Checkbox state={CheckState::from(checked)} on_change={on_toggle_category} />{*label}
+                            <Checkbox
+                                state={CheckState::from(checked)}
+                                on_change={on_toggle_category}
+                            />{*label}
                             </label>}
                 })}
                 <label
@@ -144,7 +147,12 @@ pub fn deletion_panel(props: &DeletionPanelProps) -> Html {
                     on_input={on_confirm}
                     data={DataAttributes::default().with("data-personal-delete-confirm", "")}
                 />
-                <Button disabled={*deleting || *confirmation != "DELETE" || selected.is_empty()} class="rounded-lg bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-50" on_click={delete} data={DataAttributes::default().with("data-personal-delete", "")}>
+                <Button
+                    disabled={*deleting || *confirmation != "DELETE" || selected.is_empty()}
+                    class="rounded-lg bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-50"
+                    on_click={delete}
+                    data={DataAttributes::default().with("data-personal-delete", "")}
+                >
                     {"Delete selected learning data"}
                 </Button>
             </div>

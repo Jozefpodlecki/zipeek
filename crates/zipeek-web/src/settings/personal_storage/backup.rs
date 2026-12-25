@@ -28,14 +28,29 @@ struct BackupExportActionsProps {
 #[function_component(BackupExportActions)]
 fn backup_export_actions(props: &BackupExportActionsProps) -> Html {
     html! {
-        <div data-component="backup-export-actions" class={FlowStyle::WrappingRow.class()}>
-            <Button class="rounded-lg bg-brand-action px-4 py-3 font-semibold text-white" on_click={props.on_export.clone()} data={DataAttributes::default().with("data-personal-export", "").with("data-action", "download-personal-backup")}>
+        <div
+            data-component="backup-export-actions"
+            class={FlowStyle::WrappingRow.class()}
+        >
+            <Button
+                class="rounded-lg bg-brand-action px-4 py-3 font-semibold text-white"
+                on_click={props.on_export.clone()}
+                data={DataAttributes::default().with("data-personal-export", "").with("data-action", "download-personal-backup")}
+            >
                 {"Download backup"}
             </Button>
-            <Button variant={ButtonVariant::PaddedOutline} on_click={props.on_save_snapshot.clone()} data={DataAttributes::default().with("data-personal-opfs-snapshot", "").with("data-action", "save-personal-snapshot")}>
+            <Button
+                variant={ButtonVariant::PaddedOutline}
+                on_click={props.on_save_snapshot.clone()}
+                data={DataAttributes::default().with("data-personal-opfs-snapshot", "").with("data-action", "save-personal-snapshot")}
+            >
                 {"Save private browser snapshot"}
             </Button>
-            <Button variant={ButtonVariant::PaddedOutline} on_click={props.on_load_snapshot.clone()} data={DataAttributes::default().with("data-personal-load-snapshot", "").with("data-action", "load-personal-snapshot")}>
+            <Button
+                variant={ButtonVariant::PaddedOutline}
+                on_click={props.on_load_snapshot.clone()}
+                data={DataAttributes::default().with("data-personal-load-snapshot", "").with("data-action", "load-personal-snapshot")}
+            >
                 {"Load private snapshot"}
             </Button>
         </div>
@@ -232,7 +247,10 @@ pub fn backup_panel(props: &BackupPanelProps) -> Html {
         })
     };
     html! {
-        <div data-component="personal-backup-panel" class="space-y-4">
+        <div
+            data-component="personal-backup-panel"
+            class="space-y-4"
+        >
             <section
                 data-component="personal-backup-export"
                 class={PanelStyle::Standard.class()}
@@ -272,7 +290,11 @@ pub fn backup_panel(props: &BackupPanelProps) -> Html {
                 >
                     {"Select a JSON backup file or paste its contents below. Preview it first. Restore replaces only the categories present in the backup and keeps unrelated data unchanged. Word Set IDs refer to the dictionary build used when they were saved; review mappings after replacing the dictionary."}
                 </p>
-                <Button variant={ButtonVariant::Outline} on_click={choose_backup_file} data={DataAttributes::default().with("data-personal-select-backup-file", "")}>
+                <Button
+                    variant={ButtonVariant::Outline}
+                    on_click={choose_backup_file}
+                    data={DataAttributes::default().with("data-personal-select-backup-file", "")}
+                >
                     {"Select JSON backup file"}
                 </Button>
                 <TextArea
@@ -282,7 +304,11 @@ pub fn backup_panel(props: &BackupPanelProps) -> Html {
                     placeholder="Paste personal backup JSON…"
                     data={DataAttributes::default().with("data-personal-import-text", "")}
                 />
-                <Button variant={ButtonVariant::Outline} on_click={preview} data={DataAttributes::default().with("data-personal-preview", "")}>
+                <Button
+                    variant={ButtonVariant::Outline}
+                    on_click={preview}
+                    data={DataAttributes::default().with("data-personal-preview", "")}
+                >
                     {"Preview backup"}
                 </Button>
                 <label
@@ -299,7 +325,12 @@ pub fn backup_panel(props: &BackupPanelProps) -> Html {
                     style={FieldStyle::RaisedPadded}
                     data={DataAttributes::default().with("data-personal-import-confirm", "")}
                 />
-                <Button disabled={*import_confirmation != "REPLACE" || backup_text.trim().is_empty()} class="rounded-lg border border-line px-4 py-3 disabled:opacity-50" on_click={import} data={DataAttributes::default().with("data-personal-import", "")}>
+                <Button
+                    disabled={*import_confirmation != "REPLACE" || backup_text.trim().is_empty()}
+                    class="rounded-lg border border-line px-4 py-3 disabled:opacity-50"
+                    on_click={import}
+                    data={DataAttributes::default().with("data-personal-import", "")}
+                >
                     {"Replace categories from backup"}
                 </Button>
             </section>

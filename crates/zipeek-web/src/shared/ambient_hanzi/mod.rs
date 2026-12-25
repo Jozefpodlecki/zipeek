@@ -86,8 +86,13 @@ pub fn ambient_field(props: &AmbientFieldProps) -> Html {
         practice.then_some("motion-safe:xl:block"),
     );
     html! {
-        <div ref={node} aria-hidden="true" lang="zh-Hans" {class}
+        <div
+            ref={node}
+            aria-hidden="true"
+            lang="zh-Hans"
+            {class}
             data-welcome-ambient-hanzi={(!practice).then_some("")}
-            data-practice-ambient-vocabulary={practice.then_some("")} />
+            data-practice-ambient-vocabulary={practice.then_some("")}
+        />
     }
 }

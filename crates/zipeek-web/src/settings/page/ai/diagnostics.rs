@@ -9,8 +9,14 @@ pub fn status(state: &AiSettingsState) -> Html {
     }
     let failed = state.test_ok == Some(false);
     html! {
-        <div class="mt-3" data-ai-diagnostic-status="">
-            <StatusNotice kind={if failed { StatusKind::Error } else { StatusKind::Information }} message={state.message.clone()}/>
+        <div
+            class="mt-3"
+            data-ai-diagnostic-status=""
+        >
+            <StatusNotice
+                kind={if failed { StatusKind::Error } else { StatusKind::Information }}
+                message={state.message.clone()}
+            />
         </div>
     }
 }

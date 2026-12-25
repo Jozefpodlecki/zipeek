@@ -132,3 +132,7 @@ Diagnostics exposes independent pronunciation and expressive speaker preferences
 ## Speech settings presentation (R912 WIP)
 
 R912 WIP: moved local voice preferences and uncached editable previews to Playback using shared zipeek-ui SelectField, TextField, Button and IconButton. Automatically queries capabilities on entry; retains saved choices while loading. Diagnostics uses compact engine cards and distinguishes configured devices and default speakers. STT now defaults to CUDA; ZIPEEK_STT_DEVICE=cpu overrides it. Device-selection UI, actual device verification, fallback reporting, collapsible details and runtime acceptance remain pending. No dependencies or data changes.
+
+## Random local voices (R924 WIP)
+
+Playback voice selectors offer independent pronunciation and expressive random modes when the service advertises support: Vivian/Serena, all available speakers, and supported custom multi-speaker combinations. The existing local-storage preference and HTTPS/native IPC speaker parameter carry the selected pool key. No new storage or transport is needed. Prepared audio retains its original waveform; only new synthesis requests select again. The custom pool is presented as dropdown combinations rather than individual checkboxes. Random per-session mode and explicit retry pinning remain outstanding. Rebuild the speech service and web frontend together. See [native speech](tts-stt.md#random-speaker-selection-r924-wip).

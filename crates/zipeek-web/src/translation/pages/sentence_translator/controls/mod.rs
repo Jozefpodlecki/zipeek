@@ -34,7 +34,10 @@ pub fn translator_controls(props: &TranslatorControlsProps) -> Html {
                 class="space-y-2 rounded-2xl border border-line bg-surface p-4 sm:p-5"
             >
                 if !props.analyse_only {
-                    <TranslationDirectionSwitch direction={props.direction.clone()} on_direction={props.on_direction.clone()} />
+                    <TranslationDirectionSwitch
+                        direction={props.direction.clone()}
+                        on_direction={props.on_direction.clone()}
+                    />
                 }
                 <TranslationSentenceInput
                     analyse_only={props.analyse_only}

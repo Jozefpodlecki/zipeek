@@ -31,8 +31,12 @@ pub fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
     );
     let compact = props.columns == 4;
     html! {
-        <div role="group" aria-label="Choose Chinese words matching the picture"
-            data-image-answer-choices="true" class={grid_classes}>
+        <div
+            role="group"
+            aria-label="Choose Chinese words matching the picture"
+            data-image-answer-choices="true"
+            class={grid_classes}
+        >
             {for props.words.iter().map(|word| {
                 let id = word.id;
                 let chosen = props.selected.contains(&id);
@@ -47,8 +51,18 @@ pub fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
                     else { "border-line bg-surface text-ink hover:border-brand-action" },
                 );
                 html! {
-                    <Button key={id} class={choice_class} pressed={chosen.to_string()} disabled={props.checked || props.disabled} on_click={on_choose} data={DataAttributes::default().with("data-image-answer-option", id.to_string())}>
-                        <span lang="zh-Hans" class={classes!("[overflow-wrap:anywhere]", "text-center", typography.tile())}>{&word.hanzi}</span>
+                    <Button
+                        key={id}
+                        class={choice_class}
+                        pressed={chosen.to_string()}
+                        disabled={props.checked || props.disabled}
+                        on_click={on_choose}
+                        data={DataAttributes::default().with("data-image-answer-option", id.to_string())}
+                    >
+                        <span
+                            lang="zh-Hans"
+                            class={classes!("[overflow-wrap:anywhere]", "text-center", typography.tile())}
+                        >{&word.hanzi}</span>
                     </Button>
                 }
             })}

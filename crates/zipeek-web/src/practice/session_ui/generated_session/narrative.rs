@@ -27,9 +27,15 @@ struct NarrativeLineProps {
 fn narrative_line(props: &NarrativeLineProps) -> Html {
     html! {
         <div class="space-y-1 min-w-0">
-            <p class={classes!(props.typography.tile(), "break-words")} lang="zh-Hans">{for props.children.iter()}</p>
+            <p
+                class={classes!(props.typography.tile(), "break-words")}
+                lang="zh-Hans"
+            >{for props.children.iter()}</p>
             if let Some(pinyin) = &props.pinyin {
-                <p class="text-sm text-muted leading-relaxed" lang="zh-Latn">{pinyin}</p>
+                <p
+                    class="text-sm text-muted leading-relaxed"
+                    lang="zh-Latn"
+                >{pinyin}</p>
             }
         </div>
     }
@@ -71,9 +77,18 @@ pub fn story_practice(props: &StoryProps) -> Html {
         })
     };
     html! {
-        <div class="w-full" data-story-builder="">
-            <ExerciseSurface icon={InstructionIcon::Exercise("story-builder")} instruction="Fill the gaps using the word bank">
-            <div class={PanelStyle::Surface.class()} lang="zh-Hans">
+        <div
+            class="w-full"
+            data-story-builder=""
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("story-builder")}
+                instruction="Fill the gaps using the word bank"
+            >
+            <div
+                class={PanelStyle::Surface.class()}
+                lang="zh-Hans"
+            >
                 {for props.content.sentences.iter().enumerate().map(|(sentence_index, sentence)| {
                     let gap = props.content.gaps.iter().enumerate()
                         .find(|(_, gap)| usize::from(gap.sentence_index) == sentence_index);
@@ -91,7 +106,12 @@ pub fn story_practice(props: &StoryProps) -> Html {
                             })
                         };
                         html! { <NarrativeLine {typography} {pinyin}>{parts.0}
-                            <Button class="mx-1 min-w-16 rounded-md border-b-2 border-accent px-2 py-1 text-accent focus-visible:outline focus-visible:outline-2" on_click={on_slot} disabled={answered} label={format!("Clear gap {}", gap_index + 1)}>
+                            <Button
+                                class="mx-1 min-w-16 rounded-md border-b-2 border-accent px-2 py-1 text-accent focus-visible:outline focus-visible:outline-2"
+                                on_click={on_slot}
+                                disabled={answered}
+                                label={format!("Clear gap {}", gap_index + 1)}
+                            >
                                 <>{if answered { gap.answer.clone() } else { current.cloned().unwrap_or_else(|| "____".to_owned()) }}</>
                             </Button>{parts.1}</NarrativeLine> }
                     } else {
@@ -105,7 +125,11 @@ pub fn story_practice(props: &StoryProps) -> Html {
                     }
                 })}
             </div>
-            <div role="group" aria-label="Word bank" class="flex flex-wrap gap-2 rounded-xl border border-line p-3">
+            <div
+                role="group"
+                aria-label="Word bank"
+                class="flex flex-wrap gap-2 rounded-xl border border-line p-3"
+            >
                 {for props.content.word_bank.iter().enumerate().map(|(index, word)| {
                     let already_used = selected.iter().any(|item| *item == Some(index));
                     let selected = selected.clone();
@@ -120,7 +144,9 @@ pub fn story_practice(props: &StoryProps) -> Html {
                         disabled={already_used || answered} {onclick}>{word}</button> }
                 })}
             </div>
-            <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(reviewed.is_some())} actions={if reviewed.is_some() { Html::default() } else { html! {
+            <ExerciseReviewSlot
+                phase={ReviewPhase::from_reviewed(reviewed.is_some())}
+                actions={if reviewed.is_some() { Html::default() } else { html! {
                 <div class="flex justify-end">
                     <ExercisePrimaryAction
                         label="Check answers"
@@ -128,7 +154,8 @@ pub fn story_practice(props: &StoryProps) -> Html {
                         disabled={!completed}
                     />
                 </div>
-            } } }>
+            } } }
+            >
             if let Some(correct) = *reviewed {
                 <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} theme_neutral=true {on_continue}>
                     <p class={Typography::BodyMuted.class()}>{if correct { "All gaps are correct." } else { "Review the completed passage and continue." }}</p>
@@ -162,9 +189,18 @@ pub fn reading_practice(props: &ReadingProps) -> Html {
         })
     };
     html! {
-        <div class="w-full" data-reading-comprehension="">
-            <ExerciseSurface icon={InstructionIcon::Exercise("reading-comprehension")} instruction="Read the passage and choose an answer">
-            <div class={PanelStyle::Surface.class()} lang="zh-Hans">
+        <div
+            class="w-full"
+            data-reading-comprehension=""
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("reading-comprehension")}
+                instruction="Read the passage and choose an answer"
+            >
+            <div
+                class={PanelStyle::Surface.class()}
+                lang="zh-Hans"
+            >
                 {for props.content.sentences.iter().enumerate().map(|(index, sentence)| {
                     let pinyin = props.show_pinyin.then(|| props.content.sentence_pinyin.get(index).filter(|reading| !reading.is_empty()).cloned()).flatten();
                     html! {
@@ -176,8 +212,15 @@ pub fn reading_practice(props: &ReadingProps) -> Html {
                     }
                 })}
             </div>
-            <h3 class={classes!("font-semibold", typography.prompt())} lang="zh-Hans">{&props.content.question}</h3>
-            <div role="radiogroup" aria-label="Reading answers" class="space-y-2">
+            <h3
+                class={classes!("font-semibold", typography.prompt())}
+                lang="zh-Hans"
+            >{&props.content.question}</h3>
+            <div
+                role="radiogroup"
+                aria-label="Reading answers"
+                class="space-y-2"
+            >
                 {for props.content.choices.iter().enumerate().map(|(index, choice)| {
                     let selected_state = selected.clone();
                     let onclick = Callback::from(move |_: MouseEvent| selected_state.set(Some(index as u8)));
@@ -186,7 +229,11 @@ pub fn reading_practice(props: &ReadingProps) -> Html {
                         {onclick} lang="zh-Hans">{choice}</button> }
                 })}
             </div>
-            <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={selected.is_none()}>
+            <ExercisePrimaryAction
+                label="Check answer"
+                on_activate={on_check}
+                disabled={selected.is_none()}
+            >
                 <Icon
                     data={IconData::LUCIDE_CHECK}
                     width="18px"
@@ -254,11 +301,21 @@ pub fn conversation_practice(props: &ConversationProps) -> Html {
         })
     };
     html! {
-        <div class="w-full" data-conversation-practice="">
-            <ExerciseSurface icon={InstructionIcon::Exercise("conversation-practice")} instruction="Choose how to reply">
+        <div
+            class="w-full"
+            data-conversation-practice=""
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("conversation-practice")}
+                instruction="Choose how to reply"
+            >
             <p class={Typography::BodyMuted.class()}>{&props.content.scenario} {format!("· Turn {} of {}", state.turn_index + 1, props.content.turns.len())}</p>
             <div class="rounded-2xl border border-line bg-surface p-4"><NarrativeLine {typography} pinyin={(props.show_pinyin && !turn.speaker_pinyin.is_empty()).then(|| turn.speaker_pinyin.clone())} children={Children::new(vec![html! { {turn.speaker_text.clone()} }])} /></div>
-            <div role="radiogroup" aria-label="Choose your reply" class="space-y-2">
+            <div
+                role="radiogroup"
+                aria-label="Choose your reply"
+                class="space-y-2"
+            >
                 {for turn.choices.iter().enumerate().map(|(answer, text)| {
                     let state_for_selection = state.clone();
                     let onclick = Callback::from(move |_: MouseEvent| state_for_selection.dispatch(ConversationAction::Select(answer)));
@@ -267,7 +324,11 @@ pub fn conversation_practice(props: &ConversationProps) -> Html {
                         {onclick} lang="zh-Hans">{text}</button> }
                 })}
             </div>
-            <ExercisePrimaryAction label={if state.turn_index + 1 == props.content.turns.len() { "Finish" } else { "Reply" }} on_activate={on_next} disabled={state.selection.is_none()}>
+            <ExercisePrimaryAction
+                label={if state.turn_index + 1 == props.content.turns.len() { "Finish" } else { "Reply" }}
+                on_activate={on_next}
+                disabled={state.selection.is_none()}
+            >
                 <Icon
                     data={IconData::LUCIDE_ARROW_RIGHT}
                     width="18px"

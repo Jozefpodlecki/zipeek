@@ -80,13 +80,20 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
     };
     let content = match collections {
         CollectionResource::Loading => html! {
-            <LoadingState class="grid place-items-center p-6" label="Loading acquired collections" />
+            <LoadingState
+                class="grid place-items-center p-6"
+                label="Loading acquired collections"
+            />
         },
         CollectionResource::Failed(error) => html! {
-            <ErrorState error={ErrorPresentation {
+            <ErrorState
+                error={ErrorPresentation {
                 title: "Collections unavailable".into(), message: "Try loading your acquired collections again.".into(),
                 code: "profile-material-sets", details: Some(error.to_string()), recovery: ErrorRecovery::Retry,
-            }} on_retry={retry} retry_icon_only={true} />
+            }}
+                on_retry={retry}
+                retry_icon_only={true}
+            />
         },
         CollectionResource::Ready(sets) => {
             let sets = sets
@@ -134,9 +141,15 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
                             on_input={on_search.clone()}
                         />
                     }
-                    <nav class="max-h-[65vh] space-y-1 overflow-y-auto overscroll-contain" aria-label="Acquired sets">
+                    <nav
+                        class="max-h-[65vh] space-y-1 overflow-y-auto overscroll-contain"
+                        aria-label="Acquired sets"
+                    >
                         if sets.is_empty() {
-                            <p class="px-3 py-2 text-sm text-muted" data-acquired-sets-empty="">{"No acquired collections"}</p>
+                            <p
+                                class="px-3 py-2 text-sm text-muted"
+                                data-acquired-sets-empty=""
+                            >{"No acquired collections"}</p>
                         } else if filtered.is_empty() {
                             <p class="px-3 py-2 text-sm text-muted">{"No matching sets"}</p>
                         }
@@ -146,10 +159,16 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
                             let on_click = on_select.reform(move |_: MouseEvent| id.clone());
                             let learned = progress.rows().and_then(|rows| rows.iter().find(|row| row.set_id == set.id)).map(|row| row.learned_items);
                             html! {
-                                <CollectionListRow key={set.id.to_string()} title={set.title.clone()}
+                                <CollectionListRow
+                                    key={set.id.to_string()}
+                                    title={set.title.clone()}
                                     detail={learned.map(|count| format!("{count}/{}", set.member_count)).unwrap_or_else(|| set.member_count.to_string())}
-                                    icon={IconData::LUCIDE_LOCK} selected={chosen} on_select={on_click} tooltip="Acquired, read-only collection"
-                                    data={DataAttributes::default().with("data-component", "profile-material-set").with("data-material-set", set.id.to_string())} />
+                                    icon={IconData::LUCIDE_LOCK}
+                                    selected={chosen}
+                                    on_select={on_click}
+                                    tooltip="Acquired, read-only collection"
+                                    data={DataAttributes::default().with("data-component", "profile-material-set").with("data-material-set", set.id.to_string())}
+                                />
                             }
                         })}
                     </nav>
@@ -162,7 +181,11 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
                 });
                 let actions = html! {
                     <div class="flex shrink-0 items-center gap-1">
-                        <Icon data={IconData::LUCIDE_LOCK} width="16px" height="16px" />
+                        <Icon
+                            data={IconData::LUCIDE_LOCK}
+                            width="16px"
+                            height="16px"
+                        />
                         <MaterialPracticeAction set={set.clone()} />
                         <IconButton
                             class={MATERIAL_ACTION_CLASSES}
@@ -194,7 +217,11 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
         }
     };
     html! {
-        <section class="space-y-3" data-component="profile-acquired-collections" data-material-kind={presentation.collection}>
+        <section
+            class="space-y-3"
+            data-component="profile-acquired-collections"
+            data-material-kind={presentation.collection}
+        >
             {content}
             {removal.dialog}
         </section>

@@ -82,13 +82,23 @@ pub fn surface_examples() -> Html {
                         data={DataAttributes::default().with("data-gallery-switch", "card")}
                     />
                     <div class={FlowStyle::ActionRow.class()}>
-                        <PageStepper button_class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50" previous_disabled={*page == 0} next_disabled={*page == 4} {on_previous} {on_next}>
+                        <PageStepper
+                            button_class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50"
+                            previous_disabled={*page == 0}
+                            next_disabled={*page == 4}
+                            {on_previous}
+                            {on_next}
+                        >
                             <span class={Typography::Caption.class()}>
                                 {format!("{} / 5", *page + 1)}
                             </span>
                         </PageStepper>
                     </div>
-                    <LinearProgress class="h-2 overflow-hidden rounded-full bg-raised" label="Example page progress" value={((*page + 1) * 20).to_string()}>
+                    <LinearProgress
+                        class="h-2 overflow-hidden rounded-full bg-raised"
+                        label="Example page progress"
+                        value={((*page + 1) * 20).to_string()}
+                    >
                         <ScaledProgressFill
                             class="h-full w-full origin-left bg-brand-action transition-transform motion-reduce:transition-none"
                             {fraction}
@@ -97,11 +107,24 @@ pub fn surface_examples() -> Html {
                 </ConfigSection>
             </ResponsiveGrid>
             if *toast {
-                <ToastSurface role="status" title="Example notification" message={Some(AttrValue::from("This is not a real notification."))} icon={IconData::LUCIDE_PLUS} icon_class="text-accent"
-                    actions={Html::default()} on_mouse_enter={Callback::from(|_: MouseEvent| ())} on_mouse_leave={Callback::from(|_: MouseEvent| ())}
-                    on_focus_in={Callback::from(|_: FocusEvent| ())} on_focus_out={Callback::from(|_: FocusEvent| ())} {on_dismiss} />
+                <ToastSurface
+                    role="status"
+                    title="Example notification"
+                    message={Some(AttrValue::from("This is not a real notification."))}
+                    icon={IconData::LUCIDE_PLUS}
+                    icon_class="text-accent"
+                    actions={Html::default()}
+                    on_mouse_enter={Callback::from(|_: MouseEvent| ())}
+                    on_mouse_leave={Callback::from(|_: MouseEvent| ())}
+                    on_focus_in={Callback::from(|_: FocusEvent| ())}
+                    on_focus_out={Callback::from(|_: FocusEvent| ())}
+                    {on_dismiss}
+                />
             } else {
-                <Button variant={ButtonVariant::CompactOutline} on_click={on_show}>
+                <Button
+                    variant={ButtonVariant::CompactOutline}
+                    on_click={on_show}
+                >
                     {"Restore example notification"}
                 </Button>
             }

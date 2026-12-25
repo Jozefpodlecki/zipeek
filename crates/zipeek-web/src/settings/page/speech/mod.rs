@@ -49,11 +49,17 @@ pub fn speech_settings() -> Html {
         on_cancel,
     } = use_speech_settings_controller();
     html! {
-        <section data-settings-speech="" class="min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <section
+            data-settings-speech=""
+            class="min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5"
+        >
             <div class="space-y-2">
                 <h2 class={Typography::Subheading.class()}>{"Speech"}</h2>
             </div>
-            <nav class="flex flex-wrap gap-1 border-b border-line pb-2" aria-label="Speech sections">
+            <nav
+                class="flex flex-wrap gap-1 border-b border-line pb-2"
+                aria-label="Speech sections"
+            >
                 {for [(SpeechTab::Provider, "Provider", IconData::LUCIDE_SERVER), (SpeechTab::Models, "Models", IconData::LUCIDE_FILE_BOX), (SpeechTab::Playback, "Playback", IconData::LUCIDE_VOLUME_2), (SpeechTab::RecordedAudio, "Recorded Audio", IconData::LUCIDE_FILE_AUDIO), (SpeechTab::Cache, "Cache", IconData::LUCIDE_DATABASE), (SpeechTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO)].into_iter().filter(|(value, _, _)| *value != SpeechTab::Models || cap_is_desktop).map(|(value, label, icon)| {
                     let active = *tab == value;
                     let tab = tab.clone();

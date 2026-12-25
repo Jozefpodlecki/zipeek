@@ -28,8 +28,12 @@ pub fn configuration_panel(props: &Props) -> Html {
                                     let on_change = props.on_capability.reform(move |enabled| (capability, enabled));
                                     html! {
                                         <label class="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-line px-2 py-1 sm:min-h-10">
-                                            <Checkbox state={CheckState::from(props.capabilities.contains(&capability))}
-                                                disabled={props.disabled || !available} label={capability.label()} {on_change} />
+                                            <Checkbox
+                                                state={CheckState::from(props.capabilities.contains(&capability))}
+                                                disabled={props.disabled || !available}
+                                                label={capability.label()}
+                                                {on_change}
+                                            />
                                             <span class="min-w-0 text-sm">
                                                 {capability.label()}
                                                 if !available { <span class="block text-xs text-muted">{"Not implemented"}</span> }

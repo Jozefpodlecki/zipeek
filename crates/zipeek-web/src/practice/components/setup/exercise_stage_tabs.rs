@@ -41,17 +41,33 @@ pub fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Html {
                 let on_skill = props.on_select_skill.clone();
                 let on_select = Callback::from(move |_| on_skill.emit(skill));
                 html! {
-                    <Segment key={label} selected={selected} class={classes!("flex", "min-h-11", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-lg", "px-3", "text-sm", "font-semibold", "transition-colors",
-                            if selected {classes!("bg-brand-action", "text-white")} else {classes!("text-ui-secondary", "hover:bg-raised", "hover:text-ink")})} on_select={on_select} data={DataAttributes::default().with("data-practice-exercise-skill", skill.unwrap_or("all")).with("data-practice-exercise-stage", if skill.is_none() {Some("choose")} else {None})}>
+                    <Segment
+                        key={label}
+                        selected={selected}
+                        class={classes!("flex", "min-h-11", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-lg", "px-3", "text-sm", "font-semibold", "transition-colors",
+                            if selected {classes!("bg-brand-action", "text-white")} else {classes!("text-ui-secondary", "hover:bg-raised", "hover:text-ink")})}
+                        on_select={on_select}
+                        data={DataAttributes::default().with("data-practice-exercise-skill", skill.unwrap_or("all")).with("data-practice-exercise-stage", if skill.is_none() {Some("choose")} else {None})}
+                    >
                         <span aria-hidden="true"><Icon data={icon} width="17px" height="17px" /></span>
                         <span class="practice-category-label">{label}</span>
                     </Segment>
                 }
             })}
-            <Button pressed={(props.selected == ExerciseStage::Configure).to_string()} disabled={!props.has_exercises} class={classes!("flex", "min-h-11", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-lg", "px-3", "text-sm", "font-semibold", "transition-colors",
+            <Button
+                pressed={(props.selected == ExerciseStage::Configure).to_string()}
+                disabled={!props.has_exercises}
+                class={classes!("flex", "min-h-11", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-lg", "px-3", "text-sm", "font-semibold", "transition-colors",
                     if props.selected == ExerciseStage::Configure {classes!("bg-brand-action", "text-white")} else {classes!("text-ui-secondary", "hover:bg-raised", "hover:text-ink")},
-                    if !props.has_exercises {classes!("cursor-theme-disabled", "opacity-50")} else {classes!()})} on_click={{let on_select = props.on_select.clone(); Callback::from(move |_| on_select.emit(ExerciseStage::Configure))}} data={DataAttributes::default().with("data-practice-exercise-stage", "configure")}>
-                <Icon data={IconData::LUCIDE_SETTINGS} width="17px" height="17px" />
+                    if !props.has_exercises {classes!("cursor-theme-disabled", "opacity-50")} else {classes!()})}
+                on_click={{let on_select = props.on_select.clone(); Callback::from(move |_| on_select.emit(ExerciseStage::Configure))}}
+                data={DataAttributes::default().with("data-practice-exercise-stage", "configure")}
+            >
+                <Icon
+                    data={IconData::LUCIDE_SETTINGS}
+                    width="17px"
+                    height="17px"
+                />
                 <span class="practice-category-label">{"Configure"}</span>
             </Button>
             {if props.selected == ExerciseStage::Choose {
@@ -78,7 +94,10 @@ pub fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Html {
                     />
                 </div> }
             } else { Html::default() }}
-            <span class="practice-category-current hidden text-sm font-semibold" aria-hidden="true">
+            <span
+                class="practice-category-current hidden text-sm font-semibold"
+                aria-hidden="true"
+            >
                 {if props.selected == ExerciseStage::Configure { "Configure" } else { match props.selected_skill {
                     Some("vocabulary") => "Vocabulary",
                     Some("characters") => "Characters",

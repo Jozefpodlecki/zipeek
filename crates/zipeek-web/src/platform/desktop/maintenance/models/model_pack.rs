@@ -64,48 +64,99 @@ pub fn model_pack(props: &ModelPackProps) -> Html {
         }
     );
     html! {
-        <article {class} data-model-pack={pack.id.clone()} data-model-selected={pack.selected.to_string()}>
+        <article
+            {class}
+            data-model-pack={pack.id.clone()}
+            data-model-selected={pack.selected.to_string()}
+        >
             <div class="flex items-center gap-2">
                 <div class="min-w-0 flex-1">
                     <p class="break-words text-sm font-medium">{&pack.name}</p>
-                    <p role="status" aria-live="polite" class={Typography::Caption.class()}>
+                    <p
+                        role="status"
+                        aria-live="polite"
+                        class={Typography::Caption.class()}
+                    >
                         {format!("{} · {} · {}", bytes(status.total), pack.license, status_label)}
                     </p>
                 </div>
                 if status.phase.busy() {
-                    <IconButton variant={ButtonVariant::CompactIconOutline} on_click={on_cancel} disabled={props.pending}
-                        title="Cancel download" label="Cancel download" icon={IconData::LUCIDE_SQUARE}
-                        data={DataAttributes::default().with("data-model-cancel", pack.id.clone())} />
+                    <IconButton
+                        variant={ButtonVariant::CompactIconOutline}
+                        on_click={on_cancel}
+                        disabled={props.pending}
+                        title="Cancel download"
+                        label="Cancel download"
+                        icon={IconData::LUCIDE_SQUARE}
+                        data={DataAttributes::default().with("data-model-cancel", pack.id.clone())}
+                    />
                 } else if status.phase == DownloadPhase::Installed {
                     if pack.selected {
-                        <Icon data={IconData::LUCIDE_CHECK_CIRCLE} class="shrink-0 text-accent" width="20px" height="20px" />
+                        <Icon
+                            data={IconData::LUCIDE_CHECK_CIRCLE}
+                            class="shrink-0 text-accent"
+                            width="20px"
+                            height="20px"
+                        />
                     } else {
-                        <IconButton variant={ButtonVariant::CompactIconOutline} on_click={on_select} disabled={global_busy}
-                            title="Select for next service start" label="Select downloaded model" icon={IconData::LUCIDE_CHECK}
-                            data={DataAttributes::default().with("data-model-select", pack.id.clone())} />
+                        <IconButton
+                            variant={ButtonVariant::CompactIconOutline}
+                            on_click={on_select}
+                            disabled={global_busy}
+                            title="Select for next service start"
+                            label="Select downloaded model"
+                            icon={IconData::LUCIDE_CHECK}
+                            data={DataAttributes::default().with("data-model-select", pack.id.clone())}
+                        />
                     }
                 } else {
-                    <IconButton variant={ButtonVariant::CompactIconOutline} on_click={on_download} disabled={global_busy}
-                        title={download_label} label={download_label} icon={download_icon}
-                        data={DataAttributes::default().with("data-model-download", pack.id.clone())} />
+                    <IconButton
+                        variant={ButtonVariant::CompactIconOutline}
+                        on_click={on_download}
+                        disabled={global_busy}
+                        title={download_label}
+                        label={download_label}
+                        icon={download_icon}
+                        data={DataAttributes::default().with("data-model-download", pack.id.clone())}
+                    />
                 }
             </div>
             if status.phase.busy() {
-                <TransferProgress received={status.received} total={Some(status.total)}
-                    label={format!("{} download progress", pack.name)} verifying={status.phase == DownloadPhase::Verifying} />
+                <TransferProgress
+                    received={status.received}
+                    total={Some(status.total)}
+                    label={format!("{} download progress", pack.name)}
+                    verifying={status.phase == DownloadPhase::Verifying}
+                />
             }
-            <DisclosurePanel class="text-xs" summary_class="cursor-theme-pointer text-muted hover:text-ink"
-                summary={html! {{"Details"}}}>
+            <DisclosurePanel
+                class="text-xs"
+                summary_class="cursor-theme-pointer text-muted hover:text-ink"
+                summary={html! {{"Details"}}}
+            >
                 <div class="mt-2 space-y-1">
                     <p class={Typography::Caption.class()}>{&pack.hardware}</p>
                     <div class="flex flex-wrap gap-3">
-                        <a href={pack.source.clone()} target="_blank" rel="noopener noreferrer" class="text-accent underline">{"Source"}</a>
-                        <a href={pack.license_url.clone()} target="_blank" rel="noopener noreferrer" class="text-accent underline">{"Licence"}</a>
+                        <a
+                            href={pack.source.clone()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-accent underline"
+                        >{"Source"}</a>
+                        <a
+                            href={pack.license_url.clone()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-accent underline"
+                        >{"Licence"}</a>
                     </div>
                 </div>
             </DisclosurePanel>
             if let Some(error) = &status.error {
-                <StatusNotice kind={StatusKind::Error} message={error.clone()} />
+                <StatusNotice
+                    kind={StatusKind::Error}
+                    message={error.clone()}
+                />
             }
         </article>
     }

@@ -245,10 +245,16 @@ pub fn activity_panel(props: &Props) -> Html {
                 })
         });
     html! {
-        <section class={PanelStyle::Standard.class()} data-refinement-live-session="">
+        <section
+            class={PanelStyle::Standard.class()}
+            data-refinement-live-session=""
+        >
 
             <div class="space-y-2">
-                <p class="font-medium" data-refinement-stage="">{description}</p>
+                <p
+                    class="font-medium"
+                    data-refinement-stage=""
+                >{description}</p>
                 if let Some(progress) = index_progress {
                     <p class="mt-1 flex items-center gap-2 text-xs text-muted">
                         <Icon
@@ -261,12 +267,18 @@ pub fn activity_panel(props: &Props) -> Html {
                 }
                 if let Some(worker) = worker {
                     if let Some(stage) = worker.capability.or_else(|| worker.capability_runs.first().filter(|_| worker.capability_runs.len() == 1).map(|run| run.capability)) {
-                        <p class="text-xs text-muted" data-refinement-capability="">
+                        <p
+                            class="text-xs text-muted"
+                            data-refinement-capability=""
+                        >
                             {stage.label()}
                         </p>
                     }
                     if worker.capability_runs.len() > 1 {
-                        <div class="grid gap-1 sm:grid-cols-2" aria-label="Refinement capability results">
+                        <div
+                            class="grid gap-1 sm:grid-cols-2"
+                            aria-label="Refinement capability results"
+                        >
                             {for worker.capability_runs.iter().map(|run| html! {
                                 <div class="min-w-0 rounded-lg border border-line p-2">
                                     <p class="text-xs font-medium">
@@ -285,16 +297,24 @@ pub fn activity_panel(props: &Props) -> Html {
                         </div>
                     }
                     if let Some(error) = &worker.error {
-                        <p role="alert" class="mt-2 break-words text-sm text-danger">
+                        <p
+                            role="alert"
+                            class="mt-2 break-words text-sm text-danger"
+                        >
                             {error}
                         </p>
                     }
                     if let (Some(word), Some(target)) = (&worker.headword, &worker.target) {
-                        <Button class="flex w-fit items-center gap-2 text-xl font-semibold hover:text-accent" title="Open current job details" label="Open current job details" on_click={{
+                        <Button
+                            class="flex w-fit items-center gap-2 text-xl font-semibold hover:text-accent"
+                            title="Open current job details"
+                            label="Open current job details"
+                            on_click={{
                             let on_job = props.on_job.clone();
                             let target = target.clone();
                             Callback::from(move |_: MouseEvent| on_job.emit(target.clone()))
-                        }}>
+                        }}
+                        >
                             {word}<Icon data={IconData::LUCIDE_INFO} width="18" height="18" class="text-muted" />
                         </Button>
                     }
@@ -399,7 +419,10 @@ pub fn activity_panel(props: &Props) -> Html {
                         }
                     </dl>
                     if let (Some(started), Some(seconds)) = (worker.execution_started_at_ms, worker.deadline_seconds) {
-                        <SessionBudget elapsed={(*clock).saturating_sub(started)} budget={u64::from(seconds) * 1000} />
+                        <SessionBudget
+                            elapsed={(*clock).saturating_sub(started)}
+                            budget={u64::from(seconds) * 1000}
+                        />
                     }
                     if let Some(model) = &worker.model {
                         <p class="mt-1 flex min-w-0 items-start gap-2 text-xs text-muted">
@@ -417,7 +440,10 @@ pub fn activity_panel(props: &Props) -> Html {
                             </span>
                         </p>
                     }
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Current run diagnostics">
+                    <div
+                        class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
+                        aria-label="Current run diagnostics"
+                    >
                         if let Some(remaining) = estimated_remaining {
                             <span>
                                 {format!("Estimated remaining: {remaining} at this run's rate")}
@@ -469,8 +495,16 @@ fn session_budget(props: &SessionBudgetProps) -> Html {
             <p class="text-sm text-muted">
                 {format!("AI session {} / {}", duration_label(elapsed), duration_label(budget))}
             </p>
-            <LinearProgress class="h-1.5 overflow-hidden rounded-full bg-raised" label="AI session budget used" value={elapsed.min(budget).to_string()} maximum={maximum.to_string()}>
-                <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent" {fraction} />
+            <LinearProgress
+                class="h-1.5 overflow-hidden rounded-full bg-raised"
+                label="AI session budget used"
+                value={elapsed.min(budget).to_string()}
+                maximum={maximum.to_string()}
+            >
+                <ScaledProgressFill
+                    class="h-full w-full origin-left rounded-full bg-accent"
+                    {fraction}
+                />
             </LinearProgress>
         </div>
     }

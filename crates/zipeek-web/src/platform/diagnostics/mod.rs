@@ -151,18 +151,30 @@ pub fn debug_page() -> Html {
             >
                 {"Development diagnostics"}
             </h2>
-            <TabList label="Debug sections" id_prefix="debug-section" panel_id="debug-section-panel" style={NavigationStyle::Underline}
-                class="shrink-0 gap-2 border-b border-line" data={DataAttributes::default().with("data-debug-tabs", "")}
+            <TabList
+                label="Debug sections"
+                id_prefix="debug-section"
+                panel_id="debug-section-panel"
+                style={NavigationStyle::Underline}
+                class="shrink-0 gap-2 border-b border-line"
+                data={DataAttributes::default().with("data-debug-tabs", "")}
                 options={DEBUG_TABS.iter().copied().filter(|choice| match choice {
                     #[cfg(debug_assertions)]
                     DebugTab::Refinement | DebugTab::Logs => desktop,
                     _ => true,
                 }).map(|choice| NavigationOption { data: DataAttributes::default().with("data-debug-tab", choice.label()), ..NavigationOption::new((choice as u8).to_string(), choice.label()) }).collect::<Vec<_>>()}
-                value={(*tab as u8).to_string()} on_change={{ let tab = tab.clone(); Callback::from(move |value: AttrValue| {
+                value={(*tab as u8).to_string()}
+                on_change={{ let tab = tab.clone(); Callback::from(move |value: AttrValue| {
                     if let Some(choice) = DEBUG_TABS.iter().copied().find(|choice| (*choice as u8).to_string() == value.as_str()) { tab.set(choice); }
-                }) }} />
-            <div id="debug-section-panel" role="tabpanel" aria-labelledby={format!("debug-section-{}", *tab as u8)} tabindex="0"
-                class={classes!("min-w-0", "flex", "flex-col", "gap-3", (*tab == DebugTab::Sql).then_some("min-h-0 flex-1 overflow-hidden"))}>
+                }) }}
+            />
+            <div
+                id="debug-section-panel"
+                role="tabpanel"
+                aria-labelledby={format!("debug-section-{}", *tab as u8)}
+                tabindex="0"
+                class={classes!("min-w-0", "flex", "flex-col", "gap-3", (*tab == DebugTab::Sql).then_some("min-h-0 flex-1 overflow-hidden"))}
+            >
             {if *tab == DebugTab::Overview { html! {
             <>
             <section class="space-y-2">

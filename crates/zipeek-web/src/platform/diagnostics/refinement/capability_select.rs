@@ -24,7 +24,12 @@ pub fn capability_select(props: &Props) -> Html {
         })
     };
     html! {
-        <SelectField class={FIELD} label="Refinement capability"
-            value={props.value.map_or("", RefinementCapability::code)} {options} {on_change} />
+        <SelectField
+            class={FIELD}
+            label="Refinement capability"
+            value={props.value.map_or("", RefinementCapability::code)}
+            {options}
+            {on_change}
+        />
     }
 }

@@ -17,7 +17,10 @@ pub fn member_row(props: &MemberRowProps) -> Html {
         AcquisitionKind::Vocabulary | AcquisitionKind::Character
     );
     html! {
-        <li class="flex items-start gap-3 py-3" data-material-member={row.membership.material_id.clone()}>
+        <li
+            class="flex items-start gap-3 py-3"
+            data-material-member={row.membership.material_id.clone()}
+        >
             <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span class="text-lg font-semibold text-ink wrap-break-word">{&row.label}</span>
@@ -36,7 +39,11 @@ pub fn member_row(props: &MemberRowProps) -> Html {
                 }
             </div>
             if speakable {
-                <ListenButton hanzi={row.label.clone()} pinyin={(!row.pronunciation.is_empty() && !row.pronunciation.contains(" · ")).then(|| AttrValue::from(row.pronunciation.clone()))} compact={true} />
+                <ListenButton
+                    hanzi={row.label.clone()}
+                    pinyin={(!row.pronunciation.is_empty() && !row.pronunciation.contains(" · ")).then(|| AttrValue::from(row.pronunciation.clone()))}
+                    compact={true}
+                />
             }
         </li>
     }

@@ -206,12 +206,20 @@ pub fn live_panel() -> Html {
         })
     };
     html! {
-        <section data-record-live="" class="rounded-2xl border border-line bg-surface p-5 shadow-sm space-y-4" aria-label="Experimental live recognition">
+        <section
+            data-record-live=""
+            class="rounded-2xl border border-line bg-surface p-5 shadow-sm space-y-4"
+            aria-label="Experimental live recognition"
+        >
             <div class="flex items-center justify-between gap-2">
                 <h2 class={Typography::SectionTitle.class()}>{"Live recognition"}</h2>
                 <span class="rounded-lg border border-line px-2 py-1 text-xs text-muted">{"Experimental · Qwen snapshots"}</span>
             </div>
-            <div class="min-h-24 rounded-xl border border-line bg-raised p-4" aria-live="polite" aria-atomic="false">
+            <div
+                class="min-h-24 rounded-xl border border-line bg-raised p-4"
+                aria-live="polite"
+                aria-atomic="false"
+            >
                 if !transcript.is_empty() {
                     <p class="text-xl leading-relaxed text-ink">{(*transcript).clone()}</p>
                 } else if matches!(*phase, LivePhase::Connecting | LivePhase::Listening | LivePhase::Finishing) {
@@ -219,8 +227,14 @@ pub fn live_panel() -> Html {
                 }
             </div>
             if !waveform.as_slice().is_empty() && matches!(&*phase, LivePhase::Listening | LivePhase::Finishing) {
-                <div role="img" aria-label="Live microphone sound levels">
-                    <AudioWaveform peaks={(*waveform).clone()} activity={WaveformActivity::Active} />
+                <div
+                    role="img"
+                    aria-label="Live microphone sound levels"
+                >
+                    <AudioWaveform
+                        peaks={(*waveform).clone()}
+                        activity={WaveformActivity::Active}
+                    />
                 </div>
             }
             <div class="flex flex-wrap items-center gap-3">
@@ -246,7 +260,10 @@ pub fn live_panel() -> Html {
                     />
                 }
                 if matches!(*phase, LivePhase::Connecting | LivePhase::Listening | LivePhase::Finishing) {
-                    <Button on_click={on_cancel} variant={ButtonVariant::SmallOutline}>{"Cancel"}</Button>
+                    <Button
+                        on_click={on_cancel}
+                        variant={ButtonVariant::SmallOutline}
+                    >{"Cancel"}</Button>
                 }
                 if *phase == LivePhase::Connecting { <span role="status" class={Typography::BodyMuted.class()}>{"Connecting..."}</span> }
                 if *phase == LivePhase::Listening { <span role="status" class={Typography::BodyMuted.class()}>{"Streaming microphone"}</span> }

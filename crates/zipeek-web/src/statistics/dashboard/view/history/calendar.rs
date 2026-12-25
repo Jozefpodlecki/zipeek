@@ -35,8 +35,14 @@ pub fn history_calendar(props: &HistoryCalendarProps) -> Html {
         .unwrap_or(0)
         .max(1);
     html! {
-        <div class="mt-4 border-y border-line py-3" data-stats-history-calendar="">
-            <div class="grid grid-cols-7 gap-1" aria-label="Activity by saved local date">
+        <div
+            class="mt-4 border-y border-line py-3"
+            data-stats-history-calendar=""
+        >
+            <div
+                class="grid grid-cols-7 gap-1"
+                aria-label="Activity by saved local date"
+            >
                 {for days.into_iter().map(|(date, key, counts)| {
                     let selected = props.selected_day.as_deref() == Some(key.as_str());
                     let on_day = props.on_day.clone();
@@ -45,9 +51,19 @@ pub fn history_calendar(props: &HistoryCalendarProps) -> Html {
                     let label = format!("{}: {} Practice, {} Games, {} Study sets", key, counts[0], counts[1], counts[2]);
                     let class = classes!("flex", "min-w-0", "flex-col", "items-center", "gap-1", "rounded-lg", "border", "p-1", "text-xs", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("border-accent", "bg-accent-soft") } else { classes!("border-transparent", "hover:bg-raised") });
                     html! {
-                        <Button class={class} on_click={onclick} title={label.clone()} label={label} pressed={selected.to_string()} data={DataAttributes::default().with("data-stats-history-day", key)}>
+                        <Button
+                            class={class}
+                            on_click={onclick}
+                            title={label.clone()}
+                            label={label}
+                            pressed={selected.to_string()}
+                            data={DataAttributes::default().with("data-stats-history-day", key)}
+                        >
                             <span class="text-muted">{date.format("%a").to_string()}</span>
-                            <span class="flex h-12 w-3 flex-col-reverse justify-start overflow-hidden rounded-sm" aria-hidden="true">
+                            <span
+                                class="flex h-12 w-3 flex-col-reverse justify-start overflow-hidden rounded-sm"
+                                aria-hidden="true"
+                            >
                                 {for counts.into_iter().zip(["bg-brand-action", "bg-accent", "bg-muted"]).map(|(count, color)| {
                                     let height = count as u128 * 100 / max_count;
                                     let height = if count > 0 { height.max(1) } else { 0 };

@@ -136,7 +136,10 @@ pub fn persistence_simulator() -> Html {
     };
     let running = state.phase == SimulationPhase::Running;
     html! {
-        <div class="mt-5 border-t border-line pt-4" data-persistence-simulator="">
+        <div
+            class="mt-5 border-t border-line pt-4"
+            data-persistence-simulator=""
+        >
             <h4 class={Typography::Heading.class()}>{"Persistence simulator"}</h4>
             <p class="mt-1 text-xs text-muted">
                 {"10 cycles, 5 seconds apart. No learner scores are changed."}
@@ -149,7 +152,11 @@ pub fn persistence_simulator() -> Html {
                 >
                     {"Start"}
                 </Button>
-                <Button variant={ButtonVariant::CompactOutline} on_click={on_stop} disabled={!running}>
+                <Button
+                    variant={ButtonVariant::CompactOutline}
+                    on_click={on_stop}
+                    disabled={!running}
+                >
                     {"Stop"}
                 </Button>
                 <Button
@@ -160,14 +167,20 @@ pub fn persistence_simulator() -> Html {
                     {"Verify"}
                 </Button>
             </div>
-            <p class="mt-2 text-sm" role="status">{format!("{} · {} / 10", match &state.phase {
+            <p
+                class="mt-2 text-sm"
+                role="status"
+            >{format!("{} · {} / 10", match &state.phase {
                 SimulationPhase::Running => "Running",
                 SimulationPhase::Idle => "Idle",
                 SimulationPhase::Stopped => "Stopped",
                 SimulationPhase::Completed => "Completed",
                 SimulationPhase::Failed => "Failed",
             }, state.completed)}</p>
-            <ul class="mt-2 space-y-1 text-xs" aria-label="Persistence simulation results">
+            <ul
+                class="mt-2 space-y-1 text-xs"
+                aria-label="Persistence simulation results"
+            >
                 {for state.logs.iter().map(|entry| html! {
                     <li class="break-words">
                         {entry}

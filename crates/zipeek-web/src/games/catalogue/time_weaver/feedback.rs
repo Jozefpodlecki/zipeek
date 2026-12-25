@@ -45,14 +45,21 @@ pub fn time_weaver_feedback(props: &TimeWeaverFeedbackProps) -> Html {
         >
             <div class="min-w-0 space-y-1">
                 <p class={classes!("flex", "items-center", "gap-2", "text-base", "font-bold", outcome_class)}>
-                    <Icon data={outcome_icon} width="19" height="19" />
+                    <Icon
+                        data={outcome_icon}
+                        width="19"
+                        height="19"
+                    />
                     {if props.correct { "Correct!" } else { "Incorrect" }}
                 </p>
                 {if !props.correct {
                     html! {
                         <p class="text-sm text-ink">
                             {"Your answer: "}
-                            <span lang="zh-Hans" class={Typography::Heading.class()}>
+                            <span
+                                lang="zh-Hans"
+                                class={Typography::Heading.class()}
+                            >
                                 {props.submitted_answer.clone().unwrap_or_default()}
                             </span>
                         </p>
@@ -62,13 +69,19 @@ pub fn time_weaver_feedback(props: &TimeWeaverFeedbackProps) -> Html {
                 }}
                 <p class="text-sm text-ink">
                     {if props.correct { "Answer: " } else { "Correct answer: " }}
-                    <span lang="zh-Hans" class={Typography::Heading.class()}>
+                    <span
+                        lang="zh-Hans"
+                        class={Typography::Heading.class()}
+                    >
                         {props.correct_answer.clone()}
                     </span>
                 </p>
                 {if props.show_pinyin {
                     html! {
-                        <p class={Typography::BodyMuted.class()} lang="en">
+                        <p
+                            class={Typography::BodyMuted.class()}
+                            lang="en"
+                        >
                             {pinyin::reading(&props.correct_answer)}
                         </p>
                     }
@@ -76,7 +89,11 @@ pub fn time_weaver_feedback(props: &TimeWeaverFeedbackProps) -> Html {
                     Html::default()
                 }}
             </div>
-            <Button on_click={props.on_next.clone()} class="shrink-0 rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data={DataAttributes::default().with("data-time-weaver-next", "").with("data-action", "continue-time-weaver")}>
+            <Button
+                on_click={props.on_next.clone()}
+                class="shrink-0 rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                data={DataAttributes::default().with("data-time-weaver-next", "").with("data-action", "continue-time-weaver")}
+            >
                 {"Continue"}
             </Button>
         </section>

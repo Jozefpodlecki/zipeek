@@ -26,7 +26,10 @@ pub fn inspector_panel(props: &InspectorProps) -> Html {
     use_inspector_request(queries, inspector);
 
     html! {
-        <InspectorView inspector={props.inspector.clone()} workspace={props.workspace.clone()} />
+        <InspectorView
+            inspector={props.inspector.clone()}
+            workspace={props.workspace.clone()}
+        />
     }
 }
 

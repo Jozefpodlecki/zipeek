@@ -98,7 +98,10 @@ pub fn service_startup_settings() -> Html {
     let on_retry = reload.reform(|_: MouseEvent| ());
     let on_reset = save.reform(|_: MouseEvent| false);
     html! {
-        <div data-component="service-startup-settings" class="space-y-2">
+        <div
+            data-component="service-startup-settings"
+            class="space-y-2"
+        >
             <Switch
                 label="Start all services when Zipeek opens"
                 description="Start AI, image and speech services in the background on the next app launch."
@@ -108,14 +111,28 @@ pub fn service_startup_settings() -> Html {
                 data={DataAttributes::default().with("data-service-startup", "all")}
             />
             if view.busy {
-                <p role="status" class="text-xs text-muted">{"Updating startup preference…"}</p>
+                <p
+                    role="status"
+                    class="text-xs text-muted"
+                >{"Updating startup preference…"}</p>
             }
             if let Some(error) = &view.error {
-                <p role="alert" class="text-sm text-danger">{error}</p>
+                <p
+                    role="alert"
+                    class="text-sm text-danger"
+                >{error}</p>
                 <div class="flex flex-wrap gap-2">
-                    <Button on_click={on_retry} disabled={view.busy} variant={ButtonVariant::CompactSecondary}>{"Retry"}</Button>
+                    <Button
+                        on_click={on_retry}
+                        disabled={view.busy}
+                        variant={ButtonVariant::CompactSecondary}
+                    >{"Retry"}</Button>
                     if view.enabled.is_none() {
-                        <Button on_click={on_reset} disabled={view.busy} variant={ButtonVariant::CompactSecondary}>{"Turn off automatic startup"}</Button>
+                        <Button
+                            on_click={on_reset}
+                            disabled={view.busy}
+                            variant={ButtonVariant::CompactSecondary}
+                        >{"Turn off automatic startup"}</Button>
                     }
                 </div>
             }

@@ -101,8 +101,15 @@ pub fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html {
             data-practice-generation-status=""
             class="mx-auto w-full max-w-lg rounded-3xl border border-line bg-surface/95 px-4 py-4 shadow-xl backdrop-blur sm:px-5"
         >
-            <header class="flex flex-col items-center text-center" role="status" aria-live="polite">
-                <span class="loading-spinner mb-2" aria-hidden="true" />
+            <header
+                class="flex flex-col items-center text-center"
+                role="status"
+                aria-live="polite"
+            >
+                <span
+                    class="loading-spinner mb-2"
+                    aria-hidden="true"
+                />
                 <h2 class="text-lg font-semibold text-ink">{"Preparing your exercise"}</h2>
             </header>
             {if let Some(targets) = targets {
@@ -116,7 +123,11 @@ pub fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html {
                 }
             } else {
                 html! {
-                    <p class="mt-3 text-center text-xs text-muted" data-character-hunt-loading="" aria-live="polite">
+                    <p
+                        class="mt-3 text-center text-xs text-muted"
+                        data-character-hunt-loading=""
+                        aria-live="polite"
+                    >
                         {match &state.load {
                             HuntLoad::Loading => "Finding characters for the waiting game…",
                             HuntLoad::Failed => "Character Hunt is unavailable for this vocabulary.",

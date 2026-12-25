@@ -69,7 +69,11 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
         },
     };
     html! {
-        <section data-component="vocabulary-exercise" data-state="active" class="mx-auto w-full max-w-4xl">
+        <section
+            data-component="vocabulary-exercise"
+            data-state="active"
+            class="mx-auto w-full max-w-4xl"
+        >
             {exercise}
         </section>
     }

@@ -370,7 +370,10 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
             <PracticeExercisesPanel flow={flow.clone()} />
         },
         PracticeStep::Material => html! {
-            <div class="space-y-3" data-practice-step-panel={(!draft.requires_vocabulary()).then_some("vocabulary")}>
+            <div
+                class="space-y-3"
+                data-practice-step-panel={(!draft.requires_vocabulary()).then_some("vocabulary")}
+            >
                 if draft.accepts_saved_sentences() {
                     <PracticeSentenceMaterial
                         source={draft.material.sentences.clone()}
@@ -382,18 +385,21 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
                     />
                 }
                 if draft.has_exercise("sentence-builder") {
-                    <BuilderSentenceMaterial source={draft.material.builder_sentences.clone()}
+                    <BuilderSentenceMaterial
+                        source={draft.material.builder_sentences.clone()}
                         sets={sentence_sources.as_ref().and_then(|result| result.as_ref().ok()).map(|sources| sources.sets.clone()).unwrap_or_default()}
                         has_saved={sentence_sources.as_ref().and_then(|result| result.as_ref().ok()).is_some_and(|sources| sources.has_saved)}
                         loading={sentence_sources.is_none()}
                         error={sentence_sources.as_ref().and_then(|result| result.as_ref().err()).cloned()}
-                        on_change={on_builder_sentence_source.clone()} />
+                        on_change={on_builder_sentence_source.clone()}
+                    />
                 }
                 if !draft.requires_vocabulary() && draft.has_exercise("sentence-builder") && draft.material.builder_sentences.saved().is_some() {
                     <MaterialPreview resolution={material_resolution.clone()} />
                 }
                 if draft.requires_vocabulary() {
-                    <PracticeVocabularyPanel resolution={material_resolution.clone()}
+                    <PracticeVocabularyPanel
+                        resolution={material_resolution.clone()}
                         material={draft.material.clone()}
                         hsk_standard={flow.hsk_standard}
                         review_count={review_count}
@@ -405,11 +411,18 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
                     />
                 }
                 if transformation_grammar || narrative_grammar {
-                    <GrammarMaterial transformation={transformation_grammar} narrative={narrative_grammar}
-                        material={flow.draft.material.clone()} on_edit={on_grammar_edit.clone()} />
+                    <GrammarMaterial
+                        transformation={transformation_grammar}
+                        narrative={narrative_grammar}
+                        material={flow.draft.material.clone()}
+                        on_edit={on_grammar_edit.clone()}
+                    />
                 }
                 if authored_content && draft.exercise_ids.iter().any(|id| matches!(id.as_str(), "fill-blank" | "audio-dictation" | "spot-mistake")) {
-                    <section class={PanelStyle::Surface.class()} data-practice-authored-material="">
+                    <section
+                        class={PanelStyle::Surface.class()}
+                        data-practice-authored-material=""
+                    >
                         <h3 class="font-semibold">{"Built-in exercises"}</h3>
                         <p class={Typography::BodyMuted.class()}>{"Selected authored exercises use built-in sentences and examples. They do not use vocabulary filters, saved sentence sets or AI generation."}</p>
                     </section>
@@ -493,7 +506,14 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
                 on_back={on_back}
                 on_continue={on_continue}
                 start_action={html! {
-                    <PracticeStartButton draft={draft.clone()} can_start={can_start && !launching} launching={launching} pending_label={pending_label} gate_described={gate_message.is_some()} on_start={on_start_any.clone()} />
+                    <PracticeStartButton
+                        draft={draft.clone()}
+                        can_start={can_start && !launching}
+                        launching={launching}
+                        pending_label={pending_label}
+                        gate_described={gate_message.is_some()}
+                        on_start={on_start_any.clone()}
+                    />
                 }}
             />
             if flow.navigation.step == PracticeStep::Exercises {
@@ -509,10 +529,19 @@ fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
                     </div>
                 </div>
             } else {
-                <div ref={panel_region} data-stage-motion="fade" inert={launching} class="min-h-0">
+                <div
+                    ref={panel_region}
+                    data-stage-motion="fade"
+                    inert={launching}
+                    class="min-h-0"
+                >
                     {active_panel}
                     if flow.navigation.step == PracticeStep::Summary && !launching && speech_requirements.required() && matches!(speech_status, Some(Err(_))) {
-                        <Button class="mt-3 min-h-11 rounded-lg border border-line bg-surface px-4 font-semibold text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" on_click={on_retry_speech} data={DataAttributes::default().with("data-speech-setup-retry", "")}>
+                        <Button
+                            class="mt-3 min-h-11 rounded-lg border border-line bg-surface px-4 font-semibold text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                            on_click={on_retry_speech}
+                            data={DataAttributes::default().with("data-speech-setup-retry", "")}
+                        >
                             {"Retry speech connection"}
                         </Button>
                     }

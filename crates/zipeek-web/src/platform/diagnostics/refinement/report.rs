@@ -70,14 +70,24 @@ pub fn refinement_execution_report(props: &RefinementExecutionReportProps) -> Ht
         />
     };
     let title_suffix = html! {
-        <PhaseIndicator {phase} compact={true} />
+        <PhaseIndicator
+            {phase}
+            compact={true}
+        />
     };
     let content = match &*section {
         ReportSection::Overview => html! {
             <>
-                <QueueSummary queue={props.queue.clone()} stale={props.queue_stale} layout={QueueSummaryLayout::Report} />
+                <QueueSummary
+                    queue={props.queue.clone()}
+                    stale={props.queue_stale}
+                    layout={QueueSummaryLayout::Report}
+                />
                 if let Some(source) = &props.source {
-                    <p class="text-xs text-muted" data-refinement-provider-counts="">
+                    <p
+                        class="text-xs text-muted"
+                        data-refinement-provider-counts=""
+                    >
                         {format!("Provider service snapshot: {} local index lookups · {} Taiwan Mandarin HTTP requests · {} Shufa HTTP requests. Counts cover the service lifetime; cache hits and disabled-provider attempts do not add requests.",source.local_lookup_count,source.taiwan_request_count,source.shufa_request_count)}
                     </p>
                 }
@@ -147,12 +157,18 @@ pub fn refinement_execution_report(props: &RefinementExecutionReportProps) -> Ht
                     class="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4"
                 >
                     if let Some(error) = &props.view.command_error {
-                        <p role="alert" class="break-words text-sm text-danger">
+                        <p
+                            role="alert"
+                            class="break-words text-sm text-danger"
+                        >
                             {format!("Worker command failed: {error}")}
                         </p>
                     }
                     if let Some(error) = &props.view.poll_error {
-                        <p role="status" class="break-words text-sm text-warning">
+                        <p
+                            role="status"
+                            class="break-words text-sm text-warning"
+                        >
                             {format!("Worker status unavailable: {error}")}
                         </p>
                     }

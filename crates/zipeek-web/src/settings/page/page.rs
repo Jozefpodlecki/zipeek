@@ -85,7 +85,10 @@ pub fn settings_page() -> Html {
             data-settings-tab={active.key()}
             data-settings-view={if section.is_some() { "section" } else { "overview" }}
         >
-            <div data-settings-layout="" class="grid min-h-0 min-w-0 gap-4">
+            <div
+                data-settings-layout=""
+                class="grid min-h-0 min-w-0 gap-4"
+            >
                 <SettingsNavigation
                     active_tab={active}
                     on_select={select_tab}
@@ -99,10 +102,18 @@ pub fn settings_page() -> Html {
                     role="region"
                     aria-label="Selected settings section"
                 >
-                    <Button variant={ButtonVariant::Secondary} class="inline-flex min-h-11 items-center gap-2 px-3 text-sm"
-                        node_ref={back_button} on_click={back}
-                        data={DataAttributes::default().with("data-settings-back", "")}>
-                        <Icon data={IconData::LUCIDE_ARROW_LEFT} width="18px" height="18px" />
+                    <Button
+                        variant={ButtonVariant::Secondary}
+                        class="inline-flex min-h-11 items-center gap-2 px-3 text-sm"
+                        node_ref={back_button}
+                        on_click={back}
+                        data={DataAttributes::default().with("data-settings-back", "")}
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_ARROW_LEFT}
+                            width="18px"
+                            height="18px"
+                        />
                         {"All settings"}
                     </Button>
                     if section.is_some() {

@@ -62,9 +62,17 @@ pub fn transfer_progress(props: &TransferProgressProps) -> Html {
         .map(|total| (total.saturating_sub(props.received) as f64 / *rate).ceil() as u64);
     html! {
         <div class="space-y-2 text-xs text-muted">
-            <LinearProgress label={props.label.clone()} maximum="100" value={percentage.map(|value| format!("{value:.1}"))} class="h-2 overflow-hidden rounded-full bg-accent-soft">
+            <LinearProgress
+                label={props.label.clone()}
+                maximum="100"
+                value={percentage.map(|value| format!("{value:.1}"))}
+                class="h-2 overflow-hidden rounded-full bg-accent-soft"
+            >
                 if let Some(value) = percentage {
-                    <div class="h-full rounded-full bg-accent transition-[width] duration-300 motion-reduce:transition-none" style={format!("width:{value:.2}%")} />
+                    <div
+                        class="h-full rounded-full bg-accent transition-[width] duration-300 motion-reduce:transition-none"
+                        style={format!("width:{value:.2}%")}
+                    />
                 } else {
                     <div class="h-full w-1/3 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
                 }

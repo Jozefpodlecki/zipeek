@@ -72,7 +72,11 @@ pub fn translation_feedback(props: &TranslationFeedbackProps) -> Html {
             </p>
             {incorrect_answer_details}
             {suggested_translation_content}
-            <Button class="min-h-12 self-end rounded-lg bg-brand-action px-6 py-3 font-semibold text-white" on_click={props.on_continue.clone()} data={DataAttributes::default().with("data-feedback-continue", "")}>
+            <Button
+                class="min-h-12 self-end rounded-lg bg-brand-action px-6 py-3 font-semibold text-white"
+                on_click={props.on_continue.clone()}
+                data={DataAttributes::default().with("data-feedback-continue", "")}
+            >
                 {"Continue"}
             </Button>
         </section>

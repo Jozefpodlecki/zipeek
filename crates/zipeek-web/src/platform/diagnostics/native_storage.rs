@@ -116,7 +116,11 @@ pub fn native_storage_inspector(props: &NativeStorageProps) -> Html {
     let refresh_label = format!("Refresh {} details", kind.title().to_lowercase());
     let loading = matches!(&*state, NativeStorageState::Loading);
     html! {
-        <section data-debug-native-storage={personal.then_some("")} data-debug-dictionary-storage={(!personal).then_some("")} class="space-y-3 rounded-xl border border-line bg-raised p-4">
+        <section
+            data-debug-native-storage={personal.then_some("")}
+            data-debug-dictionary-storage={(!personal).then_some("")}
+            class="space-y-3 rounded-xl border border-line bg-raised p-4"
+        >
             <div class="flex items-center justify-between gap-3">
                 <h3 class={Typography::Heading.class()}>{kind.title()}</h3>
                 <IconButton
@@ -151,7 +155,11 @@ pub fn native_storage_inspector(props: &NativeStorageProps) -> Html {
                 NativeStorageState::Ready(info) => html! {
                     <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-sm">
                         <dt class="text-muted">{"Path"}</dt>
-                        <dd class="min-w-0" data-personal-db-path={personal.then_some("")} data-dictionary-db-path={(!personal).then_some("")}>
+                        <dd
+                            class="min-w-0"
+                            data-personal-db-path={personal.then_some("")}
+                            data-dictionary-db-path={(!personal).then_some("")}
+                        >
                             <StoragePath
                                 path={info.path.clone()}
                                 action={reveal}
@@ -162,7 +170,10 @@ pub fn native_storage_inspector(props: &NativeStorageProps) -> Html {
                         <dt class="text-muted">{"Status"}</dt>
                         <dd>{if info.exists { "Present" } else if personal { "Not created yet" } else { "Missing" }}</dd>
                         <dt class="text-muted">{"Size"}</dt>
-                        <dd data-personal-db-size={personal.then_some("")} data-dictionary-db-size={(!personal).then_some("")}>{format_size(info.size_bytes)}</dd>
+                        <dd
+                            data-personal-db-size={personal.then_some("")}
+                            data-dictionary-db-size={(!personal).then_some("")}
+                        >{format_size(info.size_bytes)}</dd>
                         <dt class="text-muted">{"Access"}</dt>
                         <dd>{if info.writable { "Read/write" } else { "Read-only" }}</dd>
                         <dt class="text-muted">{"WAL"}</dt>

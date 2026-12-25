@@ -59,11 +59,23 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
         })
     };
     let surface = html! {
-        <ConfirmationSurface title={props.title.clone()} description={props.description.clone()}
-            confirm_label={props.confirm_label.clone()} action_presentation={props.action_presentation}
-            intent={props.intent} wide={props.wide} icon={props.icon} confirm_icon={props.confirm_icon}
-            {on_cancel} {on_confirm} {on_failure} state={transition.state} motion={transition.motion}
-            confirm_test_id={props.confirm_test_id.clone()} cancel_test_id={props.cancel_test_id.clone()}>
+        <ConfirmationSurface
+            title={props.title.clone()}
+            description={props.description.clone()}
+            confirm_label={props.confirm_label.clone()}
+            action_presentation={props.action_presentation}
+            intent={props.intent}
+            wide={props.wide}
+            icon={props.icon}
+            confirm_icon={props.confirm_icon}
+            {on_cancel}
+            {on_confirm}
+            {on_failure}
+            state={transition.state}
+            motion={transition.motion}
+            confirm_test_id={props.confirm_test_id.clone()}
+            cancel_test_id={props.cancel_test_id.clone()}
+        >
             {for props.children.iter()}
         </ConfirmationSurface>
     };

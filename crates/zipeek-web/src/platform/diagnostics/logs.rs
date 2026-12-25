@@ -41,7 +41,10 @@ pub fn application_logs() -> Html {
     let on_severity = { let severity = severity.clone(); Callback::from(move |value: AttrValue| severity.set(value.to_string())) };
     let needle = search.trim().to_lowercase();
     html! {
-        <section class={PanelStyle::Standard.class()} aria-label="Application logs">
+        <section
+            class={PanelStyle::Standard.class()}
+            aria-label="Application logs"
+        >
             <h3 class="font-semibold">{"Application logs"}</h3>
             <p class="text-xs text-muted">
                 {"Latest desktop log · Refreshes every 3 seconds while this view is open · Up to 200 recent records"}
@@ -54,16 +57,27 @@ pub fn application_logs() -> Html {
                     value={(*search).clone()}
                     on_input={on_search}
                 />
-                <SelectField class={FIELD} label="Severity" value={(*severity).clone()} on_change={on_severity}
-                    options={[("", "All levels"), ("ERROR", "Error"), ("WARN", "Warning"), ("INFO", "Info"), ("DEBUG", "Debug"), ("TRACE", "Trace")].into_iter().map(|(value, label)| SelectOption::new(value, label)).collect::<Vec<_>>()} />
+                <SelectField
+                    class={FIELD}
+                    label="Severity"
+                    value={(*severity).clone()}
+                    on_change={on_severity}
+                    options={[("", "All levels"), ("ERROR", "Error"), ("WARN", "Warning"), ("INFO", "Info"), ("DEBUG", "Debug"), ("TRACE", "Trace")].into_iter().map(|(value, label)| SelectOption::new(value, label)).collect::<Vec<_>>()}
+                />
             </div>
             if let Some(error) = &*error {
-                <p role="alert" class="break-words text-sm text-danger">
+                <p
+                    role="alert"
+                    class="break-words text-sm text-danger"
+                >
                     {format!("Could not refresh application logs: {error}")}
                 </p>
             }
             if let Some(data) = &*snapshot {
-                <p class="break-all text-xs text-muted" title={data.directory.clone()}>
+                <p
+                    class="break-all text-xs text-muted"
+                    title={data.directory.clone()}
+                >
                     {format!("{} / {}", data.directory, data.filename.as_deref().unwrap_or("app.log"))}
                 </p>
                 if let Some(notice) = &data.notice { <p class="text-sm text-muted">{notice}</p> }
@@ -72,7 +86,9 @@ pub fn application_logs() -> Html {
                     {for data.records.iter().filter(|record| {
                         (severity.is_empty() || record.level == *severity) && (needle.is_empty() || [&record.message, &record.target, &record.fields].iter().any(|value| value.to_lowercase().contains(&needle)))
                     }).map(|record| html! {
-                        <DisclosurePanel class="rounded-lg border border-line p-3" summary_class="cursor-theme-pointer"
+                        <DisclosurePanel
+                            class="rounded-lg border border-line p-3"
+                            summary_class="cursor-theme-pointer"
                             summary={html! {
                                 <div class="space-y-1">
                                     <div class="flex flex-wrap items-center gap-2">
@@ -92,7 +108,8 @@ pub fn application_logs() -> Html {
                                         {&record.target}
                                     </p>
                                 </div>
-                            }}>
+                            }}
+                        >
                             <TechnicalDetails
                                 code="APP_LOG"
                                 details={format!("{} {} {}\n{}\n{}", record.timestamp, record.level, record.target, record.message, record.fields)}
@@ -101,7 +118,10 @@ pub fn application_logs() -> Html {
                     })}
                 </div>
             } else if error.is_none() {
-                <p role="status" class="text-sm text-muted">
+                <p
+                    role="status"
+                    class="text-sm text-muted"
+                >
                     {"Loading application logs…"}
                 </p>
             }

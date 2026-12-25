@@ -62,7 +62,10 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
     };
     html! {
         <>
-            <div class="absolute left-3 right-3 top-3 z-40 flex items-center justify-end gap-2" data-practice-session-controls="">
+            <div
+                class="absolute left-3 right-3 top-3 z-40 flex items-center justify-end gap-2"
+                data-practice-session-controls=""
+            >
                 if let Some(error) = &props.history_error {
                     <IconButton
                         title={format!("Retry saving learning evidence: {error}")}
@@ -87,7 +90,10 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
                 />
             </div>
             if let Some(error) = &props.error {
-                <p role="alert" class="mb-3 text-sm text-danger">{error.clone()}</p>
+                <p
+                    role="alert"
+                    class="mb-3 text-sm text-danger"
+                >{error.clone()}</p>
             }
             {match *prompt {
                 ExitPrompt::Hidden => Html::default(),

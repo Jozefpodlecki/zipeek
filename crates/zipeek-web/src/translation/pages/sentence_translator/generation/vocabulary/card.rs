@@ -33,12 +33,26 @@ pub fn vocabulary_card(props: &VocabularyCardProps) -> Html {
             .then(|| classes!("bg-accent-soft", "ring-1", "ring-accent"))
     );
     html! {
-        <Button id={format!("sentence-word-{}", props.word.id)} pressed={props.selected.to_string()} disabled={props.busy} on_click={onclick} class={class} data={DataAttributes::default().with("data-sentence-word-id", props.word.id.to_string())}>
+        <Button
+            id={format!("sentence-word-{}", props.word.id)}
+            pressed={props.selected.to_string()}
+            disabled={props.busy}
+            on_click={onclick}
+            class={class}
+            data={DataAttributes::default().with("data-sentence-word-id", props.word.id.to_string())}
+        >
             <span class="flex items-center gap-2">
-                <strong lang="zh-Hans" class="text-lg">{&props.word.simplified}</strong>
+                <strong
+                    lang="zh-Hans"
+                    class="text-lg"
+                >{&props.word.simplified}</strong>
                 <span class={Typography::Caption.class()}>{&props.word.pinyin}</span>
                 <span class="flex-1" />
-                <Icon data={if props.selected { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS }} width="18px" class="text-accent" />
+                <Icon
+                    data={if props.selected { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS }}
+                    width="18px"
+                    class="text-accent"
+                />
             </span>
             <span class="mt-1 block text-sm text-muted">{display_meaning(props.word.english.as_deref().unwrap_or_default())}</span>
         </Button>

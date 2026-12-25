@@ -83,15 +83,37 @@ pub fn queue_panel(props: &Props) -> Html {
         <div class="space-y-3">
             <section class="min-w-0">
                 <div class={FlowStyle::WrappingRow.class()}>
-                    <NumberField range={IntegerRange::new(1, u64::from(u32::MAX), 1)} class="w-full sm:w-auto" placeholder="Lexical entry ID" label="Lexical entry ID"
-                        value={(*entry_id).map(u64::from)} update={NumberUpdate::Live(on_entry)} />
-                    <Button class={BUTTON} on_click={enqueue} disabled={*busy || !available || !valid_entry} title="Prioritise entry" label="Prioritise entry">
-                        <Icon data={IconData::LUCIDE_ARROW_UP} width="16" height="16" />{"Prioritise"}
+                    <NumberField
+                        range={IntegerRange::new(1, u64::from(u32::MAX), 1)}
+                        class="w-full sm:w-auto"
+                        placeholder="Lexical entry ID"
+                        label="Lexical entry ID"
+                        value={(*entry_id).map(u64::from)}
+                        update={NumberUpdate::Live(on_entry)}
+                    />
+                    <Button
+                        class={BUTTON}
+                        on_click={enqueue}
+                        disabled={*busy || !available || !valid_entry}
+                        title="Prioritise entry"
+                        label="Prioritise entry"
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_ARROW_UP}
+                            width="16"
+                            height="16"
+                        />{"Prioritise"}
                     </Button>
                     if let Some(message) = &*action_message { <span role="status" class="text-sm text-muted">{message}</span> }
                 </div>
             </section>
-            <JobList view={HistoryView::Queue} active={props.active} live={props.live} refresh_revision={*revision} on_error={props.on_error.clone()} />
+            <JobList
+                view={HistoryView::Queue}
+                active={props.active}
+                live={props.live}
+                refresh_revision={*revision}
+                on_error={props.on_error.clone()}
+            />
         </div>
     }
 }

@@ -32,14 +32,25 @@ pub fn web_dictionary_storage() -> Html {
         })
     };
     html! {
-        <section data-debug-dictionary-storage="" class="space-y-3 rounded-xl border border-line bg-raised p-4">
+        <section
+            data-debug-dictionary-storage=""
+            class="space-y-3 rounded-xl border border-line bg-raised p-4"
+        >
             <h3 class={Typography::Heading.class()}>{"Dictionary database"}</h3>
             {if let Some(download) = &download {
                 html! {
                     <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-sm">
                         <dt class="text-muted">{"Path"}</dt>
-                        <dd class="min-w-0" data-dictionary-db-path="">
-                            <StoragePath path={download.url.clone()} action={on_download} icon={IconData::LUCIDE_DOWNLOAD} label="Download dictionary" />
+                        <dd
+                            class="min-w-0"
+                            data-dictionary-db-path=""
+                        >
+                            <StoragePath
+                                path={download.url.clone()}
+                                action={on_download}
+                                icon={IconData::LUCIDE_DOWNLOAD}
+                                label="Download dictionary"
+                            />
                         </dd>
                         <dt class="text-muted">{"Status"}</dt><dd>{"Loaded"}</dd>
                         <dt class="text-muted">{"Download size"}</dt><dd data-dictionary-db-size="">{format_size(Some(download.size_bytes))}</dd>

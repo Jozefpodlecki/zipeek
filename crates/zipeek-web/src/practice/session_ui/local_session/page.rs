@@ -292,9 +292,23 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         _ => None,
     };
     html! {
-        <SessionLayout {progress} {vocabulary} {state} {showing_summary}>
+        <SessionLayout
+            {progress}
+            {vocabulary}
+            {state}
+            {showing_summary}
+        >
             if controls {
-                <SessionControls {on_exit_pending} {on_pause} {on_discard} {on_finish_endless} {can_finish} {error} {history_error} on_retry_history={retry_history} />
+                <SessionControls
+                    {on_exit_pending}
+                    {on_pause}
+                    {on_discard}
+                    {on_finish_endless}
+                    {can_finish}
+                    {error}
+                    {history_error}
+                    on_retry_history={retry_history}
+                />
             }
             <ContextProvider<ContinuationAllowed> context={ContinuationAllowed(!*exit_pending && state.allows_interaction())}>
             <ExerciseTransition
@@ -308,7 +322,10 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
             </ExerciseTransition>
             </ContextProvider<ContinuationAllowed>>
             if let Some(failure) = failure {
-                <PreparationFailureView failure={failure.clone()} on_retry={retry_preparation} />
+                <PreparationFailureView
+                    failure={failure.clone()}
+                    on_retry={retry_preparation}
+                />
             }
         </SessionLayout>
     }

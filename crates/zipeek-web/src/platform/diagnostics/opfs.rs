@@ -49,7 +49,10 @@ pub fn opfs_inspector() -> Html {
     let (listing, refresh) = use_opfs_listing();
     let loading = matches!(&*listing, Listing::Loading);
     html! {
-        <section data-debug-opfs="" class="space-y-4 rounded-xl border border-line bg-raised p-4">
+        <section
+            data-debug-opfs=""
+            class="space-y-4 rounded-xl border border-line bg-raised p-4"
+        >
             <div class="flex items-center justify-between gap-3">
                 <h3 class={Typography::Heading.class()}>{"Origin-private files"}</h3>
                 <IconButton
@@ -91,7 +94,10 @@ pub fn opfs_inspector() -> Html {
                 },
                 Listing::Ready(entries, truncated) => html! {
                     <div class="space-y-2">
-                        <p role="status" class={Typography::Caption.class()}>
+                        <p
+                            role="status"
+                            class={Typography::Caption.class()}
+                        >
                             {format!("{} entries{}", entries.len(), if *truncated {" (first 500)"} else {""})}
                         </p>
                         <div class="max-h-[28rem] overflow-auto rounded-lg border border-line">
@@ -107,7 +113,10 @@ pub fn opfs_inspector() -> Html {
                                     </tr>
                                 </thead>
                                 <tbody>{for entries.iter().map(|entry| html! {
-                                    <tr key={entry.name.clone()} class="border-t border-line">
+                                    <tr
+                                        key={entry.name.clone()}
+                                        class="border-t border-line"
+                                    >
                                         <td class="break-all p-3 font-mono">
                                             {&entry.name}
                                         </td>

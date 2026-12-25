@@ -77,29 +77,56 @@ pub fn recognition_result(props: &RecognitionResultProps) -> Html {
     };
 
     html! {
-        <section class="rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm sm:px-5" aria-label="Speech recognition results">
+        <section
+            class="rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm sm:px-5"
+            aria-label="Speech recognition results"
+        >
             <div class="flex flex-wrap items-start gap-x-10 gap-y-3">
                 <div class="min-w-0">
                     <span class={Typography::Caption.class()}>{"Expected"}</span>
-                    <p class="break-words text-2xl font-semibold" lang="zh-CN">{expected}</p>
+                    <p
+                        class="break-words text-2xl font-semibold"
+                        lang="zh-CN"
+                    >{expected}</p>
                     if let Some(pinyin) = expected_pinyin {
-                        <p class={Typography::Caption.class()} lang="zh-Latn">{pinyin}</p>
+                        <p
+                            class={Typography::Caption.class()}
+                            lang="zh-Latn"
+                        >{pinyin}</p>
                     }
                 </div>
                 <div class="min-w-0">
                     <div class="inline-flex items-center gap-1.5">
                         <span class={Typography::Caption.class()}>{"Heard"}</span>
-                        <span class={classes!("inline-flex", "h-4", "w-4", "items-center", "justify-center", if matches {"text-green-500"} else {"text-amber-400"})}
-                            role="img" aria-label={status_text} title={status_text}>
-                            <Icon data={if matches {IconData::LUCIDE_CHECK} else {IconData::LUCIDE_ALERT_TRIANGLE}} width="15px" height="15px" />
+                        <span
+                            class={classes!("inline-flex", "h-4", "w-4", "items-center", "justify-center", if matches {"text-green-500"} else {"text-amber-400"})}
+                            role="img"
+                            aria-label={status_text}
+                            title={status_text}
+                        >
+                            <Icon
+                                data={if matches {IconData::LUCIDE_CHECK} else {IconData::LUCIDE_ALERT_TRIANGLE}}
+                                width="15px"
+                                height="15px"
+                            />
                         </span>
                     </div>
-                    <p data-record-transcript="" class={classes!("flex", "flex-wrap", "gap-x-0.5", "gap-y-2", "break-words", "text-2xl", "font-semibold", if matches {"text-green-500"} else {"text-amber-400"})} lang="zh-CN">
+                    <p
+                        data-record-transcript=""
+                        class={classes!("flex", "flex-wrap", "gap-x-0.5", "gap-y-2", "break-words", "text-2xl", "font-semibold", if matches {"text-green-500"} else {"text-amber-400"})}
+                        lang="zh-CN"
+                    >
                         {for characters.iter().enumerate().map(|(index, character)| {
                             let pinyin = aligned.and_then(|readings| readings[index].pinyin.as_deref());
                             html! {
-                                <span key={index} class="inline-flex min-w-0 flex-col items-center justify-end">
-                                    <span class="min-h-4 text-xs font-normal leading-4 text-muted" lang="zh-Latn">{pinyin.unwrap_or("\u{00a0}")}</span>
+                                <span
+                                    key={index}
+                                    class="inline-flex min-w-0 flex-col items-center justify-end"
+                                >
+                                    <span
+                                        class="min-h-4 text-xs font-normal leading-4 text-muted"
+                                        lang="zh-Latn"
+                                    >{pinyin.unwrap_or("\u{00a0}")}</span>
                                     <span>{character}</span>
                                 </span>
                             }

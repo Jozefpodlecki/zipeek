@@ -30,7 +30,12 @@ pub fn pinyin_matches(props: &PinyinMatchesProps) -> Html {
                     on_close.emit(());
                 });
                 html! {
-                    <Button class="rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:border-brand-action focus-visible:outline-2 focus-visible:outline-brand-action" label={format!("Select {}, tone {}", tile.character, tile.tone)} on_click={on_select_pinyin} data={DataAttributes::default().with("data-action", "select-crossword-pinyin-match")}>
+                    <Button
+                        class="rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:border-brand-action focus-visible:outline-2 focus-visible:outline-brand-action"
+                        label={format!("Select {}, tone {}", tile.character, tile.tone)}
+                        on_click={on_select_pinyin}
+                        data={DataAttributes::default().with("data-action", "select-crossword-pinyin-match")}
+                    >
                         <span class="block text-xl font-semibold">
                             {tile.character}
                         </span>

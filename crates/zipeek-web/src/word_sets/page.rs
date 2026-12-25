@@ -88,7 +88,11 @@ pub fn custom_set_content() -> Html {
     let word_set_content = if selected.is_none() {
         html! {
             <div class="flex flex-col items-center justify-center gap-2 py-10 text-muted">
-                <Icon data={IconData::LUCIDE_BOOK_OPEN} width="24px" height="24px" />
+                <Icon
+                    data={IconData::LUCIDE_BOOK_OPEN}
+                    width="24px"
+                    height="24px"
+                />
                 <span class="text-sm">{"Select a set"}</span>
             </div>
         }
@@ -100,7 +104,10 @@ pub fn custom_set_content() -> Html {
         html! {
             <>
                 if let Some(error) = &rows.error {
-                    <div role="alert" class="flex min-w-0 items-center gap-2 py-2 text-sm text-danger">
+                    <div
+                        role="alert"
+                        class="flex min-w-0 items-center gap-2 py-2 text-sm text-danger"
+                    >
                         <span class="min-w-0 flex-1 break-words">{error}</span>
                         <IconButton
                             class={action_class.clone()}
@@ -111,13 +118,22 @@ pub fn custom_set_content() -> Html {
                     </div>
                 }
                 if rows.loading {
-                    <LoadingState class="grid place-items-center py-4" label="Loading saved vocabulary" />
+                    <LoadingState
+                        class="grid place-items-center py-4"
+                        label="Loading saved vocabulary"
+                    />
                 }
                 if !rows.loading && rows.error.is_none() && rows.words.len() < ids.len() {
-                    <p role="status" class="py-2 text-sm text-muted">{"Some saved words are unavailable in the installed dictionary. Membership has been preserved."}</p>
+                    <p
+                        role="status"
+                        class="py-2 text-sm text-muted"
+                    >{"Some saved words are unavailable in the installed dictionary. Membership has been preserved."}</p>
                 }
                 if filtered.is_empty() && !rows.loading && rows.error.is_none() && !request.request().text().trim().is_empty() {
-                    <p role="status" class="py-6 text-sm text-muted">{"No words match your search."}</p>
+                    <p
+                        role="status"
+                        class="py-6 text-sm text-muted"
+                    >{"No words match your search."}</p>
                 }
                 <ul class="divide-y divide-line">
                     {for filtered.into_iter().map(|word| {
@@ -127,10 +143,18 @@ pub fn custom_set_content() -> Html {
                         let on_remove_word = Callback::from(move |_| remove.emit(word_id));
                         let pending = selected.as_ref().is_some_and(|set| sets.pending_membership(&set.id) == Some((word_id, false)));
                         html! {
-                            <li key={id} class="flex min-w-0 items-center gap-2 py-3" data-word-set-word-id={id.to_string()} aria-busy={pending.then_some("true")}>
+                            <li
+                                key={id}
+                                class="flex min-w-0 items-center gap-2 py-3"
+                                data-word-set-word-id={id.to_string()}
+                                aria-busy={pending.then_some("true")}
+                            >
                                 <div class="min-w-0 flex-1 space-y-1 lg:flex lg:items-baseline lg:gap-3 lg:space-y-0">
                                     <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-                                        <strong lang="zh-Hans" class="break-words text-lg">{&word.simplified}</strong>
+                                        <strong
+                                            lang="zh-Hans"
+                                            class="break-words text-lg"
+                                        >{&word.simplified}</strong>
                                         <span class="break-words text-sm text-accent">{&word.pinyin}</span>
                                     </div>
                                     <p class="min-w-0 flex-1 break-words text-sm leading-relaxed text-muted">{word.english.as_deref().unwrap_or("Meaning unavailable").replace('|', " · ")}</p>
@@ -142,9 +166,18 @@ pub fn custom_set_content() -> Html {
                                         compact=true
                                         class="max-lg:size-12"
                                     />
-                                    <IconButton class="grid size-9 max-lg:size-12 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:bg-raised disabled:opacity-40"
-                                        label={format!("Remove {} from this Word Set", word.simplified)} title="Remove word" disabled={sets.busy()} busy={pending.then_some(AttrValue::from("true"))} on_click={on_remove_word}
-                                        data={DataAttributes::default().with("data-remove-word-id", id.to_string())} icon={IconData::LUCIDE_TRASH_2} width="17px" height="17px" />
+                                    <IconButton
+                                        class="grid size-9 max-lg:size-12 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:bg-raised disabled:opacity-40"
+                                        label={format!("Remove {} from this Word Set", word.simplified)}
+                                        title="Remove word"
+                                        disabled={sets.busy()}
+                                        busy={pending.then_some(AttrValue::from("true"))}
+                                        on_click={on_remove_word}
+                                        data={DataAttributes::default().with("data-remove-word-id", id.to_string())}
+                                        icon={IconData::LUCIDE_TRASH_2}
+                                        width="17px"
+                                        height="17px"
+                                    />
                                 </div>
                             </li>
                         }
@@ -154,9 +187,17 @@ pub fn custom_set_content() -> Html {
         }
     };
     html! {
-        <section class="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3 sm:p-4" data-word-set-vocabulary="" aria-label="Selected Word Set vocabulary">
+        <section
+            class="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3 sm:p-4"
+            data-word-set-vocabulary=""
+            aria-label="Selected Word Set vocabulary"
+        >
             if let Some(set) = selected.as_ref() {
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2" data-target-word-set="" data-selected-word-set-id={set.id.to_string()}>
+                <div
+                    class="mb-3 flex flex-wrap items-center justify-between gap-2"
+                    data-target-word-set=""
+                    data-selected-word-set-id={set.id.to_string()}
+                >
                     <InlineTitle
                         key={set.id.to_string()}
                         title={set.name.clone()}
@@ -167,7 +208,10 @@ pub fn custom_set_content() -> Html {
                         save_data={DataAttributes::default().with("data-confirm-rename-word-set", "")}
                     />
                     <div class="flex items-center gap-1">
-                        <span data-word-set-count={set.word_ids.len().to_string()} class="text-xs text-muted tabular-nums">{format!("{} words", set.word_ids.len())}</span>
+                        <span
+                            data-word-set-count={set.word_ids.len().to_string()}
+                            class="text-xs text-muted tabular-nums"
+                        >{format!("{} words", set.word_ids.len())}</span>
                         <IconButton
                             class={action_class.clone()}
                             icon={IconData::LUCIDE_PLAY}
@@ -205,7 +249,10 @@ pub fn custom_set_content() -> Html {
                     members={rows.words.clone()}
                 />
                 if let Some(WordSetsFeedback::Error(message)) = sets.feedback() {
-                    <p role="alert" class="mb-2 text-xs text-danger lg:hidden">{message}</p>
+                    <p
+                        role="alert"
+                        class="mb-2 text-xs text-danger lg:hidden"
+                    >{message}</p>
                 }
                 if *deleting {
                     <ConfirmationDialog
@@ -220,7 +267,13 @@ pub fn custom_set_content() -> Html {
                     />
                 }
             }
-            <div data-word-set-scroll="" tabindex="0" role="region" aria-label="Words in selected set" class="min-h-0 min-w-0 lg:max-h-[65vh] lg:overflow-y-auto lg:overscroll-contain lg:pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{word_set_content}</div>
+            <div
+                data-word-set-scroll=""
+                tabindex="0"
+                role="region"
+                aria-label="Words in selected set"
+                class="min-h-0 min-w-0 lg:max-h-[65vh] lg:overflow-y-auto lg:overscroll-contain lg:pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >{word_set_content}</div>
         </section>
     }
 }

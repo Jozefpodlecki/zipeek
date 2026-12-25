@@ -11,7 +11,10 @@ pub struct Props {
 #[function_component(WelcomeBackground)]
 pub fn welcome_background(props: &Props) -> Html {
     html! {
-        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden brightness-[0.82]">
+        <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 overflow-hidden brightness-[0.82]"
+        >
             <img
                 src="landing/panorama.webp"
                 alt=""
@@ -19,7 +22,10 @@ pub fn welcome_background(props: &Props) -> Html {
                 class="absolute inset-0 size-full select-none object-cover"
             />
             if let Some(source) = &props.video_src {
-                <WelcomeVideo key={source.to_string()} source={source.clone()} />
+                <WelcomeVideo
+                    key={source.to_string()}
+                    source={source.clone()}
+                />
             }
         </div>
     }

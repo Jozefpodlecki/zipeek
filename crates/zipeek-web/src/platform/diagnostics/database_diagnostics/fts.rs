@@ -201,7 +201,10 @@ pub fn fts_diagnostics(props: &FtsDiagnosticsProps) -> Html {
         Callback::from(move |_| state.dispatch(Action::Cancel))
     };
     html! {
-        <section class="mt-5 min-w-0 space-y-3 border-t border-line pt-4" data-component="fts-diagnostics">
+        <section
+            class="mt-5 min-w-0 space-y-3 border-t border-line pt-4"
+            data-component="fts-diagnostics"
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class={Typography::Heading.class()}>{"Full-text search"}</h4>
                 <IconButton
@@ -238,7 +241,11 @@ pub fn fts_diagnostics(props: &FtsDiagnosticsProps) -> Html {
                         {data.dirty}
                     </dd>
                 </dl>
-                <DisclosurePanel class="text-xs text-muted" summary_class="cursor-theme-pointer" summary={html! {{"Technical details"}}}>
+                <DisclosurePanel
+                    class="text-xs text-muted"
+                    summary_class="cursor-theme-pointer"
+                    summary={html! {{"Technical details"}}}
+                >
                     <p class="break-all py-2">{&props.extension.path}</p>
                     <p class="pb-2">
                         {format!("Extension version: {}", props.extension.version.as_deref().unwrap_or("Unknown"))}
@@ -257,7 +264,11 @@ pub fn fts_diagnostics(props: &FtsDiagnosticsProps) -> Html {
                     </dl>
                 </DisclosurePanel>
                 <div class="flex flex-wrap items-center gap-2">
-                    <Button variant={ButtonVariant::CompactSecondary} on_click={rebuild} disabled={busy}>
+                    <Button
+                        variant={ButtonVariant::CompactSecondary}
+                        on_click={rebuild}
+                        disabled={busy}
+                    >
                         <>{if confirm { "Confirm rebuild" } else { "Rebuild index" }}</>
                     </Button>
                     if confirm { <Button variant={ButtonVariant::CompactOutline} on_click={cancel}>{"Cancel"}</Button> }

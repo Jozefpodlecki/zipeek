@@ -41,16 +41,27 @@ pub fn update_notice() -> Html {
         return Html::default();
     }
     html! {
-        <aside class="fixed bottom-4 right-4 z-[90] max-w-[calc(100vw-2rem)] rounded-2xl border border-accent/50 bg-canvas p-4 text-ink shadow-lg sm:w-96" aria-label="App update available" data-app-update-notice="">
+        <aside
+            class="fixed bottom-4 right-4 z-[90] max-w-[calc(100vw-2rem)] rounded-2xl border border-accent/50 bg-canvas p-4 text-ink shadow-lg sm:w-96"
+            aria-label="App update available"
+            data-app-update-notice=""
+        >
             <div class="flex items-start gap-3">
-                <Icon data={IconData::LUCIDE_DOWNLOAD} width="20px" height="20px" />
+                <Icon
+                    data={IconData::LUCIDE_DOWNLOAD}
+                    width="20px"
+                    height="20px"
+                />
                 <div class="min-w-0 flex-1 space-y-2">
                     <p class={Typography::Heading.class()}>{format!("Zipeek {} is available", update.version.as_deref().unwrap_or_default())}</p>
                     <p class={Typography::BodyMuted.class()}>{format!("Installed version: {}", update.current)}</p>
                     if let Some(notes) = &update.notes {
                         <p class="line-clamp-2 text-sm text-muted">{notes.chars().take(240).collect::<String>()}</p>
                     }
-                    <p class={Typography::BodyMuted.class()} role="status">{
+                    <p
+                        class={Typography::BodyMuted.class()}
+                        role="status"
+                    >{
                         match update.phase {
                             UpdatePhase::Downloading => format!("Downloaded {}", bytes(update.received)),
                             UpdatePhase::Verifying => "Verifying the download".to_owned(),
@@ -60,8 +71,14 @@ pub fn update_notice() -> Html {
                         }
                     }</p>
                     <div class={FlowStyle::WrappingRow.class()}>
-                        <Button class={BUTTON} on_click={on_review}>{"Download & install"}</Button>
-                        <Button class={BUTTON} on_click={maintenance.later}>{"Later"}</Button>
+                        <Button
+                            class={BUTTON}
+                            on_click={on_review}
+                        >{"Download & install"}</Button>
+                        <Button
+                            class={BUTTON}
+                            on_click={maintenance.later}
+                        >{"Later"}</Button>
                     </div>
                 </div>
             </div>

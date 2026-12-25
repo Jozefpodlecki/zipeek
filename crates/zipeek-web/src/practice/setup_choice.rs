@@ -49,7 +49,12 @@ pub fn setup_choice(props: &SetupChoiceProps) -> Html {
         (!props.selected).then_some("hover:bg-raised"),
     );
     html! {
-        <Button pressed={props.selected.to_string()} on_click={on_choose} class={element_classes_1} data={DataAttributes::default().with("data-setup-choice", props.value.clone())}>
+        <Button
+            pressed={props.selected.to_string()}
+            on_click={on_choose}
+            class={element_classes_1}
+            data={DataAttributes::default().with("data-setup-choice", props.value.clone())}
+        >
             <span
                 class="flex items-center gap-2 font-medium"
             >

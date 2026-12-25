@@ -35,7 +35,10 @@ pub fn evidence_table(props: &EvidenceTableProps) -> Html {
         })
         .collect::<Vec<_>>();
     html! { <section class={CARD}>
-        <SectionHeader title={if props.review { "Mistakes and practice gaps" } else { "Practice observations" }} description="Item evidence in the selected period. Counts do not imply proficiency."><SearchField label="Filter items on this page" placeholder="Filter this page" class={CONTROL} value={(*search).clone()} on_input={on_search} /></SectionHeader>
+        <SectionHeader
+            title={if props.review { "Mistakes and practice gaps" } else { "Practice observations" }}
+            description="Item evidence in the selected period. Counts do not imply proficiency."
+        ><SearchField label="Filter items on this page" placeholder="Filter this page" class={CONTROL} value={(*search).clone()} on_input={on_search} /></SectionHeader>
         <div class="mt-4 overflow-x-auto"><DataTable class="w-full min-w-[32rem] text-left text-sm"><caption class="sr-only">{"Recorded item observations"}</caption><thead class="text-xs text-muted"><tr><th scope="col" class="pb-3">{"Item"}</th><th scope="col" class="pb-3 text-right">{"Observations"}</th><th scope="col" class="pb-3 text-right">{"Correct"}</th><th scope="col" class="pb-3 text-right">{"Mistakes"}</th><th scope="col" class="pb-3 text-right">{"Assisted"}</th></tr></thead><tbody>
             {for rows.iter().map(|row| html! {
                 <tr

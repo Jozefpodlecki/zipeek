@@ -43,7 +43,12 @@ fn answer_choice(props: &AnswerChoiceProps) -> Html {
         props.appearance.class(),
     );
     html! {
-        <Button disabled={props.disabled} pressed={props.chosen.to_string()} class={class} on_click={on_choose}>
+        <Button
+            disabled={props.disabled}
+            pressed={props.chosen.to_string()}
+            class={class}
+            on_click={on_choose}
+        >
             <>{&props.hanzi}</>
         </Button>
     }
@@ -54,8 +59,20 @@ pub fn question_view(props: &QuestionViewProps) -> Html {
     let verdict = props.answer.and_then(|id| props.question.grade(id).ok());
     html! {
         <div class="space-y-4">
-            <IconButton class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent" title="Play Mandarin audio" label="Play Mandarin audio" on_click={props.on_play.clone()} icon={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
-            <div role="group" aria-label="Choose the correct answer" class={GridStyle::ThreeColumns.class()}>
+            <IconButton
+                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent"
+                title="Play Mandarin audio"
+                label="Play Mandarin audio"
+                on_click={props.on_play.clone()}
+                icon={IconData::LUCIDE_VOLUME_2}
+                width="20"
+                height="20"
+            />
+            <div
+                role="group"
+                aria-label="Choose the correct answer"
+                class={GridStyle::ThreeColumns.class()}
+            >
                 {for props.question.choices.iter().map(|choice| html! {
                     <AnswerChoice
                         key={choice.id}
@@ -70,7 +87,10 @@ pub fn question_view(props: &QuestionViewProps) -> Html {
             </div>
             {if let Some(correct) = verdict {
                 html! {
-                    <p role="status" class={Typography::Heading.class()}>
+                    <p
+                        role="status"
+                        class={Typography::Heading.class()}
+                    >
                         {if correct { "Correct!" } else { "Not quite." }}
                         {format!(" The answer is {}.", props.question.spoken_hanzi)}
                     </p>

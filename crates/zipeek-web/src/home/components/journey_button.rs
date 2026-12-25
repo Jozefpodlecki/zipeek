@@ -11,7 +11,14 @@ pub struct Props {
 #[function_component(JourneyButton)]
 pub fn journey_button(props: &Props) -> Html {
     html! {
-        <Button label="Get started" title="Get started" disabled={props.disabled} on_click={props.onclick.clone()} class="mt-2 inline-flex size-16 items-center justify-center rounded-full bg-welcome-action text-welcome-action-ink transition-colors duration-[180ms] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none" data={DataAttributes::default().with("data-welcome-enter", "")}>
+        <Button
+            label="Get started"
+            title="Get started"
+            disabled={props.disabled}
+            on_click={props.onclick.clone()}
+            class="mt-2 inline-flex size-16 items-center justify-center rounded-full bg-welcome-action text-welcome-action-ink transition-colors duration-[180ms] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none"
+            data={DataAttributes::default().with("data-welcome-enter", "")}
+        >
             <svg
                 aria-hidden="true"
                 class="size-7"

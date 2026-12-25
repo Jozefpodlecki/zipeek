@@ -58,19 +58,28 @@ pub fn type_settings(props: &TypeSettingsProps) -> Html {
     });
     html! {
         <ConfigPanel marker={PanelMarker::Typing}>
-            <fieldset class="space-y-2" data-type-answer-options="">
+            <fieldset
+                class="space-y-2"
+                data-type-answer-options=""
+            >
                 <legend class="font-semibold">{"Required answer"}</legend>
                 {config_radio_group("type-answer-kind", "Required answer", ConfigLayout::Segments, RadioMarker::TypedChoice,
                     answer_kinds, props.options.answer_kind,
                     props.on_action.reform(ExerciseOptionEdit::SetTypeAnswerKind))}
             </fieldset>
-            <fieldset class="space-y-2" data-type-prompt-options="">
+            <fieldset
+                class="space-y-2"
+                data-type-prompt-options=""
+            >
                 <legend class="font-semibold">{"Question cue"}</legend>
                 {config_radio_group("type-prompt-kind", "Question cue", ConfigLayout::Segments, RadioMarker::TypedChoice,
                     prompt_kinds, props.options.prompt_kind,
                     props.on_action.reform(ExerciseOptionEdit::SetTypePromptKind))}
             </fieldset>
-            <fieldset class="space-y-3" data-practice-answer-options="">
+            <fieldset
+                class="space-y-3"
+                data-practice-answer-options=""
+            >
                 <legend class="font-semibold">{"Answer options"}</legend>
                 <ConfigSwitch
                     checked={props.options.answer_policy == AnswerPolicy::RetryUntilCorrect}

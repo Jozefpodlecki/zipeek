@@ -250,18 +250,35 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
         })
     };
     html! {
-        <div class="relative" data-component="pinyin-input" data-mode="pinyin"
-            data-state={if state.composing { "composing" } else { "ready" }}>
-            <Combobox id={props.id.clone()} node_ref={input_ref}
+        <div
+            class="relative"
+            data-component="pinyin-input"
+            data-mode="pinyin"
+            data-state={if state.composing { "composing" } else { "ready" }}
+        >
+            <Combobox
+                id={props.id.clone()}
+                node_ref={input_ref}
                 label={props.aria_label.clone()}
                 expanded={!candidates.is_empty()}
                 controls={(!candidates.is_empty()).then(|| AttrValue::from(list_id.clone()))}
                 active_id={active_id.map(AttrValue::from)}
-                lang="zh-Latn-pinyin" autocomplete="off" autocapitalize="off" spellcheck="false"
+                lang="zh-Latn-pinyin"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
                 class="w-full rounded-xl border border-line bg-raised p-4 text-lg text-ink focus-visible:outline-2 focus-visible:outline-brand-action disabled:opacity-60"
-                value={props.value.clone()} placeholder={props.placeholder.clone()} disabled={props.disabled}
-                on_input={on_input} on_keydown={on_keydown} on_keyup={on_keyup} on_click={on_click}
-                on_focus={on_focus} on_blur={on_blur} data={DataAttributes::default().with("data-chinese-input", "").with("data-pinyin-input", "")} />
+                value={props.value.clone()}
+                placeholder={props.placeholder.clone()}
+                disabled={props.disabled}
+                on_input={on_input}
+                on_keydown={on_keydown}
+                on_keyup={on_keyup}
+                on_click={on_click}
+                on_focus={on_focus}
+                on_blur={on_blur}
+                data={DataAttributes::default().with("data-chinese-input", "").with("data-pinyin-input", "")}
+            />
             {if candidates.is_empty() { Html::default() } else {
                 html! { <SuggestionList id={list_id} {candidates} {active} {on_choose}/> }
             }}

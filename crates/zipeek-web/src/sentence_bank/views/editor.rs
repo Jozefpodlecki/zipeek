@@ -52,7 +52,10 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
             <h3 class={Typography::Heading.class()}>{&set.name}</h3>
             <p class={Typography::BodyMuted.class()}>{&profile.name}</p>
             <WrittenForms state={props.state.clone()} />
-            <label for="sentence-bank-context" class="text-sm">
+            <label
+                for="sentence-bank-context"
+                class="text-sm"
+            >
                 {"Intended meaning (optional)"}
             </label>
             <TextField
@@ -65,7 +68,11 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
             />
             <div class="flex flex-wrap justify-end gap-2">
                 if state.editing.is_some() {
-                    <Button disabled={busy} on_click={on_cancel} variant={ButtonVariant::CompactOutline}>
+                    <Button
+                        disabled={busy}
+                        on_click={on_cancel}
+                        variant={ButtonVariant::CompactOutline}
+                    >
                         {"Cancel edit"}
                     </Button>
                 }
@@ -99,7 +106,11 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
                         <p class={Typography::BodyMuted.class()}>
                             {"AI assessment is unavailable for this language. Save these written forms without an assessment."}
                         </p>
-                        <SentenceDetails draft={content.draft().clone()} assessment={None} profile={profile.clone()} />
+                        <SentenceDetails
+                            draft={content.draft().clone()}
+                            assessment={None}
+                            profile={profile.clone()}
+                        />
                     </div>
                 },
                 Some(Review::Assessed(SentenceAssessment::NeedsCorrection { explanation, suggested_revision })) => html! {
@@ -108,7 +119,10 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
                             {"Revision recommended"}
                         </p>
                         <p class="text-sm">{explanation}</p>
-                        <p lang={profile.language_tag.clone()} class="text-lg">
+                        <p
+                            lang={profile.language_tag.clone()}
+                            class="text-lg"
+                        >
                             {suggested_revision.text()}
                         </p>
                         <Button
@@ -122,10 +136,16 @@ pub fn sentence_editor(props: &BankViewProps) -> Html {
                     </div>
                 },
                 Some(Review::Assessed(SentenceAssessment::NeedsContext { explanation })) | Some(Review::Assessed(SentenceAssessment::Invalid { explanation })) => html! {
-                    <p class="text-sm" role="status">{explanation}</p>
+                    <p
+                        class="text-sm"
+                        role="status"
+                    >{explanation}</p>
                 },
                 Some(Review::Existing { sentence, .. }) => html! {
-                    <div class="space-y-3" data-sentence-bank-existing="">
+                    <div
+                        class="space-y-3"
+                        data-sentence-bank-existing=""
+                    >
                         <p class={Typography::BodyMuted.class()}>
                             {if set.members.contains(&sentence.id) {"This sentence is already in the selected set."} else {"This sentence already exists in your bank. Add the existing entry and its saved written forms without another AI request."}}
                         </p>

@@ -12,10 +12,16 @@ pub struct DiagnosticInfoProps {
 pub fn diagnostic_info(props: &DiagnosticInfoProps) -> Html {
     let on_copy = use_copy_diagnostics(format!("{}\n{}", props.code, props.details));
     html! {
-        <InfoPopover title="Diagnostics" label="Inspect diagnostic information">
+        <InfoPopover
+            title="Diagnostics"
+            label="Inspect diagnostic information"
+        >
             <p class="text-xs text-muted">{props.code.clone()}</p>
             <pre class="whitespace-pre-wrap break-words text-xs">{&props.details}</pre>
-            <CopyButton label="Copy diagnostics" {on_copy} />
+            <CopyButton
+                label="Copy diagnostics"
+                {on_copy}
+            />
         </InfoPopover>
     }
 }

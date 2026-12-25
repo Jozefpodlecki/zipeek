@@ -33,7 +33,10 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
     };
 
     html! {
-        <aside aria-label="Database tables" class={classes!("flex", "min-h-0", "shrink-0", "flex-col", "gap-2", "border-b", "border-line", "p-2", "lg:border-b-0", "lg:border-r", if *collapsed { "lg:w-12" } else { "max-h-[30%] lg:max-h-none lg:w-64" })}>
+        <aside
+            aria-label="Database tables"
+            class={classes!("flex", "min-h-0", "shrink-0", "flex-col", "gap-2", "border-b", "border-line", "p-2", "lg:border-b-0", "lg:border-r", if *collapsed { "lg:w-12" } else { "max-h-[30%] lg:max-h-none lg:w-64" })}
+        >
             <div class="flex shrink-0 items-center gap-2 text-sm font-semibold">
                 if !*collapsed {
                     <Icon
@@ -62,7 +65,11 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
                 placeholder="Filter tables..."
                 class="min-h-9 shrink-0 w-full rounded-lg border border-line bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent"
             />
-            <nav aria-label="Tables" data-debug-table-list="" class="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain">
+            <nav
+                aria-label="Tables"
+                data-debug-table-list=""
+                class="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain"
+            >
                 {for filtered.into_iter().map(|table| {
                     let name = table.name;
                     let kind = table.kind;
@@ -71,14 +78,20 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
                     let chosen = name.clone();
                     let onclick = Callback::from(move |_: MouseEvent| on_select.emit(chosen.clone()));
                     html! {
-                        <button key={name.clone()} type="button" data-debug-table={name.clone()}
-                            title={format!("{name} · {kind}")} {onclick} aria-current={active.then_some("true")}
+                        <button
+                            key={name.clone()}
+                            type="button"
+                            data-debug-table={name.clone()}
+                            title={format!("{name} · {kind}")}
+                            {onclick}
+                            aria-current={active.then_some("true")}
                             class={classes!(
                                 "flex", "min-h-7", "w-full", "items-center", "gap-2",
                                 "rounded-md", "px-2", "text-left", "text-xs",
                                 "focus-visible:outline-2", "focus-visible:outline-accent",
                                 if active { "bg-brand-action text-white" } else { "hover:bg-accent-soft" },
-                            )}>
+                            )}
+                        >
                             <Icon
                                 data={IconData::LUCIDE_TABLE}
                                 width="16"

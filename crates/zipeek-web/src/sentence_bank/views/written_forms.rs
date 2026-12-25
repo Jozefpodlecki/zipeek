@@ -59,7 +59,11 @@ pub fn written_forms(props: &WrittenFormsProps) -> Html {
                     _ => format!("sentence-bank-form-{position}"),
                 };
                 html! {
-                    <div key={position} class="space-y-2" data-sentence-bank-form={position.to_string()}>
+                    <div
+                        key={position}
+                        class="space-y-2"
+                        data-sentence-bank-form={position.to_string()}
+                    >
                         <div class="flex flex-wrap items-end gap-2">
                             <div class="min-w-0 flex-1">
                                 <SelectField
@@ -71,21 +75,53 @@ pub fn written_forms(props: &WrittenFormsProps) -> Html {
                                 />
                             </div>
                             if state.forms.len() > 1 {
-                                <IconButton icon={IconData::LUCIDE_ARROW_UP} label="Move written form up" title="Move written form up"
-                                    variant={ButtonVariant::CompactIconOutline} on_click={on_up} disabled={busy || position == 0} />
-                                <IconButton icon={IconData::LUCIDE_ARROW_DOWN} label="Move written form down" title="Move written form down"
-                                    variant={ButtonVariant::CompactIconOutline} on_click={on_down} disabled={busy || position + 1 == state.forms.len()} />
-                                <IconButton icon={IconData::LUCIDE_TRASH_2} label="Remove written form" title="Remove written form"
-                                    variant={ButtonVariant::CompactIconOutline} on_click={on_remove} disabled={busy} />
+                                <IconButton
+                                    icon={IconData::LUCIDE_ARROW_UP}
+                                    label="Move written form up"
+                                    title="Move written form up"
+                                    variant={ButtonVariant::CompactIconOutline}
+                                    on_click={on_up}
+                                    disabled={busy || position == 0}
+                                />
+                                <IconButton
+                                    icon={IconData::LUCIDE_ARROW_DOWN}
+                                    label="Move written form down"
+                                    title="Move written form down"
+                                    variant={ButtonVariant::CompactIconOutline}
+                                    on_click={on_down}
+                                    disabled={busy || position + 1 == state.forms.len()}
+                                />
+                                <IconButton
+                                    icon={IconData::LUCIDE_TRASH_2}
+                                    label="Remove written form"
+                                    title="Remove written form"
+                                    variant={ButtonVariant::CompactIconOutline}
+                                    on_click={on_remove}
+                                    disabled={busy}
+                                />
                             }
                         </div>
-                        <label for={id.clone()} class="text-sm">{if position == 0 { "Sentence" } else { "Alternative written form" }}</label>
-                        <TextArea id={id} rows="2" maxlength="500" disabled={busy} value={form.text.clone()}
-                            on_input={on_text} style={FieldStyle::RaisedCompact} />
+                        <label
+                            for={id.clone()}
+                            class="text-sm"
+                        >{if position == 0 { "Sentence" } else { "Alternative written form" }}</label>
+                        <TextArea
+                            id={id}
+                            rows="2"
+                            maxlength="500"
+                            disabled={busy}
+                            value={form.text.clone()}
+                            on_input={on_text}
+                            style={FieldStyle::RaisedCompact}
+                        />
                     </div>
                 }
             })}
-            <Button disabled={busy} on_click={on_add} variant={ButtonVariant::CompactOutline}>
+            <Button
+                disabled={busy}
+                on_click={on_add}
+                variant={ButtonVariant::CompactOutline}
+            >
                 {"Add written form"}
             </Button>
         </div>

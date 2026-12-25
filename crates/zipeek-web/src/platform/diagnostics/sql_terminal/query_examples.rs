@@ -63,8 +63,17 @@ pub fn query_examples(props: &QueryExamplesProps) -> Html {
     }
 
     html! {
-        <details ref={element.clone()} data-debug-sql-examples-menu="" class="group relative z-10">
-            <summary data-debug-sql-examples="" aria-label="SQL examples" title="SQL examples" class="flex min-h-9 cursor-theme-pointer list-none items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:border-accent focus-visible:outline-2 focus-visible:outline-accent">
+        <details
+            ref={element.clone()}
+            data-debug-sql-examples-menu=""
+            class="group relative z-10"
+        >
+            <summary
+                data-debug-sql-examples=""
+                aria-label="SQL examples"
+                title="SQL examples"
+                class="flex min-h-9 cursor-theme-pointer list-none items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
+            >
                 <Icon
                     data={IconData::LUCIDE_BOOK_OPEN}
                     width="16"
@@ -83,7 +92,10 @@ pub fn query_examples(props: &QueryExamplesProps) -> Html {
                     ("HSK and vocabulary", 5, 15),
                     ("Dictionary diagnostics", 15, EXAMPLES.len()),
                 ].into_iter().map(|(group, start, end)| html! {
-                    <div key={group} class="mb-3 last:mb-0">
+                    <div
+                        key={group}
+                        class="mb-3 last:mb-0"
+                    >
                         <p class="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted">{group}</p>
                         <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
                             {for EXAMPLES[start..end].iter().map(|example| {
@@ -97,7 +109,12 @@ pub fn query_examples(props: &QueryExamplesProps) -> Html {
                                     }
                                 });
                                 html! {
-                                    <Button key={example.label} title={example.sql} on_click={onclick} class="min-h-9 rounded-md px-2 py-2 text-left text-sm text-foreground hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                                    <Button
+                                        key={example.label}
+                                        title={example.sql}
+                                        on_click={onclick}
+                                        class="min-h-9 rounded-md px-2 py-2 text-left text-sm text-foreground hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+                                    >
                                         <>{example.label}</>
                                     </Button>
                                 }

@@ -34,7 +34,10 @@ pub fn recorded_audio() -> Html {
         .reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     let style = ButtonVariant::CompactIconOutline.class();
     html! {
-        <div class="space-y-4" data-recorded-audio-inspector="">
+        <div
+            class="space-y-4"
+            data-recorded-audio-inspector=""
+        >
             <RecordedAssets />
             <SearchFrame class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2">
                 <TextField
@@ -48,7 +51,11 @@ pub fn recorded_audio() -> Html {
                     class="min-w-0 flex-1 border-0 bg-transparent px-2 py-2 text-sm outline-none"
                     data={DataAttributes::default().with("data-recording-search", "")}
                 />
-                <SearchActions value={text.clone()} {input} on_change={change} />
+                <SearchActions
+                    value={text.clone()}
+                    {input}
+                    on_change={change}
+                />
             </SearchFrame>
             if !text.trim().is_empty() {
                 {match result.as_ref() {
@@ -92,8 +99,19 @@ pub fn recorded_audio() -> Html {
                                     />
                                 })}
                                 if pages > 1 {
-                                    <div class="flex items-center justify-center gap-3 text-sm" aria-label="Recording pages">
-                                        <PageStepper button_class={style} previous_disabled={page_index == 0} next_disabled={page_index + 1 >= pages} previous_label="Previous page" next_label="Next page" on_previous={previous} on_next={next}>
+                                    <div
+                                        class="flex items-center justify-center gap-3 text-sm"
+                                        aria-label="Recording pages"
+                                    >
+                                        <PageStepper
+                                            button_class={style}
+                                            previous_disabled={page_index == 0}
+                                            next_disabled={page_index + 1 >= pages}
+                                            previous_label="Previous page"
+                                            next_label="Next page"
+                                            on_previous={previous}
+                                            on_next={next}
+                                        >
                             <span>{format!("{} / {}", page_index + 1, pages)}</span>
                         </PageStepper>
                                     </div>

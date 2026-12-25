@@ -73,7 +73,10 @@ impl QueueProgress {
 
     pub fn compact_view(&self) -> Html {
         html! {
-            <div class="space-y-1" data-refinement-widget-queue-progress="">
+            <div
+                class="space-y-1"
+                data-refinement-widget-queue-progress=""
+            >
                 {self.bar()}
                 <div class="flex items-center justify-between gap-2 text-xs text-muted">
                     <span>{"Queue completed"}</span>
@@ -85,7 +88,10 @@ impl QueueProgress {
 
     fn view(&self) -> Html {
         html! {
-            <div class="space-y-2 pb-2" data-refinement-queue-progress="">
+            <div
+                class="space-y-2 pb-2"
+                data-refinement-queue-progress=""
+            >
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <span class="text-sm font-medium">{"Completed queue records"}</span>
                     <span class="text-lg font-semibold tabular-nums">
@@ -121,15 +127,21 @@ pub fn queue_summary(props: &Props) -> Html {
         states.extend(queue.states.iter().map(|item| item.state.as_str()).filter(|state| !PRIMARY_STATES.contains(state)));
     }
     html! {
-        <section aria-label="Persistent dictionary refinement queue totals" data-refinement-summary=""
-            class={if report { "min-w-0 space-y-2 rounded-xl border border-line px-3 py-2" } else { "min-w-0 flex-1 basis-80 space-y-2" }}>
+        <section
+            aria-label="Persistent dictionary refinement queue totals"
+            data-refinement-summary=""
+            class={if report { "min-w-0 space-y-2 rounded-xl border border-line px-3 py-2" } else { "min-w-0 flex-1 basis-80 space-y-2" }}
+        >
             if report || props.stale {
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                     if report {
                         <span class="font-medium">{"Queue totals"}</span>
                     }
                     if props.stale {
-                        <span role="status" class="text-warning">
+                        <span
+                            role="status"
+                            class="text-warning"
+                        >
                             {"Last known totals · refresh unavailable"}
                         </span>
                     }
@@ -139,7 +151,10 @@ pub fn queue_summary(props: &Props) -> Html {
                 if report {
                     {QueueProgress::from_queue(queue).view()}
                     if let Some(coverage) = &queue.visual_coverage {
-                        <p class="text-xs text-muted" data-refinement-visual-coverage="">
+                        <p
+                            class="text-xs text-muted"
+                            data-refinement-visual-coverage=""
+                        >
                             {format!("Visual assessments: {} missing · {} current pending · {} current reviewed · {} stale ({} reviewed) · {} current representable · {} current non-representable · {} reviewed depiction links",
                                 grouped_count(coverage.missing),grouped_count(coverage.current_pending),grouped_count(coverage.current_reviewed),
                                 grouped_count(coverage.stale),grouped_count(coverage.stale_reviewed),grouped_count(coverage.current_representable),
@@ -151,7 +166,10 @@ pub fn queue_summary(props: &Props) -> Html {
                     {for states.into_iter().map(|state| {
                         let count: u64 = queue.states.iter().filter(|item| item.state == state).map(|item| item.count).sum();
                         html! {
-                            <div class="inline-flex items-center gap-2" data-refinement-count={state.to_owned()}>
+                            <div
+                                class="inline-flex items-center gap-2"
+                                data-refinement-count={state.to_owned()}
+                            >
                                 <JobStateIndicator state={state.to_owned()} with_label=true />
                                 <span class="text-sm font-semibold tabular-nums">
                                     {grouped_count(count)}
@@ -161,7 +179,10 @@ pub fn queue_summary(props: &Props) -> Html {
                     })}
                 </div>
                 if report && queue.capability_states.len() > 1 {
-                    <div class="grid gap-2 border-t border-line pt-2 sm:grid-cols-2" aria-label="Queue totals by capability">
+                    <div
+                        class="grid gap-2 border-t border-line pt-2 sm:grid-cols-2"
+                        aria-label="Queue totals by capability"
+                    >
                         {for queue.capability_states.iter().map(|item| html! {
                             <div class="min-w-0">
                                 <p class="text-xs font-medium">
@@ -179,7 +200,10 @@ pub fn queue_summary(props: &Props) -> Html {
                     </div>
                 }
                 if let Some(coverage) = queue.difficulty_coverage.as_ref().filter(|_| report) {
-                    <div class="min-w-0 space-y-1 border-t border-line pt-2" data-refinement-difficulty-coverage="">
+                    <div
+                        class="min-w-0 space-y-1 border-t border-line pt-2"
+                        data-refinement-difficulty-coverage=""
+                    >
                         <p class="text-xs font-medium">
                             {"Vocabulary difficulty coverage · entries and senses"}
                         </p>
@@ -196,7 +220,10 @@ pub fn queue_summary(props: &Props) -> Html {
                     </div>
                 }
             } else {
-                <p role="status" class="text-sm text-muted">
+                <p
+                    role="status"
+                    class="text-sm text-muted"
+                >
                     {if props.stale { "Queue status unavailable" } else if queue.is_some_and(|queue| !queue.available) { "Dictionary queue unavailable" } else if queue.is_some() { "Queue not initialized" } else { "Checking queue…" }}
                 </p>
             }

@@ -73,11 +73,18 @@ pub fn foundation_examples() -> Html {
                         >
                             {"Toggle details"}
                         </Button>
-                        <Segment class="rounded-lg border border-line px-3 py-2" selected={*selected} on_select={on_select}>
+                        <Segment
+                            class="rounded-lg border border-line px-3 py-2"
+                            selected={*selected}
+                            on_select={on_select}
+                        >
                             {"Segment"}
                         </Segment>
                     </ActionToolbar>
-                    <div role="tablist" aria-label="Gallery tab example">
+                    <div
+                        role="tablist"
+                        aria-label="Gallery tab example"
+                    >
                         <TabButton
                             id="gallery-tab-first"
                             controls="gallery-tab-panel"
@@ -85,7 +92,11 @@ pub fn foundation_examples() -> Html {
                             selected={*tab == 0}
                             on_select={first_tab}
                         >
-                            <yew_icons::Icon data={IconData::LUCIDE_LAYERS} width="16px" height="16px" />
+                            <yew_icons::Icon
+                                data={IconData::LUCIDE_LAYERS}
+                                width="16px"
+                                height="16px"
+                            />
                             {"First"}
                         </TabButton>
                         <TabButton
@@ -95,7 +106,11 @@ pub fn foundation_examples() -> Html {
                             selected={*tab == 1}
                             on_select={second_tab}
                         >
-                            <yew_icons::Icon data={IconData::LUCIDE_GRADUATION_CAP} width="16px" height="16px" />
+                            <yew_icons::Icon
+                                data={IconData::LUCIDE_GRADUATION_CAP}
+                                width="16px"
+                                height="16px"
+                            />
                             {"Second"}
                         </TabButton>
                     </div>
@@ -109,7 +124,11 @@ pub fn foundation_examples() -> Html {
                     if *expanded { <p class={Typography::Caption.class()}> {"Local disclosure state"} </p> }
                 </div>
             </ResponsiveGrid>
-            <div class="grid min-w-0 gap-2" data-gallery-numeric-controls="" data-gallery-numeric-value={(*value).to_string()}>
+            <div
+                class="grid min-w-0 gap-2"
+                data-gallery-numeric-controls=""
+                data-gallery-numeric-value={(*value).to_string()}
+            >
                 <ConfigRangeField
                     label="Example range"
                     icon={IconData::LUCIDE_PLUS}
@@ -121,14 +140,33 @@ pub fn foundation_examples() -> Html {
                     slider_id="gallery-range"
                 />
                 <FormField label="Example number (commit)">
-                    <NumberField style={FieldStyle::RaisedSmall} label="Example number" range={IntegerRange::new(0, 100, 10)} value={Some(*value as u64)}
-                        update={NumberUpdate::Commit(on_number)} data={DataAttributes::default().with("data-gallery-number", "commit")} />
+                    <NumberField
+                        style={FieldStyle::RaisedSmall}
+                        label="Example number"
+                        range={IntegerRange::new(0, 100, 10)}
+                        value={Some(*value as u64)}
+                        update={NumberUpdate::Commit(on_number)}
+                        data={DataAttributes::default().with("data-gallery-number", "commit")}
+                    />
                 </FormField>
-                <FormField label="Example live number" description="Invalid or empty text does not publish a numeric value.">
-                    <NumberField style={FieldStyle::RaisedSmall} label="Example live number" range={IntegerRange::new(10, 100, 5)} value={*live_value}
-                        update={NumberUpdate::Live(on_live)} data={DataAttributes::default().with("data-gallery-number", "live")} />
+                <FormField
+                    label="Example live number"
+                    description="Invalid or empty text does not publish a numeric value."
+                >
+                    <NumberField
+                        style={FieldStyle::RaisedSmall}
+                        label="Example live number"
+                        range={IntegerRange::new(10, 100, 5)}
+                        value={*live_value}
+                        update={NumberUpdate::Live(on_live)}
+                        data={DataAttributes::default().with("data-gallery-number", "live")}
+                    />
                 </FormField>
-                <span role="status" data-gallery-live-value={(*live_value).map(|value| value.to_string()).unwrap_or_default()} class="text-xs text-muted">
+                <span
+                    role="status"
+                    data-gallery-live-value={(*live_value).map(|value| value.to_string()).unwrap_or_default()}
+                    class="text-xs text-muted"
+                >
                     {(*live_value).map(|value| format!("Valid draft: {value}")).unwrap_or_else(|| "No valid number".to_owned())}
                 </span>
                 <FormField label="Disabled number">
@@ -166,7 +204,10 @@ pub fn foundation_examples() -> Html {
                     />
                 })}
             />
-            <p role="status" class={Typography::BodyMuted.class()}>{*result}</p>
+            <p
+                role="status"
+                class={Typography::BodyMuted.class()}
+            >{*result}</p>
         </Panel>
     }
 }

@@ -65,7 +65,12 @@ impl ServicesTab {
         NavigationOption {
             content: Some(html! {
                 <>
-                    <Icon data={self.icon()} width="16px" height="16px" class="shrink-0 max-sm:hidden" />
+                    <Icon
+                        data={self.icon()}
+                        width="16px"
+                        height="16px"
+                        class="shrink-0 max-sm:hidden"
+                    />
                     <span class="sm:hidden">{self.short_label()}</span>
                     <span class="hidden sm:inline">{self.label()}</span>
                 </>
@@ -122,7 +127,10 @@ pub fn services_settings(props: &ServicesSettingsProps) -> Html {
             class="min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5"
             aria-labelledby="services-settings-heading"
         >
-            <h2 id="services-settings-heading" class={Typography::Subheading.class()}>{"Services"}</h2>
+            <h2
+                id="services-settings-heading"
+                class={Typography::Subheading.class()}
+            >{"Services"}</h2>
             if desktop {
                 <TabList
                     label="Services sections"
@@ -145,14 +153,23 @@ pub fn services_settings(props: &ServicesSettingsProps) -> Html {
                 data-stage-motion="fade"
                 class="min-w-0"
             >
-                <div data-services-pane="general" hidden={active != ServicesTab::General}>
+                <div
+                    data-services-pane="general"
+                    hidden={active != ServicesTab::General}
+                >
                     <RemoteProviderSettings runtime={props.runtime} />
                 </div>
                 if desktop {
-                    <div data-services-pane="managed" hidden={active != ServicesTab::Managed}>
+                    <div
+                        data-services-pane="managed"
+                        hidden={active != ServicesTab::Managed}
+                    >
                         <DesktopServicesSettings active={active == ServicesTab::Managed} />
                     </div>
-                    <div data-services-pane="external" hidden={active != ServicesTab::External}>
+                    <div
+                        data-services-pane="external"
+                        hidden={active != ServicesTab::External}
+                    >
                         <ExternalAiServicePanel active={active == ServicesTab::External} />
                     </div>
                 }

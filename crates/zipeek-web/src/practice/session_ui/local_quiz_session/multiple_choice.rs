@@ -146,7 +146,10 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
         Html::default()
     };
     html! {
-        <div class="space-y-6" data-mcq-exercise="">
+        <div
+            class="space-y-6"
+            data-mcq-exercise=""
+        >
             <div class="space-y-3 rounded-xl border border-line bg-raised/60 px-4 py-6 text-center sm:py-8">
                 if prompt_kind == QuizModality::Audio {
                     if let Some(clip) = clips.and_then(|items| items.first()) {
@@ -156,15 +159,20 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                     {image_card(question.answer_id, props.images.get(&question.answer_id), "Question illustration", &decoded)}
                 } else {
                 <div class="flex items-center justify-center gap-2">
-                <p lang={if hanzi_prompt {"zh"} else {"en"}}
+                <p
+                    lang={if hanzi_prompt {"zh"} else {"en"}}
                     class={classes!("font-semibold", "text-ink", if hanzi_prompt { classes!("font-[family-name:var(--hanzi-font)]", typography.prompt()) } else { classes!("text-2xl", "sm:text-3xl") })}
-                    data-mcq-prompt="">{prompt}</p>
+                    data-mcq-prompt=""
+                >{prompt}</p>
                 if prompt_aids && props.play_hanzi_audio {
                     {pronunciation_button(question.answer(), &pronounce)}
                 }
                 </div>
                 if prompt_aids && props.show_pinyin && !question.answer().pinyin.is_empty() {
-                    <p class="text-lg text-muted" data-mcq-pinyin="">{&question.answer().pinyin}</p>
+                    <p
+                        class="text-lg text-muted"
+                        data-mcq-pinyin=""
+                    >{&question.answer().pinyin}</p>
                 }
                 }
                 {if prompt_kind == QuizModality::Meaning {
@@ -176,7 +184,11 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                     }
                 } else { Html::default() }}
             </div>
-            <div role="group" aria-label="Choose the correct answer" class={grid.class()}>
+            <div
+                role="group"
+                aria-label="Choose the correct answer"
+                class={grid.class()}
+            >
                 {for question.words.iter().enumerate().map(|(index, word)| {
                     let id = word.id;
                     let is_selected = interaction.selected().or(interaction.pending_choice()) == Some(id);
@@ -186,26 +198,47 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                     let appearance = AnswerState::for_choice(verdict, is_selected, is_correct_answer).class();
                     if audio_options {
                         html! {
-                            <div key={id} class={classes!("min-w-0", "rounded-xl", "border-2", "p-3", "space-y-2", appearance)}>
+                            <div
+                                key={id}
+                                class={classes!("min-w-0", "rounded-xl", "border-2", "p-3", "space-y-2", appearance)}
+                            >
                                 if let Some(clip) = clips.and_then(|items| items.get(index)) {
                                     {audio_button(id, clip, &format!("Play option {}", index + 1), play, active_audio, playback_progress)}
                                 }
-                                <Button variant={ButtonVariant::CompactSecondary} class="w-full" pressed={is_selected.to_string()} disabled={verdict.is_some() || !all_images_ready} on_click={on_pick}
-                                    data={DataAttributes::default().with("data-mcq-correct", (verdict.is_some() && is_correct_answer).then_some("")).with("data-mcq-incorrect", (verdict == Some(false) && is_selected).then_some(""))}>
+                                <Button
+                                    variant={ButtonVariant::CompactSecondary}
+                                    class="w-full"
+                                    pressed={is_selected.to_string()}
+                                    disabled={verdict.is_some() || !all_images_ready}
+                                    on_click={on_pick}
+                                    data={DataAttributes::default().with("data-mcq-correct", (verdict.is_some() && is_correct_answer).then_some("")).with("data-mcq-incorrect", (verdict == Some(false) && is_selected).then_some(""))}
+                                >
                                     <span>{format!("Option {}", index + 1)}</span>
                                 </Button>
                             </div>
                         }
                     } else { html! {
-                        <div key={id} class="flex min-w-0 items-center gap-1">
-                        <Button class={classes!("min-h-20", "flex-1", "min-w-0", "rounded-xl", "border-2", "px-5", "py-4", "text-lg", "font-semibold", "transition-[border-color,background-color,box-shadow,transform]", "duration-200", "active:scale-[0.985]", "motion-reduce:transition-none", "focus-visible:outline-2", "focus-visible:outline-accent", appearance)} pressed={is_selected.to_string()} disabled={verdict.is_some() || !all_images_ready} on_click={on_pick} data={DataAttributes::default().with("data-mcq-correct", (verdict.is_some() && is_correct_answer).then_some("")).with("data-mcq-incorrect", (verdict == Some(false) && is_selected).then_some(""))}>
+                        <div
+                            key={id}
+                            class="flex min-w-0 items-center gap-1"
+                        >
+                        <Button
+                            class={classes!("min-h-20", "flex-1", "min-w-0", "rounded-xl", "border-2", "px-5", "py-4", "text-lg", "font-semibold", "transition-[border-color,background-color,box-shadow,transform]", "duration-200", "active:scale-[0.985]", "motion-reduce:transition-none", "focus-visible:outline-2", "focus-visible:outline-accent", appearance)}
+                            pressed={is_selected.to_string()}
+                            disabled={verdict.is_some() || !all_images_ready}
+                            on_click={on_pick}
+                            data={DataAttributes::default().with("data-mcq-correct", (verdict.is_some() && is_correct_answer).then_some("")).with("data-mcq-incorrect", (verdict == Some(false) && is_selected).then_some(""))}
+                        >
                             if answer_kind == QuizModality::Image {
                                 {image_card(id, props.images.get(&id), &format!("Option {} illustration", index + 1), &decoded)}
                             } else {
                                 <span class={classes!("block", "text-center", if answer_kind == QuizModality::Hanzi { typography.tile() } else { Classes::new() })}>{question.option_for(word)}</span>
                             }
                             if option_aids && props.show_pinyin && !word.pinyin.is_empty() {
-                                <span class="block text-sm text-muted" data-mcq-pinyin="">{&word.pinyin}</span>
+                                <span
+                                    class="block text-sm text-muted"
+                                    data-mcq-pinyin=""
+                                >{&word.pinyin}</span>
                             }
                             {if answer_kind == QuizModality::Meaning {
                                 html! {
@@ -225,27 +258,51 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
             </div>
             if image_failed {
                 <div class="space-y-2">
-                    <p role="alert" class="text-sm text-muted">{"An illustration could not be loaded."}</p>
-                    <Button variant={ButtonVariant::CompactSecondary} on_click={props.on_retry_images.clone()}>
+                    <p
+                        role="alert"
+                        class="text-sm text-muted"
+                    >{"An illustration could not be loaded."}</p>
+                    <Button
+                        variant={ButtonVariant::CompactSecondary}
+                        on_click={props.on_retry_images.clone()}
+                    >
                         {"Retry images"}
                     </Button>
                 </div>
             } else if !all_images_ready {
-                <p role="status" class="text-sm text-muted">{"Loading illustrations…"}</p>
+                <p
+                    role="status"
+                    class="text-sm text-muted"
+                >{"Loading illustrations…"}</p>
             }
             if *pronunciation_failed {
-                <p role="status" class="text-sm text-muted">{"Pronunciation unavailable. Try again or continue."}</p>
+                <p
+                    role="status"
+                    class="text-sm text-muted"
+                >{"Pronunciation unavailable. Try again or continue."}</p>
             }
             if playback_error {
-                <p role="alert" class="text-sm text-muted">{"Playback failed. Try playing the clip again."}</p>
+                <p
+                    role="alert"
+                    class="text-sm text-muted"
+                >{"Playback failed. Try playing the clip again."}</p>
             }
-            <ExerciseReviewSlot {actions} phase={ReviewPhase::from_reviewed(verdict.is_some())}>
+            <ExerciseReviewSlot
+                {actions}
+                phase={ReviewPhase::from_reviewed(verdict.is_some())}
+            >
             {if let Some(correct) = verdict {
                 html! {
                     <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue.clone()} kind={ContinueExerciseKind::LocalQuiz}>
-                        <div data-mcq-feedback="" class="space-y-2">
+                        <div
+                            data-mcq-feedback=""
+                            class="space-y-2"
+                        >
                             if prompt_kind == QuizModality::Audio && props.show_pinyin {
-                                <p class="text-sm text-muted" data-mcq-review-pinyin="">{&question.answer().pinyin}</p>
+                                <p
+                                    class="text-sm text-muted"
+                                    data-mcq-review-pinyin=""
+                                >{&question.answer().pinyin}</p>
                             }
                             if !correct {
                                 <p class="text-sm text-ink">{format!("Correct answer: {}", question.option_for(question.answer()))}</p>
@@ -262,10 +319,16 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
 fn pronunciation_button(word: &QuizWord, play: &Callback<QuizWord>) -> Html {
     let word = word.clone();
     html! {
-        <IconButton label={format!("Listen to {}", word.hanzi)} title="Listen" variant={ButtonVariant::CompactIconOutline}
-            icon={IconData::LUCIDE_VOLUME_2} width="18px" height="18px"
+        <IconButton
+            label={format!("Listen to {}", word.hanzi)}
+            title="Listen"
+            variant={ButtonVariant::CompactIconOutline}
+            icon={IconData::LUCIDE_VOLUME_2}
+            width="18px"
+            height="18px"
             data={DataAttributes::default().with("data-mcq-listen", "")}
-            on_click={play.reform(move |_: MouseEvent| word.clone())} />
+            on_click={play.reform(move |_: MouseEvent| word.clone())}
+        />
     }
 }
 
@@ -282,8 +345,17 @@ fn audio_button(
         play.reform(move |_: MouseEvent| (id, clip.clone()))
     };
     html! {
-        <Button variant={ButtonVariant::CompactSecondary} class="w-full min-w-0" label={label.to_owned()} {on_click}>
-            <PlaybackWaveform peaks={clip.peaks().to_vec()} progress={if active == Some(id) { progress } else { 0.0 }} duration_seconds={clip.duration_seconds()} />
+        <Button
+            variant={ButtonVariant::CompactSecondary}
+            class="w-full min-w-0"
+            label={label.to_owned()}
+            {on_click}
+        >
+            <PlaybackWaveform
+                peaks={clip.peaks().to_vec()}
+                progress={if active == Some(id) { progress } else { 0.0 }}
+                duration_seconds={clip.duration_seconds()}
+            />
         </Button>
     }
 }

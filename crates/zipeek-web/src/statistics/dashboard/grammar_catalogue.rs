@@ -47,7 +47,10 @@ pub fn grammar_catalogue_explorer() -> Html {
         Callback::from(move |_: MouseEvent| page.set(*page + 1))
     };
     html! {
-        <section class="rounded-xl border border-line bg-surface p-4 space-y-4" data-grammar-catalogue="">
+        <section
+            class="rounded-xl border border-line bg-surface p-4 space-y-4"
+            data-grammar-catalogue=""
+        >
             <header class="flex items-center justify-between gap-3">
                 <div>
                     <h2 class="font-semibold text-ink">
@@ -99,21 +102,36 @@ pub fn grammar_catalogue_explorer() -> Html {
                     html!{<>
                         <div class={FlowStyle::WrappingRow.class()}><SearchField class={classes!(CONTROL,"flex-1","min-w-40")} label="Search grammar patterns" placeholder="Search grammar patterns" value={(*query).clone()} on_input={oninput} /><SelectField class={CONTROL} label="Grammar category" value={category.to_string()} on_change={onchange}
                             options={once(SelectOption::new(0, "All categories")).chain(categories.iter().map(|(id,name)| SelectOption::new(id,name))).collect::<Vec<_>>()} /></div>
-                        <p class={Typography::Caption.class()} role="status">
+                        <p
+                            class={Typography::Caption.class()}
+                            role="status"
+                        >
                             {format!("{} of {} grammar patterns",total,rows.len())}
                         </p>
                         if total == 0 {<p class={Typography::BodyMuted.class()}>{"No matching grammar patterns."}</p>}
                         <div class="divide-y divide-line">{for matches.into_iter().skip(current*PAGE_SIZE).take(PAGE_SIZE).map(|row|html!{
-                            <details key={row.id.to_string()} class="py-3" data-grammar-pattern={row.id.to_string()}><summary class="cursor-theme-pointer text-ink"><span class="font-medium">{&row.label}</span><span class="ml-2 text-xs text-muted">{row.topic()}</span></summary><div class="mt-3 space-y-2 pl-4">if !row.notation.is_empty() { <p class={Typography::BodyMuted.class()}>{&row.notation}</p> } <p class="text-sm">{&row.explanation}</p><a href={format!("#/sentences?mode=generate&grammar={}",row.id)} class="inline-flex size-9 items-center justify-center rounded-lg border border-line text-accent hover:bg-raised" aria-label="Generate example sentence" title="Generate example sentence"><Icon data={IconData::LUCIDE_WAND_2} width="17px" /></a></div></details>
+                            <details
+                                key={row.id.to_string()}
+                                class="py-3"
+                                data-grammar-pattern={row.id.to_string()}
+                            ><summary class="cursor-theme-pointer text-ink"><span class="font-medium">{&row.label}</span><span class="ml-2 text-xs text-muted">{row.topic()}</span></summary><div class="mt-3 space-y-2 pl-4">if !row.notation.is_empty() { <p class={Typography::BodyMuted.class()}>{&row.notation}</p> } <p class="text-sm">{&row.explanation}</p><a href={format!("#/sentences?mode=generate&grammar={}",row.id)} class="inline-flex size-9 items-center justify-center rounded-lg border border-line text-accent hover:bg-raised" aria-label="Generate example sentence" title="Generate example sentence"><Icon data={IconData::LUCIDE_WAND_2} width="17px" /></a></div></details>
                         })}</div>
                         <div class="flex items-center justify-between gap-2">
-                            <Button class={CONTROL} on_click={previous} disabled={current==0}>
+                            <Button
+                                class={CONTROL}
+                                on_click={previous}
+                                disabled={current==0}
+                            >
                                 {"Previous"}
                             </Button>
                             <span class={Typography::Caption.class()}>
                                 {format!("Page {} of {}",current+1,pages)}
                             </span>
-                            <Button class={CONTROL} on_click={next} disabled={current+1>=pages}>
+                            <Button
+                                class={CONTROL}
+                                on_click={next}
+                                disabled={current+1>=pages}
+                            >
                                 {"Next"}
                             </Button>
                         </div>

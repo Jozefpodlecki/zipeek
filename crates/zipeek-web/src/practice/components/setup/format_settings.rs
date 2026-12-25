@@ -36,7 +36,10 @@ fn matching_column_order_settings(props: &MatchingColumnOrderProps) -> Html {
     };
 
     html! {
-        <fieldset data-matching-column-order="" class="space-y-2 border-t border-line pt-3">
+        <fieldset
+            data-matching-column-order=""
+            class="space-y-2 border-t border-line pt-3"
+        >
             <legend class="font-semibold">{"Column order"}</legend>
             <ConfigOptionGroup layout={ConfigLayout::Segments}>
                 {for [(MatchingColumnOrder::Standard, standard_label), (MatchingColumnOrder::Reversed, reversed_label)].into_iter().map(|(choice, label)| {
@@ -105,7 +108,10 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
         Html::default()
     } else {
         html! {
-            <p role="status" class={Typography::Caption.class()}>
+            <p
+                role="status"
+                class={Typography::Caption.class()}
+            >
                 {"Choose at least one format before starting this exercise."}
             </p>
         }
@@ -114,7 +120,9 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
     html! {
         <ConfigPanel family={Some(AttrValue::from(props.family.clone()))}>
             {for props.children.iter()}
-            <ConfigMultiSelect label="Question formats" marker={ButtonMarker::Format}
+            <ConfigMultiSelect
+                label="Question formats"
+                marker={ButtonMarker::Format}
                 choices={configuration.options_for("formats").into_iter().filter_map(|option| {
                     let variant = ExerciseVariant::from_seed_token(option.variant_code.as_deref()?)?;
                     if variant.is_mcq() != mcq { return None; }
@@ -122,7 +130,8 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
                         id: variant.seed_token().into(), label: option.title.clone().into(), selected: selected_formats.contains(&variant),
                         on_toggle: props.on_toggle.reform(move |()| variant),
                     })
-                }).collect::<Vec<_>>()} />
+                }).collect::<Vec<_>>()}
+            />
             {format_settings_content}
             {missing_format_warning}
         </ConfigPanel>

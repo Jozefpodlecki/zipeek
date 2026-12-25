@@ -35,8 +35,18 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
 
     if props.section == ExerciseStage::Configure {
         return html! {
-            <nav class="min-w-0 max-h-56 overflow-y-auto rounded-xl border border-line bg-surface p-2 md:max-h-none text-sm" data-component="practice-builder" aria-label="Exercise settings">
-                <div role="tablist" aria-orientation="vertical" aria-label="Exercise settings" data-practice-config-tabs="" class="space-y-2">
+            <nav
+                class="min-w-0 max-h-56 overflow-y-auto rounded-xl border border-line bg-surface p-2 md:max-h-none text-sm"
+                data-component="practice-builder"
+                aria-label="Exercise settings"
+            >
+                <div
+                    role="tablist"
+                    aria-orientation="vertical"
+                    aria-label="Exercise settings"
+                    data-practice-config-tabs=""
+                    class="space-y-2"
+                >
                     {for ExerciseCategory::ALL.into_iter().filter(|category| EXERCISES.iter().any(|entry| entry.category == *category && props.draft.has_exercise(entry.id))).map(|category| html! {
                         <div class="space-y-1">
                             <h3 class="px-2 text-xs font-semibold text-muted">
@@ -46,7 +56,11 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
                                 let tab = entry.tab; let selected = props.active_tab == tab;
                                 let on_tab = props.on_tab.clone(); let onclick = Callback::from(move |()| on_tab.emit(tab));
                                 html! { <TabButton key={tab} id={format!("practice-config-{tab}")} controls="practice-config-panel" selected={selected} class={CONFIG_NAV_ITEM_CLASS} on_select={onclick} data={DataAttributes::default().with("data-practice-config-tab", tab)}>
-                                    <Icon data={entry.icon} width="16px" height="16px" />
+                                    <Icon
+                                        data={entry.icon}
+                                        width="16px"
+                                        height="16px"
+                                    />
                                     <span>
                                         {entry.title}
                                     </span>
@@ -63,7 +77,11 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
                             on_select={props.on_tab.reform(|()| "test-exercise")}
                             data={DataAttributes::default().with("data-practice-config-tab", "test-exercise")}
                         >
-                            <Icon data={IconData::LUCIDE_SETTINGS} width="16px" height="16px" />
+                            <Icon
+                                data={IconData::LUCIDE_SETTINGS}
+                                width="16px"
+                                height="16px"
+                            />
                             {"Test Exercise"}
                         </TabButton>
                     }

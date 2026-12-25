@@ -151,9 +151,16 @@ pub fn phrase_practice(props: &PhrasePracticeProps) -> Html {
             <ExerciseSurface icon={InstructionIcon::Exercise("phrase-builder")} instruction="Build the phrase" embedded=true>
                 <div class="space-y-2 rounded-xl border border-line p-4 text-center">
                     if challenge.options.show_target {
-                        <p lang="zh-Hans" class="text-2xl font-semibold text-accent" data-phrase-target="">{&challenge.target}</p>
+                        <p
+                            lang="zh-Hans"
+                            class="text-2xl font-semibold text-accent"
+                            data-phrase-target=""
+                        >{&challenge.target}</p>
                     }
-                    <p class={Typography::Subheading.class()} data-phrase-cue="">{&challenge.draft.meaning}</p>
+                    <p
+                        class={Typography::Subheading.class()}
+                        data-phrase-cue=""
+                    >{&challenge.draft.meaning}</p>
                 </div>
                 <SentenceWordBank
                     words={state.words.as_ref().clone()}
@@ -171,7 +178,8 @@ pub fn phrase_practice(props: &PhrasePracticeProps) -> Html {
                     on_reorder={reorder}
                     on_move_to_end={end}
                 />
-                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(verdict.is_some())}
+                <ExerciseReviewSlot
+                    phase={ReviewPhase::from_reviewed(verdict.is_some())}
                     notice={state.state.hint().map(|hint| html! {
                         <p
                             role="status"
@@ -201,12 +209,20 @@ pub fn phrase_practice(props: &PhrasePracticeProps) -> Html {
                             has_selection={!selected.is_empty()}
                             can_check={state.can_check()}
                         />
-                    </div> }}>
+                    </div> }}
+                >
                     if let Some(correct) = verdict {
                         <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
-                            <p class={Typography::Subheading.class()} lang="zh-Hans" data-phrase-reference="">{&challenge.draft.phrase}</p>
+                            <p
+                                class={Typography::Subheading.class()}
+                                lang="zh-Hans"
+                                data-phrase-reference=""
+                            >{&challenge.draft.phrase}</p>
                             if let Some(reading) = challenge.answer_reading() {
-                                <p lang="zh-Latn" class={Typography::BodyMuted.class()}>{reading}</p>
+                                <p
+                                    lang="zh-Latn"
+                                    class={Typography::BodyMuted.class()}
+                                >{reading}</p>
                             }
                             <p>{&challenge.draft.meaning}</p>
                         </ExerciseReview>

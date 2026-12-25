@@ -9,7 +9,10 @@ use super::status::StepStatus;
 
 fn metric(icon: IconData, label: &str, value: String) -> Html {
     html! {
-        <span class="inline-flex items-center gap-1.5 text-sm tabular-nums" title={format!("{label}: {value}")}>
+        <span
+            class="inline-flex items-center gap-1.5 text-sm tabular-nums"
+            title={format!("{label}: {value}")}
+        >
             <Icon
                 data={icon}
                 width="16px"
@@ -41,9 +44,13 @@ pub fn exercise_card(step: &PracticeStep, current: bool) -> Html {
                 }
             });
     html! {
-        <li key={step.id.clone()} data-practice-overview-exercise={step.exercise_id.clone()}
-            data-state={state} aria-current={current.then_some("step")}
-            class={classes!("flex", "min-w-0", "min-h-24", "flex-col", "gap-2", "rounded-xl", "border", "p-3", current.then_some("border-brand-action"), current.then_some("ring-1"), current.then_some("ring-brand-action"), current.then_some("bg-accent-soft"), (!current).then_some("border-line"), (!current).then_some("bg-surface/95"))}>
+        <li
+            key={step.id.clone()}
+            data-practice-overview-exercise={step.exercise_id.clone()}
+            data-state={state}
+            aria-current={current.then_some("step")}
+            class={classes!("flex", "min-w-0", "min-h-24", "flex-col", "gap-2", "rounded-xl", "border", "p-3", current.then_some("border-brand-action"), current.then_some("ring-1"), current.then_some("ring-brand-action"), current.then_some("bg-accent-soft"), (!current).then_some("border-line"), (!current).then_some("bg-surface/95"))}
+        >
             <div class="flex items-center gap-2">
                 <Icon
                     data={exercise_icon}
@@ -52,8 +59,15 @@ pub fn exercise_card(step: &PracticeStep, current: bool) -> Html {
                     class="shrink-0 text-ink"
                 />
                 <h2 class="min-w-0 flex-1 break-words text-sm font-semibold text-ink">{name}</h2>
-                <span class={color} title={label}>
-                    <Icon data={icon} width="17px" height="17px" />
+                <span
+                    class={color}
+                    title={label}
+                >
+                    <Icon
+                        data={icon}
+                        width="17px"
+                        height="17px"
+                    />
                     <span class="sr-only">{label}</span>
                 </span>
             </div>

@@ -84,8 +84,15 @@ pub fn character_slot(props: &CharacterSlotProps) -> Html {
             aria-label={label}
             tabindex={if tile.is_some() && !disabled { "0" } else { "-1" }}
         >
-            <span class="character-builder-hanzi" lang="zh-Hans">{props.character.clone()}</span>
-            <span class="character-builder-reading text-muted" lang="zh-Latn" data-character-reading="">{props.reading.clone()}</span>
+            <span
+                class="character-builder-hanzi"
+                lang="zh-Hans"
+            >{props.character.clone()}</span>
+            <span
+                class="character-builder-reading text-muted"
+                lang="zh-Latn"
+                data-character-reading=""
+            >{props.reading.clone()}</span>
         </button>
     }
 }

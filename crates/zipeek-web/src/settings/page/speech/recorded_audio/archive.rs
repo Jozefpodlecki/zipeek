@@ -64,7 +64,11 @@ pub fn recorded_assets() -> Html {
                     height="18px"
                 />
             </div>
-            <div data-recorded-audio-status="" aria-live="polite" class="text-muted">
+            <div
+                data-recorded-audio-status=""
+                aria-live="polite"
+                class="text-muted"
+            >
                 {match &*status {
                     AssetCheck::Unchecked => html! {<p>{"Not checked"}</p>},
                     AssetCheck::Checking => html! {

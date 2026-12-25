@@ -78,16 +78,23 @@ pub fn sentences_page() -> Html {
     );
     if params.contains_key("entry_id") || params.contains_key("sense_id") {
         return html! {
-            <main data-component="sentences-page" class="w-full min-w-0">
+            <main
+                data-component="sentences-page"
+                class="w-full min-w-0"
+            >
                 <DictionarySentenceTarget
                     key={format!("{:?}|{:?}", params.get("entry_id"), params.get("sense_id"))}
                     entry_id={params.get("entry_id").cloned().unwrap_or_default()}
-                    sense_id={params.get("sense_id").cloned()} />
+                    sense_id={params.get("sense_id").cloned()}
+                />
             </main>
         };
     }
     html! {
-        <main data-component="sentences-page" class="w-full min-w-0">
+        <main
+            data-component="sentences-page"
+            class="w-full min-w-0"
+        >
             <SentenceWorkspace
                 key={key}
                 initial_mode={mode}

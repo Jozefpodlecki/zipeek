@@ -78,14 +78,21 @@ pub fn refinement_progress_widget(props: &RefinementProgressWidgetProps) -> Html
         >
             <div class="flex items-center gap-2">
                 <div class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-ink max-sm:hidden">
-                    <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
+                    <Icon
+                        data={IconData::LUCIDE_BOOK_OPEN}
+                        width="18px"
+                        height="18px"
+                    />
                 </div>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-semibold text-ink">
                         {"Dictionary refinement"}
                     </p>
                     <div class="flex items-center gap-1.5 text-xs text-muted">
-                        <PhaseIndicator {phase} compact={true} />
+                        <PhaseIndicator
+                            {phase}
+                            compact={true}
+                        />
                         <span>{phase.label()}</span>
                     </div>
                 </div>
@@ -129,9 +136,16 @@ pub fn refinement_progress_widget(props: &RefinementProgressWidgetProps) -> Html
                     />
                 }
             </div>
-            <div id="refinement-widget-details" hidden={props.minimized} class="mt-2 space-y-2">
+            <div
+                id="refinement-widget-details"
+                hidden={props.minimized}
+                class="mt-2 space-y-2"
+            >
                 if let Some(error) = &props.view.command_error {
-                    <p class="truncate text-xs text-danger" title={error.clone()}>
+                    <p
+                        class="truncate text-xs text-danger"
+                        title={error.clone()}
+                    >
                         {"Worker command failed"}
                     </p>
                 }
@@ -144,7 +158,10 @@ pub fn refinement_progress_widget(props: &RefinementProgressWidgetProps) -> Html
                                 </span>
                             }
                             if let Some(stage) = stage.as_ref() {
-                                <span class="min-w-0 truncate text-xs text-muted" title={stage.clone()}>
+                                <span
+                                    class="min-w-0 truncate text-xs text-muted"
+                                    title={stage.clone()}
+                                >
                                     {stage}
                                 </span>
                             }
@@ -155,7 +172,10 @@ pub fn refinement_progress_widget(props: &RefinementProgressWidgetProps) -> Html
                             {format!("{} completed", worker.completed)}
                         </span>
                         if worker.failed > 0 {
-                            <span class="text-danger" title="Failed attempts this run">
+                            <span
+                                class="text-danger"
+                                title="Failed attempts this run"
+                            >
                                 {format!("{} failed", worker.failed)}
                             </span>
                         }

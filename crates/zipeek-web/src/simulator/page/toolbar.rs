@@ -100,8 +100,14 @@ pub fn simulator_toolbar(props: &SimulatorToolbarProps) -> Html {
     };
     html! {
         <>
-            <div class="flex flex-wrap items-center gap-2 border-b border-line" data-simulator-toolbar="">
-                <nav aria-label="Simulation workflow" class="flex min-w-0 flex-wrap gap-1">
+            <div
+                class="flex flex-wrap items-center gap-2 border-b border-line"
+                data-simulator-toolbar=""
+            >
+                <nav
+                    aria-label="Simulation workflow"
+                    class="flex min-w-0 flex-wrap gap-1"
+                >
                     {for SimulatorTab::ALL.into_iter().map(|tab| {
                         let selected = props.active_tab == tab;
                         let onclick = props.on_tab.reform(move |_: MouseEvent| tab);
@@ -123,13 +129,20 @@ pub fn simulator_toolbar(props: &SimulatorToolbarProps) -> Html {
                                 {onclick}
                                 {class}
                             >
-                                <Icon data={tab.icon()} width="16px" height="16px" />
+                                <Icon
+                                    data={tab.icon()}
+                                    width="16px"
+                                    height="16px"
+                                />
                                 {tab.title()}
                             </button>
                         }
                     })}
                 </nav>
-                <div class="ml-auto flex shrink-0 items-center gap-2" aria-label="Simulation actions">
+                <div
+                    class="ml-auto flex shrink-0 items-center gap-2"
+                    aria-label="Simulation actions"
+                >
                     <IconButton
                         on_click={props.on_report.clone()}
                         disabled={props.phase == TaskPhase::Idle}

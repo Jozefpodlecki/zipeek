@@ -142,7 +142,11 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
         Callback::from(move |_: ()| raw_open.set(false))
     };
     html! {
-        <section class="space-y-2 border-t border-line pt-3" aria-label={if props.storage { "Storage diagnostics" } else { "Runtime diagnostics" }} data-runtime-diagnostics="">
+        <section
+            class="space-y-2 border-t border-line pt-3"
+            aria-label={if props.storage { "Storage diagnostics" } else { "Runtime diagnostics" }}
+            data-runtime-diagnostics=""
+        >
             <div class="flex items-center justify-between gap-3">
                 <h3 class={Typography::Heading.class()}>
                     {if props.storage { "WebView storage" } else { "Runtime environment" }}
@@ -275,7 +279,10 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
                         {"Raw runtime information"}
                     </Button>
                     if *raw_open {
-                        <Drawer title="Raw runtime information" on_close={close_raw}>
+                        <Drawer
+                            title="Raw runtime information"
+                            on_close={close_raw}
+                        >
                             <dl class="space-y-2 text-sm">
                                 <dt class="font-medium">
                                     {"User agent"}
@@ -300,7 +307,10 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
                     }
                 }
             } else {
-                <p role="status" class={Typography::BodyMuted.class()}>
+                <p
+                    role="status"
+                    class={Typography::BodyMuted.class()}
+                >
                     {"Loading diagnostics"}
                 </p>
             }

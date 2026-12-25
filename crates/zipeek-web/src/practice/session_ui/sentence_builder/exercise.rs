@@ -170,13 +170,25 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
         </div>
     };
     html! {
-        <div class="w-full" data-practice-sentence-builder="" data-auto-check={props.options.automatic_check.to_string()} data-retry-incorrect={props.options.retry_incorrect.to_string()} data-play-tile-audio={props.options.play_tile_audio.to_string()} data-play-sentence-audio={props.options.play_sentence_audio.to_string()}>
-            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-builder")} instruction="Arrange the tiles to build the sentence" {stimulus}>
+        <div
+            class="w-full"
+            data-practice-sentence-builder=""
+            data-auto-check={props.options.automatic_check.to_string()}
+            data-retry-incorrect={props.options.retry_incorrect.to_string()}
+            data-play-tile-audio={props.options.play_tile_audio.to_string()}
+            data-play-sentence-audio={props.options.play_sentence_audio.to_string()}
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("sentence-builder")}
+                instruction="Arrange the tiles to build the sentence"
+                {stimulus}
+            >
             <SentenceWordBank words={prompt.tiles().to_vec()}
                 target_language="zh" exercise_sizing=true presentation={WordBankPresentation::Builder}
                 order={prompt.bank_order().to_vec()} selected={selected.clone()} answer_slots={props.options.show_slots.then_some(prompt.tiles().len())} disabled={locked}
                 on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={move_to_end} />
-            <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(state.verdict().is_some())}
+            <ExerciseReviewSlot
+                phase={ReviewPhase::from_reviewed(state.verdict().is_some())}
                 actions={if !locked { html! {
                     <SentenceActions
                         kind={SentenceActionKind::Builder}
@@ -186,12 +198,19 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
                         has_selection={!selected.is_empty()}
                         can_check={state.complete_order()}
                     />
-                } } else { Html::default() }}>
+                } } else { Html::default() }}
+            >
                 if let Some(verdict) = state.verdict() {
                     if verdict == Verdict::Incorrect && props.options.retry_incorrect {
                         <ExerciseFeedback reserved=true verdict={FeedbackVerdict::Incorrect}>
-                            <p class="min-h-0 flex-1 overflow-y-auto text-sm text-ink" data-exercise-review-body="">{"Try another order"}</p>
-                            <div class="flex shrink-0 justify-end" data-exercise-review-actions="">
+                            <p
+                                class="min-h-0 flex-1 overflow-y-auto text-sm text-ink"
+                                data-exercise-review-body=""
+                            >{"Try another order"}</p>
+                            <div
+                                class="flex shrink-0 justify-end"
+                                data-exercise-review-actions=""
+                            >
                                 <IconButton
                                     on_click={retry}
                                     title="Try again"

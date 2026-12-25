@@ -83,9 +83,13 @@ pub fn selected_characters(props: &SelectedCharactersProps) -> Html {
     };
     let slots = assembled.chars().collect::<Vec<_>>();
     html! {
-        <div role="group" aria-label="Selected characters" class="flex flex-wrap items-center justify-center gap-3"
+        <div
+            role="group"
+            aria-label="Selected characters"
+            class="flex flex-wrap items-center justify-center gap-3"
             ondragover={Callback::from(|event: DragEvent| event.prevent_default())}
-            ondrop={props.on_drop.clone()}>
+            ondrop={props.on_drop.clone()}
+        >
             {for (0..capacity).map(|index| {
                 let character = slots.get(index).copied();
                 let reading = character.map(|ch| reading_for_character(ch, &props.word, &props.words)).unwrap_or_default();

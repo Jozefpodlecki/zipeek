@@ -32,8 +32,15 @@ pub fn render_provider_feedback(feedback: &ProviderFeedback) -> Html {
         ),
     };
     html! {
-        <p data-remote-provider-feedback={status} {role} class={classes!("flex", "items-start", "gap-2", "text-xs", color)}>
-            <span aria-hidden="true" class="shrink-0"><Icon data={icon} width="16px" height="16px" /></span>
+        <p
+            data-remote-provider-feedback={status}
+            {role}
+            class={classes!("flex", "items-start", "gap-2", "text-xs", color)}
+        >
+            <span
+                aria-hidden="true"
+                class="shrink-0"
+            ><Icon data={icon} width="16px" height="16px" /></span>
             <span class="min-w-0 break-words">{message}</span>
         </p>
     }

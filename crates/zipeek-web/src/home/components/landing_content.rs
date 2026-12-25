@@ -31,7 +31,11 @@ pub fn landing_content(props: &Props) -> Html {
                 class={classes!("items-center", "px-6", "py-10", "text-center", "sm:px-10", "sm:py-12")}
             >
                 <div class="flex items-center gap-3 text-xl font-semibold">
-                    <img src="brand/logo.svg" alt="" class="size-9" />
+                    <img
+                        src="brand/logo.svg"
+                        alt=""
+                        class="size-9"
+                    />
                     {"Zipeek"}
                 </div>
                 <h1 class="font-welcome-serif text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
@@ -41,10 +45,19 @@ pub fn landing_content(props: &Props) -> Html {
                     {"Explore words, understand characters and build lasting knowledge."}
                 </p>
                 <WelcomeDatabaseStatus status={props.status.clone()} />
-                <JourneyButton disabled={!ready} onclick={props.on_begin.clone()} />
+                <JourneyButton
+                    disabled={!ready}
+                    onclick={props.on_begin.clone()}
+                />
                 if download_available {
                     <div class="flex flex-col items-center gap-1 border-t border-white/20 pt-4 text-center">
-                        <a href={DESKTOP_RELEASES_URL} target="_blank" rel="noopener noreferrer" data-landing-download="" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white underline underline-offset-4 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        <a
+                            href={DESKTOP_RELEASES_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-landing-download=""
+                            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white underline underline-offset-4 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        >
                             <span aria-hidden="true"><Icon data={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" /></span>
                             {"Download Zipeek"}
                         </a>

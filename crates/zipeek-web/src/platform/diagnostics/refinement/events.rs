@@ -33,16 +33,29 @@ pub fn events_panel(props: &Props) -> Html {
         Callback::from(move |value: Scope| scope.set(value))
     };
     html! {
-        <section class={PanelStyle::Standard.class()} data-refinement-events="">
+        <section
+            class={PanelStyle::Standard.class()}
+            data-refinement-events=""
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="flex items-center gap-2 font-medium">
-                    <Icon data={IconData::LUCIDE_LIST} width="18" height="18" />
+                    <Icon
+                        data={IconData::LUCIDE_LIST}
+                        width="18"
+                        height="18"
+                    />
                     {"Refinement events"}
                 </h4>
-                <EventScopeSelector selected={*scope} on_select={on_select} />
+                <EventScopeSelector
+                    selected={*scope}
+                    on_select={on_select}
+                />
             </div>
             if *scope == Scope::Live {
-                <LiveEvents worker={props.worker.clone()} stale={props.stale} />
+                <LiveEvents
+                    worker={props.worker.clone()}
+                    stale={props.stale}
+                />
             } else {
                 <RecordedEvents />
             }
@@ -68,13 +81,26 @@ fn event_scope_selector(props: &EventScopeSelectorProps) -> Html {
                 Callback::from(move |_: MouseEvent| callback.emit(value))
             };
             html! {
-                <Button {class} pressed={selected.to_string()} label={label} title={label} on_click={on_select}>
-                    <Icon data={icon} width="16px" height="16px" />
+                <Button
+                    {class}
+                    pressed={selected.to_string()}
+                    label={label}
+                    title={label}
+                    on_click={on_select}
+                >
+                    <Icon
+                        data={icon}
+                        width="16px"
+                        height="16px"
+                    />
                 </Button>
             }
         });
     html! {
-        <nav class="flex flex-wrap gap-1" aria-label="Event scope">
+        <nav
+            class="flex flex-wrap gap-1"
+            aria-label="Event scope"
+        >
             {for segments}
         </nav>
     }
@@ -102,8 +128,17 @@ pub fn live_events(props: &Props) -> Html {
         <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-end gap-2">
                 <div class="flex items-center gap-1.5">
-                    <PageSize value={*page_size} on_change={on_size} />
-                    <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={previous} on_next={next} previous_disabled={current == 0} next_disabled={current + 1 >= pages}>
+                    <PageSize
+                        value={*page_size}
+                        on_change={on_size}
+                    />
+                    <PageStepper
+                        button_class={classes!(ICON_BUTTON)}
+                        on_previous={previous}
+                        on_next={next}
+                        previous_disabled={current == 0}
+                        next_disabled={current + 1 >= pages}
+                    >
                         <span class="text-xs tabular-nums text-muted">
                             {format!("{} / {}", current + 1, pages)}
                         </span>
@@ -234,9 +269,15 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
         ].into_iter().map(|stage| SelectOption::new(stage, stage_label(stage))))
         .collect::<Vec<_>>();
     html! {
-        <div class="space-y-2" aria-label="Recorded refinement events">
+        <div
+            class="space-y-2"
+            aria-label="Recorded refinement events"
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <form class="flex flex-wrap items-center gap-2" onsubmit={submit}>
+                <form
+                    class="flex flex-wrap items-center gap-2"
+                    onsubmit={submit}
+                >
                     if props.target.is_none() {
                         <TextField
                             class={FIELD}
@@ -247,10 +288,18 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
                         />
                     }
                     if props.target.is_none() {
-                        <CapabilitySelect value={search.capability} on_change={on_capability} />
+                        <CapabilitySelect
+                            value={search.capability}
+                            on_change={on_capability}
+                        />
                     }
-                    <SelectField class={FIELD} label="Filter event type" value={search.stage.clone()} on_change={filter}
-                        options={event_options} />
+                    <SelectField
+                        class={FIELD}
+                        label="Filter event type"
+                        value={search.stage.clone()}
+                        on_change={filter}
+                        options={event_options}
+                    />
                     <Button
                         class={ICON_BUTTON}
                         kind={ButtonKind::Submit}
@@ -258,13 +307,33 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
                         label="Search or refresh events"
                         disabled={*busy || query.trim().len() > 120}
                     >
-                        <Icon data={IconData::LUCIDE_SEARCH} width="16" height="16" />
+                        <Icon
+                            data={IconData::LUCIDE_SEARCH}
+                            width="16"
+                            height="16"
+                        />
                     </Button>
                 </form>
-                <nav class="flex items-center gap-1.5" aria-label="Event pagination">
-                    <PageSize value={search.page_size} on_change={on_size} disabled={*busy} />
-                    <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={page(false)} on_next={page(true)} previous_disabled={*busy || search.offset == 0} next_disabled={*busy || !data.as_ref().is_some_and(|value| value.has_more)}>
-                        <span class="text-xs tabular-nums text-muted" aria-live="polite">
+                <nav
+                    class="flex items-center gap-1.5"
+                    aria-label="Event pagination"
+                >
+                    <PageSize
+                        value={search.page_size}
+                        on_change={on_size}
+                        disabled={*busy}
+                    />
+                    <PageStepper
+                        button_class={classes!(ICON_BUTTON)}
+                        on_previous={page(false)}
+                        on_next={page(true)}
+                        previous_disabled={*busy || search.offset == 0}
+                        next_disabled={*busy || !data.as_ref().is_some_and(|value| value.has_more)}
+                    >
+                        <span
+                            class="text-xs tabular-nums text-muted"
+                            aria-live="polite"
+                        >
                             {format!("Page {}", search.offset / search.page_size + 1)}
                         </span>
                     </PageStepper>
@@ -298,7 +367,9 @@ fn snippet(value: &str) -> String {
 
 fn event_row(stage: &str, preview: &str, time: String, context: Option<String>, payload: Html) -> Html {
     html! {
-        <DisclosurePanel class="border-b border-line py-2" summary_class="cursor-theme-pointer"
+        <DisclosurePanel
+            class="border-b border-line py-2"
+            summary_class="cursor-theme-pointer"
             summary={html! {
                 <span class="flex min-w-0 flex-1 items-center gap-2">
                     <Icon
@@ -316,7 +387,8 @@ fn event_row(stage: &str, preview: &str, time: String, context: Option<String>, 
                     if let Some(context) = context { <span class="text-xs text-muted">{context}</span> }
                     <span class="text-xs tabular-nums text-muted">{time}</span>
                 </span>
-            }}>
+            }}
+        >
             {payload}
         </DisclosurePanel>
     }
@@ -366,7 +438,10 @@ fn failure_context(payload: &str) -> Html {
                 <dt class="text-muted">{"Job elapsed"}</dt><dd>{elapsed}</dd>
                 <dt class="text-muted">{"AI session budget"}</dt><dd>{deadline}</dd>
             </dl>
-            <DiagnosticInfo code="REFINEMENT_FAILURE_CONTEXT" details={format_payload(payload)} />
+            <DiagnosticInfo
+                code="REFINEMENT_FAILURE_CONTEXT"
+                details={format_payload(payload)}
+            />
         </div>
     }
 }

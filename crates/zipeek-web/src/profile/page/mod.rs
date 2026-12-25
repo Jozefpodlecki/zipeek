@@ -236,7 +236,10 @@ pub fn profile_page() -> Html {
         .map(ProfileTab::item)
         .collect::<Vec<_>>();
     html! {
-        <section data-component="profile-page" class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-3 py-3 sm:gap-4 sm:py-4">
+        <section
+            data-component="profile-page"
+            class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-3 py-3 sm:gap-4 sm:py-4"
+        >
             <header>
                 <h1 class={Typography::PageTitleCompact.class()}>{"Profile"}</h1>
             </header>
@@ -246,7 +249,13 @@ pub fn profile_page() -> Html {
                 primary=true
                 on_select={on_section}
             />
-            <div id="profile-section-panel" role="tabpanel" aria-labelledby={format!("profile-section-{}", section.item().key)} tabindex={if has_subtabs { "-1" } else { "0" }} class="min-w-0 space-y-3">
+            <div
+                id="profile-section-panel"
+                role="tabpanel"
+                aria-labelledby={format!("profile-section-{}", section.item().key)}
+                tabindex={if has_subtabs { "-1" } else { "0" }}
+                class="min-w-0 space-y-3"
+            >
                 if has_subtabs {
                     <NavigationRow
                         key={section.item().key}
@@ -255,7 +264,12 @@ pub fn profile_page() -> Html {
                         primary=false
                         on_select={on_tab}
                     />
-                    <div id="profile-tab-panel" role="tabpanel" aria-labelledby={format!("profile-tab-{}", active.item().key)} tabindex="0">{content}</div>
+                    <div
+                        id="profile-tab-panel"
+                        role="tabpanel"
+                        aria-labelledby={format!("profile-tab-{}", active.item().key)}
+                        tabindex="0"
+                    >{content}</div>
                 } else {
                     {content}
                 }

@@ -236,7 +236,12 @@ pub fn crossword_page() -> Html {
                         <div
                             class={FlowStyle::ActionRow.class()}
                         >
-                            <Button disabled={workflow.loading} class="rounded-lg bg-brand-action px-3 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50" on_click={on_reset.clone()} data={DataAttributes::default().with("data-testid", "crossword-new-game")}>
+                            <Button
+                                disabled={workflow.loading}
+                                class="rounded-lg bg-brand-action px-3 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                                on_click={on_reset.clone()}
+                                data={DataAttributes::default().with("data-testid", "crossword-new-game")}
+                            >
                                 <>{if workflow.loading { "Generating…" } else { "New game" }}</>
                             </Button>
                         </div>
@@ -300,24 +305,39 @@ pub fn crossword_page() -> Html {
             } else {
                 html! {
                     <gameplay::CrosswordGameplay
-                        game={game} active_clue={highlighted}
-                        selected_tile={session.selected_tile} last_crossing={session.last_crossing}
-                        rejected_tile={session.rejected_tile} rejection_sequence={session.rejection_sequence}
-                        loading={workflow.loading} on_place={on_place} on_activate={on_activate}
-                        on_select={on_select.clone()}>
+                        game={game}
+                        active_clue={highlighted}
+                        selected_tile={session.selected_tile}
+                        last_crossing={session.last_crossing}
+                        rejected_tile={session.rejected_tile}
+                        rejection_sequence={session.rejection_sequence}
+                        loading={workflow.loading}
+                        on_place={on_place}
+                        on_activate={on_activate}
+                        on_select={on_select.clone()}
+                    >
                         <pinyin::PinyinPopover
-                            query={(*pinyin.query).clone()} input_ref={pinyin.input_ref.clone()}
-                            on_input={pinyin.on_input.clone()} on_key={pinyin.on_key.clone()}
-                            matches={pinyin.matches.clone()} on_select={on_select}
-                            on_close={on_close_pinyin} />
+                            query={(*pinyin.query).clone()}
+                            input_ref={pinyin.input_ref.clone()}
+                            on_input={pinyin.on_input.clone()}
+                            on_key={pinyin.on_key.clone()}
+                            matches={pinyin.matches.clone()}
+                            on_select={on_select}
+                            on_close={on_close_pinyin}
+                        />
                     </gameplay::CrosswordGameplay>
                 }
             }
         } else {
             html! {
-                <setup::CrosswordSetup selected_bands={workflow.bands.clone()}
-                    loading={workflow.loading} error={workflow.error.clone()} notice={session.notice}
-                    on_toggle_band={on_toggle_band} on_start={on_start} />
+                <setup::CrosswordSetup
+                    selected_bands={workflow.bands.clone()}
+                    loading={workflow.loading}
+                    error={workflow.error.clone()}
+                    notice={session.notice}
+                    on_toggle_band={on_toggle_band}
+                    on_start={on_start}
+                />
             }
         }
     };

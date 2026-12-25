@@ -227,7 +227,10 @@ pub fn word_sets_page() -> Html {
         Callback::from(move |_| dispatcher.dispatch(()))
     };
     let sidebar = html! {
-        <div class="space-y-3" data-component="word-set-panel">
+        <div
+            class="space-y-3"
+            data-component="word-set-panel"
+        >
             <div class="flex items-center gap-1">
                 <h2 class="min-w-0 flex-1 font-semibold">{"Word sets"}</h2>
                 <IconButton
@@ -250,20 +253,32 @@ pub fn word_sets_page() -> Html {
                 />
             </div>
             if *searching { <TextField class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" maxlength="128" label="Find collections" placeholder="Find collections" value={(*search).clone()} on_input={on_search} /> }
-            <div class="flex flex-wrap gap-1" role="group" aria-label="Collection origin">
+            <div
+                class="flex flex-wrap gap-1"
+                role="group"
+                aria-label="Collection origin"
+            >
                 {for [Filter::All, Filter::Custom, Filter::Acquired].into_iter().map(|item| {
                     let selected = *filter == item;
                     let filter = filter.clone();
                     let on_select = Callback::from(move |_| filter.set(item));
                     let class = classes!("flex-1", "max-lg:min-h-12", "rounded-lg", "px-2", "py-2", "text-xs", if selected { "bg-raised" } else { "text-muted" });
                     html! {
-                        <Button class={class} pressed={selected.to_string()} on_click={on_select}>
+                        <Button
+                            class={class}
+                            pressed={selected.to_string()}
+                            on_click={on_select}
+                        >
                             {html! { {item.label()} }}
                         </Button>
                     }
                 })}
             </div>
-            <nav class="space-y-1 lg:max-h-[65vh] lg:overflow-y-auto lg:overscroll-contain" data-word-set-options="" aria-label="Word sets">
+            <nav
+                class="space-y-1 lg:max-h-[65vh] lg:overflow-y-auto lg:overscroll-contain"
+                data-word-set-options=""
+                aria-label="Word sets"
+            >
                 if *filter != Filter::Acquired {
                     {for custom.iter().filter(|set| needle.is_empty() || set.name.to_lowercase().contains(&needle)).map(|set| {
                         let chosen = active == Some(Selection::Custom) && sets.target().as_ref() == Some(&set.id);
@@ -385,9 +400,18 @@ pub fn word_sets_page() -> Html {
     let content = html! {
         <div class="min-w-0 space-y-2">
             if mode == CollectionWorkspaceMode::Content {
-                <Button node_ref={back_button} class="inline-flex min-h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
-                    label="Back to word sets" on_click={back} data={DataAttributes::default().with("data-word-set-back", "")}>
-                    <Icon data={IconData::LUCIDE_ARROW_LEFT} width="18px" height="18px" />
+                <Button
+                    node_ref={back_button}
+                    class="inline-flex min-h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                    label="Back to word sets"
+                    on_click={back}
+                    data={DataAttributes::default().with("data-word-set-back", "")}
+                >
+                    <Icon
+                        data={IconData::LUCIDE_ARROW_LEFT}
+                        width="18px"
+                        height="18px"
+                    />
                     {"Word sets"}
                 </Button>
             }
@@ -395,13 +419,30 @@ pub fn word_sets_page() -> Html {
         </div>
     };
     html! {
-        <section data-component="word-sets-page" class="min-w-0">
-            <div ref={workspace} data-stage-motion="fade" class="min-w-0">
-                <CollectionWorkspace {sidebar} {content} {mode} />
+        <section
+            data-component="word-sets-page"
+            class="min-w-0"
+        >
+            <div
+                ref={workspace}
+                data-stage-motion="fade"
+                class="min-w-0"
+            >
+                <CollectionWorkspace
+                    {sidebar}
+                    {content}
+                    {mode}
+                />
             </div>
             if *creating {
-                <Drawer title="New Word Set" on_close={cancel_create}>
-                    <form class="flex items-center gap-2" onsubmit={create}>
+                <Drawer
+                    title="New Word Set"
+                    on_close={cancel_create}
+                >
+                    <form
+                        class="flex items-center gap-2"
+                        onsubmit={create}
+                    >
                         <TextField
                             class="min-h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3"
                             label="Word Set name"
@@ -411,7 +452,14 @@ pub fn word_sets_page() -> Html {
                             placeholder="My vocabulary"
                             data={DataAttributes::default().with("data-new-word-set", "")}
                         />
-                        <Button kind={ButtonKind::Submit} class={action_class.clone()} label="Create Word Set" title="Create Word Set" disabled={sets.busy() || name.trim().is_empty()} data={DataAttributes::default().with("data-create-word-set", "")}><Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" /></Button>
+                        <Button
+                            kind={ButtonKind::Submit}
+                            class={action_class.clone()}
+                            label="Create Word Set"
+                            title="Create Word Set"
+                            disabled={sets.busy() || name.trim().is_empty()}
+                            data={DataAttributes::default().with("data-create-word-set", "")}
+                        ><Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" /></Button>
                     </form>
                 </Drawer>
             }

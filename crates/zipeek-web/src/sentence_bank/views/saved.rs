@@ -15,7 +15,10 @@ pub fn saved_sentences(props: &BankViewProps) -> Html {
     };
     let busy = state.busy();
     html! {
-        <section class="grid gap-3 xl:grid-cols-2" data-sentence-bank-collection="">
+        <section
+            class="grid gap-3 xl:grid-cols-2"
+            data-sentence-bank-collection=""
+        >
             <div class="min-w-0 space-y-2">
                 {for snapshot.sentences.iter().map(|sentence| {
                     let state = props.state.clone();
@@ -24,7 +27,14 @@ pub fn saved_sentences(props: &BankViewProps) -> Html {
                     let on_click = Callback::from(move |_: MouseEvent| state.dispatch(Action::Inspect(id.clone())));
                     let class = classes!("block", "w-full", "rounded-lg", "border", "bg-surface", "p-3", "text-left", if active {"border-brand-action"} else {"border-line"});
                     html! {
-                        <Button key={sentence.id.clone()} pressed={active.to_string()} disabled={busy} on_click={on_click} class={class} data={DataAttributes::default().with("data-sentence-bank-entry", sentence.id.clone())}>
+                        <Button
+                            key={sentence.id.clone()}
+                            pressed={active.to_string()}
+                            disabled={busy}
+                            on_click={on_click}
+                            class={class}
+                            data={DataAttributes::default().with("data-sentence-bank-entry", sentence.id.clone())}
+                        >
                             <p
                                 lang={sentence.draft.primary_form().language_code().to_string()}
                                 class="break-words font-semibold"
@@ -66,7 +76,10 @@ pub fn saved_sentences(props: &BankViewProps) -> Html {
             </div>
             <aside class="min-w-0 rounded-xl border border-line bg-surface p-3">
                 if let Some(sentence) = state.inspected_sentence() {
-                    <EditSentenceButton state={props.state.clone()} id={sentence.id.clone()} />
+                    <EditSentenceButton
+                        state={props.state.clone()}
+                        id={sentence.id.clone()}
+                    />
                     <SentenceDetails
                         draft={sentence.draft.clone()}
                         assessment={sentence.assessment.clone()}
@@ -108,9 +121,12 @@ fn edit_sentence_button(props: &EditSentenceButtonProps) -> Html {
         Callback::from(move |_: MouseEvent| state.dispatch(Action::Edit(id.clone())))
     };
     html! {
-        <Button disabled={props.state.busy() || props.state.load_error || !registered} on_click={on_edit}
+        <Button
+            disabled={props.state.busy() || props.state.load_error || !registered}
+            on_click={on_edit}
             variant={ButtonVariant::CompactOutline}
-            data={DataAttributes::default().with("data-sentence-bank-edit", props.id.clone())}>
+            data={DataAttributes::default().with("data-sentence-bank-edit", props.id.clone())}
+        >
             {"Edit sentence"}
         </Button>
     }

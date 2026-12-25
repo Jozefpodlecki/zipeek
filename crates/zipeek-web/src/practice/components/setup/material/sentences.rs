@@ -41,7 +41,10 @@ pub fn practice_sentence_material(props: &SentenceMaterialProps) -> Html {
         })
     };
     html! {
-        <section class={PanelStyle::Surface.class()} data-practice-sentence-source="">
+        <section
+            class={PanelStyle::Surface.class()}
+            data-practice-sentence-source=""
+        >
             <h3 class="flex items-center gap-2 font-semibold">
                 <Icon
                     data={IconData::LUCIDE_BOOK_OPEN}
@@ -50,23 +53,55 @@ pub fn practice_sentence_material(props: &SentenceMaterialProps) -> Html {
                 />
                 {"Sentence material"}
             </h3>
-            <div class="flex flex-wrap gap-2" role="group" aria-label="Sentence material mode">
-                <Button label="Generate from vocabulary" title="Generate sentences from vocabulary" class={CONFIG_CHOICE_CLASS} pressed={generated.to_string()} on_click={select_generated} data={DataAttributes::default().with("data-sentence-material-mode", "generated")}>
+            <div
+                class="flex flex-wrap gap-2"
+                role="group"
+                aria-label="Sentence material mode"
+            >
+                <Button
+                    label="Generate from vocabulary"
+                    title="Generate sentences from vocabulary"
+                    class={CONFIG_CHOICE_CLASS}
+                    pressed={generated.to_string()}
+                    on_click={select_generated}
+                    data={DataAttributes::default().with("data-sentence-material-mode", "generated")}
+                >
                     <span class="inline-flex items-center gap-2">
-                        <Icon data={IconData::LUCIDE_WAND_2} width="16px" height="16px" />
+                        <Icon
+                            data={IconData::LUCIDE_WAND_2}
+                            width="16px"
+                            height="16px"
+                        />
                         {"Generate from vocabulary"}
                     </span>
                 </Button>
-                <Button label="Sentence sets" class={CONFIG_CHOICE_CLASS} pressed={(!generated).to_string()} on_click={select_saved} data={DataAttributes::default().with("data-sentence-material-mode", "saved")}>
+                <Button
+                    label="Sentence sets"
+                    class={CONFIG_CHOICE_CLASS}
+                    pressed={(!generated).to_string()}
+                    on_click={select_saved}
+                    data={DataAttributes::default().with("data-sentence-material-mode", "saved")}
+                >
                     <span class="inline-flex items-center gap-2">
-                        <Icon data={IconData::LUCIDE_BOOK_OPEN} width="16px" height="16px" />
+                        <Icon
+                            data={IconData::LUCIDE_BOOK_OPEN}
+                            width="16px"
+                            height="16px"
+                        />
                         {"Sentence sets"}
                     </span>
                 </Button>
             </div>
             if !generated {
-                <SavedSentencePicker id="practice-sentence-sets" source={props.source.clone()} sets={props.sets.clone()}
-                    has_saved={props.has_saved} loading={props.loading} error={props.error.clone()} on_change={props.on_change.clone()} />
+                <SavedSentencePicker
+                    id="practice-sentence-sets"
+                    source={props.source.clone()}
+                    sets={props.sets.clone()}
+                    has_saved={props.has_saved}
+                    loading={props.loading}
+                    error={props.error.clone()}
+                    on_change={props.on_change.clone()}
+                />
             }
         </section>
     }
@@ -98,7 +133,11 @@ pub fn builder_sentence_material(props: &BuilderMaterialProps) -> Html {
         })
     };
     html! {
-        <section class={PanelStyle::Surface.class()} data-practice-builder-material="" data-practice-authored-material={built_in.then_some("")}>
+        <section
+            class={PanelStyle::Surface.class()}
+            data-practice-builder-material=""
+            data-practice-authored-material={built_in.then_some("")}
+        >
             <h3 class="flex items-center gap-2 font-semibold">
                 <Icon
                     data={IconData::LUCIDE_LAYERS}
@@ -107,26 +146,63 @@ pub fn builder_sentence_material(props: &BuilderMaterialProps) -> Html {
                 />
                 {"Sentence Builder material"}
             </h3>
-            <div class="flex flex-wrap gap-2" role="group" aria-label="Sentence Builder material mode">
-                <Button label="Generate from vocabulary" class={CONFIG_CHOICE_CLASS} pressed={generated.to_string()} on_click={select_generated} data={DataAttributes::default().with("data-builder-material-mode", "generated")}>
+            <div
+                class="flex flex-wrap gap-2"
+                role="group"
+                aria-label="Sentence Builder material mode"
+            >
+                <Button
+                    label="Generate from vocabulary"
+                    class={CONFIG_CHOICE_CLASS}
+                    pressed={generated.to_string()}
+                    on_click={select_generated}
+                    data={DataAttributes::default().with("data-builder-material-mode", "generated")}
+                >
                     {"Generate from vocabulary"}
                 </Button>
-                <Button label="Built-in sentences" class={CONFIG_CHOICE_CLASS} pressed={built_in.to_string()} on_click={select_built_in} data={DataAttributes::default().with("data-builder-material-mode", "built-in")}>
+                <Button
+                    label="Built-in sentences"
+                    class={CONFIG_CHOICE_CLASS}
+                    pressed={built_in.to_string()}
+                    on_click={select_built_in}
+                    data={DataAttributes::default().with("data-builder-material-mode", "built-in")}
+                >
                     <span class="inline-flex items-center gap-2">
-                        <Icon data={IconData::LUCIDE_BOOK_OPEN} width="16px" height="16px" />
+                        <Icon
+                            data={IconData::LUCIDE_BOOK_OPEN}
+                            width="16px"
+                            height="16px"
+                        />
                         {"Built-in sentences"}
                     </span>
                 </Button>
-                <Button label="Sentence Sets" class={CONFIG_CHOICE_CLASS} pressed={props.source.saved().is_some().to_string()} on_click={select_saved} data={DataAttributes::default().with("data-builder-material-mode", "saved")}>
+                <Button
+                    label="Sentence Sets"
+                    class={CONFIG_CHOICE_CLASS}
+                    pressed={props.source.saved().is_some().to_string()}
+                    on_click={select_saved}
+                    data={DataAttributes::default().with("data-builder-material-mode", "saved")}
+                >
                     <span class="inline-flex items-center gap-2">
-                        <Icon data={IconData::LUCIDE_BOOKMARK} width="16px" height="16px" />
+                        <Icon
+                            data={IconData::LUCIDE_BOOKMARK}
+                            width="16px"
+                            height="16px"
+                        />
                         {"Sentence Sets"}
                     </span>
                 </Button>
             </div>
             if let Some(source) = props.source.saved() {
-                <SavedSentencePicker id="practice-builder-sentence-sets" source={source.clone()} sets={props.sets.clone()}
-                    has_saved={props.has_saved} loading={props.loading} error={props.error.clone()} on_change={props.on_change.reform(BuilderSentenceSource::Saved)} />
+                <SavedSentencePicker
+                    id="practice-builder-sentence-sets"
+                    source={source.clone()}
+                    sets={props.sets.clone()}
+                    has_saved={props.has_saved}
+                    loading={props.loading}
+                    error={props.error.clone()}
+                    on_change={props.on_change.reform(BuilderSentenceSource::Saved)}
+                />
 
             }
         </section>
@@ -207,9 +283,19 @@ fn saved_sentence_picker(props: &SavedSentencePickerProps) -> Html {
     };
     html! {
         <div class="space-y-3 rounded-xl border border-line p-3">
-            <Button label="All saved sentences" class={CONFIG_CHOICE_CLASS} pressed={all_saved.to_string()} on_click={select_all} disabled={!props.has_saved && !all_saved}>
+            <Button
+                label="All saved sentences"
+                class={CONFIG_CHOICE_CLASS}
+                pressed={all_saved.to_string()}
+                on_click={select_all}
+                disabled={!props.has_saved && !all_saved}
+            >
                 <span class="inline-flex items-center gap-2">
-                    <Icon data={IconData::LUCIDE_LAYERS} width="16px" height="16px" />
+                    <Icon
+                        data={IconData::LUCIDE_LAYERS}
+                        width="16px"
+                        height="16px"
+                    />
                     {"All saved sentences"}
                 </span>
             </Button>

@@ -51,12 +51,22 @@ pub fn matching_settings(props: &MatchingSettingsProps) -> Html {
         PracticeSetupAction::EditOptions(ExerciseOptionEdit::SetMatchingPlayHanziAudio(value))
     });
     html! {
-        <PracticeFormatSettings draft={props.draft.clone()} family={props.family.to_owned()}
-            on_toggle={on_toggle} on_column_order={on_order} pair_count={props.pair_count} on_pair_count={on_pairs}>
+        <PracticeFormatSettings
+            draft={props.draft.clone()}
+            family={props.family.to_owned()}
+            on_toggle={on_toggle}
+            on_column_order={on_order}
+            pair_count={props.pair_count}
+            on_pair_count={on_pairs}
+        >
             if props.family == "matching" {
                 <div class="space-y-2">
                     <div data-matching-pinyin="">
-                        <ConfigSwitch label="Pinyin under Hanzi" checked={props.show_pinyin} on_change={on_pinyin} />
+                        <ConfigSwitch
+                            label="Pinyin under Hanzi"
+                            checked={props.show_pinyin}
+                            on_change={on_pinyin}
+                        />
                     </div>
                     <div data-matching-hanzi-audio="">
                         <ConfigSwitch

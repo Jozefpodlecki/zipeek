@@ -101,7 +101,11 @@ pub fn crossword_results(props: &CrosswordResultsProps) -> Html {
                 <div
                     class="flex flex-wrap justify-center gap-3"
                 >
-                    <Button class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:bg-brand-hover" on_click={props.on_reset.clone()} data={DataAttributes::default().with("data-testid", "crossword-play-again")}>
+                    <Button
+                        class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:bg-brand-hover"
+                        on_click={props.on_reset.clone()}
+                        data={DataAttributes::default().with("data-testid", "crossword-play-again")}
+                    >
                         <Icon
                             data={IconData::LUCIDE_PLAY}
                             width="18"

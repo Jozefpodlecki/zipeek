@@ -9,6 +9,7 @@ pub fn use_speech_events(publish: Callback<Notification>) {
         let publish = publish.clone();
         let subscription = notifications.subscribe(move |notification| {
             let message = match notification {
+                SpeechNotification::PlaybackSourceSelected => return,
                 SpeechNotification::Unavailable => Notification::new(
                     NotificationKind::Error,
                     "Pronunciation unavailable",

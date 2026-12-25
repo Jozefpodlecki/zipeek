@@ -15,7 +15,11 @@ pub fn dropdown_examples() -> Html {
     let on_query_change = { let local = local.clone(); Callback::from(move |query: AttrValue| local.set((query, None))) };
     let on_select = { let local = local.clone(); Callback::from(move |option: SelectOption| local.set((option.label, Some(option.value)))) };
     html! {
-        <section class="space-y-3 min-w-0" data-gallery-dropdowns="true" data-gallery-local-query={local.0.clone()}>
+        <section
+            class="space-y-3 min-w-0"
+            data-gallery-dropdowns="true"
+            data-gallery-local-query={local.0.clone()}
+        >
             <h4 class={Typography::Heading.class()}> {"Custom dropdowns"} </h4>
             <SelectField
                 label="Device placement"
@@ -39,7 +43,11 @@ pub fn dropdown_examples() -> Html {
                 on_change={Callback::noop()}
                 data={DataAttributes::default().with("data-gallery-select", "required")}
             />
-            <SelectField label="Empty select" options={Vec::<SelectOption>::new()} on_change={Callback::noop()} />
+            <SelectField
+                label="Empty select"
+                options={Vec::<SelectOption>::new()}
+                on_change={Callback::noop()}
+            />
             <SelectField
                 label="Long option list"
                 options={(1..=40).map(|n| SelectOption::new(n, format!("Option {n}"))).collect::<Vec<_>>()}
@@ -89,14 +97,38 @@ fn remote_autocomplete_example() -> Html {
         }))
     };
     html! {
-        <div class="space-y-2" data-gallery-remote-autocomplete="true" data-gallery-remote-query={selection.0.clone()}>
-            <Autocomplete label="Remote suggestions example" placeholder="Type a query…" suggestions={(*suggestions).clone()}
-                query={selection.0.clone()} value={selection.1.clone()} {on_query_change} {on_select} min_chars={1}
-                data={DataAttributes::default().with("data-gallery-autocomplete", "remote")} />
+        <div
+            class="space-y-2"
+            data-gallery-remote-autocomplete="true"
+            data-gallery-remote-query={selection.0.clone()}
+        >
+            <Autocomplete
+                label="Remote suggestions example"
+                placeholder="Type a query…"
+                suggestions={(*suggestions).clone()}
+                query={selection.0.clone()}
+                value={selection.1.clone()}
+                {on_query_change}
+                {on_select}
+                min_chars={1}
+                data={DataAttributes::default().with("data-gallery-autocomplete", "remote")}
+            />
             <div class="flex flex-wrap gap-2">
-                <Button variant={ButtonVariant::SmallOutline} on_click={publish_current} data={DataAttributes::default().with("data-gallery-publish", "current")}>{"Publish matching results"}</Button>
-                <Button variant={ButtonVariant::SmallOutline} on_click={publish_stale} data={DataAttributes::default().with("data-gallery-publish", "stale")}>{"Publish obsolete results"}</Button>
-                <Button variant={ButtonVariant::SmallOutline} on_click={publish_error} data={DataAttributes::default().with("data-gallery-publish", "error")}>{"Publish error"}</Button>
+                <Button
+                    variant={ButtonVariant::SmallOutline}
+                    on_click={publish_current}
+                    data={DataAttributes::default().with("data-gallery-publish", "current")}
+                >{"Publish matching results"}</Button>
+                <Button
+                    variant={ButtonVariant::SmallOutline}
+                    on_click={publish_stale}
+                    data={DataAttributes::default().with("data-gallery-publish", "stale")}
+                >{"Publish obsolete results"}</Button>
+                <Button
+                    variant={ButtonVariant::SmallOutline}
+                    on_click={publish_error}
+                    data={DataAttributes::default().with("data-gallery-publish", "error")}
+                >{"Publish error"}</Button>
             </div>
         </div>
     }

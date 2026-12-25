@@ -128,7 +128,10 @@ pub fn acquisition_backup_panel() -> Html {
     };
     let pending = state.pending.is_some();
     html! {
-        <section class={PanelStyle::Surface.class()} data-component="acquisition-backup">
+        <section
+            class={PanelStyle::Surface.class()}
+            data-component="acquisition-backup"
+        >
             <h2 class={Typography::SectionTitle.class()}>{"Acquired collections"}</h2>
             <p class={Typography::BodyMuted.class()}>{"Copy the ownership backup or paste one to merge acquired sets. Learning history and existing collections are unchanged."}</p>
             <TextArea
@@ -141,8 +144,16 @@ pub fn acquisition_backup_panel() -> Html {
                 on_input={oninput}
             />
             <ActionToolbar>
-                <Button variant={ButtonVariant::CompactSecondary} on_click={export} disabled={pending}>{"Generate backup"}</Button>
-                <Button variant={ButtonVariant::CompactPrimary} on_click={merge} disabled={pending || state.text.trim().is_empty()}>{"Merge acquired sets"}</Button>
+                <Button
+                    variant={ButtonVariant::CompactSecondary}
+                    on_click={export}
+                    disabled={pending}
+                >{"Generate backup"}</Button>
+                <Button
+                    variant={ButtonVariant::CompactPrimary}
+                    on_click={merge}
+                    disabled={pending || state.text.trim().is_empty()}
+                >{"Merge acquired sets"}</Button>
                 if pending { <Spinner /> }
             </ActionToolbar>
         </section>

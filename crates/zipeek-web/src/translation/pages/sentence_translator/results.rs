@@ -137,9 +137,15 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
             class="min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-5"
         >
             if !props.busy && !chinese.is_empty() {
-                <div class="mb-4 space-y-2 rounded-xl border border-line bg-raised p-4 text-center" data-sentence-bilingual="">
+                <div
+                    class="mb-4 space-y-2 rounded-xl border border-line bg-raised p-4 text-center"
+                    data-sentence-bilingual=""
+                >
                     <div class="flex flex-wrap items-center justify-center gap-2">
-                        <p lang="zh-Hans" class={classes!(typography.prompt(), "font-semibold", "break-words")}>
+                        <p
+                            lang="zh-Hans"
+                            class={classes!(typography.prompt(), "font-semibold", "break-words")}
+                        >
                             {chinese}
                         </p>
                         <ListenButton hanzi={chinese.to_owned()} compact=true />
@@ -149,7 +155,10 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
                             title="Copy Chinese sentence"
                             class="rounded-lg p-2 text-muted hover:bg-surface"
                         >
-                            <Icon data={IconData::LUCIDE_COPY} width="17px" />
+                            <Icon
+                                data={IconData::LUCIDE_COPY}
+                                width="17px"
+                            />
                         </Button>
                         <SaveSentenceButton
                             key={format!("{:?}:{chinese}", props.origin)}

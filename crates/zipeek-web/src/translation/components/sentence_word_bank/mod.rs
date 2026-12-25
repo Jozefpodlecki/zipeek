@@ -106,7 +106,9 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
         >
             <AnswerTiles
                 words={props.words.clone()}
-                pinyin={props.pinyin.clone()} transformation={props.transformation} exercise_sizing={props.exercise_sizing}
+                pinyin={props.pinyin.clone()}
+                transformation={props.transformation}
+                exercise_sizing={props.exercise_sizing}
                 target_language={props.target_language.clone()}
                 selected={props.selected.clone()}
                 answer_slots={props.answer_slots}
@@ -121,7 +123,9 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
             />
             <AvailableTiles
                 words={props.words.clone()}
-                pinyin={props.pinyin.clone()} transformation={props.transformation} exercise_sizing={props.exercise_sizing}
+                pinyin={props.pinyin.clone()}
+                transformation={props.transformation}
+                exercise_sizing={props.exercise_sizing}
                 order={props.order.clone()}
                 selected={props.selected.clone()}
                 disabled={props.disabled}

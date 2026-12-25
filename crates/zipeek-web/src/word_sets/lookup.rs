@@ -179,31 +179,69 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
     let pages = total.div_ceil(WORD_SET_LOOKUP_PAGE_SIZE);
     let number = request.request().offset() / WORD_SET_LOOKUP_PAGE_SIZE + 1;
     html! {
-        <section class="mb-3 min-w-0 space-y-2" data-word-set-lookup="" aria-label="Find or add words">
+        <section
+            class="mb-3 min-w-0 space-y-2"
+            data-word-set-lookup=""
+            aria-label="Find or add words"
+        >
             if has_query && pages > 1 {
-                <nav aria-label="Dictionary lookup pages" class="flex items-center justify-between gap-2 text-xs text-muted">
-                    <PageStepper button_class={action_class} previous_disabled={number <= 1 || current.is_none()} next_disabled={number >= pages || current.is_none()} previous_label="Previous dictionary page" next_label="Next dictionary page" on_previous={previous} on_next={next}>
-                        <span data-word-set-lookup-page="" class="text-center tabular-nums" aria-live="polite">{format!("Dictionary · {number} / {pages}")}</span>
+                <nav
+                    aria-label="Dictionary lookup pages"
+                    class="flex items-center justify-between gap-2 text-xs text-muted"
+                >
+                    <PageStepper
+                        button_class={action_class}
+                        previous_disabled={number <= 1 || current.is_none()}
+                        next_disabled={number >= pages || current.is_none()}
+                        previous_label="Previous dictionary page"
+                        next_label="Next dictionary page"
+                        on_previous={previous}
+                        on_next={next}
+                    >
+                        <span
+                            data-word-set-lookup-page=""
+                            class="text-center tabular-nums"
+                            aria-live="polite"
+                        >{format!("Dictionary · {number} / {pages}")}</span>
                     </PageStepper>
                 </nav>
             }
-            <SearchFrame class="flex min-w-0 items-center gap-1 rounded-lg border border-line bg-raised px-2 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent max-lg:[&_button]:min-h-12 max-lg:[&_button]:min-w-12" show_icon={true}>
+            <SearchFrame
+                class="flex min-w-0 items-center gap-1 rounded-lg border border-line bg-raised px-2 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent max-lg:[&_button]:min-h-12 max-lg:[&_button]:min-w-12"
+                show_icon={true}
+            >
                 <Autocomplete node_ref={Some(input.clone())} label="Find or add words" placeholder="Find or add words…"
                     maxlength="128" min_chars={1} style={FieldStyle::SearchInline} root_class="min-w-0 flex-1"
                     {query} {suggestions} on_query_change={on_change.reform(|value: AttrValue| value.to_string())} {on_select}
                     keep_open_on_select=true open_on_focus=true empty_text="No matching dictionary words"
                     data={DataAttributes::default().with("data-word-set-search", "").with("data-word-set-lookup-input", "")} />
-                <SearchActions value={request.request().text().to_owned()} {input} {on_change} />
+                <SearchActions
+                    value={request.request().text().to_owned()}
+                    {input}
+                    {on_change}
+                />
             </SearchFrame>
             if busy {
-                <p class="text-xs text-muted" role="status">{"Saving collection changes…"}</p>
+                <p
+                    class="text-xs text-muted"
+                    role="status"
+                >{"Saving collection changes…"}</p>
             } else if full {
                 <p class="text-xs text-muted">{"This Word Set is full."}</p>
             }
             if has_query && current.is_some_and(|result| result.page.is_err()) {
-                <div class="flex items-center gap-2 text-xs text-danger" role="alert">
+                <div
+                    class="flex items-center gap-2 text-xs text-danger"
+                    role="alert"
+                >
                     <span class="min-w-0 flex-1">{"Dictionary lookup failed. Existing words remain searchable."}</span>
-                    <IconButton class={action_class} title="Retry lookup" label="Retry lookup" on_click={retry} icon={IconData::LUCIDE_REFRESH_CW} />
+                    <IconButton
+                        class={action_class}
+                        title="Retry lookup"
+                        label="Retry lookup"
+                        on_click={retry}
+                        icon={IconData::LUCIDE_REFRESH_CW}
+                    />
                 </div>
             }
         </section>

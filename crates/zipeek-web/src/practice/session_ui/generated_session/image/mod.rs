@@ -92,23 +92,40 @@ pub fn image_practice(props: &ImagePracticeProps) -> Html {
         "Which words are shown?"
     };
     html! {
-        <section class="mx-auto grid w-full max-w-6xl items-start gap-5 lg:grid-cols-2 lg:gap-8"
-            data-generated-image="" data-image-placement={placement.name()}>
+        <section
+            class="mx-auto grid w-full max-w-6xl items-start gap-5 lg:grid-cols-2 lg:gap-8"
+            data-generated-image=""
+            data-image-placement={placement.name()}
+        >
             <div class={image_classes}>
-                <ImagePanel url={image_url} load={load}
-                    on_load={on_load} on_error={on_error}
-                    on_regenerate={props.on_regenerate.clone()} />
+                <ImagePanel
+                    url={image_url}
+                    load={load}
+                    on_load={on_load}
+                    on_error={on_error}
+                    on_regenerate={props.on_regenerate.clone()}
+                />
             </div>
             <div class="min-w-0">
-                <ExerciseSurface icon={InstructionIcon::Exercise("image-vocabulary")} instruction={instruction}>
+                <ExerciseSurface
+                    icon={InstructionIcon::Exercise("image-vocabulary")}
+                    instruction={instruction}
+                >
                     <div class="space-y-4">
-                        <ImageAnswerGrid words={words} selected={state.selected.clone()}
-                            columns={props.grid_size} checked={state.checked}
-                            disabled={load != ImageLoad::Ready} on_toggle={on_toggle} />
-                        <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(state.checked)}
+                        <ImageAnswerGrid
+                            words={words}
+                            selected={state.selected.clone()}
+                            columns={props.grid_size}
+                            checked={state.checked}
+                            disabled={load != ImageLoad::Ready}
+                            on_toggle={on_toggle}
+                        />
+                        <ExerciseReviewSlot
+                            phase={ReviewPhase::from_reviewed(state.checked)}
                             actions={if state.checked { Html::default() } else { html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check}
                                     disabled={state.selected.len() != props.correct_ids.len()
-                                        || load != ImageLoad::Ready} /> } } }>
+                                        || load != ImageLoad::Ready} /> } } }
+                        >
                             if state.checked {
                                 <ExerciseReview reserved=true
                                     verdict={if state.selected == props.correct_ids {
@@ -144,9 +161,14 @@ fn image_panel(props: &ImagePanelProps) -> Html {
     html! {
         <div class="w-full max-w-[480px] space-y-3">
             if let Some(url) = &props.url {
-                <img crossorigin="anonymous" src={url.clone()} alt="Generated vocabulary illustration"
+                <img
+                    crossorigin="anonymous"
+                    src={url.clone()}
+                    alt="Generated vocabulary illustration"
                     class={classes!("mx-auto", "aspect-square", "w-full", "max-w-[420px]", "rounded-2xl", "border", "border-line", "object-contain", if props.load == ImageLoad::Failed { "hidden" } else { "" })}
-                    onload={props.on_load.clone()} onerror={props.on_error.clone()} />
+                    onload={props.on_load.clone()}
+                    onerror={props.on_error.clone()}
+                />
             }
             {match props.load {
                 ImageLoad::Loading => html! {
@@ -158,16 +180,27 @@ fn image_panel(props: &ImagePanelProps) -> Html {
                     </p>
                 },
                 ImageLoad::Failed => html! {
-                    <div class={PanelStyle::Surface.class()} role="alert">
+                    <div
+                        class={PanelStyle::Surface.class()}
+                        role="alert"
+                    >
                         <p>{if props.url.is_none() { "The saved illustration was temporary and is no longer available." } else { "The illustration could not be loaded." }}</p>
-                        <Button class="min-h-11 rounded-lg bg-brand-action px-4 py-2 text-white" on_click={props.on_regenerate.clone()} data={DataAttributes::default().with("data-regenerate-image", "")}>
+                        <Button
+                            class="min-h-11 rounded-lg bg-brand-action px-4 py-2 text-white"
+                            on_click={props.on_regenerate.clone()}
+                            data={DataAttributes::default().with("data-regenerate-image", "")}
+                        >
                             {"Regenerate image"}
                         </Button>
                     </div>
                 },
                 ImageLoad::Ready => html! {
                     <div class="flex justify-end">
-                        <Button class="rounded-lg px-3 py-2 text-xs text-muted underline-offset-2 hover:underline" on_click={props.on_regenerate.clone()} data={DataAttributes::default().with("data-regenerate-image", "")}>
+                        <Button
+                            class="rounded-lg px-3 py-2 text-xs text-muted underline-offset-2 hover:underline"
+                            on_click={props.on_regenerate.clone()}
+                            data={DataAttributes::default().with("data-regenerate-image", "")}
+                        >
                             {"Image doesn't match? Regenerate"}
                         </Button>
                     </div>

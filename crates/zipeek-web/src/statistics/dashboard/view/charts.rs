@@ -25,8 +25,14 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
     let grouping = use_state(move || initial);
     let series = props.timeline.series(*grouping);
     html! { <section class={CARD} data-stats-activity-chart="">
-        <SectionHeader title="Activity over time" description="Practice sessions and games by recorded learner date">
-            <div class="flex gap-1" aria-label="Activity grouping">{for ActivityGrouping::ALL.map(|value| {
+        <SectionHeader
+            title="Activity over time"
+            description="Practice sessions and games by recorded learner date"
+        >
+            <div
+                class="flex gap-1"
+                aria-label="Activity grouping"
+            >{for ActivityGrouping::ALL.map(|value| {
                 let selected = *grouping == value;
                 let grouping = grouping.clone();
                 let select = Callback::from(move |_: MouseEvent| grouping.set(value));
@@ -45,7 +51,13 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
         </SectionHeader>
         if series.points.is_empty() { <p class="py-8 text-center text-sm text-muted">{"No recorded Practice sessions or games in this period."}</p> }
         if !series.points.is_empty() {
-            <svg viewBox={format!("0 0 {} 100", series.points.len())} preserveAspectRatio="none" class="mt-5 block h-32 w-full text-accent" role="img" aria-label="Recorded Practice and game sessions by interval; exact values below">
+            <svg
+                viewBox={format!("0 0 {} 100", series.points.len())}
+                preserveAspectRatio="none"
+                class="mt-5 block h-32 w-full text-accent"
+                role="img"
+                aria-label="Recorded Practice and game sessions by interval; exact values below"
+            >
                 {for series.points.iter().enumerate().map(|(index, point)| {
                     let totals = point.totals;
                     let label = format!("{}: {} Practice sessions, {} games, {} correct of {} assessed attempts", point.label, totals.practice_sessions, totals.game_sessions, totals.correct_attempts, totals.assessed_attempts);
@@ -54,7 +66,13 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
                     let games = height - practice;
                     let x = (index as f64 + 0.1).to_string();
                     html! { <g key={point.label.clone()}><title>{label}</title>
-                        <rect x={x.clone()} y="0" width="0.8" height="100" class="fill-raised"/>
+                        <rect
+                            x={x.clone()}
+                            y="0"
+                            width="0.8"
+                            height="100"
+                            class="fill-raised"
+                        />
                         <rect
                             x={x.clone()}
                             y={(100.0-height).to_string()}
@@ -92,7 +110,11 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
                 {"Games"}
             </span>
         </div>
-        <DisclosurePanel class="mt-3 text-sm" summary_class="cursor-theme-pointer text-muted" summary={html! {{"View activity values"}}}><div class="mt-3 overflow-x-auto"><DataTable style={TableStyle::Compact}><caption class="sr-only">{"Activity counts by reporting interval"}</caption><thead><tr><th scope="col" class="py-2">{"Date"}</th><th scope="col">{"Practice"}</th><th scope="col">{"Games"}</th><th scope="col">{"Correct / assessed"}</th></tr></thead><tbody>{for series.points.iter().map(|point| html!{
+        <DisclosurePanel
+            class="mt-3 text-sm"
+            summary_class="cursor-theme-pointer text-muted"
+            summary={html! {{"View activity values"}}}
+        ><div class="mt-3 overflow-x-auto"><DataTable style={TableStyle::Compact}><caption class="sr-only">{"Activity counts by reporting interval"}</caption><thead><tr><th scope="col" class="py-2">{"Date"}</th><th scope="col">{"Practice"}</th><th scope="col">{"Games"}</th><th scope="col">{"Correct / assessed"}</th></tr></thead><tbody>{for series.points.iter().map(|point| html!{
             <tr
                 key={point.label.clone()}
                 class="border-t border-line"

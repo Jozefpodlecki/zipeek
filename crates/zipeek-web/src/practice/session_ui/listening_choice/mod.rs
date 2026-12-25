@@ -178,7 +178,17 @@ pub fn listening_choice_page() -> Html {
                     />
                 }
             } else { Html::default() }}
-            <IconButton class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" title={if state.question.is_some() {"Next question"} else {"Start listening"}} label={if state.question.is_some() {"Next question"} else {"Start listening"}} on_click={next_question} disabled={!has_words} data={DataAttributes::default().with("data-action", "next-question")} icon={if state.question.is_some() {IconData::LUCIDE_ARROW_RIGHT} else {IconData::LUCIDE_PLAY}} width="20" height="20" />
+            <IconButton
+                class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                title={if state.question.is_some() {"Next question"} else {"Start listening"}}
+                label={if state.question.is_some() {"Next question"} else {"Start listening"}}
+                on_click={next_question}
+                disabled={!has_words}
+                data={DataAttributes::default().with("data-action", "next-question")}
+                icon={if state.question.is_some() {IconData::LUCIDE_ARROW_RIGHT} else {IconData::LUCIDE_PLAY}}
+                width="20"
+                height="20"
+            />
             {if let Some(error) = &state.error {
                 html! {
                     <p

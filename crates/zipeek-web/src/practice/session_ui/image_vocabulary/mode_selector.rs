@@ -62,7 +62,12 @@ fn mode_button(props: &ModeButtonProps) -> Html {
         }
     );
     html! {
-        <Segment selected={selected} on_select={on_click} class={button_classes} data={DataAttributes::default().with("data-action", action)}>
+        <Segment
+            selected={selected}
+            on_select={on_click}
+            class={button_classes}
+            data={DataAttributes::default().with("data-action", action)}
+        >
             <>{props.label}</>
         </Segment>
     }

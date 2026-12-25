@@ -46,11 +46,24 @@ pub fn exercise_interaction_examples() -> Html {
                 presentation={WordBankPresentation::Compact} target_language="en"
                 on_add={move_tile.reform(TileMove::Add)} on_remove={move_tile.reform(TileMove::Remove)}
                 on_reorder={move_tile.reform(|(tile,target)| TileMove::Before {tile,target})} on_move_to_end={move_tile.reform(TileMove::End)} />
-            <Button class="min-h-12 rounded-lg border border-line px-3 py-2" on_click={toggle_mode}><>{if *mode == ReviewMode::Ai { "AI review (switch to local)" } else { "Local review (switch to AI)" }}</></Button>
-            <ExerciseReviewSlot phase={*phase} mode={*mode} actions={html! { <>
-                <Button class="rounded-lg border border-line px-3 py-2" on_click={reviewing}>{"Reviewing"}</Button>
-                <Button class="rounded-lg border border-line px-3 py-2" on_click={reviewed}>{"Result"}</Button>
-            </> }}>
+            <Button
+                class="min-h-12 rounded-lg border border-line px-3 py-2"
+                on_click={toggle_mode}
+            ><>{if *mode == ReviewMode::Ai { "AI review (switch to local)" } else { "Local review (switch to AI)" }}</></Button>
+            <ExerciseReviewSlot
+                phase={*phase}
+                mode={*mode}
+                actions={html! { <>
+                <Button
+                    class="rounded-lg border border-line px-3 py-2"
+                    on_click={reviewing}
+                >{"Reviewing"}</Button>
+                <Button
+                    class="rounded-lg border border-line px-3 py-2"
+                    on_click={reviewed}
+                >{"Result"}</Button>
+            </> }}
+            >
                 <ExerciseReview reserved=true verdict={FeedbackVerdict::Correct} on_continue={awaiting}>{"The answer conveys the intended meaning."}</ExerciseReview>
             </ExerciseReviewSlot>
         </Panel>

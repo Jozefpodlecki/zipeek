@@ -222,9 +222,16 @@ pub fn refinement_diagnostics() -> Html {
     let has_errors = !issues.is_empty() || worker.is_some_and(|value| value.failed > 0);
     let start_title = blocker.unwrap_or("Start worker");
     html! {
-        <section data-component="dictionary-refinement" class="space-y-3">
+        <section
+            data-component="dictionary-refinement"
+            class="space-y-3"
+        >
             <div class="flex flex-wrap items-start justify-between gap-3">
-                <QueueSummary queue={snapshot.cloned()} stale={queue_poll_error.is_some()} layout={QueueSummaryLayout::Header} />
+                <QueueSummary
+                    queue={snapshot.cloned()}
+                    stale={queue_poll_error.is_some()}
+                    layout={QueueSummaryLayout::Header}
+                />
                 <div class="flex max-w-full flex-wrap items-center gap-2">
                     <PhaseIndicator {phase} />
                     <IconButton
@@ -236,7 +243,14 @@ pub fn refinement_diagnostics() -> Html {
                         node_ref={report_trigger}
                         data={DataAttributes::default().with("data-refinement-report-open", "")}
                     />
-                    <Button class={BUTTON} on_click={start} disabled={!can_start} title={start_title} label="Start worker" data={DataAttributes::default().with("data-refinement-start", "")}>
+                    <Button
+                        class={BUTTON}
+                        on_click={start}
+                        disabled={!can_start}
+                        title={start_title}
+                        label="Start worker"
+                        data={DataAttributes::default().with("data-refinement-start", "")}
+                    >
                         <Icon
                             data={IconData::LUCIDE_PLAY}
                             width="16"
@@ -244,7 +258,14 @@ pub fn refinement_diagnostics() -> Html {
                         />
                         {"Start"}
                     </Button>
-                    <Button class={BUTTON} on_click={stop.clone()} disabled={!can_stop} title="Stop worker" label="Stop worker" data={DataAttributes::default().with("data-refinement-stop", "")}>
+                    <Button
+                        class={BUTTON}
+                        on_click={stop.clone()}
+                        disabled={!can_stop}
+                        title="Stop worker"
+                        label="Stop worker"
+                        data={DataAttributes::default().with("data-refinement-stop", "")}
+                    >
                         <Icon
                             data={IconData::LUCIDE_SQUARE}
                             width="16"
@@ -261,18 +282,29 @@ pub fn refinement_diagnostics() -> Html {
             />
             if *tab == Tab::Activity {
                 if let Some(error) = &view.command_error {
-                    <p role="alert" class="break-words text-sm text-danger">
+                    <p
+                        role="alert"
+                        class="break-words text-sm text-danger"
+                    >
                         {format!("Worker command failed: {error}")}
                     </p>
                 }
                 if let Some(error) = poll_error {
-                    <p role="status" class="break-words text-sm text-warning">
+                    <p
+                        role="status"
+                        class="break-words text-sm text-warning"
+                    >
                         {format!("Worker status unavailable: {error}")}
                     </p>
                 }
                 if let Some(target) = &*activity_target {
-                    <job_details::JobDetails key={target.clone()} target={target.clone()} view={HistoryView::Attempted}
-                        on_close={{ let activity_target = activity_target.clone(); Callback::from(move |_: ()| activity_target.set(None)) }} on_error={report_error.clone()} />
+                    <job_details::JobDetails
+                        key={target.clone()}
+                        target={target.clone()}
+                        view={HistoryView::Attempted}
+                        on_close={{ let activity_target = activity_target.clone(); Callback::from(move |_: ()| activity_target.set(None)) }}
+                        on_error={report_error.clone()}
+                    />
                 } else {
                     <ActivityPanel
                         worker={displayed_worker.cloned()}
@@ -289,22 +321,34 @@ pub fn refinement_diagnostics() -> Html {
                 }
             }
             if *tab == Tab::Events {
-                <events::EventsPanel worker={displayed_worker.cloned()} stale={poll_error.is_some()} />
+                <events::EventsPanel
+                    worker={displayed_worker.cloned()}
+                    stale={poll_error.is_some()}
+                />
             }
             if *tab == Tab::Configuration {
-                <configuration::ConfigurationPanel endpoint={config.url.clone()} model={config.model.clone()}
-                    tokens={run_config.context_tokens} oninput={{
+                <configuration::ConfigurationPanel
+                    endpoint={config.url.clone()}
+                    model={config.model.clone()}
+                    tokens={run_config.context_tokens}
+                    oninput={{
                         let state = run_config.clone();
                         Callback::from(move |value| state.dispatch(RunConfigurationAction::ContextTokens(value)))
                     }}
-                    deadline={run_config.deadline_seconds} on_deadline={{
+                    deadline={run_config.deadline_seconds}
+                    on_deadline={{
                         let state = run_config.clone();
                         Callback::from(move |value| state.dispatch(RunConfigurationAction::DeadlineSeconds(value)))
                     }}
-                    capabilities={run_config.capabilities.clone()} on_capability={on_capability.clone()}
-                    disabled={active || pending.is_some() || poll_error.is_some()} />
+                    capabilities={run_config.capabilities.clone()}
+                    on_capability={on_capability.clone()}
+                    disabled={active || pending.is_some() || poll_error.is_some()}
+                />
                 if let Some(reason) = blocker.filter(|_| !active && pending.is_none()) {
-                    <p role="status" class="text-sm text-muted">{reason}</p>
+                    <p
+                        role="status"
+                        class="text-sm text-muted"
+                    >{reason}</p>
                 }
             }
             if *visited & Tab::Providers.bit() != 0 {
@@ -318,8 +362,12 @@ pub fn refinement_diagnostics() -> Html {
             }
             if *visited & Tab::Queue.bit() != 0 {
                 <div hidden={*tab != Tab::Queue}>
-                    <queue::QueuePanel available={available} live={active}
-                        active={*tab == Tab::Queue} on_error={report_error.clone()} />
+                    <queue::QueuePanel
+                        available={available}
+                        live={active}
+                        active={*tab == Tab::Queue}
+                        on_error={report_error.clone()}
+                    />
                 </div>
             }
             if *visited & Tab::History.bit() != 0 {

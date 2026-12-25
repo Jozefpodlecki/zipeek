@@ -27,9 +27,18 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
         <header class="space-y-4">
             <div class="flex items-start justify-between gap-4">
                 <h1 class="text-2xl font-semibold tracking-tight text-ink">{"Statistics"}</h1>
-                <Button class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent" on_click={refresh} disabled={props.refreshing} label={if props.refreshing { "Refreshing statistics" } else { "Refresh statistics" }} title="Refresh statistics"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" class={if props.refreshing { "motion-safe:animate-spin" } else { "" }} /></Button>
+                <Button
+                    class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                    on_click={refresh}
+                    disabled={props.refreshing}
+                    label={if props.refreshing { "Refreshing statistics" } else { "Refresh statistics" }}
+                    title="Refresh statistics"
+                ><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" class={if props.refreshing { "motion-safe:animate-spin" } else { "" }} /></Button>
             </div>
-            <nav aria-label="Statistics sections" class="flex gap-1 overflow-x-auto border-b border-line pb-2">
+            <nav
+                aria-label="Statistics sections"
+                class="flex gap-1 overflow-x-auto border-b border-line pb-2"
+            >
                 {for DashboardTab::PRIMARY.map(|tab| {
                     let selected = state.tab.group() == tab;
                     let state = state.clone();
@@ -53,7 +62,10 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                 })}
             </nav>
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap gap-1" aria-label="Statistics subsections">
+                <div
+                    class="flex flex-wrap gap-1"
+                    aria-label="Statistics subsections"
+                >
                     {for state.tab.secondary().iter().copied().map(|tab| {
                         let selected = state.tab == tab;
                         let state = state.clone();
@@ -119,13 +131,23 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         }}
                         options={vec![SelectOption::new("all", "All sources"), SelectOption::new("learner", "Learner"), SelectOption::new("simulator", "Simulated")]}
                     />
-                    <input type="search" aria-label="Search history" placeholder="Search saved evidence" class={CONTROL} maxlength="256" value={state.history_filter.search.clone()}
+                    <input
+                        type="search"
+                        aria-label="Search history"
+                        placeholder="Search saved evidence"
+                        class={CONTROL}
+                        maxlength="256"
+                        value={state.history_filter.search.clone()}
                         onchange={{let state = state.clone(); Callback::from(move |event: Event| {
                             let value = event.target_unchecked_into::<HtmlInputElement>().value();
                             state.dispatch(DashboardAction::HistorySearch(value));
-                        })}} />
+                        })}}
+                    />
                 </ActionToolbar>
-                <div class="flex flex-wrap items-center justify-between gap-2" aria-label="History week">
+                <div
+                    class="flex flex-wrap items-center justify-between gap-2"
+                    aria-label="History week"
+                >
                     <div class="flex items-center gap-2">
                         {for [(-1, "Previous week", IconData::LUCIDE_CHEVRON_LEFT), (1, "Next week", IconData::LUCIDE_CHEVRON_RIGHT)].map(|(direction, label, icon)| {
                             let state = state.clone();
@@ -147,15 +169,21 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         }
                     </div>
                     if state.history_filter.day.is_some() {
-                        <Button class={CONTROL} on_click={{
+                        <Button
+                            class={CONTROL}
+                            on_click={{
                             let state = state.clone();
                             Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::HistoryDay(None)))
-                        }}>{"All dates"}</Button>
+                        }}
+                        >{"All dates"}</Button>
                     }
                 </div>
             }
             if state.tab == DashboardTab::Characters {
-                <div class="flex gap-2" aria-label="Character type">{for [(CharacterKind::Hanzi, "Hanzi"), (CharacterKind::Radical, "Radicals")].map(|(kind, label)| {
+                <div
+                    class="flex gap-2"
+                    aria-label="Character type"
+                >{for [(CharacterKind::Hanzi, "Hanzi"), (CharacterKind::Radical, "Radicals")].map(|(kind, label)| {
                     let selected = state.character_kind == kind;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Characters(kind)));
@@ -173,7 +201,10 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                 })}</div>
             }
             if state.tab == DashboardTab::Review {
-                <div class="flex gap-2" aria-label="Review subject">{for [(ReviewSubject::Vocabulary, "Vocabulary"), (ReviewSubject::Hanzi, "Hanzi")].map(|(subject, label)| {
+                <div
+                    class="flex gap-2"
+                    aria-label="Review subject"
+                >{for [(ReviewSubject::Vocabulary, "Vocabulary"), (ReviewSubject::Hanzi, "Hanzi")].map(|(subject, label)| {
                     let selected = state.review_subject == subject;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::ReviewSubject(subject)));
@@ -191,7 +222,10 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                 })}</div>
             }
             if state.supports_recognition() {
-                <div class="flex gap-2" aria-label="Evidence view">{for [(EvidenceView::Observations, "Practice observations"), (EvidenceView::Recognition, "Recognition progress")].map(|(view, label)| {
+                <div
+                    class="flex gap-2"
+                    aria-label="Evidence view"
+                >{for [(EvidenceView::Observations, "Practice observations"), (EvidenceView::Recognition, "Recognition progress")].map(|(view, label)| {
                     let selected = state.view == view;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::View(view)));
@@ -271,12 +305,24 @@ pub fn page_controls(props: &PageControlsProps) -> Html {
         })
     };
     html! {
-        <nav aria-label="Statistics pages" class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4" aria-busy={disabled.to_string()}>
-            <p class="text-xs tabular-nums text-muted" role="status">{format!("Page {} · {range}", page + 1)}</p>
+        <nav
+            aria-label="Statistics pages"
+            class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"
+            aria-busy={disabled.to_string()}
+        >
+            <p
+                class="text-xs tabular-nums text-muted"
+                role="status"
+            >{format!("Page {} · {range}", page + 1)}</p>
             <ActionToolbar>
                 if state.tab == DashboardTab::History {
-                    <SelectField label="History page size" class={CONTROL} value={state.history_page_size.limit().to_string()} on_change={on_page_size}
-                        options={vec![SelectOption::new("25", "25 / page"), SelectOption::new("50", "50 / page"), SelectOption::new("100", "100 / page")]} />
+                    <SelectField
+                        label="History page size"
+                        class={CONTROL}
+                        value={state.history_page_size.limit().to_string()}
+                        on_change={on_page_size}
+                        options={vec![SelectOption::new("25", "25 / page"), SelectOption::new("50", "50 / page"), SelectOption::new("100", "100 / page")]}
+                    />
                 }
                 <IconButton
                     class={CONTROL}

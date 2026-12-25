@@ -65,11 +65,25 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
     let second_label = if reverse { "Prompts" } else { "Answers" };
     html! {
         <div class="space-y-4">
-            <p role="status" aria-live="polite" data-matching-selection="" class="sr-only">
+            <p
+                role="status"
+                aria-live="polite"
+                data-matching-selection=""
+                class="sr-only"
+            >
                 {if all_matched { "All pairs matched".to_owned() } else if interaction.selected().is_some() { "Choose the matching answer.".to_owned() } else if interaction.selected_right().is_some() { "Choose the matching prompt.".to_owned() } else { "Choose either column to begin".to_owned() }}
             </p>
-            <div data-matching-board="" class="polygon-board grid grid-cols-2 gap-0" style={format!("grid-template-rows: repeat({}, minmax(5rem, 1fr));", question.words.len())}>
-                <div role="group" aria-label={first_label} class="grid min-w-0 grid-rows-subgrid gap-0" style={format!("grid-row: span {};", question.words.len())}>
+            <div
+                data-matching-board=""
+                class="polygon-board grid grid-cols-2 gap-0"
+                style={format!("grid-template-rows: repeat({}, minmax(5rem, 1fr));", question.words.len())}
+            >
+                <div
+                    role="group"
+                    aria-label={first_label}
+                    class="grid min-w-0 grid-rows-subgrid gap-0"
+                    style={format!("grid-row: span {};", question.words.len())}
+                >
                     {for question.words.iter().enumerate().map(|(pair_index, word)| {
                         let id = word.id;
                         let is_selected = interaction.selected() == Some(id);
@@ -111,8 +125,18 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                             }
                         });
                         html! {
-                            <PolygonTile key={id} geometry={mesh.tile(pair_index, 0)}>
-                            <Button class={matching_tile_classes(disabled, was_wrong, is_selected, pair_index)} pressed={is_selected.to_string()} label={if audio_mode { format!("Play audio prompt {} and select it", question.words.iter().position(|item| item.id == id).unwrap_or(0) + 1) } else { (if reverse {question.option_for(word)} else {question.prompt_for(word)}).to_owned() }} disabled={disabled} on_click={on_pick} data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}>
+                            <PolygonTile
+                                key={id}
+                                geometry={mesh.tile(pair_index, 0)}
+                            >
+                            <Button
+                                class={matching_tile_classes(disabled, was_wrong, is_selected, pair_index)}
+                                pressed={is_selected.to_string()}
+                                label={if audio_mode { format!("Play audio prompt {} and select it", question.words.iter().position(|item| item.id == id).unwrap_or(0) + 1) } else { (if reverse {question.option_for(word)} else {question.prompt_for(word)}).to_owned() }}
+                                disabled={disabled}
+                                on_click={on_pick}
+                                data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}
+                            >
                                 <div class="polygon-tile-content">
                                 {matching_tile_indicator(disabled, is_selected, was_wrong)}
                                 {if audio_mode {
@@ -131,7 +155,10 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                 } else {
                                     let text = if reverse { question.option_for(word) } else { question.prompt_for(word) };
                                     html! {<>
-                                        <span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{text}</span>
+                                        <span
+                                            lang={if is_hanzi {"zh"} else {"en"}}
+                                            class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}
+                                        >{text}</span>
                                         {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", true) | ("eng-pinyin", false)) { html! {
                                             <SenseBadges
                                                 codes={word.parts_of_speech.clone()}
@@ -151,7 +178,12 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                         }
                     })}
                 </div>
-                <div role="group" aria-label={second_label} class="grid min-w-0 grid-rows-subgrid gap-0" style={format!("grid-row: span {};", question.words.len())}>
+                <div
+                    role="group"
+                    aria-label={second_label}
+                    class="grid min-w-0 grid-rows-subgrid gap-0"
+                    style={format!("grid-row: span {};", question.words.len())}
+                >
                     {for answer_order.into_iter().enumerate().map(|(row, (pair_index, word))| {
                         let id = word.id;
                         let label = if reverse {
@@ -189,8 +221,17 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                             }
                         });
                         html! {
-                            <PolygonTile key={id} geometry={mesh.tile(row, 1)}>
-                            <Button class={matching_tile_classes(disabled, was_wrong, is_selected, pair_index)} pressed={is_selected.to_string()} disabled={disabled} on_click={on_pick} data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}><div class="polygon-tile-content">{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
+                            <PolygonTile
+                                key={id}
+                                geometry={mesh.tile(row, 1)}
+                            >
+                            <Button
+                                class={matching_tile_classes(disabled, was_wrong, is_selected, pair_index)}
+                                pressed={is_selected.to_string()}
+                                disabled={disabled}
+                                on_click={on_pick}
+                                data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}
+                            ><div class="polygon-tile-content">{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
                                 {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", false) | ("eng-pinyin", true) | ("audio-meaning", false)) { html! {
                                     <SenseBadges
                                         codes={word.parts_of_speech.clone()}
@@ -207,14 +248,31 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                     })}
                 </div>
             </div>
-            <p data-matching-progress="" class="sr-only" role="status" aria-live="polite">{format!("{} of {} pairs matched, {} incorrect attempts", interaction.matched().len(), question.words.len(), interaction.wrong_attempts())}</p>
-            <p role="status" aria-live="polite" data-matching-feedback="" class="sr-only">
+            <p
+                data-matching-progress=""
+                class="sr-only"
+                role="status"
+                aria-live="polite"
+            >{format!("{} of {} pairs matched, {} incorrect attempts", interaction.matched().len(), question.words.len(), interaction.wrong_attempts())}</p>
+            <p
+                role="status"
+                aria-live="polite"
+                data-matching-feedback=""
+                class="sr-only"
+            >
                 {interaction.pairing_error().unwrap_or("")}
             </p>
             if board.playback.failed() {
-                <p role="alert" class="text-sm text-muted">{"Playback failed. Try playing the clip again."}</p>
+                <p
+                    role="alert"
+                    class="text-sm text-muted"
+                >{"Playback failed. Try playing the clip again."}</p>
             }
-            <ContinueExercise on_continue={on_continue.clone()} kind={ContinueExerciseKind::LocalQuiz} disabled={!all_matched} />
+            <ContinueExercise
+                on_continue={on_continue.clone()}
+                kind={ContinueExerciseKind::LocalQuiz}
+                disabled={!all_matched}
+            />
         </div>
     }
 }

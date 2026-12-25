@@ -148,7 +148,10 @@ pub fn speech_cache() -> Html {
         })
     };
     html! {
-        <div class="space-y-3" data-speech-cache="">
+        <div
+            class="space-y-3"
+            data-speech-cache=""
+        >
             <div class="flex items-center justify-between gap-2">
                 <h3 class={Typography::Heading.class()}>
                     {"Generated audio"}
@@ -165,20 +168,45 @@ pub fn speech_cache() -> Html {
                     data={DataAttributes::default().with("data-speech-cache-refresh", "")}
                 />
             </div>
-            <div aria-live="polite" class="text-sm">
+            <div
+                aria-live="polite"
+                class="text-sm"
+            >
                 if !allowed {
-                    <p class="text-muted" role="status" data-speech-cache-disabled="">
+                    <p
+                        class="text-muted"
+                        role="status"
+                        data-speech-cache-disabled=""
+                    >
                         {failure_message(CacheFailure::Disabled)}
                     </p>
                 } else if service.operation == Some(ServiceOperation::Starting) || service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Starting) {
-                    <LoadingState label="Starting speech service" inline={true}/>
+                    <LoadingState
+                        label="Starting speech service"
+                        inline={true}
+                    />
                 } else if service.operation == Some(ServiceOperation::Stopping) || service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Stopping) {
-                    <LoadingState label="Stopping speech service" inline={true}/>
+                    <LoadingState
+                        label="Stopping speech service"
+                        inline={true}
+                    />
                 } else if checking {
-                    <LoadingState label="Checking speech service" inline={true}/>
+                    <LoadingState
+                        label="Checking speech service"
+                        inline={true}
+                    />
                 } else if !available {
-                    <div class="flex flex-col items-center gap-2 py-6 text-center" role="status" data-speech-cache-offline="">
-                        <Icon data={IconData::LUCIDE_SERVER_OFF} width="28px" height="28px" class="text-muted"/>
+                    <div
+                        class="flex flex-col items-center gap-2 py-6 text-center"
+                        role="status"
+                        data-speech-cache-offline=""
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_SERVER_OFF}
+                            width="28px"
+                            height="28px"
+                            class="text-muted"
+                        />
                         <p class="font-semibold">
                             {if service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Stopped) {"Speech service is not running"} else if matches!(&service.availability, ServiceAvailability::Failed(_)) {"Unable to check speech service"} else {"Speech service is unavailable"}}
                         </p>
@@ -209,9 +237,17 @@ pub fn speech_cache() -> Html {
                             </p>
                         },
                         CacheView::Ready(status) => html! {
-                            <div class="space-y-2 rounded-lg border border-line p-3" data-speech-cache-ready="">
+                            <div
+                                class="space-y-2 rounded-lg border border-line p-3"
+                                data-speech-cache-ready=""
+                            >
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <Icon data={IconData::LUCIDE_CPU} width="18px" height="18px" class="text-muted"/>
+                                    <Icon
+                                        data={IconData::LUCIDE_CPU}
+                                        width="18px"
+                                        height="18px"
+                                        class="text-muted"
+                                    />
                                     <span class="flex-1 font-medium">
                                         {"Memory"}
                                     </span>
@@ -251,7 +287,8 @@ pub fn speech_cache() -> Html {
                                                     label="Open cache folder"
                                                     title="Open cache folder"
                                                     icon={IconData::LUCIDE_FOLDER_OPEN}
-                                                    width="18px" height="18px"
+                                                    width="18px"
+                                                    height="18px"
                                                     on_click={reveal.clone()}
                                                     data={DataAttributes::default().with("data-speech-cache-open-folder", "")}
                                                 />
@@ -270,7 +307,11 @@ pub fn speech_cache() -> Html {
                                     } else { <p class="text-muted">{"Disk cache unavailable."}</p> }
                                     if let Some(issue) = &status.disk_issue { <p role="status" class="break-words text-sm text-muted">{issue}</p> }
                                 </div>
-                                <CacheEntries entries={status.recent.clone()} recovery_entries={status.disk.as_ref().map_or(0, |disk| disk.recovery_entries)} on_retry={retry.clone()} />
+                                <CacheEntries
+                                    entries={status.recent.clone()}
+                                    recovery_entries={status.disk.as_ref().map_or(0, |disk| disk.recovery_entries)}
+                                    on_retry={retry.clone()}
+                                />
                             </div>
                         },
                     }}

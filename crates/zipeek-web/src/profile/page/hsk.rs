@@ -43,8 +43,16 @@ pub fn hsk_settings() -> Html {
         })
     };
     html! {
-        <section data-component="profile-hsk" class="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-            <HskPreferencesSelector standard={selection.standard} bands={selection.selected_bands()} {on_standard} {on_toggle} />
+        <section
+            data-component="profile-hsk"
+            class="rounded-2xl border border-line bg-surface p-4 sm:p-5"
+        >
+            <HskPreferencesSelector
+                standard={selection.standard}
+                bands={selection.selected_bands()}
+                {on_standard}
+                {on_toggle}
+            />
             {if let Some(message) = &*error { html! { <p role="alert" class="mt-3 text-sm text-danger">{message}</p> } } else { Html::default() }}
         </section>
     }

@@ -58,7 +58,10 @@ pub fn recording_control() -> Html {
     };
     let enabled = matches!(&*recording, Ok(true));
     html! {
-        <section class="space-y-3" data-learning-recording-summary="">
+        <section
+            class="space-y-3"
+            data-learning-recording-summary=""
+        >
             <label class="flex cursor-theme-pointer items-center justify-between gap-3 rounded-lg border border-line bg-raised px-3 py-2.5">
                 <span class="min-w-0">
                     <span class="block text-sm font-semibold">{"Enable learning"}</span>
@@ -72,15 +75,24 @@ pub fn recording_control() -> Html {
                     data={DataAttributes::default().with("data-personal-learning-history-toggle", "")}
                 />
             </label>
-            <p class={Typography::Caption.class()} data-learning-recording-status="">
+            <p
+                class={Typography::Caption.class()}
+                data-learning-recording-status=""
+            >
                 {if enabled { "Learning is enabled. Saved data stays on this device." } else { "Learning is disabled. Enable it at any time; your saved data is retained." }}
             </p>
             if *busy { <p role="status" class={Typography::Caption.class()}>{"Moving Word Sets and updating learning settings..."}</p> }
             if let Some(error) = feedback.as_ref() {
-                <p role="alert" class="break-words text-sm text-ink">{error.clone()}</p>
+                <p
+                    role="alert"
+                    class="break-words text-sm text-ink"
+                >{error.clone()}</p>
             }
             if let Err(error) = &*recording {
-                <p role="alert" class="break-words text-sm text-ink">{error.clone()}</p>
+                <p
+                    role="alert"
+                    class="break-words text-sm text-ink"
+                >{error.clone()}</p>
             }
         </section>
     }

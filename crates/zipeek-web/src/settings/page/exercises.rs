@@ -149,12 +149,18 @@ pub fn exercise_settings() -> Html {
         spacing: *spacing,
     };
     html! {
-        <section class="min-w-0 space-y-5 rounded-2xl border border-line bg-surface p-4 sm:p-6" data-settings-exercises="">
+        <section
+            class="min-w-0 space-y-5 rounded-2xl border border-line bg-surface p-4 sm:p-6"
+            data-settings-exercises=""
+        >
             <h2 class={Typography::Subheading.class()}>
                 {"Exercises"}
             </h2>
             <fieldset class="space-y-3"><legend class="font-semibold">{"Hanzi text size"}</legend>
-                <div data-settings-choice-grid="" class="grid min-w-0 gap-2">
+                <div
+                    data-settings-choice-grid=""
+                    class="grid min-w-0 gap-2"
+                >
                     {for ExerciseHanziSize::ALL.into_iter().map(|(value, label)| {
                         let choose = choose.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
@@ -173,7 +179,10 @@ pub fn exercise_settings() -> Html {
                 </div>
             </fieldset>
             <fieldset class="space-y-3"><legend class="font-semibold">{"Hanzi character spacing"}</legend>
-                <div data-settings-choice-grid="" class="grid min-w-0 gap-2">
+                <div
+                    data-settings-choice-grid=""
+                    class="grid min-w-0 gap-2"
+                >
                     {for ExerciseHanziSpacing::ALL.into_iter().map(|(value, label)| {
                         let choose = choose_spacing.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
@@ -192,7 +201,10 @@ pub fn exercise_settings() -> Html {
                 </div>
             </fieldset>
             <div class="space-y-2 rounded-xl border border-line p-5 text-center">
-                <p lang="zh-Hans" class={typography.prompt()}>
+                <p
+                    lang="zh-Hans"
+                    class={typography.prompt()}
+                >
                     {"我正在学习中文。"}
                 </p>
                 <p class={Typography::BodyMuted.class()}>
@@ -206,17 +218,28 @@ pub fn exercise_settings() -> Html {
                 <span>
                     {"Ambient Hanzi during Practice"}
                 </span>
-                <Checkbox state={CheckState::from(*ambient)} on_change={toggle_ambient} />
+                <Checkbox
+                    state={CheckState::from(*ambient)}
+                    on_change={toggle_ambient}
+                />
             </label>
             <label class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
                 <span>{"Automatically continue completed exercises"}</span>
-                <Checkbox state={CheckState::from(*auto_continue)} on_change={toggle_auto_continue} />
+                <Checkbox
+                    state={CheckState::from(*auto_continue)}
+                    on_change={toggle_auto_continue}
+                />
             </label>
             if *auto_continue {
-                <NumberPicker label="Continuation delay (seconds)"
+                <NumberPicker
+                    label="Continuation delay (seconds)"
                     description="Matching and correct Multiple Choice answers advance automatically. Other exercises retain manual review."
-                    min={0} max={2} selected={*continuation_delay} on_change={choose_continuation_delay}
-                    marker={Some("data-auto-continue-delay")} />
+                    min={0}
+                    max={2}
+                    selected={*continuation_delay}
+                    on_change={choose_continuation_delay}
+                    marker={Some("data-auto-continue-delay")}
+                />
             }
             <NumberPicker
                 label="AI generation retries"
@@ -227,7 +250,10 @@ pub fn exercise_settings() -> Html {
                 on_change={choose_retries}
                 marker={Some("data-ai-generation-retries")}
             />
-            <fieldset class="space-y-3 border-t border-line pt-3" data-contextual-illustration-settings="">
+            <fieldset
+                class="space-y-3 border-t border-line pt-3"
+                data-contextual-illustration-settings=""
+            >
                 <legend class="font-semibold">
                     {"Contextual illustrations"}
                 </legend>
@@ -235,7 +261,10 @@ pub fn exercise_settings() -> Html {
                     <span>
                         {"AI illustrations in Sentence Translation"}
                     </span>
-                    <Checkbox state={CheckState::from(illustrations.enabled)} on_change={toggle_illustrations} />
+                    <Checkbox
+                        state={CheckState::from(illustrations.enabled)}
+                        on_change={toggle_illustrations}
+                    />
                 </label>
                 <p class={Typography::BodyMuted.class()}>
                     {"Enable only if the image service has sufficient independent resources for concurrent AI and speech. Running image jobs cannot be preempted. Saved personal sentences are not sent for illustration."}
@@ -255,7 +284,10 @@ pub fn exercise_settings() -> Html {
                         <span>
                             {"Prepare next illustration"}
                         </span>
-                        <Checkbox state={CheckState::from(illustrations.prefetch)} on_change={prefetch} />
+                        <Checkbox
+                            state={CheckState::from(illustrations.prefetch)}
+                            on_change={prefetch}
+                        />
                     </label>
                 }
             </fieldset>

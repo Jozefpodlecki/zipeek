@@ -31,9 +31,16 @@ pub fn notification_provider(props: &NotificationProviderProps) -> Html {
     html! {
         <ContextProvider<NotificationService> context={NotificationService::new(publish)}>
             {props.children.clone()}
-            <aside aria-label="Notifications" class="pointer-events-none fixed top-16 right-4 z-[120] flex max-h-[60vh] lg:top-auto lg:bottom-4 lg:max-h-[75vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-y-auto">
+            <aside
+                aria-label="Notifications"
+                class="pointer-events-none fixed top-16 right-4 z-[120] flex max-h-[60vh] lg:top-auto lg:bottom-4 lg:max-h-[75vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-y-auto"
+            >
                 {for (*state).0.entries.iter().take(VISIBLE_LIMIT).map(|entry| html! {
-                    <card::NotificationCard key={entry.id.key()} entry={entry.clone()} on_action={dispatch.clone()} />
+                    <card::NotificationCard
+                        key={entry.id.key()}
+                        entry={entry.clone()}
+                        on_action={dispatch.clone()}
+                    />
                 })}
             </aside>
         </ContextProvider<NotificationService>>

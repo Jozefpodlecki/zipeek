@@ -30,18 +30,39 @@ pub fn character_review(props: &ReviewProps) -> Html {
         })
     };
     html! {
-        <section data-character-review="" aria-label="Study set review" class="space-y-3 rounded-xl border border-line bg-raised p-3">
+        <section
+            data-character-review=""
+            aria-label="Study set review"
+            class="space-y-3 rounded-xl border border-line bg-raised p-3"
+        >
             <div class="flex items-center justify-between gap-2">
                 <h3 class="truncate text-sm font-bold text-ink">{&props.set.title}</h3>
-                <Button on_click={props.on_close.clone()} label="Close review" class="rounded-lg border border-line px-2 py-1 text-sm text-ink">{"Close"}</Button>
+                <Button
+                    on_click={props.on_close.clone()}
+                    label="Close review"
+                    class="rounded-lg border border-line px-2 py-1 text-sm text-ink"
+                >{"Close"}</Button>
             </div>
             <p class={Typography::Caption.class()}>{format!("Item {} of {}", current + 1, props.set.items.len())}</p>
-            <p data-character-review-prompt="" class="text-center text-5xl font-semibold text-ink">{&item.glyph}</p>
+            <p
+                data-character-review-prompt=""
+                class="text-center text-5xl font-semibold text-ink"
+            >{&item.glyph}</p>
             if *revealed {
-                <p data-character-review-answer="" role="status" class="text-center text-sm text-ink">{&item.answer}</p>
-                <Button on_click={on_next} class="w-full rounded-lg bg-brand-action px-3 py-2 text-sm font-semibold text-white">{"Next item"}</Button>
+                <p
+                    data-character-review-answer=""
+                    role="status"
+                    class="text-center text-sm text-ink"
+                >{&item.answer}</p>
+                <Button
+                    on_click={on_next}
+                    class="w-full rounded-lg bg-brand-action px-3 py-2 text-sm font-semibold text-white"
+                >{"Next item"}</Button>
             } else {
-                <Button on_click={on_reveal} class="w-full rounded-lg bg-brand-action px-3 py-2 text-sm font-semibold text-white">{"Reveal answer"}</Button>
+                <Button
+                    on_click={on_reveal}
+                    class="w-full rounded-lg bg-brand-action px-3 py-2 text-sm font-semibold text-white"
+                >{"Reveal answer"}</Button>
             }
         </section>
     }

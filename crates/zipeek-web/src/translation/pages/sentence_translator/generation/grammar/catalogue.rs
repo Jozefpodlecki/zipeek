@@ -102,14 +102,23 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
         Callback::from(move |_: MouseEvent| dispatch.dispatch(CatalogueAction::Page(page + 1)))
     };
     html! {
-        <section class="space-y-2" aria-label="Grammar selection">
+        <section
+            class="space-y-2"
+            aria-label="Grammar selection"
+        >
             if !props.selected.all() {
-                <div class="flex max-h-24 flex-wrap gap-1 overflow-y-auto" aria-label="Selected patterns">
+                <div
+                    class="flex max-h-24 flex-wrap gap-1 overflow-y-auto"
+                    aria-label="Selected patterns"
+                >
                     {for entries.iter().filter(|entry| props.selected.contains(entry.id)).map(|entry| {
                         let id = entry.id;
                         let onclick = on_select.reform(move |_: MouseEvent| id);
                         html! { <Button disabled={props.busy} on_click={onclick} label={format!("Remove {}", entry.label)} title={entry.label.clone()} class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 text-xs focus-visible:outline-accent" data={DataAttributes::default().with("data-grammar-selected-id", id.to_string())}>
-                            <Icon data={grammar_function_icon(entry.icon_key.as_deref())} width="15px" />
+                            <Icon
+                                data={grammar_function_icon(entry.icon_key.as_deref())}
+                                width="15px"
+                            />
                             {entry.short_label.as_deref().unwrap_or(&entry.label)}<Icon data={IconData::LUCIDE_X} width="14px" />
                         </Button> }
                     })}
@@ -117,7 +126,10 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
             }
             <div class="flex items-center gap-2">
                 <div class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-raised px-3 focus-within:border-accent">
-                    <Icon data={IconData::LUCIDE_BOOK_OPEN} width="17px" />
+                    <Icon
+                        data={IconData::LUCIDE_BOOK_OPEN}
+                        width="17px"
+                    />
                     <SearchField
                         id="sentence-grammar"
                         maxlength="128"
@@ -136,7 +148,10 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
                     title="Show selected patterns only"
                     class={classes!("rounded-md", "border", "border-line", "p-2", state.selected_only.then_some("bg-accent-soft"))}
                 >
-                    <Icon data={IconData::LUCIDE_CHECK} width="18px" />
+                    <Icon
+                        data={IconData::LUCIDE_CHECK}
+                        width="18px"
+                    />
                 </Button>
                 <Button
                     on_click={clear}
@@ -146,10 +161,16 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
                     class="rounded-md border border-line p-2 disabled:opacity-40"
                     data={DataAttributes::default().with("data-transformation-pattern-all", "")}
                 >
-                    <Icon data={IconData::LUCIDE_X} width="18px" />
+                    <Icon
+                        data={IconData::LUCIDE_X}
+                        width="18px"
+                    />
                 </Button>
             </div>
-            <div data-sentence-grammar-results="" class="max-h-[min(28rem,48dvh)] overflow-y-auto p-1">
+            <div
+                data-sentence-grammar-results=""
+                class="max-h-[min(28rem,48dvh)] overflow-y-auto p-1"
+            >
                 if total == 0 { <p class="p-3 text-sm text-muted">{"No matching patterns"}</p> }
                 <div class={GridStyle::Catalogue.class()}>
                     {for matches.into_iter().skip(page * PAGE_SIZE).take(PAGE_SIZE).map(|entry| html! {
@@ -171,7 +192,10 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
                     title="Previous page"
                     class="rounded-md border border-line p-2 disabled:opacity-40"
                 >
-                    <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" />
+                    <Icon
+                        data={IconData::LUCIDE_CHEVRON_LEFT}
+                        width="16px"
+                    />
                 </Button>
                 <span class={Typography::Caption.class()}>
                     {if total == 0 { "0".to_owned() } else { format!("{}–{} / {}", page * PAGE_SIZE + 1, ((page + 1) * PAGE_SIZE).min(total), total) }}
@@ -183,7 +207,10 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
                     title="Next page"
                     class="rounded-md border border-line p-2 disabled:opacity-40"
                 >
-                    <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" />
+                    <Icon
+                        data={IconData::LUCIDE_CHEVRON_RIGHT}
+                        width="16px"
+                    />
                 </Button>
             </div>
         </section>

@@ -141,10 +141,22 @@ pub fn job_details(props: &Props) -> Html {
         })
     };
     html! {
-        <section class="min-w-0 space-y-3" aria-label="Refinement job details">
+        <section
+            class="min-w-0 space-y-3"
+            aria-label="Refinement job details"
+        >
             <div class="flex flex-wrap items-center gap-3">
-                <Button class={ICON_BUTTON} label="Back to job overview" title="Back" on_click={{ let close = props.on_close.clone(); Callback::from(move |_: MouseEvent| close.emit(())) }}>
-                    <Icon data={IconData::LUCIDE_ARROW_LEFT} width="16" height="16" />
+                <Button
+                    class={ICON_BUTTON}
+                    label="Back to job overview"
+                    title="Back"
+                    on_click={{ let close = props.on_close.clone(); Callback::from(move |_: MouseEvent| close.emit(())) }}
+                >
+                    <Icon
+                        data={IconData::LUCIDE_ARROW_LEFT}
+                        width="16"
+                        height="16"
+                    />
                 </Button>
                 <h3 class="text-lg font-semibold">{title}</h3>
                 if let Some(job) = history.as_ref().and_then(|data| data.jobs.first()) {
@@ -155,11 +167,17 @@ pub fn job_details(props: &Props) -> Html {
                             {format!("Sense #{sense_id}")}
                         </span>
                     }
-                    <DiagnosticInfo code="REFINEMENT_TARGET" details={props.target.clone()} />
+                    <DiagnosticInfo
+                        code="REFINEMENT_TARGET"
+                        details={props.target.clone()}
+                    />
                 }
             </div>
             if *failed && history.is_none() {
-                <p role="status" class="text-sm text-muted">
+                <p
+                    role="status"
+                    class="text-sm text-muted"
+                >
                     {"Could not load details. See Errors."}
                 </p>
             } else if let Some(data) = &*history {
@@ -198,7 +216,10 @@ pub fn job_details(props: &Props) -> Html {
                                 <p class="min-w-0 flex-1 break-words">
                                     {error}
                                 </p>
-                                <DiagnosticInfo code="REFINEMENT_JOB" details={error.clone()} />
+                                <DiagnosticInfo
+                                    code="REFINEMENT_JOB"
+                                    details={error.clone()}
+                                />
                             </div>
                         </div>
                     }
@@ -216,9 +237,17 @@ pub fn job_details(props: &Props) -> Html {
                             let tab = tab.clone();
                             let offset = offset.clone();
                             html! {
-                                <Segment {selected} {disabled} class={classes!(BUTTON, selected.then_some("bg-raised"))}
-                                    on_select={Callback::from(move |_: MouseEvent| { offset.set(0); tab.set(value); })}>
-                                    <Icon data={icon} width="16" height="16" />{label}
+                                <Segment
+                                    {selected}
+                                    {disabled}
+                                    class={classes!(BUTTON, selected.then_some("bg-raised"))}
+                                    on_select={Callback::from(move |_: MouseEvent| { offset.set(0); tab.set(value); })}
+                                >
+                                    <Icon
+                                        data={icon}
+                                        width="16"
+                                        height="16"
+                                    />{label}
                                 </Segment>
                             }
                         })}
@@ -237,9 +266,17 @@ pub fn job_details(props: &Props) -> Html {
                             <>
                                 if tab.count(data) > DETAIL_PAGE_SIZE {
                                 <div class="mb-2 flex items-center justify-end gap-2">
-                                    <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={page(false)} on_next={page(true)}
-                                        previous_disabled={*offset == 0} next_disabled={offset.saturating_add(DETAIL_PAGE_SIZE) >= tab.count(data)}>
-                                        <span class="text-xs tabular-nums text-muted" title="Page / total pages">
+                                    <PageStepper
+                                        button_class={classes!(ICON_BUTTON)}
+                                        on_previous={page(false)}
+                                        on_next={page(true)}
+                                        previous_disabled={*offset == 0}
+                                        next_disabled={offset.saturating_add(DETAIL_PAGE_SIZE) >= tab.count(data)}
+                                    >
+                                        <span
+                                            class="text-xs tabular-nums text-muted"
+                                            title="Page / total pages"
+                                        >
                                             <span class="sr-only">
                                                 {"Page "}
                                             </span>
@@ -259,7 +296,10 @@ pub fn job_details(props: &Props) -> Html {
                     <p class="text-sm text-muted">{"Job no longer available"}</p>
                 }
             } else {
-                <p role="status" class="text-sm text-muted">{"Loading…"}</p>
+                <p
+                    role="status"
+                    class="text-sm text-muted"
+                >{"Loading…"}</p>
             }
         </section>
     }
@@ -285,8 +325,11 @@ fn render_page(history: &RefinementHistory, tab: DetailTab, offset: usize, size:
         },
         DetailTab::Changes => html! {
             {for history.changes.iter().skip(offset).take(size).map(|change| html! {
-                <DisclosurePanel class="rounded-lg border border-line p-3" summary_class="cursor-theme-pointer"
-                    summary={html! { {format!("Change {} · revision {} → {}", change.id, change.previous_revision, change.new_revision)} }}>
+                <DisclosurePanel
+                    class="rounded-lg border border-line p-3"
+                    summary_class="cursor-theme-pointer"
+                    summary={html! { {format!("Change {} · revision {} → {}", change.id, change.previous_revision, change.new_revision)} }}
+                >
                     <p class="mt-2 text-muted">
                         {format!("{} · {}", change.attribution.model, change.attribution.contract)}
                     </p>

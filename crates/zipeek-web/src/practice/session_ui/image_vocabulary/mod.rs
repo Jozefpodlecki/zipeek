@@ -166,8 +166,15 @@ pub fn image_vocabulary_page() -> Html {
                     {"A scene is composed from your selected vocabulary, then illustrated. Review the image before answering."}
                 </p>
             </header>
-            <ModeSelector mode={session.mode} on_change={change_mode} />
-            <GenerationStatus busy={session.busy} phase={session.phase.clone()} error={session.error.clone()} />
+            <ModeSelector
+                mode={session.mode}
+                on_change={change_mode}
+            />
+            <GenerationStatus
+                busy={session.busy}
+                phase={session.phase.clone()}
+                error={session.error.clone()}
+            />
             <ImageScene
                 session={(*session).clone()}
                 on_approve={approve}
@@ -176,7 +183,10 @@ pub fn image_vocabulary_page() -> Html {
                 on_toggle={toggle}
                 on_check={check}
             />
-            <PageActions busy={session.busy} on_regenerate={regenerate} />
+            <PageActions
+                busy={session.busy}
+                on_regenerate={regenerate}
+            />
         </section>
     }
 }

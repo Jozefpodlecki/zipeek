@@ -28,16 +28,27 @@ pub fn collection_review(props: &CollectionReviewProps) -> Html {
     let retry = Callback::from(move |_: MouseEvent| revision.dispatch(()));
     match resource {
         CollectionResource::Loading => html! {
-            <LoadingState class="grid place-items-center p-6" label="Loading review" />
+            <LoadingState
+                class="grid place-items-center p-6"
+                label="Loading review"
+            />
         },
         CollectionResource::Failed(error) => html! {
-            <ErrorState error={ErrorPresentation {
+            <ErrorState
+                error={ErrorPresentation {
                 title: "Review unavailable".into(), message: "Try loading this collection again.".into(),
                 code: "profile-material-review", details: Some(error.to_string()), recovery: ErrorRecovery::Retry,
-            }} on_retry={retry} retry_icon_only={true} />
+            }}
+                on_retry={retry}
+                retry_icon_only={true}
+            />
         },
         CollectionResource::Ready(set) => html! {
-            <CharacterReview key={set.id.clone()} set={(*set).clone()} on_close={props.on_close.clone()} />
+            <CharacterReview
+                key={set.id.clone()}
+                set={(*set).clone()}
+                on_close={props.on_close.clone()}
+            />
         },
     }
 }

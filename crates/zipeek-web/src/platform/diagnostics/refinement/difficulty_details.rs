@@ -33,25 +33,40 @@ pub fn difficulty_details(props: &Props) -> Html {
         DescriptionItem::new(metric.metric_id.clone(), metric.score.map_or_else(|| "Unknown".into(), |score| format!("{score} / 10")))
     }).collect::<Vec<_>>();
     html! {
-        <section class="min-w-0 space-y-2 rounded-lg border border-line p-3" aria-label="Difficulty assessment" data-ui="refinement-difficulty-assessment">
+        <section
+            class="min-w-0 space-y-2 rounded-lg border border-line p-3"
+            aria-label="Difficulty assessment"
+            data-ui="refinement-difficulty-assessment"
+        >
             <h4 class="text-sm font-semibold">{"Difficulty assessment"}</h4>
-            <DescriptionList {items} density={DescriptionListDensity::Compact} />
+            <DescriptionList
+                {items}
+                density={DescriptionListDensity::Compact}
+            />
             if !assessment.input_current {
                 <p class="text-sm text-warning">{"This assessment is not bound to the current lexical input."}</p>
             }
             <div class="border-t border-line pt-2">
-                <DescriptionList items={metrics} density={DescriptionListDensity::Compact} />
+                <DescriptionList
+                    items={metrics}
+                    density={DescriptionListDensity::Compact}
+                />
             </div>
-            <DisclosurePanel summary={html! {
+            <DisclosurePanel
+                summary={html! {
                 <span class="text-sm font-medium">
                     {"Metric rationales and fingerprint"}
                 </span>
             }}
                 class={classes!("min-w-0", "border-t", "border-line")}
-                summary_class={classes!("min-h-12", "lg:min-h-10", "cursor-pointer", "focus-visible:outline-2", "focus-visible:outline-accent")}>
+                summary_class={classes!("min-h-12", "lg:min-h-10", "cursor-pointer", "focus-visible:outline-2", "focus-visible:outline-accent")}
+            >
                 <dl class="min-w-0 space-y-2 pb-2 text-sm">
                     {for assessment.metrics.iter().map(|metric| html! {
-                        <div class="min-w-0" key={metric.metric_id.clone()}>
+                        <div
+                            class="min-w-0"
+                            key={metric.metric_id.clone()}
+                        >
                             <dt class="font-medium">{metric.metric_id.clone()}</dt>
                             <dd class="text-muted [overflow-wrap:anywhere]">{metric.rationale.as_deref().unwrap_or("No rationale recorded")}</dd>
                         </div>

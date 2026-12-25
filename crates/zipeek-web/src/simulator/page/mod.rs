@@ -194,7 +194,10 @@ pub fn learning_simulator() -> Html {
     };
 
     html! {
-        <section data-learning-simulator="" class="min-w-0 space-y-3">
+        <section
+            data-learning-simulator=""
+            class="min-w-0 space-y-3"
+        >
             <SimulatorToolbar
                 active_tab={*active_tab}
                 on_tab={on_tab}
@@ -208,11 +211,18 @@ pub fn learning_simulator() -> Html {
                 on_run={confirm_run}
             />
             if let Some(error) = &validation_error {
-                <p id="simulator-validation" role="alert" class={Typography::BodyMuted.class()}>
+                <p
+                    id="simulator-validation"
+                    role="alert"
+                    class={Typography::BodyMuted.class()}
+                >
                     {error}
                 </p>
             }
-            <fieldset disabled={running} class="space-y-3 disabled:opacity-50">
+            <fieldset
+                disabled={running}
+                class="space-y-3 disabled:opacity-50"
+            >
             if *active_tab == SimulatorTab::Targets {
             <Button
                 on_click={on_small_preset}
@@ -273,7 +283,11 @@ pub fn learning_simulator() -> Html {
                 />
                 <label class="block space-y-1 p-2">
                     <span class="inline-flex items-center gap-2 text-sm font-medium text-ink">
-                        <Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="16px" height="16px" />
+                        <Icon
+                            data={IconData::LUCIDE_SLIDERS_HORIZONTAL}
+                            width="16px"
+                            height="16px"
+                        />
                         {"Reproducibility seed"}
                     </span>
                     <TextField
@@ -300,7 +314,10 @@ pub fn learning_simulator() -> Html {
             </div>
             }
             if *active_tab == SimulatorTab::Timing {
-                <section class="space-y-4" aria-label="Simulation timing">
+                <section
+                    class="space-y-4"
+                    aria-label="Simulation timing"
+                >
                     <div class="rounded-lg border border-line p-3 space-y-2">
                         <h4 class="text-sm font-semibold text-ink">
                             {"Virtual daily schedule"}
@@ -380,7 +397,10 @@ pub fn learning_simulator() -> Html {
                 />
             }
             if *active_tab == SimulatorTab::Exercises {
-                    <nav aria-label="Exercise categories" class={FlowStyle::WrappingRow.class()}>
+                    <nav
+                        aria-label="Exercise categories"
+                        class={FlowStyle::WrappingRow.class()}
+                    >
                         {for ExerciseGroup::ALL.into_iter().map(|group| {
                             let selected = *exercise_group == group;
                             let exercise_group = exercise_group.clone();
@@ -388,7 +408,10 @@ pub fn learning_simulator() -> Html {
                             html! { <Segment on_select={onclick} selected={selected} class={classes!("rounded-lg", "border", "px-3", "py-2", "text-sm", if selected { classes!("border-accent", "bg-raised") } else { classes!("border-line", "text-muted") })}><>{group.title()}</></Segment> }
                         })}
                     </nav>
-                    <section class={GridStyle::CompactTwoColumns.class()} aria-label="Practice exercise weights">
+                    <section
+                        class={GridStyle::CompactTwoColumns.class()}
+                        aria-label="Practice exercise weights"
+                    >
                         <p class="col-span-full text-xs text-muted">
                             {"Relative frequency of each exercise. Zero excludes it from selection."}
                         </p>
@@ -397,16 +420,27 @@ pub fn learning_simulator() -> Html {
                             let on_change = Callback::from(move |value: usize| on_weight.emit((index, value)));
                             let weight = configuration.activity_distribution.exercises[index];
                             html! {
-                                <RangeField key={exercise.slug()}
-                                    label={exercise_title(exercise.slug())} icon={RangeFieldIcon::Exercise} field_id={exercise.slug()}
-                                    min={0} max={100} step={1} value={usize::from(weight)} compact={true}
-                                    on_change={on_change} />
+                                <RangeField
+                                    key={exercise.slug()}
+                                    label={exercise_title(exercise.slug())}
+                                    icon={RangeFieldIcon::Exercise}
+                                    field_id={exercise.slug()}
+                                    min={0}
+                                    max={100}
+                                    step={1}
+                                    value={usize::from(weight)}
+                                    compact={true}
+                                    on_change={on_change}
+                                />
                             }
                         })}
                     </section>
             }
             if *active_tab == SimulatorTab::Games {
-                    <section class={GridStyle::CompactTwoColumns.class()} aria-label="Game weights">
+                    <section
+                        class={GridStyle::CompactTwoColumns.class()}
+                        aria-label="Game weights"
+                    >
                         <p class="col-span-full text-xs text-muted">
                             {"Relative frequency of each game. Zero excludes it from selection."}
                         </p>
@@ -415,10 +449,18 @@ pub fn learning_simulator() -> Html {
                             let on_change = Callback::from(move |value: usize| on_weight.emit((index, value)));
                             let weight = configuration.activity_distribution.games[index];
                             html! {
-                                <RangeField key={game.slug()}
-                                    label={game.title()} icon={RangeFieldIcon::Game} field_id={game.slug()}
-                                    min={0} max={100} step={1} value={usize::from(weight)} compact={true}
-                                    on_change={on_change} />
+                                <RangeField
+                                    key={game.slug()}
+                                    label={game.title()}
+                                    icon={RangeFieldIcon::Game}
+                                    field_id={game.slug()}
+                                    min={0}
+                                    max={100}
+                                    step={1}
+                                    value={usize::from(weight)}
+                                    compact={true}
+                                    on_change={on_change}
+                                />
                             }
                         })}
                     </section>
@@ -427,9 +469,19 @@ pub fn learning_simulator() -> Html {
             {match *drawer {
                 SimulatorDrawer::Closed => Html::default(),
                 SimulatorDrawer::Execution => html! {
-                    <Drawer key="execution" title="Execution report" width={DrawerWidth::Wide} on_close={on_close.clone()}
-                        scroll={DrawerScroll::Content} title_suffix={report_state_icon(&task.state)} header_actions={report_stop_action(&task.state, on_stop.clone())}>
-                        <ExecutionReport configuration={run_configuration} task={task.state.clone()} />
+                    <Drawer
+                        key="execution"
+                        title="Execution report"
+                        width={DrawerWidth::Wide}
+                        on_close={on_close.clone()}
+                        scroll={DrawerScroll::Content}
+                        title_suffix={report_state_icon(&task.state)}
+                        header_actions={report_stop_action(&task.state, on_stop.clone())}
+                    >
+                        <ExecutionReport
+                            configuration={run_configuration}
+                            task={task.state.clone()}
+                        />
                     </Drawer>
                 },
                 SimulatorDrawer::ConfirmRun => html! {
@@ -437,7 +489,10 @@ pub fn learning_simulator() -> Html {
                         description="Existing learning history will be erased after preflight and generation succeed."
                         confirm_label="Start simulation" action_presentation={ConfirmationActionPresentation::Icons} wide=true icon={IconData::LUCIDE_GAMEPAD_2} confirm_icon={IconData::LUCIDE_GAMEPAD_2}
                         on_confirm={on_generate} on_cancel={on_close} confirm_test_id={Some(AttrValue::from("simulator-run"))}>
-                        <div data-simulator-confirm-summary="" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <div
+                            data-simulator-confirm-summary=""
+                            class="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                        >
                             {for [
                                 (IconData::LUCIDE_CLOCK, format!("{} {}", configuration.months, if configuration.months == 1 { "month" } else { "months" })),
                                 (IconData::LUCIDE_BOOK_OPEN, format!("{} vocabulary", configuration.vocabulary_items)),
@@ -446,7 +501,12 @@ pub fn learning_simulator() -> Html {
                                 (IconData::LUCIDE_GRADUATION_CAP, format!("{} grammar", configuration.grammar_items)),
                             ].into_iter().map(|(icon, label)| html! {
                                 <div class="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-raised px-3 py-2 text-sm text-ink">
-                                    <Icon data={icon} width="18px" height="18px" class="shrink-0 text-accent" />
+                                    <Icon
+                                        data={icon}
+                                        width="18px"
+                                        height="18px"
+                                        class="shrink-0 text-accent"
+                                    />
                                     <span class="min-w-0 break-words">{label}</span>
                                 </div>
                             })}

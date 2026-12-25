@@ -25,14 +25,22 @@ pub fn hunt_board(props: &HuntBoardProps) -> Html {
     html! {
         <div class="mt-3 rounded-2xl border border-line bg-raised/90 p-3 sm:p-4">
             <div class="flex items-center justify-center gap-2 text-sm font-semibold text-ink">
-                <Icon data={IconData::LUCIDE_GAMEPAD_2} width="18px" height="18px" />
+                <Icon
+                    data={IconData::LUCIDE_GAMEPAD_2}
+                    width="18px"
+                    height="18px"
+                />
                 <span>{"While you wait: Character Hunt"}</span>
             </div>
             <p class="mt-2 text-center text-sm text-muted">
                 {"Find the character for "}
                 <strong class="text-ink">{format!("{} · {}", target.pinyin, target.meaning)}</strong>
             </p>
-            <div class="mt-3 grid grid-cols-4 gap-2" role="group" aria-label="Choose the matching Chinese character">
+            <div
+                class="mt-3 grid grid-cols-4 gap-2"
+                role="group"
+                aria-label="Choose the matching Chinese character"
+            >
                 {for props.targets.iter().enumerate().map(|(index, word)| {
                     html! {
                         <HuntTile
@@ -45,7 +53,11 @@ pub fn hunt_board(props: &HuntBoardProps) -> Html {
                     }
                 })}
             </div>
-            <p class="mt-2 min-h-5 text-center text-xs text-muted" aria-live="polite" data-character-hunt-feedback="">
+            <p
+                class="mt-2 min-h-5 text-center text-xs text-muted"
+                aria-live="polite"
+                data-character-hunt-feedback=""
+            >
                 {feedback}
             </p>
         </div>
@@ -88,7 +100,12 @@ fn hunt_tile(props: &HuntTileProps) -> Html {
         }
     );
     html! {
-        <Button class={class_name} on_click={onclick} label={format!("Select {}", props.hanzi)} data={DataAttributes::default().with("data-character-hunt-tile", "")}>
+        <Button
+            class={class_name}
+            on_click={onclick}
+            label={format!("Select {}", props.hanzi)}
+            data={DataAttributes::default().with("data-character-hunt-tile", "")}
+        >
             <>{&props.hanzi}</>
         </Button>
     }

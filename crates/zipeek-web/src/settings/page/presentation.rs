@@ -73,7 +73,10 @@ pub fn presentation_settings() -> Html {
         })
     };
     html! {
-        <section data-settings-presentation="" class="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6">
+        <section
+            data-settings-presentation=""
+            class="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6"
+        >
             <h2 class={Typography::Subheading.class()}>{"Presentation"}</h2>
             <h3 class="mt-4 text-lg font-semibold">{"Lexical entries"}</h3>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -93,7 +96,10 @@ pub fn presentation_settings() -> Html {
                 </Button>
             </div>
             <div class="mt-3 grid min-w-0 gap-4 xl:grid-cols-2">
-                <div class="flex min-w-0 flex-col gap-2" aria-label="Browse presentation fields">
+                <div
+                    class="flex min-w-0 flex-col gap-2"
+                    aria-label="Browse presentation fields"
+                >
                     {for profile.fields().iter().map(|setting| html! {
                         <PresentationFieldRow
                             key={setting.field().key()}
@@ -104,7 +110,10 @@ pub fn presentation_settings() -> Html {
                         />
                     })}
                 </div>
-                <div class="min-w-0 space-y-3" data-presentation-preview="">
+                <div
+                    class="min-w-0 space-y-3"
+                    data-presentation-preview=""
+                >
                     <h4 class={Typography::Heading.class()}>{"Live preview"}</h4>
                     <SegmentedControl
                         label="Layout"
@@ -158,10 +167,17 @@ fn presentation_field_row(props: &PresentationFieldRowProps) -> Html {
     let earlier_label = format!("Move {} earlier", field.label());
     let later_label = format!("Move {} later", field.label());
     html! {
-        <div data-presentation-setting={field.key()} class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-2">
+        <div
+            data-presentation-setting={field.key()}
+            class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-2"
+        >
             <label class="flex min-w-0 flex-1 items-center gap-2 text-sm">
                 if field.required() {
-                    <span class="inline-flex size-5 shrink-0 items-center justify-center text-muted" title="Required field" data-presentation-required={field.key()}>
+                    <span
+                        class="inline-flex size-5 shrink-0 items-center justify-center text-muted"
+                        title="Required field"
+                        data-presentation-required={field.key()}
+                    >
                         <Icon
                             data={IconData::LUCIDE_LOCK}
                             width="16px"
@@ -180,12 +196,22 @@ fn presentation_field_row(props: &PresentationFieldRowProps) -> Html {
                 <span class="min-w-0 break-words">{field.label()}</span>
             </label>
             <div class="flex shrink-0 gap-1">
-                <IconButton variant={ButtonVariant::CompactIconOutline} icon={IconData::LUCIDE_CHEVRON_UP}
-                    label={earlier_label} disabled={!props.can_move_earlier} on_click={on_earlier}
-                    data={DataAttributes::default().with("data-presentation-earlier", field.key())} />
-                <IconButton variant={ButtonVariant::CompactIconOutline} icon={IconData::LUCIDE_CHEVRON_DOWN}
-                    label={later_label} disabled={!props.can_move_later} on_click={on_later}
-                    data={DataAttributes::default().with("data-presentation-later", field.key())} />
+                <IconButton
+                    variant={ButtonVariant::CompactIconOutline}
+                    icon={IconData::LUCIDE_CHEVRON_UP}
+                    label={earlier_label}
+                    disabled={!props.can_move_earlier}
+                    on_click={on_earlier}
+                    data={DataAttributes::default().with("data-presentation-earlier", field.key())}
+                />
+                <IconButton
+                    variant={ButtonVariant::CompactIconOutline}
+                    icon={IconData::LUCIDE_CHEVRON_DOWN}
+                    label={later_label}
+                    disabled={!props.can_move_later}
+                    on_click={on_later}
+                    data={DataAttributes::default().with("data-presentation-later", field.key())}
+                />
             </div>
         </div>
     }

@@ -29,7 +29,12 @@ pub fn layout_density() -> Html {
             },
         );
         html! {
-            <Segment key={density.key()} selected={selected} class={button_classes} on_select={onclick}>
+            <Segment
+                key={density.key()}
+                selected={selected}
+                class={button_classes}
+                on_select={onclick}
+            >
                 <>{density.name()}</>
             </Segment>
         }

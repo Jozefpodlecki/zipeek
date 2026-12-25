@@ -25,9 +25,20 @@ pub fn material_preview(props: &MaterialPreviewProps) -> Html {
             }
         });
     html! {
-        <div class="min-w-0 max-w-full text-left sm:text-right" aria-live="polite" aria-busy={pending.to_string()} data-material-preview="">
-            <span class="inline-flex min-h-6 min-w-24 items-center justify-end gap-2 text-sm font-semibold tabular-nums" data-material-count="">
-                <span class="inline-flex size-5 shrink-0 items-center justify-center text-muted" aria-hidden="true">
+        <div
+            class="min-w-0 max-w-full text-left sm:text-right"
+            aria-live="polite"
+            aria-busy={pending.to_string()}
+            data-material-preview=""
+        >
+            <span
+                class="inline-flex min-h-6 min-w-24 items-center justify-end gap-2 text-sm font-semibold tabular-nums"
+                data-material-count=""
+            >
+                <span
+                    class="inline-flex size-5 shrink-0 items-center justify-center text-muted"
+                    aria-hidden="true"
+                >
                     if pending { <Spinner size={SpinnerSize::Small} /> }
                     else { <Icon data={IconData::LUCIDE_LAYERS} width="17px" /> }
                 </span>

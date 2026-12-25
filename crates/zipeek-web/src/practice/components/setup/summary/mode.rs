@@ -16,7 +16,10 @@ pub struct ModeProps {
 pub fn practice_summary_mode(props: &ModeProps) -> Html {
     let available = props.draft.supports_local_vocabulary_session();
     html! {
-        <section class="rounded-xl border border-line bg-raised p-3 space-y-2 sm:p-4" data-mode-picker="">
+        <section
+            class="rounded-xl border border-line bg-raised p-3 space-y-2 sm:p-4"
+            data-mode-picker=""
+        >
             <h3 class="flex items-center gap-2 font-semibold">
                 <Icon
                     data={IconData::LUCIDE_CLOCK}
@@ -26,7 +29,10 @@ pub fn practice_summary_mode(props: &ModeProps) -> Html {
                 {"Session length"}
             </h3>
             if available {
-                <div class={FlowStyle::WrappingRow.class()} data-translation-setup-count={props.draft.translation_session_only().then_some("")}>
+                <div
+                    class={FlowStyle::WrappingRow.class()}
+                    data-translation-setup-count={props.draft.translation_session_only().then_some("")}
+                >
                     {for [SessionLength::Fixed(5), SessionLength::Fixed(10), SessionLength::Fixed(20), SessionLength::Endless]
                         .into_iter()
                         .map(|length| {
@@ -41,7 +47,10 @@ pub fn practice_summary_mode(props: &ModeProps) -> Html {
                 <p class={Typography::BodyMuted.class()}>{"Select supported exercises and a valid session length."}</p>
             }
             {props.draft.has_exercise("spot-mistake").then(|| html! {
-                <p class={Typography::BodyMuted.class()} data-spot-mistake-practice-only="">
+                <p
+                    class={Typography::BodyMuted.class()}
+                    data-spot-mistake-practice-only=""
+                >
                     {"Spot the Mistake separates finding the error from repairing it. Example results do not count toward mastery."}
                 </p>
             }).unwrap_or_default()}
@@ -79,7 +88,14 @@ fn session_length_button(
         SessionLength::Fixed(count) => (count.to_string(), format!("{count} rounds")),
     };
     html! {
-        <Button class={button_classes} pressed={selected.to_string()} label={name.clone()} title={name} on_click={on_select} data={DataAttributes::default().with("data-setup-choice", value)}>
+        <Button
+            class={button_classes}
+            pressed={selected.to_string()}
+            label={name.clone()}
+            title={name}
+            on_click={on_select}
+            data={DataAttributes::default().with("data-setup-choice", value)}
+        >
             {match length {
                 SessionLength::Endless => html! {
                     <Icon

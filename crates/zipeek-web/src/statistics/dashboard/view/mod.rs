@@ -157,11 +157,25 @@ pub fn recorded_statistics() -> Html {
         _ => None,
     };
     html! {
-        <section class="space-y-5" data-stats-recorded-activity="">
-            <DashboardToolbar state={state.clone()} refreshing={matches!(loaded, LoadState::Refreshing(_))} />
-            <section aria-label={state.tab.label()} data-stats-recorded-panel={state.tab.key()} class="space-y-4" aria-busy={matches!(loaded, LoadState::Loading | LoadState::Refreshing(_)).to_string()}>
+        <section
+            class="space-y-5"
+            data-stats-recorded-activity=""
+        >
+            <DashboardToolbar
+                state={state.clone()}
+                refreshing={matches!(loaded, LoadState::Refreshing(_))}
+            />
+            <section
+                aria-label={state.tab.label()}
+                data-stats-recorded-panel={state.tab.key()}
+                class="space-y-4"
+                aria-busy={matches!(loaded, LoadState::Loading | LoadState::Refreshing(_)).to_string()}
+            >
                 if matches!(loaded, LoadState::Refreshing(_)) {
-                    <p class="flex items-center gap-2 text-xs text-muted" role="status">{"Updating recorded activities…"}</p>
+                    <p
+                        class="flex items-center gap-2 text-xs text-muted"
+                        role="status"
+                    >{"Updating recorded activities…"}</p>
                 }
                 {content}
             </section>

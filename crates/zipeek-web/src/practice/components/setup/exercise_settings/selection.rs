@@ -38,14 +38,23 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                     {"Question → answer"}
                 </legend>
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-80 table-fixed text-center text-xs" data-selection-format-matrix="">
+                    <table
+                        class="w-full min-w-80 table-fixed text-center text-xs"
+                        data-selection-format-matrix=""
+                    >
                         <thead>
                             <tr>
-                                <th scope="col" class="text-left">
+                                <th
+                                    scope="col"
+                                    class="text-left"
+                                >
                                     {"Question"}
                                 </th>
                                 {for QuizModality::ALL.into_iter().map(|kind| html! {
-                                    <th scope="col" class="py-2 font-medium">
+                                    <th
+                                        scope="col"
+                                        class="py-2 font-medium"
+                                    >
                                         {kind.label()}
                                     </th>
                                 })}
@@ -54,7 +63,10 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                         <tbody>
                         {for QuizModality::ALL.into_iter().map(|prompt| html! {
                             <tr>
-                                <th scope="row" class="py-2 text-left font-medium">
+                                <th
+                                    scope="row"
+                                    class="py-2 text-left font-medium"
+                                >
                                     {prompt.label()}
                                 </th>
                                 {for QuizModality::ALL.into_iter().map(|answer| {
@@ -72,7 +84,10 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                                                     data={DataAttributes::default().with("data-setup-choice", variant.seed_token())}
                                                 />
                                             } else {
-                                                <span class="text-muted" aria-label="Unavailable">
+                                                <span
+                                                    class="text-muted"
+                                                    aria-label="Unavailable"
+                                                >
                                                     {"—"}
                                                 </span>
                                             }
@@ -88,15 +103,30 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                     {"Formats vary between rounds. Images require eligible concrete vocabulary and a ready image service."}
                 </p>
                 if props.draft.multiple_choice_formats.is_empty() {
-                    <p role="status" class="text-xs text-muted">
+                    <p
+                        role="status"
+                        class="text-xs text-muted"
+                    >
                         {"Choose at least one format."}
                     </p>
                 }
             </fieldset>
             <div class="space-y-2 border-t border-line pt-3">
-                <ConfigSwitch label="Show Pinyin" checked={props.show_pinyin} on_change={on_edit.reform(ExerciseOptionEdit::SetSelectionShowPinyin)} />
-                <ConfigSwitch label="Pronunciation audio" checked={props.play_hanzi_audio} on_change={on_edit.reform(ExerciseOptionEdit::SetSelectionPlayHanziAudio)} />
-                <ConfigSwitch label="Autoplay audio" checked={props.autoplay_audio} on_change={on_edit.reform(ExerciseOptionEdit::SetSelectionAutoplayAudio)} />
+                <ConfigSwitch
+                    label="Show Pinyin"
+                    checked={props.show_pinyin}
+                    on_change={on_edit.reform(ExerciseOptionEdit::SetSelectionShowPinyin)}
+                />
+                <ConfigSwitch
+                    label="Pronunciation audio"
+                    checked={props.play_hanzi_audio}
+                    on_change={on_edit.reform(ExerciseOptionEdit::SetSelectionPlayHanziAudio)}
+                />
+                <ConfigSwitch
+                    label="Autoplay audio"
+                    checked={props.autoplay_audio}
+                    on_change={on_edit.reform(ExerciseOptionEdit::SetSelectionAutoplayAudio)}
+                />
             </div>
             <div class="space-y-3 border-t border-line pt-3">
                 <p class="font-semibold">
@@ -116,7 +146,11 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                         })
                         .collect::<Vec<_>>();
                     html! {
-                        <ConfigMultiSelect label={label} marker={ButtonMarker::None} {choices} />
+                        <ConfigMultiSelect
+                            label={label}
+                            marker={ButtonMarker::None}
+                            {choices}
+                        />
                     }
                 })}
             </div>

@@ -120,7 +120,11 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
     let has_next = matches!(&resource, CollectionResource::Ready(rows) if rows.1);
     let pending = matches!(&resource, CollectionResource::Loading);
     html! {
-        <section class="min-w-0 space-y-4 rounded-xl border border-line bg-surface p-4" data-component="profile-material-members" data-material-set={props.set.id.to_string()}>
+        <section
+            class="min-w-0 space-y-4 rounded-xl border border-line bg-surface p-4"
+            data-component="profile-material-members"
+            data-material-set={props.set.id.to_string()}
+        >
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0 space-y-1">
                     <h2 class="text-xl font-semibold wrap-break-word">{&props.set.title}</h2>
@@ -143,9 +147,15 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
                 }
             </div>
             if *reviewing && can_review {
-                <CollectionReview set={props.set.clone()} on_close={toggle_review} />
+                <CollectionReview
+                    set={props.set.clone()}
+                    on_close={toggle_review}
+                />
             } else {
-                <form class="flex items-center gap-2 rounded-lg border border-line px-3" onsubmit={submit_search}>
+                <form
+                    class="flex items-center gap-2 rounded-lg border border-line px-3"
+                    onsubmit={submit_search}
+                >
                     <SearchField
                         maxlength="128"
                         label="Search collection members"
@@ -154,7 +164,12 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
                         value={(*search).clone()}
                         on_input={on_search}
                     />
-                    <Button kind={ButtonKind::Submit} class={MATERIAL_ACTION_CLASSES} title="Search members" label="Search members">
+                    <Button
+                        kind={ButtonKind::Submit}
+                        class={MATERIAL_ACTION_CLASSES}
+                        title="Search members"
+                        label="Search members"
+                    >
                         <Icon
                             data={IconData::LUCIDE_SEARCH}
                             width="18px"
@@ -164,13 +179,20 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
                 </form>
                 {match resource {
                     CollectionResource::Loading => html! {
-                        <LoadingState class="grid place-items-center p-6" label="Loading collection members" />
+                        <LoadingState
+                            class="grid place-items-center p-6"
+                            label="Loading collection members"
+                        />
                     },
                     CollectionResource::Failed(error) => html! {
-                        <ErrorState error={ErrorPresentation {
+                        <ErrorState
+                            error={ErrorPresentation {
                             title: "Collection unavailable".into(), message: "Try loading the members again.".into(),
                             code: "profile-material-members", details: Some(error.to_string()), recovery: ErrorRecovery::Retry,
-                        }} on_retry={retry} retry_icon_only={true} />
+                        }}
+                            on_retry={retry}
+                            retry_icon_only={true}
+                        />
                     },
                     CollectionResource::Ready(rows) if rows.0.is_empty() => html! {
                         <p class="py-4 text-sm text-muted">{"No matching members"}</p>
@@ -178,15 +200,32 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
                     CollectionResource::Ready(rows) => html! {
                         <ul class="max-h-[65vh] overflow-y-auto overscroll-contain divide-y divide-line">
                             {for rows.0.iter().map(|row| html! {
-                                <MemberRow key={row.membership.position} row={row.clone()} />
+                                <MemberRow
+                                    key={row.membership.position}
+                                    row={row.clone()}
+                                />
                             })}
                         </ul>
                     },
                 }}
                 if query.page > 0 || has_next {
-                    <nav aria-label="Collection member pages" class="flex items-center justify-center gap-3 border-t border-line pt-3">
-                        <PageStepper button_class={MATERIAL_ACTION_CLASSES} previous_disabled={pending || query.page == 0} next_disabled={pending || !has_next} previous_label="Previous member page" next_label="Next member page" on_previous={previous} on_next={next}>
-                            <span aria-live="polite" class="text-sm tabular-nums text-muted">{format!("Page {}", query.page + 1)}</span>
+                    <nav
+                        aria-label="Collection member pages"
+                        class="flex items-center justify-center gap-3 border-t border-line pt-3"
+                    >
+                        <PageStepper
+                            button_class={MATERIAL_ACTION_CLASSES}
+                            previous_disabled={pending || query.page == 0}
+                            next_disabled={pending || !has_next}
+                            previous_label="Previous member page"
+                            next_label="Next member page"
+                            on_previous={previous}
+                            on_next={next}
+                        >
+                            <span
+                                aria-live="polite"
+                                class="text-sm tabular-nums text-muted"
+                            >{format!("Page {}", query.page + 1)}</span>
                         </PageStepper>
                     </nav>
                 }

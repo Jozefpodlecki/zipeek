@@ -41,7 +41,10 @@ pub fn drawer_preferences() -> Html {
         })
     };
     html! {
-        <section data-component="profile-drawer-settings" class="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <section
+            data-component="profile-drawer-settings"
+            class="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-4 sm:p-5"
+        >
             <div class="mb-3 flex items-center justify-between gap-3"><h2 class={Typography::Heading.class()}>{"Navigation order"}</h2><Button on_click={reset} title="Reset order" label="Reset order" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></Button></div>
             {if let Some(message) = &*error { html! { <p role="alert" class="mb-3 text-sm text-danger">{message}</p> } } else { Html::default() }}
             <ol class="divide-y divide-line">
@@ -100,7 +103,10 @@ pub fn drawer_preferences() -> Html {
                         }
                     };
                     html! {
-                        <li key={item.destination.as_str().to_owned()} class="flex items-center gap-2 py-1.5 text-sm">
+                        <li
+                            key={item.destination.as_str().to_owned()}
+                            class="flex items-center gap-2 py-1.5 text-sm"
+                        >
                             <span class="w-6 text-center text-xs tabular-nums text-muted">{index + 1}</span>
                             <label class="flex min-w-0 flex-1 cursor-theme-pointer items-center gap-3 py-2"><Icon data={item.icon} width="18px" height="18px" /><span class="flex-1">{item.label}</span><Checkbox state={CheckState::from(checked)} disabled={required} on_change={onchange} label={format!("Show {} in drawer", item.label)} /></label>
                             {move_button(Movement::Up)}{move_button(Movement::Down)}

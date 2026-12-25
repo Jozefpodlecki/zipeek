@@ -36,7 +36,10 @@ fn execution_timings(props: &ReportTaskProps) -> Html {
     html! {
         <>
             if task.phase != TaskPhase::Idle {
-                <section class={PanelStyle::Compact.class()} aria-label="Execution timings">
+                <section
+                    class={PanelStyle::Compact.class()}
+                    aria-label="Execution timings"
+                >
                     {for task.timings.iter().map(|timing| timing.stage).filter(|stage| *stage != SimulatorStage::Complete && *stage != task.stage).map(|stage| html! {
                         <div class="flex items-center justify-between gap-2 text-sm">
                             <span>
@@ -76,7 +79,10 @@ pub fn performance(props: &ReportTaskProps) -> Html {
         <>
             <ExecutionTimings task={task.clone()} />
             if let Some(metrics) = task.worker_metrics {
-                <section class="rounded-lg border border-line p-3" data-simulator-ingestion-summary="">
+                <section
+                    class="rounded-lg border border-line p-3"
+                    data-simulator-ingestion-summary=""
+                >
                     <h4 class="mb-3 text-sm font-semibold">{"Data transport"}</h4>
                     <dl class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                         {for [
@@ -119,7 +125,13 @@ pub fn performance(props: &ReportTaskProps) -> Html {
                 </dl>
             </section>
             <section class="space-y-3 rounded-lg border border-line p-3">
-                <Button on_click={toggle} expanded={(*expanded).to_string()} controls="simulator-performance-details" class="flex w-full items-center gap-2 text-left text-sm font-medium cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-simulator-performance-toggle", "")}>
+                <Button
+                    on_click={toggle}
+                    expanded={(*expanded).to_string()}
+                    controls="simulator-performance-details"
+                    class="flex w-full items-center gap-2 text-left text-sm font-medium cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent"
+                    data={DataAttributes::default().with("data-simulator-performance-toggle", "")}
+                >
                     <Icon
                         data={if *expanded { IconData::LUCIDE_CHEVRON_DOWN } else { IconData::LUCIDE_CHEVRON_RIGHT }}
                         width="16px"
@@ -127,11 +139,21 @@ pub fn performance(props: &ReportTaskProps) -> Html {
                     />
                     {"Technical details"}
                 </Button>
-                <div id="simulator-performance-details" hidden={!*expanded} class="space-y-3">
+                <div
+                    id="simulator-performance-details"
+                    hidden={!*expanded}
+                    class="space-y-3"
+                >
                     if *expanded {
                         if task.worker_metrics.is_some() {
-                            <WorkerMetrics task={task.clone()} ingestion={true} />
-                            <WorkerMetrics task={task.clone()} ingestion={false} />
+                            <WorkerMetrics
+                                task={task.clone()}
+                                ingestion={true}
+                            />
+                            <WorkerMetrics
+                                task={task.clone()}
+                                ingestion={false}
+                            />
                         }
                         <Responsiveness task={task.clone()} />
                     }
@@ -167,7 +189,10 @@ fn worker_metrics(props: &WorkerMetricsProps) -> Html {
         )
     };
     html! {
-        <section class={PanelStyle::Compact.class()} data-simulator-worker-metrics="">
+        <section
+            class={PanelStyle::Compact.class()}
+            data-simulator-worker-metrics=""
+        >
             <h4 class={Typography::SmallHeading.class()}>
                 {if props.ingestion { "Ingestion transport" } else { "DuckDB workers" }}
             </h4>
@@ -212,7 +237,10 @@ fn worker_metrics(props: &WorkerMetricsProps) -> Html {
 fn responsiveness(props: &ReportTaskProps) -> Html {
     let metrics = &props.task.responsiveness;
     html! {
-        <section class="space-y-3 rounded-lg border border-line p-3" data-simulator-responsiveness="">
+        <section
+            class="space-y-3 rounded-lg border border-line p-3"
+            data-simulator-responsiveness=""
+        >
             <h4 class={Typography::SmallHeading.class()}>{"UI responsiveness"}</h4>
             <dl class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
                 {for [
@@ -232,7 +260,10 @@ fn responsiveness(props: &ReportTaskProps) -> Html {
                 })}
             </dl>
             if !metrics.recent.is_empty() {
-                <div class="space-y-2" aria-label="Recent responsiveness samples">
+                <div
+                    class="space-y-2"
+                    aria-label="Recent responsiveness samples"
+                >
                     {for metrics.recent.iter().rev().map(|sample| {
                         let maximum = metrics.longest_delay_ms.max(metrics.longest_operation_ms).max(1);
                         let batch = if sample.batch == 0 { String::new() } else { format!(" · Batch {}", sample.batch) };

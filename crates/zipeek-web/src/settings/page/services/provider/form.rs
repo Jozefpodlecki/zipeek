@@ -36,9 +36,13 @@ pub fn remote_provider_settings(props: &RemoteProviderSettingsProps) -> Html {
         .map(render_provider_feedback)
         .unwrap_or_default();
     html! {
-        <form data-remote-provider-configuration="" data-remote-transport="pending"
+        <form
+            data-remote-provider-configuration=""
+            data-remote-transport="pending"
             data-provider-dirty={configuration.is_dirty().to_string()}
-            onsubmit={on_save} class="min-w-0 space-y-3 rounded-xl border border-line p-3 sm:p-4">
+            onsubmit={on_save}
+            class="min-w-0 space-y-3 rounded-xl border border-line p-3 sm:p-4"
+        >
             <h3 class={Typography::SmallHeading.class()}>
                 {"AI service provider preference"}
             </h3>
@@ -52,17 +56,32 @@ pub fn remote_provider_settings(props: &RemoteProviderSettingsProps) -> Html {
                 </div>
             </fieldset>
             if choice == ProviderChoice::Remote {
-                <p data-provider-availability="" class="flex items-start gap-2 text-xs text-muted">
-                    <span aria-hidden="true" class="shrink-0">
-                        <Icon data={IconData::LUCIDE_INFO} width="16px" height="16px" />
+                <p
+                    data-provider-availability=""
+                    class="flex items-start gap-2 text-xs text-muted"
+                >
+                    <span
+                        aria-hidden="true"
+                        class="shrink-0"
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_INFO}
+                            width="16px"
+                            height="16px"
+                        />
                     </span>
                     <span>
                         {"Host preference only. Pairing and connection are not available yet."}
                     </span>
                 </p>
-                <RemoteHostFields address={configuration.address()} port={configuration.port()}
-                    origin={configuration.origin()} on_address={configuration.on_address()}
-                    on_port={configuration.on_port()} {validation} />
+                <RemoteHostFields
+                    address={configuration.address()}
+                    port={configuration.port()}
+                    origin={configuration.origin()}
+                    on_address={configuration.on_address()}
+                    on_port={configuration.on_port()}
+                    {validation}
+                />
                 if let Some(error) = validation {
                     <p
                         id="remote-provider-validation"
@@ -75,15 +94,28 @@ pub fn remote_provider_settings(props: &RemoteProviderSettingsProps) -> Html {
                 }
             }
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <span role="status" class="text-xs text-muted" data-provider-change-status="">
+                <span
+                    role="status"
+                    class="text-xs text-muted"
+                    data-provider-change-status=""
+                >
                     {if configuration.is_dirty() { "Unsaved changes" } else { "Up to date" }}
                 </span>
-                <Button variant={ButtonVariant::CompactSecondary} kind={ButtonKind::Submit}
-                    class="inline-flex min-h-11 items-center gap-2" disabled={!configuration.can_save()}
-                    label="Save provider preference" title="Save provider preference"
-                    data={DataAttributes::default().with("data-remote-provider-save", "")}>
+                <Button
+                    variant={ButtonVariant::CompactSecondary}
+                    kind={ButtonKind::Submit}
+                    class="inline-flex min-h-11 items-center gap-2"
+                    disabled={!configuration.can_save()}
+                    label="Save provider preference"
+                    title="Save provider preference"
+                    data={DataAttributes::default().with("data-remote-provider-save", "")}
+                >
                     <span aria-hidden="true">
-                        <Icon data={IconData::LUCIDE_SAVE} width="18px" height="18px" />
+                        <Icon
+                            data={IconData::LUCIDE_SAVE}
+                            width="18px"
+                            height="18px"
+                        />
                     </span>
                     <span>
                         {"Save"}
@@ -116,23 +148,44 @@ fn remote_host_fields(props: &RemoteHostFieldsProps) -> Html {
         Some(RemoteHostError::InvalidPort | RemoteHostError::ZeroPort)
     );
     html! {
-        <div data-provider-host-fields="" class="grid min-w-0 gap-3">
+        <div
+            data-provider-host-fields=""
+            class="grid min-w-0 gap-3"
+        >
             <FormField label="Host IPv4 address">
-                <TextField style={FieldStyle::RaisedBlockInk} class="min-h-11 min-w-0"
-                    value={props.address.clone()} on_input={props.on_address.clone()} autocomplete="off"
-                    invalid={address_invalid.to_string()} described_by={address_invalid.then_some("remote-provider-validation")}
-                    maxlength="15" placeholder="192.168.1.123"
-                    data={DataAttributes::default().with("data-remote-host-address", "")} />
+                <TextField
+                    style={FieldStyle::RaisedBlockInk}
+                    class="min-h-11 min-w-0"
+                    value={props.address.clone()}
+                    on_input={props.on_address.clone()}
+                    autocomplete="off"
+                    invalid={address_invalid.to_string()}
+                    described_by={address_invalid.then_some("remote-provider-validation")}
+                    maxlength="15"
+                    placeholder="192.168.1.123"
+                    data={DataAttributes::default().with("data-remote-host-address", "")}
+                />
             </FormField>
             <FormField label="Port">
-                <TextField style={FieldStyle::RaisedBlockInk} class="min-h-11 min-w-0"
-                    value={props.port.clone()} on_input={props.on_port.clone()} inputmode="numeric"
-                    invalid={port_invalid.to_string()} described_by={port_invalid.then_some("remote-provider-validation")}
-                    autocomplete="off" maxlength="5" placeholder="8443"
-                    data={DataAttributes::default().with("data-remote-host-port", "")} />
+                <TextField
+                    style={FieldStyle::RaisedBlockInk}
+                    class="min-h-11 min-w-0"
+                    value={props.port.clone()}
+                    on_input={props.on_port.clone()}
+                    inputmode="numeric"
+                    invalid={port_invalid.to_string()}
+                    described_by={port_invalid.then_some("remote-provider-validation")}
+                    autocomplete="off"
+                    maxlength="5"
+                    placeholder="8443"
+                    data={DataAttributes::default().with("data-remote-host-port", "")}
+                />
             </FormField>
             if let Some(origin) = props.origin.clone() {
-                <p class="break-all text-xs text-muted" data-remote-host-origin="">
+                <p
+                    class="break-all text-xs text-muted"
+                    data-remote-host-origin=""
+                >
                     {origin}
                 </p>
             }

@@ -56,8 +56,15 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
                         <p class={Typography::BodyMuted.class()}>
                             {"Debug-only unscored exercise. Runs inside a normal Practice session and advances automatically."}
                         </p>
-                        <ConfigNumericInput label="Simulated loading duration (milliseconds)" min={500u32} max={60000u32} step={500u32}
-                            value={value} marker={NumberFieldMarker::DebugDuration} on_change={on_duration} />
+                        <ConfigNumericInput
+                            label="Simulated loading duration (milliseconds)"
+                            min={500u32}
+                            max={60000u32}
+                            step={500u32}
+                            value={value}
+                            marker={NumberFieldMarker::DebugDuration}
+                            on_change={on_duration}
+                        />
                         <p class={Typography::Caption.class()}>
                             {"Choose 500 to 60000 milliseconds, then start your Practice session as usual."}
                         </p>
@@ -81,15 +88,21 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             />
         },
         "matching" => html! {
-            <MatchingSettings draft={flow.draft.clone()} family={flow.navigation.active_tab}
+            <MatchingSettings
+                draft={flow.draft.clone()}
+                family={flow.navigation.active_tab}
                 pair_count={flow.exercise_options.matching_pairs}
                 show_pinyin={flow.exercise_options.matching_show_pinyin}
                 play_hanzi_audio={flow.exercise_options.matching_play_hanzi_audio}
-                on_action={on_action} />
+                on_action={on_action}
+            />
         },
         "sentence-builder" => catalogue_panel("sentence-builder", PanelMarker::Builder),
         "type" => html! {
-            <TypeSettings options={flow.exercise_options.type_exercise} on_action={on_edit} />
+            <TypeSettings
+                options={flow.exercise_options.type_exercise}
+                on_action={on_edit}
+            />
         },
         "hunt" => catalogue_panel("character-hunt", PanelMarker::Hunt),
         "story-builder" | "reading-comprehension" | "conversation-practice" | "dialogue-response" => {

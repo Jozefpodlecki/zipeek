@@ -20,7 +20,7 @@ pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
         <SpotMistake
             key={step.id.clone()}
             seed={step.instance_seed}
-                options={options}
+            options={options}
             on_completed={on_finish.clone()}
             on_assessed={Some(on_assessed)}
         />

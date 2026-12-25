@@ -16,9 +16,15 @@ pub fn storage_path(props: &StoragePathProps) -> Html {
     html! {
         <div class="flex min-w-0 items-center gap-2">
             <span class="min-w-0 break-all font-mono text-xs select-text">{&props.path}</span>
-            <IconButton on_click={props.action.clone()} label={props.label.clone()} title={props.label.clone()}
+            <IconButton
+                on_click={props.action.clone()}
+                label={props.label.clone()}
+                title={props.label.clone()}
                 class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-line hover:bg-surface"
-                icon={props.icon} width="16" height="16" />
+                icon={props.icon}
+                width="16"
+                height="16"
+            />
         </div>
     }
 }

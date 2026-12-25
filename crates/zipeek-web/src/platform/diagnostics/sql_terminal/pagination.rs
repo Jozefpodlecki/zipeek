@@ -42,7 +42,10 @@ pub fn pagination(props: &PaginationProps) -> Html {
         })
     };
     html! {
-        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs text-muted" data-debug-pagination="">
+        <div
+            class="flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs text-muted"
+            data-debug-pagination=""
+        >
             <SelectField
                 label="Records per page"
                 title="Records per page"
@@ -53,7 +56,10 @@ pub fn pagination(props: &PaginationProps) -> Html {
                 data={DataAttributes::default().with("data-debug-page-size", "")}
                 options={TablePageSize::ALL.into_iter().map(|size| SelectOption::new(size.rows(), size.rows())).collect::<Vec<_>>()}
             />
-            <span role="status" data-debug-table-page="">{range}</span>
+            <span
+                role="status"
+                data-debug-table-page=""
+            >{range}</span>
             <div class="flex items-center gap-1">
                 {props.children.clone()}
                 {for [
@@ -65,7 +71,16 @@ pub fn pagination(props: &PaginationProps) -> Html {
                     let on_page = props.on_page.clone();
                     let onclick = Callback::from(move |_: MouseEvent| on_page.emit(page));
                     html! {
-                        <IconButton on_click={onclick} label={label} title={label} disabled={disabled || props.busy} class="inline-flex size-8 items-center justify-center rounded-md border border-line disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent" icon={icon} width="16" height="16" />
+                        <IconButton
+                            on_click={onclick}
+                            label={label}
+                            title={label}
+                            disabled={disabled || props.busy}
+                            class="inline-flex size-8 items-center justify-center rounded-md border border-line disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent"
+                            icon={icon}
+                            width="16"
+                            height="16"
+                        />
                     }
                 })}
             </div>

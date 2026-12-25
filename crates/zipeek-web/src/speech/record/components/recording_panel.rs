@@ -38,10 +38,16 @@ pub fn recording_panel(props: &RecordingPanelProps) -> Html {
         })
     });
     html! {
-        <section class="flex min-w-0 flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5" aria-label="Microphone recording">
+        <section
+            class="flex min-w-0 flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
+            aria-label="Microphone recording"
+        >
             <div class="w-full">
                 if state.stage == RecordingStage::Recording {
-                    <Waveform peaks={props.microphone_waveform.clone()} label="Live microphone waveform" />
+                    <Waveform
+                        peaks={props.microphone_waveform.clone()}
+                        label="Live microphone waveform"
+                    />
                 } else {
                     <Waveform
                         peaks={props.recorded_waveform.clone()}
@@ -90,17 +96,30 @@ pub fn recording_panel(props: &RecordingPanelProps) -> Html {
                     />
                 }
                 if state.playback != Playback::None || state.stage != RecordingStage::Idle {
-                    <Button on_click={props.on_cancel.clone()} class="min-h-10 rounded-lg border border-line px-4 text-sm font-semibold">{"Cancel"}</Button>
+                    <Button
+                        on_click={props.on_cancel.clone()}
+                        class="min-h-10 rounded-lg border border-line px-4 text-sm font-semibold"
+                    >{"Cancel"}</Button>
                 }
             </div>
             if let Some(message) = props.error.as_ref() {
-                <p class="flex max-w-full items-center gap-2 text-sm text-amber-300" role="alert">
-                    <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16px" height="16px" />
+                <p
+                    class="flex max-w-full items-center gap-2 text-sm text-amber-300"
+                    role="alert"
+                >
+                    <Icon
+                        data={IconData::LUCIDE_ALERT_TRIANGLE}
+                        width="16px"
+                        height="16px"
+                    />
                     {message.clone()}
                 </p>
             }
             if state.stage == RecordingStage::Recognizing {
-                <p class={Typography::Caption.class()} role="status">{"Transcribing..."}</p>
+                <p
+                    class={Typography::Caption.class()}
+                    role="status"
+                >{"Transcribing..."}</p>
             }
         </section>
     }

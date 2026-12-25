@@ -12,7 +12,10 @@ pub fn desktop_window_controls() -> Html {
         return Html::default();
     }
     html! {
-        <div class="flex h-full shrink-0 items-stretch border-l border-line pl-1" data-component="desktop-window-controls">
+        <div
+            class="flex h-full shrink-0 items-stretch border-l border-line pl-1"
+            data-component="desktop-window-controls"
+        >
             <WindowControls />
         </div>
     }
@@ -54,7 +57,13 @@ fn window_button(props: &ControlProps) -> Html {
         },
     );
     html! {
-        <Button class={classes} label={props.label} title={props.label} disabled={props.disabled} on_click={onclick}>
+        <Button
+            class={classes}
+            label={props.label}
+            title={props.label}
+            disabled={props.disabled}
+            on_click={onclick}
+        >
             <span aria-hidden="true"><Icon data={props.icon} width="16px" height="16px" /></span>
         </Button>
     }
@@ -76,8 +85,17 @@ pub fn window_controls() -> Html {
     html! {
         <>
             if let Some(error) = context.state.action_error.as_ref().or(context.state.status_error.as_ref()) {
-                <span role="status" title={error.clone()} aria-label={format!("Window control error: {error}")} class="grid w-8 place-items-center text-danger">
-                    <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16px" height="16px" />
+                <span
+                    role="status"
+                    title={error.clone()}
+                    aria-label={format!("Window control error: {error}")}
+                    class="grid w-8 place-items-center text-danger"
+                >
+                    <Icon
+                        data={IconData::LUCIDE_ALERT_TRIANGLE}
+                        width="16px"
+                        height="16px"
+                    />
                 </span>
             }
             <WindowButton

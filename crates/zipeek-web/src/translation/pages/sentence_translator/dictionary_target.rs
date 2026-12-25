@@ -108,12 +108,19 @@ pub fn dictionary_sentence_target(props: &DictionarySentenceTargetProps) -> Html
         Some(Err(error)) => html! {
             <section class={PanelStyle::Surface.class()}>
                 <p role="alert">{error}</p>
-                <Button on_click={retry} class="rounded-lg border border-line px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent">{"Retry"}</Button>
+                <Button
+                    on_click={retry}
+                    class="rounded-lg border border-line px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent"
+                >{"Retry"}</Button>
             </section>
         },
         Some(Ok(target)) => html! {
-            <SentenceWorkspace initial_mode={SentenceMode::Generate} initial_target={target.clone()}
-                initial_grammar={GrammarSelection::default()} initial_source={String::new()} />
+            <SentenceWorkspace
+                initial_mode={SentenceMode::Generate}
+                initial_target={target.clone()}
+                initial_grammar={GrammarSelection::default()}
+                initial_source={String::new()}
+            />
         },
     }
 }

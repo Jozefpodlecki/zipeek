@@ -51,7 +51,10 @@ pub fn learning_dashboard() -> Html {
     });
     let content = match state {
         HomeLearningState::Disabled => html! {
-            <section class={CARD} data-home-learning-state="disabled">
+            <section
+                class={CARD}
+                data-home-learning-state="disabled"
+            >
                 <div class="flex items-center gap-3">
                     <Icon
                         data={IconData::LUCIDE_ACTIVITY}
@@ -77,18 +80,30 @@ pub fn learning_dashboard() -> Html {
             </section>
         },
         HomeLearningState::Loading => html! {
-            <section class={CARD} data-home-learning-state="loading" role="status" aria-busy="true">
+            <section
+                class={CARD}
+                data-home-learning-state="loading"
+                role="status"
+                aria-busy="true"
+            >
                 <span class="flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />{"Loading your learning progress…"}</span>
             </section>
         },
         HomeLearningState::Simulating => html! {
-            <section class={CARD} data-home-learning-state="simulating" role="status">
+            <section
+                class={CARD}
+                data-home-learning-state="simulating"
+                role="status"
+            >
                 <h2 class={Typography::Heading.class()}>{"Learning simulation in progress"}</h2>
                 <p class="mt-1 text-sm text-muted">{"Your dashboard will refresh when the simulator finishes or stops."}</p>
             </section>
         },
         HomeLearningState::Empty => html! {
-            <section class={CARD} data-home-learning-state="empty">
+            <section
+                class={CARD}
+                data-home-learning-state="empty"
+            >
                 <h2 class={Typography::SectionTitle.class()}>{"Start your learning journey"}</h2>
                 <p class="mt-2 text-sm text-muted">{"Learning history is enabled. Complete your first activity to start building your personal progress."}</p>
                 <div class="mt-4 flex flex-wrap gap-2">
@@ -108,11 +123,23 @@ pub fn learning_dashboard() -> Html {
 
 fn failure(message: &str, retry: Callback<MouseEvent>) -> Html {
     html! {
-        <section class={CARD} data-home-learning-state="failed" role="alert">
+        <section
+            class={CARD}
+            data-home-learning-state="failed"
+            role="alert"
+        >
             <h2 class={Typography::Heading.class()}>{"Learning progress is unavailable"}</h2>
             <p class="mt-1 break-words text-sm text-muted">{message.to_owned()}</p>
-            <Button class="mt-3 inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:border-accent focus-visible:outline-2 focus-visible:outline-accent" on_click={retry} data={DataAttributes::default().with("data-home-learning-retry", "")}>
-                <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" />{"Try again"}
+            <Button
+                class="mt-3 inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
+                on_click={retry}
+                data={DataAttributes::default().with("data-home-learning-retry", "")}
+            >
+                <Icon
+                    data={IconData::LUCIDE_REFRESH_CW}
+                    width="16px"
+                    height="16px"
+                />{"Try again"}
             </Button>
         </section>
     }
@@ -130,7 +157,10 @@ fn learning_summary(
     let today_games = today.map_or(0, |row| row.games);
     let today_events = today.map_or(0, |row| row.events);
     html! {
-        <section class={CARD} data-home-learning-state="available">
+        <section
+            class={CARD}
+            data-home-learning-state="available"
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class={Typography::SectionTitle.class()}>{"Today's activity"}</h2>
                 <Link<Route> to={Route::Stats} classes="inline-flex items-center gap-1 text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">{"Statistics"}<Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15px" height="15px" /></Link<Route>>
@@ -160,7 +190,10 @@ fn learning_summary(
                     <p class={Typography::Caption.class()}>{review_hint.unwrap_or("Inspect recorded mistakes and recognition gaps in Statistics.").to_owned()}</p>
                 </div>
                 if review_count >= MIN_PRACTICE_WORDS {
-                    <Button class={ACTION} on_click={open_review}>{"Practice recall review"}</Button>
+                    <Button
+                        class={ACTION}
+                        on_click={open_review}
+                    >{"Practice recall review"}</Button>
                 }
                 <Link<Route> to={Route::Stats} classes="inline-flex items-center gap-1 text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">{"View evidence"}<Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15px" height="15px" /></Link<Route>>
             </div>

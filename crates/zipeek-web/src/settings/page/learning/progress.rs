@@ -137,8 +137,14 @@ pub fn progression_settings() -> Html {
     };
     html! {
         <div class="space-y-5">
-            <section data-settings-assessment="" data-matching-mistake-tolerance="">
-                <ConfigSection label="Matching mistake tolerance" description="Allowed mistakes before a completed Matching round is partially correct. Applies to new sessions.">
+            <section
+                data-settings-assessment=""
+                data-matching-mistake-tolerance=""
+            >
+                <ConfigSection
+                    label="Matching mistake tolerance"
+                    description="Allowed mistakes before a completed Matching round is partially correct. Applies to new sessions."
+                >
                     <ConfigOptionGroup layout={ConfigLayout::Segments}>
                         {for [(0_u8, "Strict (0)"), (1, "1 mistake"), (2, "2 mistakes")].into_iter().map(|(value, label)| {
                             let set_tolerance = set_tolerance.clone();
@@ -159,8 +165,14 @@ pub fn progression_settings() -> Html {
                     </ConfigOptionGroup>
                 </ConfigSection>
             </section>
-            <section data-settings-evidence-submission="" class="border-t border-line pt-4">
-                <ConfigSection label="Learning evidence submission" description="Fixed sessions only. Infinite sessions always submit completed rounds incrementally. Learning history must be enabled.">
+            <section
+                data-settings-evidence-submission=""
+                class="border-t border-line pt-4"
+            >
+                <ConfigSection
+                    label="Learning evidence submission"
+                    description="Fixed sessions only. Infinite sessions always submit completed rounds incrementally. Learning history must be enabled."
+                >
                     <ConfigOptionGroup layout={ConfigLayout::Segments}>
                         {for [(EvidenceSubmission::OnCompletion, "On session completion"), (EvidenceSubmission::Incremental, "After each round")].into_iter().map(|(value, label)| {
                             let set_submission = set_submission.clone();
@@ -180,8 +192,14 @@ pub fn progression_settings() -> Html {
                     </ConfigOptionGroup>
                 </ConfigSection>
             </section>
-            <section data-settings-recognition-policy="" class="border-t border-line pt-4">
-                <ConfigSection label="Recognition policy" description="Applies to new Practice sessions. Each item earns at most one qualifying success per completed session. Existing recognition awards are retained.">
+            <section
+                data-settings-recognition-policy=""
+                class="border-t border-line pt-4"
+            >
+                <ConfigSection
+                    label="Recognition policy"
+                    description="Applies to new Practice sessions. Each item earns at most one qualifying success per completed session. Existing recognition awards are retained."
+                >
                     <div class="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2">
                         {for fields.into_iter().map(|(key, label, icon, value, min, max, update)| {
                             let save_policy = save_policy.clone();
@@ -196,9 +214,18 @@ pub fn progression_settings() -> Html {
                                 }
                             });
                             html! {
-                                <ConfigRangeField key={key} slider_id={format!("recognition-policy-{key}")}
-                                    {label} {icon} value={usize::from(value)} min={usize::from(min)} max={usize::from(max)}
-                                    step={1} {on_change} compact={true} />
+                                <ConfigRangeField
+                                    key={key}
+                                    slider_id={format!("recognition-policy-{key}")}
+                                    {label}
+                                    {icon}
+                                    value={usize::from(value)}
+                                    min={usize::from(min)}
+                                    max={usize::from(max)}
+                                    step={1}
+                                    {on_change}
+                                    compact={true}
+                                />
                             }
                         })}
                         <div class="flex items-center justify-end gap-1">
@@ -224,8 +251,14 @@ pub fn progression_settings() -> Html {
                     </div>
                 </ConfigSection>
             </section>
-            <section data-settings-hanzi-animation="" class="border-t border-line pt-4">
-                <ConfigSection label="Stroke animation speed" description="Controls Hanzi replay and visual guidance, not assessment accuracy.">
+            <section
+                data-settings-hanzi-animation=""
+                class="border-t border-line pt-4"
+            >
+                <ConfigSection
+                    label="Stroke animation speed"
+                    description="Controls Hanzi replay and visual guidance, not assessment accuracy."
+                >
                     <ConfigOptionGroup layout={ConfigLayout::Segments}>
                         {for HanziAnimationSpeed::ALL.into_iter().map(|(value, label)| {
                             let set_speed = set_speed.clone();

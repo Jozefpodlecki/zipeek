@@ -177,7 +177,14 @@ pub fn maintenance_provider(props: &Props) -> Html {
     let context = MaintenanceContext { state, act, later };
     let surface = if installing {
         html! {
-            <div ref={status_panel} tabindex="-1" class="fixed inset-0 z-[210] grid place-items-center bg-canvas p-6 text-ink focus:outline-none" role="status" aria-live="polite" data-app-update-installing="">
+            <div
+                ref={status_panel}
+                tabindex="-1"
+                class="fixed inset-0 z-[210] grid place-items-center bg-canvas p-6 text-ink focus:outline-none"
+                role="status"
+                aria-live="polite"
+                data-app-update-installing=""
+            >
                 <div class="loading-panel"><span class="loading-spinner" aria-hidden="true" /><p>{"Preparing the update"}</p><p>{"Stopping local services and checking the installer. Please keep Zipeek open."}</p></div>
             </div>
         }

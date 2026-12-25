@@ -39,8 +39,15 @@ pub struct ExerciseFrameProps {
 pub fn exercise_frame(props: &ExerciseFrameProps) -> Html {
     let position = props.position.label();
     html! {
-        <section class="relative mx-auto flex w-full max-w-3xl flex-col items-center" aria-label={position} data-practice-exercise-frame="">
-            <div class="w-full" data-practice-exercise-body="">
+        <section
+            class="relative mx-auto flex w-full max-w-3xl flex-col items-center"
+            aria-label={position}
+            data-practice-exercise-frame=""
+        >
+            <div
+                class="w-full"
+                data-practice-exercise-body=""
+            >
                 {for props.children.iter()}
             </div>
         </section>

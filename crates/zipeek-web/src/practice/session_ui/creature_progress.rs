@@ -142,31 +142,72 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
         "practice-creature-frame relative aspect-[3/1] w-[min(100%,28rem)] sm:w-[36rem]"
     };
     html! {
-        <aside data-practice-step-progress="" data-creature-progress="" data-progress-creature={creature} data-creature-orientation="horizontal" data-animation-engine="animato"
+        <aside
+            data-practice-step-progress=""
+            data-creature-progress=""
+            data-progress-creature={creature}
+            data-creature-orientation="horizontal"
+            data-animation-engine="animato"
             class={rail_classes}
-            aria-label={format!("Practice progress: {creature}")}>
-            <div class={frame_classes} style={target_style}>
-                <img class="practice-creature-underlay absolute inset-0 h-full w-full object-contain"
-                    src={image_url.clone()} data-creature-artwork={artwork} alt="" aria-hidden="true" />
-                <div ref={reveal} class="practice-creature-reveal absolute inset-0"
-                    data-creature-reveal="" data-reveal-treatment="feathered" style="--creature-progress: -6%;">
-                    <img class="practice-creature-illuminated h-full w-full object-contain"
-                        src={image_url.clone()} data-creature-artwork={artwork} alt="" aria-hidden="true" />
+            aria-label={format!("Practice progress: {creature}")}
+        >
+            <div
+                class={frame_classes}
+                style={target_style}
+            >
+                <img
+                    class="practice-creature-underlay absolute inset-0 h-full w-full object-contain"
+                    src={image_url.clone()}
+                    data-creature-artwork={artwork}
+                    alt=""
+                    aria-hidden="true"
+                />
+                <div
+                    ref={reveal}
+                    class="practice-creature-reveal absolute inset-0"
+                    data-creature-reveal=""
+                    data-reveal-treatment="feathered"
+                    style="--creature-progress: -6%;"
+                >
+                    <img
+                        class="practice-creature-illuminated h-full w-full object-contain"
+                        src={image_url.clone()}
+                        data-creature-artwork={artwork}
+                        alt=""
+                        aria-hidden="true"
+                    />
                 </div>
                 if props.endless {
-                    <img src={image_url.clone()} alt="" aria-hidden="true"
+                    <img
+                        src={image_url.clone()}
+                        alt=""
+                        aria-hidden="true"
                         class="practice-creature-endless absolute inset-0 h-full w-full object-contain"
-                        data-endless-illumination={intensity.to_string()} style={endless_style} />
+                        data-endless-illumination={intensity.to_string()}
+                        style={endless_style}
+                    />
                     if props.completed > 0 {
-                        <img key={props.completed.to_string()} src={image_url.clone()} alt="" aria-hidden="true"
+                        <img
+                            key={props.completed.to_string()}
+                            src={image_url.clone()}
+                            alt=""
+                            aria-hidden="true"
                             data-endless-milestone={matches!(props.completed, 10 | 25 | 50 | 100).to_string()}
-                            class="practice-creature-endless-pulse pointer-events-none absolute inset-0 h-full w-full object-contain" />
+                            class="practice-creature-endless-pulse pointer-events-none absolute inset-0 h-full w-full object-contain"
+                        />
                     }
                 }
 
             </div>
-            <div class="sr-only" role={if props.endless { "status" } else { "progressbar" }} aria-label="Practice exercises finished"
-                aria-valuemin={(!props.endless).then(|| "0")} aria-valuemax={(!props.endless).then(|| "100")} aria-valuenow={(!props.endless).then(|| target.round().to_string())} aria-valuetext={(!props.endless).then(|| description.clone())}>
+            <div
+                class="sr-only"
+                role={if props.endless { "status" } else { "progressbar" }}
+                aria-label="Practice exercises finished"
+                aria-valuemin={(!props.endless).then(|| "0")}
+                aria-valuemax={(!props.endless).then(|| "100")}
+                aria-valuenow={(!props.endless).then(|| target.round().to_string())}
+                aria-valuetext={(!props.endless).then(|| description.clone())}
+            >
                 {description}
             </div>
         </aside>

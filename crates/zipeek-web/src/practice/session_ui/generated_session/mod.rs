@@ -53,7 +53,10 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
         Err(error) => {
             if props.exercise_id == "image-vocabulary" {
                 html! {
-                    <div role="alert" class="mx-auto max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-5">
+                    <div
+                        role="alert"
+                        class="mx-auto max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-5"
+                    >
                         <p>{format!("The saved picture exercise is invalid: {error}")}</p>
                         <IconButton
                             class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white"
@@ -75,16 +78,36 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
             }
         }
         Ok(GeneratedInstance::StoryBuilder { content }) => html! {
-            <narrative::StoryPractice key={props.raw.clone()} content={content} pinyin={props.narrative_settings.story_pinyin} on_scored={props.on_scored.clone()} />
+            <narrative::StoryPractice
+                key={props.raw.clone()}
+                content={content}
+                pinyin={props.narrative_settings.story_pinyin}
+                on_scored={props.on_scored.clone()}
+            />
         },
         Ok(GeneratedInstance::ReadingComprehension { content }) => html! {
-            <narrative::ReadingPractice key={props.raw.clone()} content={content} show_pinyin={props.narrative_settings.reading_pinyin} on_scored={props.on_scored.clone()} />
+            <narrative::ReadingPractice
+                key={props.raw.clone()}
+                content={content}
+                show_pinyin={props.narrative_settings.reading_pinyin}
+                on_scored={props.on_scored.clone()}
+            />
         },
         Ok(GeneratedInstance::DialogueResponse { content }) => html! {
-            <dialogue_response::DialogueResponseView key={props.raw.clone()} content={content} show_pinyin={props.narrative_settings.conversation_pinyin} on_scored={props.on_scored.clone()} />
+            <dialogue_response::DialogueResponseView
+                key={props.raw.clone()}
+                content={content}
+                show_pinyin={props.narrative_settings.conversation_pinyin}
+                on_scored={props.on_scored.clone()}
+            />
         },
         Ok(GeneratedInstance::ConversationPractice { content }) => html! {
-            <narrative::ConversationPracticeView key={props.raw.clone()} content={content} show_pinyin={props.narrative_settings.conversation_pinyin} on_scored={props.on_scored.clone()} />
+            <narrative::ConversationPracticeView
+                key={props.raw.clone()}
+                content={content}
+                show_pinyin={props.narrative_settings.conversation_pinyin}
+                on_scored={props.on_scored.clone()}
+            />
         },
         Ok(GeneratedInstance::SentenceBuilder { .. }) => html! {
             <p role="alert">{"Builder content requires the Sentence Builder renderer."}</p>
@@ -97,7 +120,12 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
             }
         }
         Ok(GeneratedInstance::PhraseBuilder { content }) => html! {
-            <phrase::PhrasePractice key={format!("{}:{}", props.seed, props.raw)} content={content} seed={props.seed} on_assessed={props.on_assessed.clone()} />
+            <phrase::PhrasePractice
+                key={format!("{}:{}", props.seed, props.raw)}
+                content={content}
+                seed={props.seed}
+                on_assessed={props.on_assessed.clone()}
+            />
         },
         Ok(GeneratedInstance::SentenceTranslation {
             sentence,
@@ -139,7 +167,10 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
     html! { <section class="space-y-4">
         if let Some(report) = report {
             if !report.warnings.is_empty() {
-                <GenerationWarnings key={props.raw.clone()} warnings={report.warnings} />
+                <GenerationWarnings
+                    key={props.raw.clone()}
+                    warnings={report.warnings}
+                />
             }
         }
         {body}
@@ -162,7 +193,11 @@ fn generation_warnings(props: &GenerationWarningsProps) -> Html {
         return Html::default();
     }
     html! {
-        <aside class="flex items-start gap-2 rounded-lg border border-line bg-raised p-3 text-xs text-ink" role="status" data-practice-generation-warning="">
+        <aside
+            class="flex items-start gap-2 rounded-lg border border-line bg-raised p-3 text-xs text-ink"
+            role="status"
+            data-practice-generation-warning=""
+        >
             <Icon
                 data={IconData::LUCIDE_INFO}
                 width="16px"

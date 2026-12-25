@@ -150,7 +150,10 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
         "hidden"
     };
     html! {
-        <section data-debug-sql-editor="" class={editor_class}>
+        <section
+            data-debug-sql-editor=""
+            class={editor_class}
+        >
             <div class="flex min-w-0 shrink-0 items-center gap-2">
                 <div class="min-w-0 flex-1">
                     <QueryTabs
@@ -163,7 +166,17 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
                     <QueryExamples on_example={on_example} />
-                    <IconButton on_click={on_click} disabled={selected.is_none_or(|tab| matches!(&tab.result, Some(QueryResult::Running)) || tab.statement.trim().is_empty())} label="Execute SQL query" title="Execute SQL query (Ctrl+Enter)" class="inline-flex size-9 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-debug-sql-run", "")} icon={IconData::LUCIDE_PLAY} width="17" height="17" />
+                    <IconButton
+                        on_click={on_click}
+                        disabled={selected.is_none_or(|tab| matches!(&tab.result, Some(QueryResult::Running)) || tab.statement.trim().is_empty())}
+                        label="Execute SQL query"
+                        title="Execute SQL query (Ctrl+Enter)"
+                        class="inline-flex size-9 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                        data={DataAttributes::default().with("data-debug-sql-run", "")}
+                        icon={IconData::LUCIDE_PLAY}
+                        width="17"
+                        height="17"
+                    />
                 </div>
             </div>
             {if let Some(tab) = selected {
@@ -177,7 +190,13 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
                     })
                 };
                 html! {
-                    <div key={id} id="sql-query-panel" role="tabpanel" aria-labelledby={format!("sql-query-tab-{id}")} class="flex shrink-0 flex-col">
+                    <div
+                        key={id}
+                        id="sql-query-panel"
+                        role="tabpanel"
+                        aria-labelledby={format!("sql-query-tab-{id}")}
+                        class="flex shrink-0 flex-col"
+                    >
                         <TextArea
                             node_ref={input_ref.clone()}
                             id="debug-sql-input"

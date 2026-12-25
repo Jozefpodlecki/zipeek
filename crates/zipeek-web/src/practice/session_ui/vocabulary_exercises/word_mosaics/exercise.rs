@@ -56,21 +56,46 @@ pub fn word_mosaics(props: &WordMosaicsProps) -> Html {
     };
 
     html! {
-        <div class="w-full" data-exercise="word-mosaics">
-            <ExerciseSurface icon={InstructionIcon::Exercise("word-mosaics")} instruction="Match each Chinese word with its meaning.">
-                <p class="sr-only" role="status" aria-live="polite" data-mosaic-progress="" data-matched-count={game.matched.len().to_string()}>
+        <div
+            class="w-full"
+            data-exercise="word-mosaics"
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("word-mosaics")}
+                instruction="Match each Chinese word with its meaning."
+            >
+                <p
+                    class="sr-only"
+                    role="status"
+                    aria-live="polite"
+                    data-mosaic-progress=""
+                    data-matched-count={game.matched.len().to_string()}
+                >
                     {format!("{} of {} pairs matched", game.matched.len(), tiles.len() / 2)}
                 </p>
                 <div class="grid min-w-0 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                    <MosaicBoard tiles={tiles.clone()} words={props.words.clone()} selected={game.selected}
-                        matched={game.matched.clone()} incorrect={game.incorrect.clone()}
-                        show_pinyin={props.show_pinyin} hanzi_class={typography.tile()}
-                        on_select={on_select} />
-                    <MosaicInspector entry={inspected.cloned()}
+                    <MosaicBoard
+                        tiles={tiles.clone()}
+                        words={props.words.clone()}
+                        selected={game.selected}
+                        matched={game.matched.clone()}
+                        incorrect={game.incorrect.clone()}
+                        show_pinyin={props.show_pinyin}
+                        hanzi_class={typography.tile()}
+                        on_select={on_select}
+                    />
+                    <MosaicInspector
+                        entry={inspected.cloned()}
                         word={inspected.filter(|entry| game.matched.contains(&entry.pair))
-                            .and_then(|entry| props.words.get(entry.pair)).cloned()} />
+                            .and_then(|entry| props.words.get(entry.pair)).cloned()}
+                    />
                 </div>
-                <div class="sr-only" data-mosaic-feedback="" role="status" aria-live="polite">
+                <div
+                    class="sr-only"
+                    data-mosaic-feedback=""
+                    role="status"
+                    aria-live="polite"
+                >
                     if !game.incorrect.is_empty() {
                         <span class="sr-only">{"Not a match. Try again."}</span>
                     } else if complete {
@@ -78,7 +103,10 @@ pub fn word_mosaics(props: &WordMosaicsProps) -> Html {
                     }
                 </div>
                 if complete {
-                    <ContinueExercise on_continue={on_continue} kind={ContinueExerciseKind::WordMosaics} />
+                    <ContinueExercise
+                        on_continue={on_continue}
+                        kind={ContinueExerciseKind::WordMosaics}
+                    />
                 }
             </ExerciseSurface>
         </div>

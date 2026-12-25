@@ -49,10 +49,16 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
     };
 
     html! {
-        <div class="border-t border-line pt-3" data-practice-save-profile="">
+        <div
+            class="border-t border-line pt-3"
+            data-practice-save-profile=""
+        >
             {if let Some(profile) = loaded {
                 html! {
-                    <div class="flex items-center gap-2 text-sm text-muted" data-practice-profile-active="">
+                    <div
+                        class="flex items-center gap-2 text-sm text-muted"
+                        data-practice-profile-active=""
+                    >
                         <Icon
                             data={IconData::LUCIDE_BOOKMARK}
                             width="18px"
@@ -64,7 +70,10 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
             } else { Html::default() }}
             {if show_form {
                 html! {
-                    <details class="group" open={props.profile_error.is_some()}>
+                    <details
+                        class="group"
+                        open={props.profile_error.is_some()}
+                    >
                         <summary class="flex min-h-10 cursor-theme-pointer list-none items-center gap-2 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-accent">
                             <Icon
                                 data={IconData::LUCIDE_BOOKMARK}
@@ -72,7 +81,10 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
                                 height="17px"
                             />
                             {heading}
-                            <span class="ml-auto text-muted transition-transform group-open:rotate-180" aria-hidden="true">
+                            <span
+                                class="ml-auto text-muted transition-transform group-open:rotate-180"
+                                aria-hidden="true"
+                            >
                                 <Icon
                                     data={IconData::LUCIDE_CHEVRON_DOWN}
                                     width="19px"
@@ -81,7 +93,10 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
                             </span>
                         </summary>
                         <div class="mt-2 flex flex-wrap items-center gap-2">
-                            <label class="sr-only" for="practice-profile-name">{"Profile name"}</label>
+                            <label
+                                class="sr-only"
+                                for="practice-profile-name"
+                            >{"Profile name"}</label>
                             <TextField
                                 id="practice-profile-name"
                                 maxlength="64"
@@ -90,7 +105,11 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
                                 placeholder="Profile name"
                                 class="min-h-10 w-full max-w-sm rounded-lg border border-line bg-raised px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             />
-                            <Button on_click={props.on_save_profile.clone()} class="min-h-10 rounded-lg border border-line px-4 font-semibold" data={DataAttributes::default().with("data-practice-profile-save", "")}>
+                            <Button
+                                on_click={props.on_save_profile.clone()}
+                                class="min-h-10 rounded-lg border border-line px-4 font-semibold"
+                                data={DataAttributes::default().with("data-practice-profile-save", "")}
+                            >
                                 <span class="inline-flex items-center gap-2">
                                     <Icon
                                         data={IconData::LUCIDE_SAVE}
@@ -117,7 +136,11 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
             } else { Html::default() }}
             {if let Some(notice) = props.profile_saved_notice.as_ref().filter(|_| unchanged) {
                 html! {
-                    <p role="status" data-practice-profile-saved="" class="flex items-center gap-2 text-sm text-green-400">
+                    <p
+                        role="status"
+                        data-practice-profile-saved=""
+                        class="flex items-center gap-2 text-sm text-green-400"
+                    >
                         <Icon
                             data={IconData::LUCIDE_CHECK}
                             width="18px"

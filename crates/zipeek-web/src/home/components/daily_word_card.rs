@@ -20,7 +20,10 @@ pub fn daily_word_card() -> Html {
                     {"Word of the Day"}
                 </h2>
             </div>
-            <WordSpotlight daily={true} compact={true} />
+            <WordSpotlight
+                daily={true}
+                compact={true}
+            />
         </section>
     }
 }

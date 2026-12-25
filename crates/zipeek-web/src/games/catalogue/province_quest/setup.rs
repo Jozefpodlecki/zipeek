@@ -60,7 +60,12 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
         let selected = props.config.difficulty == difficulty;
         let onclick = props.on_difficulty.reform(move |_: MouseEvent| difficulty);
         html! {<Segment key={title} class={classes!(choice_classes(selected))} selected={selected} disabled={props.loading} on_select={onclick}>
-            <Icon data={icon} width="24px" height="24px" class="text-accent" />
+            <Icon
+                data={icon}
+                width="24px"
+                height="24px"
+                class="text-accent"
+            />
             <strong class="text-sm">{title}</strong><span class={Typography::Caption.class()}>{description}</span>
         </Segment>}
     }).collect::<Html>();
@@ -72,12 +77,20 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
         let selected = props.config.support == support;
         let onclick = props.on_support.reform(move |_: MouseEvent| support);
         html! {<Segment key={title} class={classes!(choice_classes(selected))} selected={selected} disabled={props.loading} on_select={onclick}>
-            <Icon data={icon} width="24px" height="24px" class="text-accent" />
+            <Icon
+                data={icon}
+                width="24px"
+                height="24px"
+                class="text-accent"
+            />
             <strong class="text-sm">{title}</strong><span class={Typography::Caption.class()}>{description}</span>
         </Segment>}
     }).collect::<Html>();
     html! {
-        <section class="m-auto w-full max-w-3xl space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-6" data-game-setup="China Map Challenge">
+        <section
+            class="m-auto w-full max-w-3xl space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-6"
+            data-game-setup="China Map Challenge"
+        >
             <header class="flex items-center gap-3">
                 <Icon
                     data={IconData::LUCIDE_MAP}
@@ -95,20 +108,37 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
                     <span class="sr-only">{"Exit"}</span>
                 </Link<Route>>
             </header>
-            <fieldset class="space-y-2 border-t border-line pt-2" data-province-difficulty="">
+            <fieldset
+                class="space-y-2 border-t border-line pt-2"
+                data-province-difficulty=""
+            >
                 <legend class="text-sm text-muted">{"Difficulty"}</legend>
                 <div class="grid grid-cols-3 gap-2">{difficulty_buttons}</div>
             </fieldset>
-            <fieldset class="space-y-2" data-province-support="">
+            <fieldset
+                class="space-y-2"
+                data-province-support=""
+            >
                 <legend class="text-sm text-muted">{"Learning support"}</legend>
                 <div class="grid grid-cols-3 gap-2">{support_buttons}</div>
             </fieldset>
             if let Some(error) = &props.error {
-                <p role="alert" class="rounded-lg border border-line p-3 text-sm text-danger">{error}</p>
+                <p
+                    role="alert"
+                    class="rounded-lg border border-line p-3 text-sm text-danger"
+                >{error}</p>
             }
             <div class="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-                <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Number of locations" data-province-rounds="">
-                    <span title="Number of locations" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_TARGET} width="22px" height="22px" /></span>
+                <div
+                    class="flex flex-wrap items-center gap-1"
+                    role="group"
+                    aria-label="Number of locations"
+                    data-province-rounds=""
+                >
+                    <span
+                        title="Number of locations"
+                        class="mr-1 text-muted"
+                    ><Icon data={IconData::LUCIDE_TARGET} width="22px" height="22px" /></span>
                     {for [RoundLimit::Five, RoundLimit::Ten, RoundLimit::Twenty, RoundLimit::Endless].into_iter().map(|limit| {
                         let label = limit.count().map_or_else(|| "Endless locations".into(), |count| format!("{count} locations"));
                         html! {
@@ -125,8 +155,16 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
                         }
                     })}
                 </div>
-                <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Allowed mistakes" data-province-mistakes="">
-                    <span title="Allowed mistakes" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_X} width="22px" height="22px" /></span>
+                <div
+                    class="flex flex-wrap items-center gap-1"
+                    role="group"
+                    aria-label="Allowed mistakes"
+                    data-province-mistakes=""
+                >
+                    <span
+                        title="Allowed mistakes"
+                        class="mr-1 text-muted"
+                    ><Icon data={IconData::LUCIDE_X} width="22px" height="22px" /></span>
                     {for [MistakeAllowance::Zero, MistakeAllowance::One, MistakeAllowance::Two, MistakeAllowance::Unlimited].into_iter().map(|limit| {
                         let label = limit.count().map_or_else(|| "Unlimited mistakes".into(), |count| format!("{count} allowed mistakes"));
                         html! {

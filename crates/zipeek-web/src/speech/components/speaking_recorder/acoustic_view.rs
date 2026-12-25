@@ -51,7 +51,11 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
         Callback::from(move |checked: bool| prefer_relative.set(checked))
     };
     html! {
-        <section data-component="recording-acoustic-measurements" class="space-y-3 rounded-xl border border-line p-3 text-left" aria-label="Pitch measurements">
+        <section
+            data-component="recording-acoustic-measurements"
+            class="space-y-3 rounded-xl border border-line p-3 text-left"
+            aria-label="Pitch measurements"
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class={Typography::SmallHeading.class()}>{if relative { "Relative pitch (semitones)" } else { "Estimated pitch (Hz)" }}</h3>
                 <label class="flex items-center gap-2 text-sm">
@@ -64,8 +68,12 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
                 </label>
             </div>
             if let (Some(ReferenceMeasurement::Ready { pronunciation, measurement }), Some(plot)) = (reference, reference_plot.as_ref()) {
-                <PitchContour label={format!("Reference ({})", pronunciation.source().map(|source| source.as_str()).unwrap_or("unknown"))}
-                    points={plot.points(relative)} {scale} duration_ms={measurement.duration_ms} time_extent_ms={extent}
+                <PitchContour
+                    label={format!("Reference ({})", pronunciation.source().map(|source| source.as_str()).unwrap_or("unknown"))}
+                    points={plot.points(relative)}
+                    {scale}
+                    duration_ms={measurement.duration_ms}
+                    time_extent_ms={extent}
                     actions={html! {
                         <PreparedAudioPlayer
                             pronunciation={pronunciation.clone()}
@@ -73,7 +81,8 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
                             suspended={props.suspended}
                             layout={PreparedAudioLayout::Compact}
                         />
-                    }} />
+                    }}
+                />
                 {recording_notices(&plot.description)}
             }
             <PitchContour
@@ -130,7 +139,10 @@ impl RecordingPlot {
 
 fn recording_notices(description: &AcousticDescription) -> Html {
     html! {
-        <div class="space-y-1" data-component="recording-quality-notices">
+        <div
+            class="space-y-1"
+            data-component="recording-quality-notices"
+        >
             <p class={Typography::Caption.class()}>{format!("Pitch estimates: {} of {} frames", description.pitch_estimates, description.frame_count)}</p>
             {for description.notices.iter().map(|notice| {
                 let message = match notice {

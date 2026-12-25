@@ -60,10 +60,23 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
         })
     };
     html! {
-        <div data-listening-session="" class="w-full">
-            <ExerciseSurface icon={InstructionIcon::Exercise("listening-choice")} instruction="Listen and choose the correct answer">
-                <PreparedAudioPlayer pronunciation={prompt.pronunciation.clone()} autoplay={prompt.options.autoplay} />
-                <div role="group" aria-label="Choose the correct answer" class={GridStyle::ThreeColumns.class()}>
+        <div
+            data-listening-session=""
+            class="w-full"
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("listening-choice")}
+                instruction="Listen and choose the correct answer"
+            >
+                <PreparedAudioPlayer
+                    pronunciation={prompt.pronunciation.clone()}
+                    autoplay={prompt.options.autoplay}
+                />
+                <div
+                    role="group"
+                    aria-label="Choose the correct answer"
+                    class={GridStyle::ThreeColumns.class()}
+                >
                     {for question.choices.iter().map(|choice| {
                         let id = choice.id;
                         let is_selected = *selected == Some(id);
@@ -74,8 +87,18 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
                             if (*selected).is_none() { selected.set(Some(id)); }
                         });
                         html! {
-                            <Button key={id} class={classes!("flex", "min-h-24", "flex-col", "items-center", "justify-center", "gap-1", "rounded-xl", "border-2", "p-3", "text-center", "transition-colors", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent", appearance.class())} pressed={is_selected.to_string()} disabled={answered} on_click={on_choose} data={DataAttributes::default().with("data-listening-choice-id", id.to_string())}>
-                                <span lang="zh-Hans" class={classes!("font-semibold", typography.tile())}>{&choice.hanzi}</span>
+                            <Button
+                                key={id}
+                                class={classes!("flex", "min-h-24", "flex-col", "items-center", "justify-center", "gap-1", "rounded-xl", "border-2", "p-3", "text-center", "transition-colors", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent", appearance.class())}
+                                pressed={is_selected.to_string()}
+                                disabled={answered}
+                                on_click={on_choose}
+                                data={DataAttributes::default().with("data-listening-choice-id", id.to_string())}
+                            >
+                                <span
+                                    lang="zh-Hans"
+                                    class={classes!("font-semibold", typography.tile())}
+                                >{&choice.hanzi}</span>
                                 if prompt.options.pinyin.visible(answered) {
                                     <span class="text-sm text-accent">{word.map(|word| word.pinyin.as_str()).unwrap_or("")}</span>
                                 }

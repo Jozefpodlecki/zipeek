@@ -13,9 +13,13 @@ pub struct SuggestionListProps {
 #[function_component(SuggestionList)]
 pub fn suggestion_list(props: &SuggestionListProps) -> Html {
     html! {
-        <OptionList id={props.id.clone()} kind={OptionListKind::Block} label="Pinyin suggestions"
+        <OptionList
+            id={props.id.clone()}
+            kind={OptionListKind::Block}
+            label="Pinyin suggestions"
             data={DataAttributes::default().with("data-pinyin-suggestions", "")}
-            class="mt-1 grid max-h-32 grid-cols-5 gap-1 overflow-y-auto rounded-lg border border-line bg-surface p-1">
+            class="mt-1 grid max-h-32 grid-cols-5 gap-1 overflow-y-auto rounded-lg border border-line bg-surface p-1"
+        >
             {for props.candidates.iter().enumerate().map(|(index, candidate)| {
                 let on_choose = props.on_choose.clone();
                 let onclick = Callback::from(move |_: MouseEvent| on_choose.emit(index));

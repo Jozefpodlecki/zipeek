@@ -33,7 +33,10 @@ pub fn continue_learning() -> Html {
         ),
     };
     html! {
-        <section class="flex min-w-0 flex-col gap-3" data-home-continue="">
+        <section
+            class="flex min-w-0 flex-col gap-3"
+            data-home-continue=""
+        >
             <Link<Route> to={route} classes="group flex min-w-0 flex-1 flex-col justify-between gap-3 rounded-xl border border-line bg-surface p-4 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent sm:p-5">
                 <div class="flex items-center justify-between"><Icon data={IconData::LUCIDE_REFRESH_CW} width="24px" height="24px" class="text-accent"/><span title={label} class="grid size-10 place-items-center rounded-lg bg-brand-action text-white"><Icon data={IconData::LUCIDE_PLAY} width="20px" height="20px"/><span class="sr-only">{label}</span></span></div>
                 <div><h2 class={Typography::SectionTitle.class()}>{"Practice"}</h2><p class="mt-1 text-sm text-muted">{detail}</p></div>

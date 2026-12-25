@@ -96,7 +96,10 @@ pub fn catalogue_controls(props: &CatalogueControlsProps) -> Html {
                     }
                 };
                 html! {
-                    <div key={binding.code.clone()} class="space-y-2">
+                    <div
+                        key={binding.code.clone()}
+                        class="space-y-2"
+                    >
                         if starts_group {
                             <h3 class="font-semibold">{control.group_title.clone()}</h3>
                         }

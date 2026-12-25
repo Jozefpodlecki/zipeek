@@ -44,7 +44,10 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
     }
 
     html! {
-        <div data-debug-table-preview="" class="flex min-h-0 flex-1 flex-col gap-2">
+        <div
+            data-debug-table-preview=""
+            class="flex min-h-0 flex-1 flex-col gap-2"
+        >
             <div class="min-h-0 flex-1 overflow-auto border border-line">
                 <DataTable class="min-w-full border-collapse text-left text-xs">
                     <thead class="sticky top-0 z-[1] bg-raised">
@@ -65,9 +68,19 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
                                 let name = column.clone();
                                 let onclick = Callback::from(move |_: MouseEvent| on_sort.emit(name.clone()));
                                 html! {
-                                    <th key={column.clone()} scope="col" aria-sort={aria_sort}
-                                        class="whitespace-nowrap border-b border-line p-0">
-                                        <Button on_click={onclick} disabled={props.busy} label={format!("Sort by {column}")} title={format!("Sort by {column}")} class="flex min-h-8 w-full items-center justify-between gap-3 px-3 text-left font-semibold hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                                    <th
+                                        key={column.clone()}
+                                        scope="col"
+                                        aria-sort={aria_sort}
+                                        class="whitespace-nowrap border-b border-line p-0"
+                                    >
+                                        <Button
+                                            on_click={onclick}
+                                            disabled={props.busy}
+                                            label={format!("Sort by {column}")}
+                                            title={format!("Sort by {column}")}
+                                            class="flex min-h-8 w-full items-center justify-between gap-3 px-3 text-left font-semibold hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+                                        >
                                             <span>{column}</span>
                                             <Icon
                                                 data={sort_icon}
@@ -85,7 +98,10 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
                         {for props.preview.rows.iter().enumerate().map(|(index, row)| {
                             let row = Rc::new(row.clone());
                             html! {
-                                <tr key={index} class="border-b border-line/60 even:bg-surface/40 hover:bg-accent-soft/40">
+                                <tr
+                                    key={index}
+                                    class="border-b border-line/60 even:bg-surface/40 hover:bg-accent-soft/40"
+                                >
                                     {for props.preview.columns.iter().map(|column| html! {
                                         <GridCell
                                             key={column.clone()}
@@ -114,8 +130,14 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
                     Html::default()
                 }}
             </div>
-            <Pagination page={props.page} size={props.page_size} total={props.preview.total_rows}
-                busy={props.busy} on_page={props.on_page.clone()} on_size={props.on_page_size.clone()}>
+            <Pagination
+                page={props.page}
+                size={props.page_size}
+                total={props.preview.total_rows}
+                busy={props.busy}
+                on_page={props.on_page.clone()}
+                on_size={props.on_page_size.clone()}
+            >
                 <ExportButtons
                     statement={format!("SELECT * FROM \"{}\"", props.table)}
                     name={props.table.clone()}
@@ -123,7 +145,10 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
                     source={ExportSource::TablePreview}
                 />
             </Pagination>
-            <CellOverlay state={cell_state} {copy} />
+            <CellOverlay
+                state={cell_state}
+                {copy}
+            />
         </div>
     }
 }

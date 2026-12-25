@@ -39,7 +39,10 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
     let page = use_state_eq(|| 0usize);
     let Some(value) = props.scenario.as_ref() else {
         return html! {
-            <p data-simulator-history-preview="" class={Typography::BodyMuted.class()}>
+            <p
+                data-simulator-history-preview=""
+                class={Typography::BodyMuted.class()}
+            >
                 {"No scenario has been generated for this run."}
             </p>
         };
@@ -57,7 +60,10 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
         Callback::from(move |_: MouseEvent| page.set((current + 1).min(page_count - 1)))
     };
     html! {
-        <div class="space-y-4" data-simulator-history="">
+        <div
+            class="space-y-4"
+            data-simulator-history=""
+        >
             <section class="border-t border-line pt-3">
                 <h4 class="text-sm font-semibold text-ink">{"Generated history"}</h4>
                 <dl class="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -67,7 +73,10 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                         ("Recognition credits", value.correct_recognitions),
                         ("Incorrect attempts", value.failed_attempts),
                     ].into_iter().map(|(name, count)| html! {
-                        <div key={name} class="py-1">
+                        <div
+                            key={name}
+                            class="py-1"
+                        >
                             <dt class="text-xs text-muted">{name}</dt>
                             <dd class="mt-1 text-lg font-semibold tabular-nums text-ink">
                                 {count}
@@ -75,7 +84,10 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                         </div>
                     })}
                 </dl>
-                <div class="mt-3 flex items-center gap-2 text-xs text-muted" data-simulator-history-period="">
+                <div
+                    class="mt-3 flex items-center gap-2 text-xs text-muted"
+                    data-simulator-history-period=""
+                >
                     <Icon
                         data={IconData::LUCIDE_CLOCK}
                         width="16px"
@@ -88,7 +100,10 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                 </div>
             </section>
             if let Some(preview) = &value.knowledge_preview {
-                <section class="space-y-2 border-t border-line pt-3" data-simulator-knowledge-preview="">
+                <section
+                    class="space-y-2 border-t border-line pt-3"
+                    data-simulator-knowledge-preview=""
+                >
                     <h4 class="text-sm font-semibold text-ink">
                         {"Synthetic Knowledge Points preview"}
                     </h4>
@@ -108,7 +123,10 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                                     <th scope="col">
                                         {"Points"}
                                     </th>
-                                    <th scope="col" title="Items with all required chunks in the simulated competency">
+                                    <th
+                                        scope="col"
+                                        title="Items with all required chunks in the simulated competency"
+                                    >
                                         {"Full chunks"}
                                     </th>
                                     <th scope="col">
@@ -135,9 +153,15 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                                 <p class="font-medium text-ink">
                                     {format!("{} · earned chunks", row.subject.label())}
                                 </p>
-                                <div class="grid gap-1" style={format!("grid-template-columns: repeat({}, minmax(0, 1fr))", row.items_by_chunks.len())}>
+                                <div
+                                    class="grid gap-1"
+                                    style={format!("grid-template-columns: repeat({}, minmax(0, 1fr))", row.items_by_chunks.len())}
+                                >
                                     {for row.items_by_chunks.iter().enumerate().map(|(chunks, count)| html! {
-                                        <div class="min-w-0 text-center" title={format!("{chunks} chunks: {count} items")}>
+                                        <div
+                                            class="min-w-0 text-center"
+                                            title={format!("{chunks} chunks: {count} items")}
+                                        >
                                             <span class="block tabular-nums text-ink">
                                                 {count}
                                             </span>
@@ -160,9 +184,18 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
             }
             <DailyActivityChart scenario={value.clone()} />
             <ActivityTimeline scenario={value.clone()} />
-            <div class="grid gap-3 lg:grid-cols-2" data-simulator-recognition-stages="">
-                <StageChart label="Hanzi recognition" counts={value.stage_counts} />
-                <StageChart label="Vocabulary recognition" counts={value.word_stage_counts} />
+            <div
+                class="grid gap-3 lg:grid-cols-2"
+                data-simulator-recognition-stages=""
+            >
+                <StageChart
+                    label="Hanzi recognition"
+                    counts={value.stage_counts}
+                />
+                <StageChart
+                    label="Vocabulary recognition"
+                    counts={value.word_stage_counts}
+                />
             </div>
             <section class="border-t border-line pt-3">
                 <h4 class="inline-flex items-center gap-2 text-sm font-semibold text-ink">
@@ -188,14 +221,24 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                         let timestamp = session.completed_at.format("%Y-%m-%d %H:%M UTC").to_string();
                         let relative = relative_time(session.completed_at, now);
                         html! {
-                            <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-simulator-session="">
+                            <li
+                                class="flex flex-wrap items-center justify-between gap-2 py-2"
+                                data-simulator-session=""
+                            >
                                 <span class="inline-flex items-center gap-2 text-ink">
-                                    <Icon data={icon} width="16px" height="16px" />
+                                    <Icon
+                                        data={icon}
+                                        width="16px"
+                                        height="16px"
+                                    />
                                     {label}
                                 </span>
-                                <time datetime={session.completed_at.to_rfc3339()} title={timestamp}
+                                <time
+                                    datetime={session.completed_at.to_rfc3339()}
+                                    title={timestamp}
                                     data-simulator-session-timestamp={session.completed_at.to_rfc3339()}
-                                    class="text-xs tabular-nums text-muted">{relative}</time>
+                                    class="text-xs tabular-nums text-muted"
+                                >{relative}</time>
                             </li>
                         }
                     })}

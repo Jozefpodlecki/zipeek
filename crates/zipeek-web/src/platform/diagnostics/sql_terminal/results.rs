@@ -62,9 +62,15 @@ pub fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Ht
         QueryResult::Ready(rows) => {
             let columns: Vec<String> = rows[0].keys().cloned().collect();
             html! {
-                <div data-debug-sql-results="" class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+                <div
+                    data-debug-sql-results=""
+                    class="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+                >
                     <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
-                        <span role="status" class={Typography::Caption.class()}>{format!("{} rows (limit {MAX_ROWS})", rows.len())}</span>
+                        <span
+                            role="status"
+                            class={Typography::Caption.class()}
+                        >{format!("{} rows (limit {MAX_ROWS})", rows.len())}</span>
                         <ExportButtons
                             statement={statement.to_owned()}
                             name={format!("query-{query_id}")}
@@ -127,7 +133,10 @@ fn query_result_grid(props: &QueryResultGridProps) -> Html {
                     <tbody>{for props.rows.iter().skip(start).take(size.rows()).enumerate().map(|(index, row)| {
                         let row = Rc::new(row.clone());
                         html! {
-                            <tr key={index} class="hover:bg-raised">{for props.columns.iter().map(|column| html! {
+                            <tr
+                                key={index}
+                                class="hover:bg-raised"
+                            >{for props.columns.iter().map(|column| html! {
                                 <GridCell
                                     key={column.clone()}
                                     row_index={index}
@@ -141,8 +150,17 @@ fn query_result_grid(props: &QueryResultGridProps) -> Html {
                     })}</tbody>
                 </DataTable>
             </div>
-            <Pagination {page} {size} total={props.rows.len() as u64} {on_page} {on_size} />
-            <CellOverlay {state} {copy} />
+            <Pagination
+                {page}
+                {size}
+                total={props.rows.len() as u64}
+                {on_page}
+                {on_size}
+            />
+            <CellOverlay
+                {state}
+                {copy}
+            />
         </>
     }
 }

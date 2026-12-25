@@ -16,23 +16,42 @@ pub struct StructureProps {
 pub fn table_structure(props: &StructureProps) -> Html {
     let copy = use_cell_copy();
     html! {
-        <div data-debug-table-structure="" class="flex min-h-0 flex-1 flex-col gap-2">
+        <div
+            data-debug-table-structure=""
+            class="flex min-h-0 flex-1 flex-col gap-2"
+        >
             <div class="flex shrink-0 items-center gap-2 text-xs text-muted">
-                <Icon data={IconData::LUCIDE_TABLE} width="15" height="15" />
+                <Icon
+                    data={IconData::LUCIDE_TABLE}
+                    width="15"
+                    height="15"
+                />
                 {format!("{} columns · {} rows", props.details.columns.len(), props.details.total_rows)}
             </div>
             <div class="min-h-0 flex-1 overflow-auto">
             <DataTable class="w-full border-collapse border border-line text-left text-sm">
                 <thead class="sticky top-0 bg-raised">
                     <tr>
-                        <th scope="col" class="p-2">{"Column"}</th>
-                        <th scope="col" class="p-2">{"Type"}</th>
-                        <th scope="col" class="p-2">{"Nullable"}</th>
+                        <th
+                            scope="col"
+                            class="p-2"
+                        >{"Column"}</th>
+                        <th
+                            scope="col"
+                            class="p-2"
+                        >{"Type"}</th>
+                        <th
+                            scope="col"
+                            class="p-2"
+                        >{"Nullable"}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {for props.details.columns.iter().map(|column| html! {
-                        <tr key={column.ordinal} class="border-t border-line hover:bg-accent-soft/40">
+                        <tr
+                            key={column.ordinal}
+                            class="border-t border-line hover:bg-accent-soft/40"
+                        >
                             <td class="p-2 font-mono">
                                 <span class="inline-flex items-center gap-2">
                                     <Icon
@@ -46,7 +65,10 @@ pub fn table_structure(props: &StructureProps) -> Html {
                             </td>
                             <td class="p-2 font-mono">{&column.data_type}</td>
                             <td class="p-2">
-                                <span title={if column.nullable { "Nullable" } else { "Not nullable" }} aria-label={if column.nullable { "Nullable" } else { "Not nullable" }}>
+                                <span
+                                    title={if column.nullable { "Nullable" } else { "Not nullable" }}
+                                    aria-label={if column.nullable { "Nullable" } else { "Not nullable" }}
+                                >
                                     <Icon
                                         data={if column.nullable { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_X }}
                                         width="15"
@@ -87,7 +109,10 @@ pub fn table_structure(props: &StructureProps) -> Html {
                     let copy = copy.clone();
                     let onclick = Callback::from(move |_: MouseEvent| copy.emit(sql.clone()));
                     html! {
-                        <section class="mt-3 space-y-1" data-debug-table-ddl="">
+                        <section
+                            class="mt-3 space-y-1"
+                            data-debug-table-ddl=""
+                        >
                             <div class="flex items-center justify-between">
                                 <h4 class="flex items-center gap-2 text-sm font-medium"><Icon data={IconData::LUCIDE_FILE_CODE} width="15" height="15" />{"DDL"}</h4>
                                 <IconButton

@@ -118,7 +118,10 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
         })
     };
     html! {
-        <div class="w-full" data-practice-authored-exercise="">
+        <div
+            class="w-full"
+            data-practice-authored-exercise=""
+        >
             <ExerciseSurface
                 icon={InstructionIcon::Exercise(if is_dictation { "audio-dictation" } else { "fill-blank" })}
                 instruction={if is_dictation { "Listen and type the Chinese sentence" } else { "Complete the missing Chinese word" }}
@@ -131,7 +134,16 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                     html! {
                         <div class="space-y-3">
                             <p>{"Listen and type the Mandarin sentence in Chinese characters. No transcript is shown until you check."}</p>
-                            <IconButton class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" title="Play Mandarin audio" label="Play Mandarin audio" on_click={on_play} disabled={!playback_allowed || answer.checked} icon={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
+                            <IconButton
+                                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                                title="Play Mandarin audio"
+                                label="Play Mandarin audio"
+                                on_click={on_play}
+                                disabled={!playback_allowed || answer.checked}
+                                icon={IconData::LUCIDE_VOLUME_2}
+                                width="20"
+                                height="20"
+                            />
                             {if !answer.audio_error.is_empty() {
                                 html! {
                                     <p
@@ -148,16 +160,26 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                     html! {
                         <div class="space-y-3">
                             if props.options.cloze_meaning { <p class="text-muted">{cloze.meaning_cue}</p> }
-                            <p lang="zh-CN" class={classes!("font-semibold", typography.prompt())}>
+                            <p
+                                lang="zh-CN"
+                                class={classes!("font-semibold", typography.prompt())}
+                            >
                                 {cloze.sentence_before}{" ____ "}{cloze.sentence_after}
                             </p>
                         </div>
                     }
                 }
             }
-            <form onsubmit={on_check} class="space-y-3">
+            <form
+                onsubmit={on_check}
+                class="space-y-3"
+            >
                 if use_tiles {
-                    <div class={FlowStyle::WrappingRow.class()} role="group" aria-label="Missing word choices">
+                    <div
+                        class={FlowStyle::WrappingRow.class()}
+                        role="group"
+                        aria-label="Missing word choices"
+                    >
                     {for fill_blank::choices(cloze, props.seed).into_iter().map(|word| {
                         let choose = on_input.reform(move |_: MouseEvent| word.to_owned());
                         html! {
@@ -176,7 +198,10 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                     })}
                     </div>
                 } else {
-                <label class="block font-medium" for="authored-hanzi-response">
+                <label
+                    class="block font-medium"
+                    for="authored-hanzi-response"
+                >
                     {if is_dictation { "Your Hanzi transcription" } else { "Missing Chinese word" }}
                 </label>
                 <ChineseTextInput
@@ -189,12 +214,17 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                     on_composition={Some(on_composition)}
                     disabled={answer.checked}
                 /> }
-                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(answer.checked)}
+                <ExerciseReviewSlot
+                    phase={ReviewPhase::from_reviewed(answer.checked)}
                     actions={if answer.checked { Html::default() } else { html! { <ExerciseSubmitAction label="Check answer"
-                            disabled={!answer.can_check(is_dictation)} /> } } }>
+                            disabled={!answer.can_check(is_dictation)} /> } } }
+                >
                     if answer.checked {
                         <ExerciseReview reserved=true verdict={if is_correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
-                        <p lang="zh-CN" class={typography.tile()}>
+                        <p
+                            lang="zh-CN"
+                            class={typography.tile()}
+                        >
                             {if is_dictation { dictation.transcript.to_owned() } else {
                                 format!("{}{}{}", cloze.sentence_before, cloze.accepted_hanzi[0], cloze.sentence_after)
                             }}

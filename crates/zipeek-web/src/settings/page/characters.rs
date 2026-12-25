@@ -111,7 +111,13 @@ pub fn character_settings() -> Html {
                                                        if selected {"border-accent bg-accent-soft text-ink ring-1 ring-accent/40"} else {"border-line bg-raised hover:border-accent"},
                                                    );
                                        html! {
-                                           <Segment key={value} selected={selected} on_select={on_choose_font} class={element_classes_2} data={DataAttributes::default().with("data-hanzi-font-option", value)}>
+                                           <Segment
+                                               key={value}
+                                               selected={selected}
+                                               on_select={on_choose_font}
+                                               class={element_classes_2}
+                                               data={DataAttributes::default().with("data-hanzi-font-option", value)}
+                                           >
                                            <span
                                                lang="zh-Hans"
                                                data-font-preview={value}
@@ -160,7 +166,13 @@ pub fn character_settings() -> Html {
                                                        }
                                                    );
                                            html! {
-                                               <Segment key={*key} selected={selected} class={element_classes_3} on_select={on_choose_size} data={DataAttributes::default().with("data-character-size-option", *key)}>
+                                               <Segment
+                                                   key={*key}
+                                                   selected={selected}
+                                                   class={element_classes_3}
+                                                   on_select={on_choose_size}
+                                                   data={DataAttributes::default().with("data-character-size-option", *key)}
+                                               >
                                                    <>{*label}</>
                                                </Segment>
                                            }

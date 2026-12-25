@@ -67,8 +67,16 @@ pub fn config_option_cards(props: &ConfigOptionCardsProps) -> Html {
     html! { <ConfigSection label={props.label.clone()}>
         <ConfigOptionGroup layout={ConfigLayout::Cards}>
             {for props.choices.iter().map(|choice| html! {
-                <ConfigButton key={choice.id} id={choice.id} label={choice.label} description={choice.description}
-                    icon={choice.icon} selected={choice.selected} show_check={false} on_select={choice.on_select.clone()} />
+                <ConfigButton
+                    key={choice.id}
+                    id={choice.id}
+                    label={choice.label}
+                    description={choice.description}
+                    icon={choice.icon}
+                    selected={choice.selected}
+                    show_check={false}
+                    on_select={choice.on_select.clone()}
+                />
             })}
         </ConfigOptionGroup>
     </ConfigSection> }
@@ -168,9 +176,17 @@ pub fn config_button(props: &ConfigButtonProps) -> Html {
         data = data.with(marker, props.id.clone());
     }
     html! {
-        <ChoiceCard label={props.label.clone()} description={props.description.clone()}
-            icon={props.icon} disabled={props.disabled} selected={props.selected} show_check={props.show_check}
-            compact={props.compact} on_select={props.on_select.clone()} {data} />
+        <ChoiceCard
+            label={props.label.clone()}
+            description={props.description.clone()}
+            icon={props.icon}
+            disabled={props.disabled}
+            selected={props.selected}
+            show_check={props.show_check}
+            compact={props.compact}
+            on_select={props.on_select.clone()}
+            {data}
+        />
     }
 }
 
@@ -272,7 +288,9 @@ pub struct ConfigPanelProps {
 pub fn config_panel(props: &ConfigPanelProps) -> Html {
     let marker = |kind| (props.marker == kind).then_some("");
     html! {
-        <section role="tabpanel" class="flex w-full min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-4 text-sm"
+        <section
+            role="tabpanel"
+            class="flex w-full min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-4 text-sm"
             data-character-hunt-settings={marker(PanelMarker::Hunt)}
             data-image-vocabulary-settings={marker(PanelMarker::Image)}
             data-listening-settings={marker(PanelMarker::Listening)}
@@ -285,7 +303,8 @@ pub fn config_panel(props: &ConfigPanelProps) -> Html {
             data-speaking-setup={marker(PanelMarker::Speaking)}
             data-standalone-exercise={marker(PanelMarker::Standalone)}
             data-test-exercise-settings={marker(PanelMarker::Debug)}
-            data-practice-variant-settings={props.family.clone()}>
+            data-practice-variant-settings={props.family.clone()}
+        >
             {for props.children.iter()}
         </section>
     }
@@ -378,7 +397,11 @@ pub fn config_autocomplete(props: &ConfigAutocompleteProps) -> Html {
         .reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     html! {
         <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-3 focus-within:border-accent [&>svg]:shrink-0">
-            <Icon data={IconData::LUCIDE_SEARCH} width="18px" height="18px" />
+            <Icon
+                data={IconData::LUCIDE_SEARCH}
+                width="18px"
+                height="18px"
+            />
             <Combobox class="min-h-9 min-w-0 flex-1 bg-transparent" id={props.id.clone()} label={props.label.clone()}
                 active_id={if props.open { props.active_id.clone() } else { None }} expanded={props.open}
                 controls={if props.open { Some(props.controls.clone()) } else { None }} autocomplete="off" search=true
@@ -420,8 +443,16 @@ pub fn config_multi_select(props: &ConfigMultiSelectProps) -> Html {
         <ConfigSection label={props.label.clone()}>
             <ConfigOptionGroup layout={ConfigLayout::Cards}>
                 {for props.choices.iter().map(|choice| html! {
-                    <ConfigButton key={choice.id.to_string()} id={choice.id.clone()} label={choice.label.clone()} selected={choice.selected}
-                        marker={props.marker} icon={props.icon} show_check={false} on_select={choice.on_toggle.clone()} />
+                    <ConfigButton
+                        key={choice.id.to_string()}
+                        id={choice.id.clone()}
+                        label={choice.label.clone()}
+                        selected={choice.selected}
+                        marker={props.marker}
+                        icon={props.icon}
+                        show_check={false}
+                        on_select={choice.on_toggle.clone()}
+                    />
                 })}
             </ConfigOptionGroup>
         </ConfigSection>
@@ -440,7 +471,10 @@ pub fn catalogue_integer_choices(
     let description = configuration.bindings.iter().find(|binding| binding.code == parameter)
         .and_then(|binding| binding.description.clone()).unwrap_or_default();
     html! {
-        <ConfigSection label={label.to_owned()} {description}>
+        <ConfigSection
+            label={label.to_owned()}
+            {description}
+        >
             <ConfigOptionGroup layout={ConfigLayout::Segments}>
                 {for configuration.options_for(parameter).into_iter().filter_map(|option| {
                     let value = u8::try_from(option.integer_value?).ok()?;

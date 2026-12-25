@@ -25,7 +25,10 @@ pub fn test_exercise(props: &TestExerciseProps) -> Html {
         });
     }
     html! {
-        <div data-test-exercise-session="" class="space-y-3">
+        <div
+            data-test-exercise-session=""
+            class="space-y-3"
+        >
             <LoadingCharacterHunt vocabulary={props.vocabulary.clone()} />
             <p class="text-center text-xs text-muted">{"Debug exercise: completion will advance to the next session step."}</p>
         </div>

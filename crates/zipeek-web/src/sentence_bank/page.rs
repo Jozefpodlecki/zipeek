@@ -43,18 +43,30 @@ pub fn sentence_bank_workspace(props: &WorkspaceProps) -> Html {
     );
     let busy = state.busy();
     let sidebar = html! {
-        <SentenceSetList state={state.clone()} command={command.clone()} />
+        <SentenceSetList
+            state={state.clone()}
+            command={command.clone()}
+        />
     };
     let content = html! {
         <div class="min-w-0 space-y-4">
             if selected.is_some() {
-                <SentenceEditor state={state.clone()} command={command.clone()} />
+                <SentenceEditor
+                    state={state.clone()}
+                    command={command.clone()}
+                />
                 if !props.compact {
-                    <SavedSentences state={state.clone()} command={command.clone()} />
+                    <SavedSentences
+                        state={state.clone()}
+                        command={command.clone()}
+                    />
                 }
             }
             if let Some(operation) = state.operation {
-                <p role="status" class={Typography::BodyMuted.class()}>{match operation {
+                <p
+                    role="status"
+                    class={Typography::BodyMuted.class()}
+                >{match operation {
                     Operation::Loading => "Loading sentences…",
                     Operation::Creating => "Creating set…",
                     Operation::Assessing => "Analysing sentence…",
@@ -66,12 +78,19 @@ pub fn sentence_bank_workspace(props: &WorkspaceProps) -> Html {
         </div>
     };
     html! {
-        <section data-component="sentence-sets" class="space-y-4">
+        <section
+            data-component="sentence-sets"
+            class="space-y-4"
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 if !props.compact {
                     <h2 class={Typography::SectionTitle.class()}>{"Sentence Sets"}</h2>
                 }
-                <Button disabled={busy} on_click={refresh} variant={ButtonVariant::CompactOutline}>{"Refresh"}</Button>
+                <Button
+                    disabled={busy}
+                    on_click={refresh}
+                    variant={ButtonVariant::CompactOutline}
+                >{"Refresh"}</Button>
             </div>
             if props.compact {
                 <div class="space-y-4">
@@ -79,7 +98,10 @@ pub fn sentence_bank_workspace(props: &WorkspaceProps) -> Html {
                     {content}
                 </div>
             } else {
-                <CollectionWorkspace {sidebar} {content} />
+                <CollectionWorkspace
+                    {sidebar}
+                    {content}
+                />
             }
         </section>
     }

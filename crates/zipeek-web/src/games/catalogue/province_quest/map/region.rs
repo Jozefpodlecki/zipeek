@@ -102,13 +102,23 @@ pub fn map_region(props: &MapRegionProps) -> Html {
     };
     let class = format!("transition-colors focus:outline-none {interaction_class}");
     html! {
-        <path key={region.id.clone()} d={region.path.clone()}
+        <path
+            key={region.id.clone()}
+            d={region.path.clone()}
             role={if props.disabled { "img" } else { "button" }}
             tabindex={if props.disabled { "-1" } else { "0" }}
-            aria-label={name.clone()} aria-disabled={props.disabled.to_string()}
-            data-region={region.id.clone()} fill={props.state.fill()} fill-rule="evenodd"
-            stroke="var(--province-map-stroke)" stroke-width="1.1" vector-effect="non-scaling-stroke"
-            class={class} onclick={onclick} onkeydown={onkeydown}>
+            aria-label={name.clone()}
+            aria-disabled={props.disabled.to_string()}
+            data-region={region.id.clone()}
+            fill={props.state.fill()}
+            fill-rule="evenodd"
+            stroke="var(--province-map-stroke)"
+            stroke-width="1.1"
+            vector-effect="non-scaling-stroke"
+            class={class}
+            onclick={onclick}
+            onkeydown={onkeydown}
+        >
             if props.reveal_names { <title>{name}</title> }
         </path>
     }

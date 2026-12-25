@@ -129,15 +129,25 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         html! { <AudioNotice question={question.clone()} audio={audio.clone()} /> }
     } else if let ImagePreparation::Preparing { completed, total } = &images {
         html! {
-            <p role="status" aria-live="polite" class="py-8 text-center text-muted">
+            <p
+                role="status"
+                aria-live="polite"
+                class="py-8 text-center text-muted"
+            >
                 {format!("Preparing images… {completed}/{total}")}
             </p>
         }
     } else if let ImagePreparation::Failed(error) = &images {
         html! {
             <div class="space-y-3">
-                <p role="alert" class="text-sm text-muted">{format!("Could not prepare images: {error}")}</p>
-                <Button variant={ButtonVariant::CompactSecondary} on_click={retry_images.clone()}>
+                <p
+                    role="alert"
+                    class="text-sm text-muted"
+                >{format!("Could not prepare images: {error}")}</p>
+                <Button
+                    variant={ButtonVariant::CompactSecondary}
+                    on_click={retry_images.clone()}
+                >
                     {"Retry"}
                 </Button>
             </div>
@@ -182,7 +192,10 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         }
     };
     html! {
-        <div data-local-quiz="" class="w-full">
+        <div
+            data-local-quiz=""
+            class="w-full"
+        >
             <ExerciseSurface
                 size={ActivityFrameSize::Wide}
                 translucent={true}

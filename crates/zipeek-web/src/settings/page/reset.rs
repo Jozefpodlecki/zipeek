@@ -47,8 +47,15 @@ pub fn reset_settings() -> Html {
         })
     };
     html! {
-        <section class="space-y-4 rounded-2xl border border-line bg-surface p-5" aria-labelledby="reset-app-heading" data-component="reset-settings">
-            <h2 id="reset-app-heading" class={Typography::Subheading.class()}>{"Reset app"}</h2>
+        <section
+            class="space-y-4 rounded-2xl border border-line bg-surface p-5"
+            aria-labelledby="reset-app-heading"
+            data-component="reset-settings"
+        >
+            <h2
+                id="reset-app-heading"
+                class={Typography::Subheading.class()}
+            >{"Reset app"}</h2>
             <ResponsiveGrid style={GridStyle::TwoColumns}>
                 <div class="space-y-2 rounded-lg border border-line p-4"><h3 class={Typography::SmallHeading.class()}>{"Removed"}</h3>{for ["Preferences", "Learning progress", "Word Sets and exclusions", "Saved sessions and personal snapshots"].into_iter().map(|label| html!{
                     <p class="flex items-center gap-2 text-sm text-muted">

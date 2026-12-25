@@ -78,9 +78,14 @@ pub fn use_acquisition_removal() -> AcquisitionRemoval {
         })
     };
     let dialog = removing.as_ref().map(|set| html! {
-        <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Remove acquired collection?"
+        <ConfirmationDialog
+            intent={ConfirmationIntent::Destructive}
+            title="Remove acquired collection?"
             description={format!("Remove '{}' from your collections? Its contents and learning history will be preserved.", set.title)}
-            confirm_label="Remove collection" on_cancel={cancel_remove} on_confirm={confirm_remove} />
+            confirm_label="Remove collection"
+            on_cancel={cancel_remove}
+            on_confirm={confirm_remove}
+        />
     }).unwrap_or_default();
     AcquisitionRemoval {
         request,

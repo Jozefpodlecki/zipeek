@@ -77,12 +77,24 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
         }
     );
     html! {
-        <div class={element_classes_1} data-exercise="character-builder" data-auto-check={props.options.automatic_check.to_string()}>
-            <ExerciseSurface icon={InstructionIcon::Exercise("character-builder")} instruction="">
+        <div
+            class={element_classes_1}
+            data-exercise="character-builder"
+            data-auto-check={props.options.automatic_check.to_string()}
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("character-builder")}
+                instruction=""
+            >
             <h2 class={Typography::PageTitle.class()}>{concise_prompt_meaning(&props.word).unwrap_or_default()}</h2>
             <SelectedCharacters
-                state={state.clone()} bank={bank.clone()} word={props.word.clone()} words={props.words.clone()}
-                dragged_tile={dragged_tile} pointer_drag={pointer_drag} suppress_click={suppress_click}
+                state={state.clone()}
+                bank={bank.clone()}
+                word={props.word.clone()}
+                words={props.words.clone()}
+                dragged_tile={dragged_tile}
+                pointer_drag={pointer_drag}
+                suppress_click={suppress_click}
                 on_drop={on_drop_tile}
             />
             <CharacterBank
@@ -108,8 +120,12 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
                     </div>
                 }
             } else { Html::default() }}
-            <div class="w-full" data-practice-answer-feedback="">
-                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(reviewed)}
+            <div
+                class="w-full"
+                data-practice-answer-feedback=""
+            >
+                <ExerciseReviewSlot
+                    phase={ReviewPhase::from_reviewed(reviewed)}
                     notice={if auto_error {
                         Some(html! {
                             <span
@@ -140,7 +156,8 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
                                 {"Check answer"}
                             </ExercisePrimaryAction>
                         }
-                    } else { Html::default() }}>
+                    } else { Html::default() }}
+                >
                     if let BuilderPhase::Reviewed { correct } | BuilderPhase::Leaving { correct } = state.phase {
                         <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} disabled={leaving} kind={ContinueExerciseKind::CharacterBuilder}>
                             {if correct { Html::default() } else { html! {

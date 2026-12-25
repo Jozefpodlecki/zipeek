@@ -108,10 +108,21 @@ pub fn export_buttons(props: &ExportButtonsProps) -> Html {
         ExportSource::QueryResults => "top-full mt-1",
     };
     html! {
-        <details ref={menu.clone()} class="relative z-20 shrink-0">
-            <summary data-debug-sql-export-menu="" aria-label="Export results" title="Export results"
-                class="grid size-8 cursor-theme-pointer list-none place-items-center rounded-md border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
-                <Icon data={IconData::LUCIDE_DOWNLOAD} width="16" height="16" />
+        <details
+            ref={menu.clone()}
+            class="relative z-20 shrink-0"
+        >
+            <summary
+                data-debug-sql-export-menu=""
+                aria-label="Export results"
+                title="Export results"
+                class="grid size-8 cursor-theme-pointer list-none place-items-center rounded-md border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+            >
+                <Icon
+                    data={IconData::LUCIDE_DOWNLOAD}
+                    width="16"
+                    height="16"
+                />
             </summary>
             <div class={classes!("absolute", "right-0", "min-w-28", "rounded-md", "border", "border-line", "bg-raised", "p-1", "shadow-lg", menu_position)}>
                 {for [ExportFormat::Csv, ExportFormat::Json].into_iter().map(|format| {
@@ -125,7 +136,15 @@ pub fn export_buttons(props: &ExportButtonsProps) -> Html {
                     });
                     let label = format!("Export full result as {}", format.label());
                     html! {
-                        <Button key={format.label()} title={label.clone()} label={label} disabled={*busy} on_click={onclick} class="block min-h-8 w-full rounded-sm px-2 text-left text-sm hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" data={DataAttributes::default().with("data-debug-sql-export", format.extension())}>
+                        <Button
+                            key={format.label()}
+                            title={label.clone()}
+                            label={label}
+                            disabled={*busy}
+                            on_click={onclick}
+                            class="block min-h-8 w-full rounded-sm px-2 text-left text-sm hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+                            data={DataAttributes::default().with("data-debug-sql-export", format.extension())}
+                        >
                             <>{format.label()}</>
                         </Button>
                     }

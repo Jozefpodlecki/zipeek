@@ -7,7 +7,6 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::*;
-use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_ui::button::*;
 use zipeek_ui::display::DataTable;
 use zipeek_ui::input::*;
@@ -16,7 +15,7 @@ use zipeek_ui::navigation::PageStepper;
 
 use super::{pagination::*, FIELD, ICON_BUTTON, errors::DiagnosticIssue, field_change, job_details::JobDetails, job_state::*};
 use crate::{
-    platform::{browser::use_browser_navigator, service_hooks::use_refinement_service},
+    platform::{browser::use_clipboard, service_hooks::use_refinement_service},
 };
 
 #[derive(Clone, PartialEq, Eq)]
@@ -224,17 +223,44 @@ pub fn job_list(props: &Props) -> Html {
         SelectOption::new(value, label)
     }).collect::<Vec<_>>();
     html! {
-        <section class={PanelStyle::Standard.class()} aria-label={label}>
-            <div hidden={selected.is_some()} class="space-y-3">
+        <section
+            class={PanelStyle::Standard.class()}
+            aria-label={label}
+        >
+            <div
+                hidden={selected.is_some()}
+                class="space-y-3"
+            >
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <form class="flex min-w-0 flex-wrap items-center gap-2" onsubmit={submit}>
-                    <TextField class={FIELD} label={search_label} placeholder="Headword or entry:ID"
-                        value={(*query).clone()} on_input={field_change(query.clone())} />
-                    <SelectField class={FIELD} label={filter_label} on_change={onfilter} value={search.state.clone()}
-                        options={state_options} />
-                    <CapabilitySelect value={search.capability} on_change={on_capability} />
-                    <Button class={ICON_BUTTON} kind={ButtonKind::Submit} label="Search or refresh jobs" title="Search or refresh jobs"
-                        disabled={*busy || query.trim().len() > 120}>
+                <form
+                    class="flex min-w-0 flex-wrap items-center gap-2"
+                    onsubmit={submit}
+                >
+                    <TextField
+                        class={FIELD}
+                        label={search_label}
+                        placeholder="Headword or entry:ID"
+                        value={(*query).clone()}
+                        on_input={field_change(query.clone())}
+                    />
+                    <SelectField
+                        class={FIELD}
+                        label={filter_label}
+                        on_change={onfilter}
+                        value={search.state.clone()}
+                        options={state_options}
+                    />
+                    <CapabilitySelect
+                        value={search.capability}
+                        on_change={on_capability}
+                    />
+                    <Button
+                        class={ICON_BUTTON}
+                        kind={ButtonKind::Submit}
+                        label="Search or refresh jobs"
+                        title="Search or refresh jobs"
+                        disabled={*busy || query.trim().len() > 120}
+                    >
                         <Icon
                             data={IconData::LUCIDE_SEARCH}
                             width="16"
@@ -242,18 +268,35 @@ pub fn job_list(props: &Props) -> Html {
                         />
                     </Button>
                 </form>
-                <nav class="flex items-center gap-1.5" aria-label="Job pagination">
+                <nav
+                    class="flex items-center gap-1.5"
+                    aria-label="Job pagination"
+                >
                     <PageSize
                         value={search.page_size}
                         on_change={on_page_size}
                         disabled={*busy}
                     />
-                    <IconButton class={ICON_BUTTON} icon={IconData::LUCIDE_CHEVRONS_LEFT} label="First page" title="First page"
-                        disabled={*busy || search.offset == 0} on_click={first_page} />
-                    <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={page(false)} on_next={page(true)}
+                    <IconButton
+                        class={ICON_BUTTON}
+                        icon={IconData::LUCIDE_CHEVRONS_LEFT}
+                        label="First page"
+                        title="First page"
+                        disabled={*busy || search.offset == 0}
+                        on_click={first_page}
+                    />
+                    <PageStepper
+                        button_class={classes!(ICON_BUTTON)}
+                        on_previous={page(false)}
+                        on_next={page(true)}
                         previous_disabled={*busy || search.offset == 0}
-                        next_disabled={*busy || !data.as_ref().is_some_and(|value| value.has_more)}>
-                        <span class="min-w-8 text-center text-xs tabular-nums text-muted" aria-live="polite" title={format!("Page {}", search.offset / search.page_size + 1)}>
+                        next_disabled={*busy || !data.as_ref().is_some_and(|value| value.has_more)}
+                    >
+                        <span
+                            class="min-w-8 text-center text-xs tabular-nums text-muted"
+                            aria-live="polite"
+                            title={format!("Page {}", search.offset / search.page_size + 1)}
+                        >
                             <span class="sr-only">
                                 {"Page "}
                             </span>
@@ -263,10 +306,16 @@ pub fn job_list(props: &Props) -> Html {
                 </nav>
             </div>
             if *busy {
-                <p role="status" class="text-sm text-muted">{"Loading…"}</p>
+                <p
+                    role="status"
+                    class="text-sm text-muted"
+                >{"Loading…"}</p>
             }
             if let Some(error) = &*failed {
-                <div role="status" class="space-y-1 rounded-lg border border-line p-2 text-sm">
+                <div
+                    role="status"
+                    class="space-y-1 rounded-lg border border-line p-2 text-sm"
+                >
                     <p class="font-medium text-warning">
                         {if data.is_some() { "Refresh failed · showing last results" } else { "Could not load jobs" }}
                     </p>
@@ -285,8 +334,13 @@ pub fn job_list(props: &Props) -> Html {
             </div>
             if props.active {
                 if let Some(target) = &*selected {
-                    <JobDetails key={target.clone()} target={target.clone()} view={props.view}
-                        on_close={close} on_error={props.on_error.clone()} />
+                    <JobDetails
+                        key={target.clone()}
+                        target={target.clone()}
+                        view={props.view}
+                        on_close={close}
+                        on_error={props.on_error.clone()}
+                    />
                 }
             }
         </section>
@@ -315,7 +369,7 @@ struct CopyTargetProps {
 
 #[function_component(CopyTarget)]
 fn copy_target(props: &CopyTargetProps) -> Html {
-    let clipboard = use_browser_navigator().clipboard();
+    let clipboard = use_clipboard();
     let notifications = use_notification_service();
     let value = props.value.clone();
     let label = format!("Copy {value}");
@@ -324,7 +378,7 @@ fn copy_target(props: &CopyTargetProps) -> Html {
         let notifications = notifications.clone();
         let value = value.clone();
         spawn_local(async move {
-            match copy_hanzi(&clipboard, &value).await {
+            match clipboard.write_nonempty_text(&value).await {
                 Ok(()) => notifications.success("Copied to clipboard"),
                 Err(_) => notifications.error("Could not copy to clipboard"),
             }
@@ -424,12 +478,18 @@ fn job_table(props: &JobTableProps) -> Html {
                         let copy_value = job.simplified.clone().unwrap_or_else(|| job.target.clone());
                         let details_label = format!("View {} ({})", job.target, state_label(&job.state));
                         html! {
-                            <tr key={job.target.clone()} class="border-b border-line align-middle">
+                            <tr
+                                key={job.target.clone()}
+                                class="border-b border-line align-middle"
+                            >
                                 <td class="px-2 py-1">
                                     if let Some(word) = &job.simplified {
                                         <span class="inline-flex flex-wrap items-baseline gap-x-2">
                                             <span class="font-medium">{word}</span>
-                                            <span class="text-xs text-muted" title={job.target.clone()}>
+                                            <span
+                                                class="text-xs text-muted"
+                                                title={job.target.clone()}
+                                            >
                                                 {job.target.strip_prefix("entry:").unwrap_or(&job.target)}
                                             </span>
                                         </span>

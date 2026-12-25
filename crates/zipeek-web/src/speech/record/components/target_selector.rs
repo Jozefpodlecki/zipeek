@@ -43,20 +43,40 @@ pub fn target_selector(props: &TargetSelectorProps) -> Html {
     };
     html! {
         <>
-            <div class="flex flex-wrap items-center gap-3 border-b border-line" role="group" aria-label="Recording target">
+            <div
+                class="flex flex-wrap items-center gap-3 border-b border-line"
+                role="group"
+                aria-label="Recording target"
+            >
                 {for [(TargetMode::Vocabulary, "Vocabulary", IconData::LUCIDE_BOOK_OPEN), (TargetMode::Sentence, "Sentence", IconData::LUCIDE_FILE_TEXT), (TargetMode::Live, "Live", IconData::LUCIDE_MIC)].into_iter().map(|(mode, label, icon)| {
                     let on_mode = props.on_mode.clone();
                     let selected = state.mode == mode;
                     html! {
-                        <Segment key={label} selected={selected} on_select={Callback::from(move |_| on_mode.emit(mode))} class={classes!("inline-flex", "min-h-10", "items-center", "gap-2", "border-b-2", "px-2", "text-sm", if selected { classes!("border-accent", "text-accent", "font-semibold") } else { classes!("border-transparent", "text-muted", "hover:text-ink") })}>
-                            <Icon data={icon} width="16px" height="16px" />{label}
+                        <Segment
+                            key={label}
+                            selected={selected}
+                            on_select={Callback::from(move |_| on_mode.emit(mode))}
+                            class={classes!("inline-flex", "min-h-10", "items-center", "gap-2", "border-b-2", "px-2", "text-sm", if selected { classes!("border-accent", "text-accent", "font-semibold") } else { classes!("border-transparent", "text-muted", "hover:text-ink") })}
+                        >
+                            <Icon
+                                data={icon}
+                                width="16px"
+                                height="16px"
+                            />{label}
                         </Segment>
                     }
                 })}
             </div>
             if state.mode == TargetMode::Vocabulary {
-                <div data-record-vocabulary-filters="" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2">
-                    <LexicalFilterPicker criteria={state.criteria.clone()} on_change={props.on_criteria.clone()} disabled={busy}>
+                <div
+                    data-record-vocabulary-filters=""
+                    class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2"
+                >
+                    <LexicalFilterPicker
+                        criteria={state.criteria.clone()}
+                        on_change={props.on_criteria.clone()}
+                        disabled={busy}
+                    >
                         <div class="mt-2 space-y-2 border-t border-line pt-2 text-sm">
                             <label class="flex items-center gap-2">
                                 <Checkbox
@@ -78,7 +98,17 @@ pub fn target_selector(props: &TargetSelectorProps) -> Html {
                             </label>
                         </div>
                     </LexicalFilterPicker>
-                    <IconButton disabled={busy || state.vocabulary.is_pending()} on_click={props.on_random.clone()} label="Choose another word" title="Choose another word" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-action text-white disabled:opacity-40" data={DataAttributes::default().with("data-record-random", "")} icon={IconData::LUCIDE_DICE_5} width="18px" height="18px" />
+                    <IconButton
+                        disabled={busy || state.vocabulary.is_pending()}
+                        on_click={props.on_random.clone()}
+                        label="Choose another word"
+                        title="Choose another word"
+                        class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-action text-white disabled:opacity-40"
+                        data={DataAttributes::default().with("data-record-random", "")}
+                        icon={IconData::LUCIDE_DICE_5}
+                        width="18px"
+                        height="18px"
+                    />
                 </div>
             } else if state.mode == TargetMode::Sentence {
                 <TextArea

@@ -174,27 +174,58 @@ fn database_failure_view(props: &DatabaseFailureViewProps) -> Html {
             class="grid min-h-dvh place-items-center p-4"
         >
             <div class="w-full max-w-md rounded-2xl border border-line bg-surface p-6 text-center shadow-xl sm:p-8">
-                <img src="brand/logo.svg" alt="" class="mx-auto size-14 rounded-xl" />
-                <h1 id="dictionary-error-title" class="mt-4 text-2xl font-semibold text-ink">
+                <img
+                    src="brand/logo.svg"
+                    alt=""
+                    class="mx-auto size-14 rounded-xl"
+                />
+                <h1
+                    id="dictionary-error-title"
+                    class="mt-4 text-2xl font-semibold text-ink"
+                >
                     {failure.title()}
                 </h1>
-                <p role="alert" class="mt-3 text-sm leading-relaxed text-muted">
+                <p
+                    role="alert"
+                    class="mt-3 text-sm leading-relaxed text-muted"
+                >
                     <span data-database-error-message="">{failure.message()}</span>
                 </p>
-                <IconButton label="Try again" title="Try again" class="mx-auto mt-5 grid size-10 place-items-center rounded-lg bg-brand-action text-white cursor-theme-pointer hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" on_click={props.on_retry.clone()} disabled={props.recovery_busy} data={DataAttributes::default().with("data-database-retry", "")} icon={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
+                <IconButton
+                    label="Try again"
+                    title="Try again"
+                    class="mx-auto mt-5 grid size-10 place-items-center rounded-lg bg-brand-action text-white cursor-theme-pointer hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    on_click={props.on_retry.clone()}
+                    disabled={props.recovery_busy}
+                    data={DataAttributes::default().with("data-database-retry", "")}
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    width="20px"
+                    height="20px"
+                />
                 if matches!(failure, DatabaseFailure::WalMismatch(_)) && props.allow_wal_recovery {
                     <div class="mt-4 space-y-2">
-                        <Button variant={ButtonVariant::CompactSecondary} disabled={props.recovery_busy} on_click={props.on_recover.clone()} data={DataAttributes::default().with("data-dictionary-wal-recover", "")}>
+                        <Button
+                            variant={ButtonVariant::CompactSecondary}
+                            disabled={props.recovery_busy}
+                            on_click={props.on_recover.clone()}
+                            data={DataAttributes::default().with("data-dictionary-wal-recover", "")}
+                        >
                             <>{if props.recovery_busy { "Removing WAL…" } else { "Remove WAL and retry" }}</>
                         </Button>
                         <p class="text-xs text-muted">{"Close other Zipeek or DuckDB processes first. This permanently deletes the dictionary WAL; personal learning data is not targeted."}</p>
                     </div>
                 }
                 if let Some(notice) = &props.recovery_notice {
-                    <p role="status" class="mt-3 break-all text-sm text-muted">{notice}</p>
+                    <p
+                        role="status"
+                        class="mt-3 break-all text-sm text-muted"
+                    >{notice}</p>
                 }
                 <div class="mt-5">
-                    <TechnicalDetails code={failure.code()} details={failure.to_string()} />
+                    <TechnicalDetails
+                        code={failure.code()}
+                        details={failure.to_string()}
+                    />
                 </div>
             </div>
         </section>

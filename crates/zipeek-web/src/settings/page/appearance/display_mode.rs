@@ -36,7 +36,12 @@ pub fn display_mode() -> Html {
                 },
             );
             html! {
-                <Button key={name} pressed={is_selected.to_string()} class={button_classes} on_click={onclick}>
+                <Button
+                    key={name}
+                    pressed={is_selected.to_string()}
+                    class={button_classes}
+                    on_click={onclick}
+                >
                     <>{name}</>
                 </Button>
             }

@@ -33,8 +33,15 @@ fn image_service_feedback(props: &ImageServiceFeedbackProps) -> Html {
         Feedback::Reset => "Default endpoint restored".to_owned(),
     };
     html! {
-        <div class="mt-4" data-component="image-service-feedback" data-state={if is_error { "error" } else { "success" }}>
-            <StatusNotice kind={if is_error { StatusKind::Error } else { StatusKind::Success }} message={text}/>
+        <div
+            class="mt-4"
+            data-component="image-service-feedback"
+            data-state={if is_error { "error" } else { "success" }}
+        >
+            <StatusNotice
+                kind={if is_error { StatusKind::Error } else { StatusKind::Success }}
+                message={text}
+            />
         </div>
     }
 }
@@ -187,8 +194,15 @@ pub fn image_server_settings() -> Html {
             <h2 class={Typography::Subheading.class()}>{"Image generation"}</h2>
             if is_desktop {
                 <div class="mt-3 space-y-2">
-                    <NativeServicePanel service={service} compact={true} />
-                    <DisclosurePanel class="text-xs" summary_class="cursor-theme-pointer text-muted hover:text-ink" summary={html! {{"Hardware requirements"}}}>
+                    <NativeServicePanel
+                        service={service}
+                        compact={true}
+                    />
+                    <DisclosurePanel
+                        class="text-xs"
+                        summary_class="cursor-theme-pointer text-muted hover:text-ink"
+                        summary={html! {{"Hardware requirements"}}}
+                    >
                         <p class={Typography::Caption.class()}>{"SDXL model files and a supported CUDA device are required. Configure the local model in Settings."}</p>
                     </DisclosurePanel>
                 </div>
@@ -208,11 +222,22 @@ pub fn image_server_settings() -> Html {
             }
             <div class="mt-5 flex flex-wrap items-center gap-2">
                 if !is_desktop {
-                    <IconButton variant={ButtonVariant::RaisedIcon} on_click={on_reset}
-                        title="Restore default endpoint" label="Restore default endpoint"
-                        icon={IconData::LUCIDE_REFRESH_CW} data={DataAttributes::default().with("data-action", "reset")} />
+                    <IconButton
+                        variant={ButtonVariant::RaisedIcon}
+                        on_click={on_reset}
+                        title="Restore default endpoint"
+                        label="Restore default endpoint"
+                        icon={IconData::LUCIDE_REFRESH_CW}
+                        data={DataAttributes::default().with("data-action", "reset")}
+                    />
                 }
-                <Button on_click={on_check} disabled={busy || dirty} class={button_class} label="Check image service health" data={DataAttributes::default().with("data-action", "check-image-service")}>
+                <Button
+                    on_click={on_check}
+                    disabled={busy || dirty}
+                    class={button_class}
+                    label="Check image service health"
+                    data={DataAttributes::default().with("data-action", "check-image-service")}
+                >
                     <Icon
                         data={IconData::LUCIDE_REFRESH_CW}
                         width="16px"
@@ -221,7 +246,13 @@ pub fn image_server_settings() -> Html {
                     />
                     {if state.task == ImageTask::Checking { "Checking" } else { "Check capability" }}
                 </Button>
-                <Button on_click={on_generate} disabled={busy || dirty} class={button_class} label="Generate a test image" data={DataAttributes::default().with("data-action", "generate-test-image")}>
+                <Button
+                    on_click={on_generate}
+                    disabled={busy || dirty}
+                    class={button_class}
+                    label="Generate a test image"
+                    data={DataAttributes::default().with("data-action", "generate-test-image")}
+                >
                     <Icon
                         data={if state.task == ImageTask::Generating { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_WAND_2 }}
                         width="16px"

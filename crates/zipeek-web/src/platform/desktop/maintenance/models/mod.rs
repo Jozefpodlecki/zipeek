@@ -52,24 +52,44 @@ pub fn model_downloads(props: &ModelDownloadsProps) -> Html {
         Callback::from(move |_| act.emit(MaintenanceAction::ApplySpeechModels))
     };
     html! {
-        <section class={container} data-model-downloads="" aria-label="Local model downloads">
+        <section
+            class={container}
+            data-model-downloads=""
+            aria-label="Local model downloads"
+        >
             if !props.embedded {
                 <h2 class={Typography::SectionTitle.class()}>{"Local models"}</h2>
             }
             {for props.slots.iter().copied().map(|slot| html! {
-                <ModelSlotView {slot} models={state.models.clone()} ai_status={props.ai_status.clone()}
-                    act={maintenance.act.clone()} {busy} {pending} embedded={props.embedded}
-                    show_heading={!props.embedded || props.slots.len() > 1} />
+                <ModelSlotView
+                    {slot}
+                    models={state.models.clone()}
+                    ai_status={props.ai_status.clone()}
+                    act={maintenance.act.clone()}
+                    {busy}
+                    {pending}
+                    embedded={props.embedded}
+                    show_heading={!props.embedded || props.slots.len() > 1}
+                />
             })}
             if props.slots.iter().any(|slot| matches!(slot, ModelSlot::Tts | ModelSlot::Stt)) {
-                <Button on_click={apply} disabled={busy}>{"Apply & restart speech service"}</Button>
+                <Button
+                    on_click={apply}
+                    disabled={busy}
+                >{"Apply & restart speech service"}</Button>
                 <p class={Typography::BodyMuted.class()}> {"Applies saved speech checkpoints. Active speech may be interrupted."} </p>
             }
             if let Some(error) = state.poll_error.as_ref().or(state.action_error.as_ref()) {
-                <StatusNotice kind={StatusKind::Error} message={error.clone()} />
+                <StatusNotice
+                    kind={StatusKind::Error}
+                    message={error.clone()}
+                />
             }
             if pending {
-                <p role="status" class={Typography::BodyMuted.class()}>{if state.pending == Some(MaintenanceAction::ApplySpeechModels) { "Applying speech models and waiting for service readiness…" } else { "Checking your selection..." }}</p>
+                <p
+                    role="status"
+                    class={Typography::BodyMuted.class()}
+                >{if state.pending == Some(MaintenanceAction::ApplySpeechModels) { "Applying speech models and waiting for service readiness…" } else { "Checking your selection..." }}</p>
             }
         </section>
     }
@@ -87,12 +107,21 @@ pub fn selected_ai_model(props: &SelectedAiModelProps) -> Html {
     html! {
         <>
             if let Some(models) = &state.models {
-                <ResolvedModel resolution={models.ai_resolution.clone()} status={props.status.clone()} />
+                <ResolvedModel
+                    resolution={models.ai_resolution.clone()}
+                    status={props.status.clone()}
+                />
             } else if state.poll_error.is_none() {
-                <p role="status" class={Typography::BodyMuted.class()}>{"Loading model…"}</p>
+                <p
+                    role="status"
+                    class={Typography::BodyMuted.class()}
+                >{"Loading model…"}</p>
             }
             if let Some(error) = &state.poll_error {
-                <StatusNotice kind={StatusKind::Error} message={error.clone()} />
+                <StatusNotice
+                    kind={StatusKind::Error}
+                    message={error.clone()}
+                />
             }
         </>
     }

@@ -32,16 +32,25 @@ pub fn model_slot_view(props: &ModelSlotProps) -> Html {
         "space-y-3 border-t border-line pt-4"
     };
     html! {
-        <div class={container} data-model-slot={format!("{:?}", slot).to_lowercase()}>
+        <div
+            class={container}
+            data-model-slot={format!("{:?}", slot).to_lowercase()}
+        >
             if props.show_heading {
                 <h3 class={Typography::SmallHeading.class()}>{slot.label()}</h3>
             }
             if let Some(models) = &props.models {
                 if slot == Slot::Ai {
-                    <ResolvedModel resolution={models.ai_resolution.clone()} status={props.ai_status.clone()} />
+                    <ResolvedModel
+                        resolution={models.ai_resolution.clone()}
+                        status={props.ai_status.clone()}
+                    />
                 } else if let Some(selection) = models.selections.get(&slot) {
                     if !models.packs.iter().any(|pack| pack.slot == slot && pack.selected) {
-                        <p class="break-all text-sm" title={selection.clone()}>{model_filename(selection)}</p>
+                        <p
+                            class="break-all text-sm"
+                            title={selection.clone()}
+                        >{model_filename(selection)}</p>
                     }
                 }
                 if models.local_speech.iter().any(|model| model.slot == slot) {
@@ -51,19 +60,30 @@ pub fn model_slot_view(props: &ModelSlotProps) -> Html {
                         let id = model.id.clone();
                         let select = Callback::from(move |_| act.emit(MaintenanceAction::SelectModel(id.clone())));
                         html! {
-                            <article class="space-y-2 rounded-lg border border-line p-3" data-local-model={model.id.clone()}>
+                            <article
+                                class="space-y-2 rounded-lg border border-line p-3"
+                                data-local-model={model.id.clone()}
+                            >
                                 <div class="flex items-center gap-2">
                                     <div class="min-w-0 flex-1">
                                         <p class="text-sm font-medium">{&model.name}</p>
                                         <p class={Typography::Caption.class()}>{if model.error.is_some() { "Invalid local files" } else if model.selected { "Configured for next service start" } else { "Detected locally" }}</p>
                                         <p class="break-all text-xs text-muted">{&model.path}</p>
                                     </div>
-                                    <IconButton variant={ButtonVariant::CompactIconOutline} on_click={select}
+                                    <IconButton
+                                        variant={ButtonVariant::CompactIconOutline}
+                                        on_click={select}
                                         disabled={props.busy || model.selected || model.error.is_some()}
-                                        title="Select for next service start" label="Select local model" icon={IconData::LUCIDE_CHECK} />
+                                        title="Select for next service start"
+                                        label="Select local model"
+                                        icon={IconData::LUCIDE_CHECK}
+                                    />
                                 </div>
                                 if let Some(error) = &model.error {
-                                    <p role="alert" class="text-sm">{error}</p>
+                                    <p
+                                        role="alert"
+                                        class="text-sm"
+                                    >{error}</p>
                                 }
                             </article>
                         }
@@ -71,16 +91,31 @@ pub fn model_slot_view(props: &ModelSlotProps) -> Html {
                 }
                 <div class="flex items-center justify-between gap-2">
                     <h4 class={Typography::SmallHeading.class()}>{"Available models"}</h4>
-                    <IconButton variant={ButtonVariant::CompactIconOutline} on_click={on_choose.clone()} disabled={props.busy}
-                        title="Browse local files" label="Browse local files"
-                        icon={IconData::LUCIDE_FOLDER_OPEN} width="16px" height="16px" />
+                    <IconButton
+                        variant={ButtonVariant::CompactIconOutline}
+                        on_click={on_choose.clone()}
+                        disabled={props.busy}
+                        title="Browse local files"
+                        label="Browse local files"
+                        icon={IconData::LUCIDE_FOLDER_OPEN}
+                        width="16px"
+                        height="16px"
+                    />
                 </div>
                 {for models.packs.iter().filter(|pack| pack.slot == slot).map(|pack| html! {
-                    <ModelPack key={pack.id.clone()} pack={pack.clone()} act={props.act.clone()}
-                        busy={props.busy} pending={props.pending} />
+                    <ModelPack
+                        key={pack.id.clone()}
+                        pack={pack.clone()}
+                        act={props.act.clone()}
+                        busy={props.busy}
+                        pending={props.pending}
+                    />
                 })}
             } else {
-                <p role="status" class={Typography::BodyMuted.class()}>{"Loading models…"}</p>
+                <p
+                    role="status"
+                    class={Typography::BodyMuted.class()}
+                >{"Loading models…"}</p>
             }
         </div>
     }

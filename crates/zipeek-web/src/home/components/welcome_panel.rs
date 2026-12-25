@@ -36,7 +36,11 @@ pub fn welcome_panel(props: &WelcomePanelProps) -> Html {
         props.class.clone(),
     );
     html! {
-        <section ref={node} {class} data-welcome-panel="">
+        <section
+            ref={node}
+            {class}
+            data-welcome-panel=""
+        >
             {for props.children.iter()}
         </section>
     }

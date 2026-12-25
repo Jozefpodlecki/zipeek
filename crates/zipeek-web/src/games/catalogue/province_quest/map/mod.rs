@@ -363,10 +363,17 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         })
         .collect::<Html>();
     html! {
-        <section class="absolute inset-0 overflow-hidden bg-surface" data-province-map="">
+        <section
+            class="absolute inset-0 overflow-hidden bg-surface"
+            data-province-map=""
+        >
             <div class="pointer-events-none absolute bottom-4 left-4 z-10">
                 <span class="sr-only">{"Use the mouse wheel to zoom and drag to pan the map."}</span>
-                <div class="pointer-events-auto flex flex-col gap-1" aria-label="Map navigation controls" data-province-map-controls="">
+                <div
+                    class="pointer-events-auto flex flex-col gap-1"
+                    aria-label="Map navigation controls"
+                    data-province-map-controls=""
+                >
                     <IconButton
                         label="Zoom in"
                         title="Zoom in"
@@ -398,12 +405,19 @@ pub fn region_map(props: &RegionMapProps) -> Html {
                     />
                 </div>
             </div>
-            <svg ref={svg} viewBox={MapViewport::new(base).view_box()} role="group"
+            <svg
+                ref={svg}
+                viewBox={MapViewport::new(base).view_box()}
+                role="group"
                 aria-label={if props.parent_picker { "Select a province to explore its divisions" } else if props.disabled { "Administrative region map" } else { "Select an administrative region on the map" }}
                 class="block h-full w-full touch-none select-none cursor-theme-grab active:cursor-theme-grabbing"
                 preserveAspectRatio="xMidYMid meet"
-                onpointerdown={on_pointer_down} onpointermove={on_pointer_move}
-                onpointerup={on_pointer_end} onpointercancel={on_pointer_cancel.clone()} onlostpointercapture={on_pointer_cancel}>
+                onpointerdown={on_pointer_down}
+                onpointermove={on_pointer_move}
+                onpointerup={on_pointer_end}
+                onpointercancel={on_pointer_cancel.clone()}
+                onlostpointercapture={on_pointer_cancel}
+            >
                 {paths}
             </svg>
 

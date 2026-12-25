@@ -51,7 +51,11 @@ pub fn session_overview(props: &SessionOverviewProps) -> Html {
         <>
             {session_timeline(session)}
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <p data-practice-overview-range="" role="status" class="text-xs text-muted">{range}</p>
+                <p
+                    data-practice-overview-range=""
+                    role="status"
+                    class="text-xs text-muted"
+                >{range}</p>
                 <Pagination
                     position={PagePosition { index: page, count: pages }}
                     label="Practice history pages"
@@ -64,7 +68,10 @@ pub fn session_overview(props: &SessionOverviewProps) -> Html {
                     data={DataAttributes::default().with("data-practice-overview-pagination", "")}
                 />
             </div>
-            <ol data-practice-session-overview="" class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-2 sm:gap-3">
+            <ol
+                data-practice-session-overview=""
+                class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-2 sm:gap-3"
+            >
                 {for session.steps.iter().enumerate().skip(start).take(PAGE_SIZE).map(|(index, step)| exercise_card(step, index == session.current))}
             </ol>
         </>

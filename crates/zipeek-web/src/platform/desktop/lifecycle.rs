@@ -109,17 +109,33 @@ pub fn desktop_lifecycle(props: &Props) -> Html {
 
     let failed = phase.0 == ShutdownPhase::Failed;
     html! {
-        <div class="fixed inset-0 z-[200] grid min-h-dvh place-items-center bg-canvas p-6 text-ink" data-testid="desktop-shutdown">
-            <div ref={panel} tabindex="-1" class="loading-panel focus:outline-none" role="status" aria-live="polite" aria-atomic="true">
+        <div
+            class="fixed inset-0 z-[200] grid min-h-dvh place-items-center bg-canvas p-6 text-ink"
+            data-testid="desktop-shutdown"
+        >
+            <div
+                ref={panel}
+                tabindex="-1"
+                class="loading-panel focus:outline-none"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+            >
                 if !failed {
-                    <span class="loading-spinner" aria-hidden="true"></span>
+                    <span
+                        class="loading-spinner"
+                        aria-hidden="true"
+                    ></span>
                 }
                 <p>{if failed { "Unable to finish closing" } else { "Closing Zipeek..." }}</p>
                 <p class="loading-detail">
                     {if failed { "Local services or database saving may not have completed. Closing now may leave a recovery log." } else { "Stopping local services and saving databases" }}
                 </p>
                 if failed {
-                    <Button class="rounded-lg bg-brand-action px-4 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-2" on_click={on_close_now}>
+                    <Button
+                        class="rounded-lg bg-brand-action px-4 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                        on_click={on_close_now}
+                    >
                         {"Close now"}
                     </Button>
                 }

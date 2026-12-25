@@ -1,6 +1,6 @@
 use super::history::HistoryReport;
 use crate::app::Route;
-use crate::platform::browser::use_browser_navigator;
+use crate::platform::browser::use_clipboard;
 use crate::platform::performance_clock::use_performance_clock;
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use crate::simulator::task::*;
@@ -9,7 +9,6 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
-use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_simulator::ScenarioConfiguration;
 use zipeek_ui::button::*;
 use zipeek_ui::display::*;
@@ -80,18 +79,34 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
             ReportTab::Overview
         });
     html! {
-        <div class="flex min-h-0 flex-1 flex-col" data-simulator-execution="" data-simulator-stage={task.stage.label()}>
+        <div
+            class="flex min-h-0 flex-1 flex-col"
+            data-simulator-execution=""
+            data-simulator-stage={task.stage.label()}
+        >
             <div class="shrink-0 space-y-2 bg-canvas px-4 pt-3">
                 <ExecutionProgress task={task.clone()} />
-                <nav aria-label="Report sections" class="flex flex-wrap gap-1 border-b border-line">
+                <nav
+                    aria-label="Report sections"
+                    class="flex flex-wrap gap-1 border-b border-line"
+                >
                     {for ReportTab::ALL.into_iter().map(|item| {
                         let selected = selected.clone();
                         let onclick = Callback::from(move |_: MouseEvent| selected.set(Some(item)));
                         let available = item.available(task);
                         html! {
                             <span title={if available { item.label() } else { "Available when scenario report is ready and execution has ended" }}>
-                            <Button on_click={onclick} disabled={!available} pressed={(tab == item).to_string()} class={classes!("inline-flex", "items-center", "gap-2", "border-b-2", "px-3", "py-2", "text-sm", "cursor-theme-pointer", "disabled:opacity-40", "focus-visible:outline-2", "focus-visible:outline-accent", if tab == item { classes!("border-accent", "text-accent") } else { classes!("border-transparent", "text-muted") })}>
-                                <Icon data={item.icon()} width="16px" height="16px" />
+                            <Button
+                                on_click={onclick}
+                                disabled={!available}
+                                pressed={(tab == item).to_string()}
+                                class={classes!("inline-flex", "items-center", "gap-2", "border-b-2", "px-3", "py-2", "text-sm", "cursor-theme-pointer", "disabled:opacity-40", "focus-visible:outline-2", "focus-visible:outline-accent", if tab == item { classes!("border-accent", "text-accent") } else { classes!("border-transparent", "text-muted") })}
+                            >
+                                <Icon
+                                    data={item.icon()}
+                                    width="16px"
+                                    height="16px"
+                                />
                                 {item.label()}
                             </Button>
                             </span>
@@ -99,7 +114,10 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
                     })}
                 </nav>
             </div>
-            <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4" key={tab.label()}>
+            <div
+                class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4"
+                key={tab.label()}
+            >
             {match tab {
                 ReportTab::Overview => html! {<Overview task={task.clone()} />},
                 ReportTab::Learning => html! {<HistoryReport scenario={task.scenario.clone()} />},
@@ -198,17 +216,26 @@ fn overview(props: &ReportTaskProps) -> Html {
                         <th scope="col">
                             {"Record"}
                         </th>
-                        <th scope="col" class="text-right">
+                        <th
+                            scope="col"
+                            class="text-right"
+                        >
                             {"Generated"}
                         </th>
-                        <th scope="col" class="text-right">
+                        <th
+                            scope="col"
+                            class="text-right"
+                        >
                             {"Committed"}
                         </th>
                     </tr>
                 </thead>
                 <tbody>{for [("Practice sessions", generated, summary.practice_records), ("Game completions", games, summary.game_records), ("Study sets", None, summary.study_set_records)].into_iter().map(|(label, generated, committed)| html! {
                     <tr class="border-t border-line">
-                        <th scope="row" class="py-2 font-normal">
+                        <th
+                            scope="row"
+                            class="py-2 font-normal"
+                        >
                             {label}
                         </th>
                         <td class="text-right tabular-nums">
@@ -230,7 +257,7 @@ fn overview(props: &ReportTaskProps) -> Html {
 #[function_component(ExecutionDetails)]
 fn execution_details(props: &ExecutionReportProps) -> Html {
     let task = &props.task;
-    let clipboard = use_browser_navigator().clipboard();
+    let clipboard = use_clipboard();
     let notifications = use_notification_service();
     let on_copy = {
         let report = task.failure_report();
@@ -239,7 +266,7 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
                 let clipboard = clipboard.clone();
                 let notifications = notifications.clone();
                 spawn_local(async move {
-                    match copy_hanzi(&clipboard, &report).await {
+                    match clipboard.write_nonempty_text(&report).await {
                         Ok(()) => notifications.success("Simulation report copied"),
                         Err(_) => notifications.error("Could not copy simulation report"),
                     }
@@ -254,7 +281,11 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
     html! {
         <div class="space-y-3">
             if let Some(error) = &task.error {
-                <section data-simulator-error="" class="space-y-2 rounded-lg border border-line bg-raised p-3" role="alert">
+                <section
+                    data-simulator-error=""
+                    class="space-y-2 rounded-lg border border-line bg-raised p-3"
+                    role="alert"
+                >
                     <div class="flex items-center gap-2 text-sm font-semibold">
                         <Icon
                             data={IconData::LUCIDE_INFO}
@@ -266,10 +297,16 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
                     <p class="break-all text-xs tabular-nums text-muted">
                         {error.code()}
                     </p>
-                    <p class={Typography::BodyMuted.class()} data-simulator-storage-status="">
+                    <p
+                        class={Typography::BodyMuted.class()}
+                        data-simulator-storage-status=""
+                    >
                         {task.storage_message()}
                     </p>
-                    <details open={true} class="space-y-2">
+                    <details
+                        open={true}
+                        class="space-y-2"
+                    >
                         <summary class="cursor-theme-pointer text-sm font-medium">
                             {"Technical details"}
                         </summary>
@@ -290,11 +327,17 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
             }
             if task.phase != TaskPhase::Idle {
                 if task.error.is_none() && task.storage_phase == StoragePhase::Interrupted {
-                    <p class="border-t border-line pt-3 text-sm" data-simulator-storage-status="">
+                    <p
+                        class="border-t border-line pt-3 text-sm"
+                        data-simulator-storage-status=""
+                    >
                         {task.storage_message()}
                     </p>
                 }
-                <details data-simulator-run-identity="" class="border-t border-line pt-2 text-sm">
+                <details
+                    data-simulator-run-identity=""
+                    class="border-t border-line pt-2 text-sm"
+                >
                     <summary class="cursor-theme-pointer font-medium">
                         {"Run configuration"}
                     </summary>
@@ -437,13 +480,36 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
         }
     );
     html! {
-        <div class="space-y-2 bg-canvas" data-simulator-live-progress="">
-            <span class="sr-only" role="status">{label}</span>
+        <div
+            class="space-y-2 bg-canvas"
+            data-simulator-live-progress=""
+        >
+            <span
+                class="sr-only"
+                role="status"
+            >{label}</span>
             if show_progress {
-                <div class="space-y-1.5" data-simulator-combined-progress="">
-                    <LinearProgress key={task.run_id().to_string()} class="relative h-7 overflow-hidden rounded-md border border-line bg-raised" label="Simulation progress" maximum="100" value={task.progress.to_string()} value_text={format!("{label} · {}%", task.progress)} title={format!("{label} · {}%", task.progress)}>
-                        <ScaledProgressFill class={fill} fraction={task.progress as f64 / 100.0} />
-                        <div class="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
+                <div
+                    class="space-y-1.5"
+                    data-simulator-combined-progress=""
+                >
+                    <LinearProgress
+                        key={task.run_id().to_string()}
+                        class="relative h-7 overflow-hidden rounded-md border border-line bg-raised"
+                        label="Simulation progress"
+                        maximum="100"
+                        value={task.progress.to_string()}
+                        value_text={format!("{label} · {}%", task.progress)}
+                        title={format!("{label} · {}%", task.progress)}
+                    >
+                        <ScaledProgressFill
+                            class={fill}
+                            fraction={task.progress as f64 / 100.0}
+                        />
+                        <div
+                            class="pointer-events-none absolute inset-0 grid place-items-center"
+                            aria-hidden="true"
+                        >
                             <span class="rounded-sm bg-canvas px-2 text-xs font-semibold tabular-nums text-ink">
                                 {format!("{}%", task.progress)}
                             </span>
@@ -455,7 +521,15 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
                             if total > 0 { <span class="tabular-nums">{work_label.clone()}</span> }
                         </div>
                         if total > 0 {
-                            <LinearProgress key={task.batch_work_label(0, 1)} class="h-1.5 overflow-hidden rounded-full bg-raised" label="Current batch work units" maximum={total.to_string()} value={completed.to_string()} value_text={work_label.clone()} title={work_label}>
+                            <LinearProgress
+                                key={task.batch_work_label(0, 1)}
+                                class="h-1.5 overflow-hidden rounded-full bg-raised"
+                                label="Current batch work units"
+                                maximum={total.to_string()}
+                                value={completed.to_string()}
+                                value_text={work_label.clone()}
+                                title={work_label}
+                            >
                                 <ScaledProgressFill
                                     class="h-full w-full origin-left bg-accent/70 transition-transform duration-300 ease-linear motion-reduce:transition-none"
                                     fraction={batch_fraction}
@@ -468,7 +542,10 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
             if task.phase != TaskPhase::Idle {
                 <div class="grid grid-cols-3 gap-2">
                     {for [("Elapsed", format!("{:02}:{:02}", elapsed / 60_000, elapsed / 1000 % 60), "elapsed"), ("Committed records", committed.to_string(), "committed"), ("Recording rate/s", throughput, "throughput")].into_iter().map(|(label, value, metric)| html! {
-                        <div class="min-w-0 rounded-lg border border-line bg-raised p-3" data-simulator-metric={metric}>
+                        <div
+                            class="min-w-0 rounded-lg border border-line bg-raised p-3"
+                            data-simulator-metric={metric}
+                        >
                             <p class={Typography::Caption.class()}>
                                 {label}
                             </p>

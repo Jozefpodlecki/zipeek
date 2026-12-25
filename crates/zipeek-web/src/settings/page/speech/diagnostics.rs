@@ -70,21 +70,35 @@ pub fn speech_diagnostics(props: &SpeechDiagnosticsProps) -> Html {
                     if let Some(level) = level {
                         {microphone_meter(level)}
                     }
-                    <span class="sr-only" role="status">
+                    <span
+                        class="sr-only"
+                        role="status"
+                    >
                         {"Microphone recording in progress"}
                     </span>
                 } else if busy && !processing {
                     {speech_activity()}
                 }
                 if busy {
-                    <Button on_click={props.on_cancel.clone()} class="text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-speech-test-cancel", "")}>
+                    <Button
+                        on_click={props.on_cancel.clone()}
+                        class="text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+                        data={DataAttributes::default().with("data-speech-test-cancel", "")}
+                    >
                         {"Cancel"}
                     </Button>
                 }
             </div>
-            <div data-speech-stt-status="" class="min-h-10" aria-live="polite">
+            <div
+                data-speech-stt-status=""
+                class="min-h-10"
+                aria-live="polite"
+            >
                 if processing {
-                    <div class="flex items-center gap-2 text-sm text-muted" role="status">
+                    <div
+                        class="flex items-center gap-2 text-sm text-muted"
+                        role="status"
+                    >
                         <span
                             class="h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none"
                             aria-hidden="true"
@@ -124,7 +138,13 @@ fn runtime_diagnostics() -> Html {
         <div class="flex min-w-0 flex-col gap-4 rounded-xl border border-line p-4">
             <div class="flex items-center justify-between gap-3">
                 <h3 class={Typography::Heading.class()}>{"Local speech runtime"}</h3>
-                <IconButton icon={IconData::LUCIDE_REFRESH_CW} label="Refresh runtime diagnostics" title="Refresh runtime diagnostics" variant={ButtonVariant::CompactIconOutline} on_click={refresh} />
+                <IconButton
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    label="Refresh runtime diagnostics"
+                    title="Refresh runtime diagnostics"
+                    variant={ButtonVariant::CompactIconOutline}
+                    on_click={refresh}
+                />
             </div>
             {match &*capabilities {
                 Some(Ok(value)) => html! {

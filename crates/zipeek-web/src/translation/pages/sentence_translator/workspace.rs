@@ -1,9 +1,9 @@
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::ai_stream_progress::AiStreamProgress;
-use crate::platform::browser::use_browser_navigator;
+use crate::platform::browser::use_clipboard;
 use crate::practice::GrammarSelection;
 use crate::settings::use_preferences_service;
-use wasm_bindgen_futures::{JsFuture, spawn_local};
+use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlTextAreaElement, KeyboardEvent};
 use yew::prelude::*;
 use zipeek_core::material::SentenceOrigin;
@@ -30,7 +30,7 @@ pub struct SentenceWorkspaceProps {
 #[function_component(SentenceWorkspace)]
 pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     let ai_client = use_ai_runtime();
-    let cap_navigator = use_browser_navigator();
+    let clipboard_handle = use_clipboard();
     let cap_preferences = use_preferences_service();
     let mode = use_state(|| props.initial_mode);
     let generation = use_reducer_eq(|| {
@@ -121,7 +121,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     };
 
     let on_copy = {
-        let navigator = cap_navigator.clone();
+        let clipboard_handle = clipboard_handle.clone();
         let state = state.clone();
         let requests = requests.clone();
         Callback::from(move |text: String| {
@@ -129,11 +129,11 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             if !ticket.is_current() {
                 return;
             }
-            let clipboard = navigator.clipboard();
+            let clipboard = clipboard_handle.clone();
             let state = state.clone();
             state.dispatch(TranslatorAction::CopyStatus("Copying…".to_owned()));
             spawn_local(async move {
-                let message = JsFuture::from(clipboard.write_text(&text))
+                let message = clipboard.write_text(&text)
                     .await
                     .map(|_| "Copied translation to clipboard.")
                     .unwrap_or("Clipboard is unavailable or permission denied. Select and copy the translation manually.");
@@ -229,11 +229,21 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             data-state={page_state}
             class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4 px-3 py-5 sm:px-5"
         >
-            <SentenceToolNavigation mode={*mode} {model_ready} {on_mode} />
+            <SentenceToolNavigation
+                mode={*mode}
+                {model_ready}
+                {on_mode}
+            />
             if *mode == SentenceMode::Generate {
-                <GenerationControls configuration={(*generation).clone()} active={*generation_tab}
-                    busy={state.busy} {model_ready}
-                    on_change={on_generation_change} on_tab={on_generation_tab} on_submit={on_translate.reform(|_: MouseEvent| ())} />
+                <GenerationControls
+                    configuration={(*generation).clone()}
+                    active={*generation_tab}
+                    busy={state.busy}
+                    {model_ready}
+                    on_change={on_generation_change}
+                    on_tab={on_generation_tab}
+                    on_submit={on_translate.reform(|_: MouseEvent| ())}
+                />
             } else {
             <TranslatorControls
                 analyse_only={*mode == SentenceMode::Analyse}
@@ -252,7 +262,10 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             if *mode == SentenceMode::Generate && !state.source.is_empty() && state.result.is_empty() && !state.busy {
                 <section class="rounded-xl border border-line bg-surface p-4 space-y-2">
                     <p class={Typography::Caption.class()}>{"Generated sentence (analysis unavailable)"}</p>
-                    <p lang="zh-Hans" class={cap_preferences.exercise_typography().prompt()}>
+                    <p
+                        lang="zh-Hans"
+                        class={cap_preferences.exercise_typography().prompt()}
+                    >
                         {&state.source}
                     </p>
                 </section>

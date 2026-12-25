@@ -59,11 +59,22 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
     html! {
         <>
             <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
-                <TableExplorer tables={tables} selected={chosen.clone()} on_select={on_select} />
-                <section aria-label="Database inspector" class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden p-2">
+                <TableExplorer
+                    tables={tables}
+                    selected={chosen.clone()}
+                    on_select={on_select}
+                />
+                <section
+                    aria-label="Database inspector"
+                    class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden p-2"
+                >
                     <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
                         <div class="flex min-w-0 items-center gap-2">
-                            <Icon data={IconData::LUCIDE_TABLE} width="18" height="18" />
+                            <Icon
+                                data={IconData::LUCIDE_TABLE}
+                                width="18"
+                                height="18"
+                            />
                             <h3 class="truncate font-semibold">
                                 {if inspector.mode == InspectorMode::Sql {
                                     "SQL"
@@ -72,7 +83,10 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                 }}
                             </h3>
                         </div>
-                        <SegmentedControl label="Table display" style={NavigationStyle::Outline} item_class="text-xs"
+                        <SegmentedControl
+                            label="Table display"
+                            style={NavigationStyle::Outline}
+                            item_class="text-xs"
                             options={[
                                 (InspectorMode::Data, "Data", IconData::LUCIDE_TABLE),
                                 (InspectorMode::Structure, "Structure", IconData::LUCIDE_LAYERS),
@@ -88,9 +102,13 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                             on_change={{ let inspector = inspector.clone(); Callback::from(move |value: AttrValue| {
                                 let mode = match value.as_str() { "Data" => InspectorMode::Data, "Structure" => InspectorMode::Structure, "SQL" => InspectorMode::Sql, _ => return };
                                 inspector.dispatch(InspectorAction::Mode(mode));
-                            }) }} />
+                            }) }}
+                        />
                     </div>
-                    <SqlQueryEditor workspace={props.workspace.clone()} visible={inspector.mode == InspectorMode::Sql} />
+                    <SqlQueryEditor
+                        workspace={props.workspace.clone()}
+                        visible={inspector.mode == InspectorMode::Sql}
+                    />
                     <div class={if inspector.mode == InspectorMode::Sql { "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" } else { "hidden" }}>
                         {if let Some(tab) = workspace.tabs.iter().find(|tab| tab.id == workspace.selected) {
                             if let (Some(result), Some(submitted)) = (&tab.result, &tab.submitted) {
@@ -105,10 +123,16 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                     {match (&inspector.catalog, inspector.mode, &inspector.result) {
                         (_, InspectorMode::Sql, _) => Html::default(),
                         (CatalogStatus::Loading, _, _) => html! {
-                            <p role="status" class={Typography::BodyMuted.class()}>{"Loading database tables"}</p>
+                            <p
+                                role="status"
+                                class={Typography::BodyMuted.class()}
+                            >{"Loading database tables"}</p>
                         },
                         (CatalogStatus::Failed(message), _, _) => html! {
-                            <div role="alert" class="flex items-center gap-3 text-sm">
+                            <div
+                                role="alert"
+                                class="flex items-center gap-3 text-sm"
+                            >
                                 <span>{message}</span>
                                 <IconButton
                                     on_click={on_refresh.clone()}
@@ -125,14 +149,24 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                             <p class={Typography::BodyMuted.class()}>{"No database tables found"}</p>
                         },
                         (_, _, InspectorResult::Loading) => html! {
-                            <p role="status" class="flex items-center gap-2 text-sm text-muted">
-                                <Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16"
-                                    class="animate-spin motion-reduce:animate-none" />
+                            <p
+                                role="status"
+                                class="flex items-center gap-2 text-sm text-muted"
+                            >
+                                <Icon
+                                    data={IconData::LUCIDE_REFRESH_CW}
+                                    width="16"
+                                    height="16"
+                                    class="animate-spin motion-reduce:animate-none"
+                                />
                                 {"Loading table"}
                             </p>
                         },
                         (_, _, InspectorResult::Failed(message)) => html! {
-                            <div role="alert" class="flex items-center gap-3 text-sm text-muted">
+                            <div
+                                role="alert"
+                                class="flex items-center gap-3 text-sm text-muted"
+                            >
                                 <span>{message}</span>
                                 <IconButton
                                     on_click={on_refresh.clone()}
@@ -146,7 +180,10 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                             </div>
                         },
                         (_, InspectorMode::Data, InspectorResult::Preview(preview)) => html! {
-                            <div class="relative flex min-h-0 flex-1 flex-col" aria-busy={inspector.loading.to_string()}>
+                            <div
+                                class="relative flex min-h-0 flex-1 flex-col"
+                                aria-busy={inspector.loading.to_string()}
+                            >
                                 <TablePreviewGrid
                                     key={chosen.as_deref().unwrap_or("").to_string()}
                                     preview={preview.clone()}
@@ -161,10 +198,18 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                 />
                                 {if inspector.loading {
                                     html! {
-                                        <span role="status" aria-label="Updating table" title="Updating table"
-                                            class="pointer-events-none absolute right-3 top-2 inline-flex size-6 items-center justify-center rounded-md bg-raised/90 text-muted shadow-sm">
-                                            <Icon data={IconData::LUCIDE_REFRESH_CW} width="14" height="14"
-                                                class="animate-spin motion-reduce:animate-none" />
+                                        <span
+                                            role="status"
+                                            aria-label="Updating table"
+                                            title="Updating table"
+                                            class="pointer-events-none absolute right-3 top-2 inline-flex size-6 items-center justify-center rounded-md bg-raised/90 text-muted shadow-sm"
+                                        >
+                                            <Icon
+                                                data={IconData::LUCIDE_REFRESH_CW}
+                                                width="14"
+                                                height="14"
+                                                class="animate-spin motion-reduce:animate-none"
+                                            />
                                         </span>
                                     }
                                 } else {

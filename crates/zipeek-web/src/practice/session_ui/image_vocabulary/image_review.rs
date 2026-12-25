@@ -44,7 +44,12 @@ pub fn image_review(props: &ImageReviewProps) -> Html {
                     role="status"
                 >{"Loading generated image…"}</p>
             }
-            <Button disabled={!props.image_loaded || props.image_failed} on_click={props.on_approve.clone()} class="rounded-lg bg-brand-action px-4 py-2 text-white disabled:opacity-50" data={DataAttributes::default().with("data-image-review-approve", "true")}>
+            <Button
+                disabled={!props.image_loaded || props.image_failed}
+                on_click={props.on_approve.clone()}
+                class="rounded-lg bg-brand-action px-4 py-2 text-white disabled:opacity-50"
+                data={DataAttributes::default().with("data-image-review-approve", "true")}
+            >
                 {"Approve image and start"}
             </Button>
         </div>

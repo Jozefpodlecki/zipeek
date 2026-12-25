@@ -142,9 +142,15 @@ pub fn excluded_words() -> Html {
 
     let query_open = !state.query.trim().is_empty();
     html! {
-        <section data-component="profile-excluded-words" class="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <section
+            data-component="profile-excluded-words"
+            class="rounded-2xl border border-line bg-surface p-4 sm:p-5"
+        >
             <div class="relative">
-                <label for="profile-exclude-search" class="sr-only">{"Find a word to exclude"}</label>
+                <label
+                    for="profile-exclude-search"
+                    class="sr-only"
+                >{"Find a word to exclude"}</label>
                 <div class="flex items-center gap-2 rounded-xl border border-line bg-raised/40 px-3 focus-within:border-accent">
                     <Icon
                         data={IconData::LUCIDE_SEARCH}
@@ -194,8 +200,15 @@ pub fn excluded_words() -> Html {
                                 let save = save.clone();
                                 let onclick = Callback::from(move |_| save.emit((id, true)));
                                 html! { <OptionItem key={word.id.as_i32()} selected={index == state.selected}>
-                                    <Button on_click={onclick} disabled={excluded} class={classes!("flex", "w-full", "items-center", "gap-3", "rounded-lg", "px-3", "py-2", "text-left", "hover:bg-raised", "disabled:opacity-50", if index == state.selected { "bg-raised" } else { "" })}>
-                                        <strong lang="zh-Hans" class="shrink-0 text-lg">{&word.simplified}</strong>
+                                    <Button
+                                        on_click={onclick}
+                                        disabled={excluded}
+                                        class={classes!("flex", "w-full", "items-center", "gap-3", "rounded-lg", "px-3", "py-2", "text-left", "hover:bg-raised", "disabled:opacity-50", if index == state.selected { "bg-raised" } else { "" })}
+                                    >
+                                        <strong
+                                            lang="zh-Hans"
+                                            class="shrink-0 text-lg"
+                                        >{&word.simplified}</strong>
                                         <span class="shrink-0 text-sm text-accent">{&word.pinyin}</span>
                                         <span class="min-w-0 flex-1 truncate text-sm text-muted">{word.english.as_deref().unwrap_or("")}</span>
                                         {if excluded { html! {
@@ -255,7 +268,10 @@ pub fn excluded_words() -> Html {
                         let save = save.clone();
                         let on_remove = Callback::from(move |_| save.emit((id, false)));
                         html! { <li key={word.id.as_i32()} class="flex min-h-14 items-center gap-3 py-2">
-                            <strong lang="zh-Hans" class="text-lg">{&word.simplified}</strong>
+                            <strong
+                                lang="zh-Hans"
+                                class="text-lg"
+                            >{&word.simplified}</strong>
                             <span class="text-sm text-accent">{&word.pinyin}</span>
                             <span class="min-w-0 flex-1 truncate text-sm text-muted">{word.english.as_deref().unwrap_or("")}</span>
                             <IconButton

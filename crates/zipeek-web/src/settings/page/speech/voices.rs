@@ -69,6 +69,27 @@ pub fn local_voice_settings() -> Html {
     let options = match &*capabilities {
         Some(Ok(value)) => value.diagnostics.get("tts_supported_speaker_keys").map(|keys| {
             let mut options = vec![SelectOption::new("", "Service default")];
+            if !keys.is_empty() {
+                if keys.split(',').any(|key| matches!(key, "vivian" | "serena")) {
+                    options.push(SelectOption::new("random", "Random voice (Vivian / Serena)"));
+                }
+                if !keys.is_empty() {
+                    options.push(SelectOption::new("random_all", "Random voice (all available)"));
+                }
+                let speakers = ["vivian", "serena", "uncle_fu", "dylan", "eric"];
+                let supported = speakers.iter().enumerate().fold(0_u8, |mask, (index, speaker)| {
+                    if keys.split(',').any(|key| key == *speaker) { mask | (1 << index) } else { mask }
+                });
+                for mask in 1_u8..=31 {
+                    if mask.count_ones() < 2 || mask == 3 || mask == supported || mask & supported != mask {
+                        continue;
+                    }
+                    let names = speakers.iter().enumerate()
+                        .filter(|(index, _)| mask & (1_u8 << *index) != 0)
+                        .map(|(_, name)| *name).collect::<Vec<_>>().join(" / ");
+                    options.push(SelectOption::new(format!("random_{mask}"), format!("Random: {names}")));
+                }
+            }
             options.extend(keys.split(',').filter(|key| !key.is_empty()).map(|key| SelectOption::new(key, key)));
             options
         }).unwrap_or_default(),
@@ -100,22 +121,62 @@ pub fn local_voice_settings() -> Html {
         <div class="flex min-w-0 flex-col gap-3 rounded-xl border border-line p-4">
             <div class="flex items-center justify-between gap-3">
                 <h3 class="flex items-center gap-2 font-semibold"><Icon data={IconData::LUCIDE_VOLUME_2} />{"Local speech voices"}</h3>
-                <IconButton icon={IconData::LUCIDE_REFRESH_CW} label="Refresh available voices" title="Refresh available voices" variant={ButtonVariant::CompactIconOutline} on_click={refresh} disabled={*loading || *busy} />
+                <IconButton
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    label="Refresh available voices"
+                    title="Refresh available voices"
+                    variant={ButtonVariant::CompactIconOutline}
+                    on_click={refresh}
+                    disabled={*loading || *busy}
+                />
             </div>
             if *loading { <p class="text-muted text-sm">{"Loading available voices…"}</p> }
             if let Some(Err(error)) = &*capabilities { <p role="alert" class="text-sm text-muted">{error}</p> }
             <p class="text-sm text-muted">{"Voice preferences apply to new synthesis requests without restarting the service."}</p>
             <p class="text-sm font-medium">{"Pronunciation voice"}</p>
-            <SelectField label="Pronunciation voice" options={options.clone()} value={AttrValue::from((*pronunciation).clone())} on_change={change_voice(false, pronunciation.clone())} disabled={*loading || *busy || !available} invalid={available && !pronunciation_valid} />
+            <SelectField
+                label="Pronunciation voice"
+                options={options.clone()}
+                value={AttrValue::from((*pronunciation).clone())}
+                on_change={change_voice(false, pronunciation.clone())}
+                disabled={*loading || *busy || !available}
+                invalid={available && !pronunciation_valid}
+            />
             <p class="text-sm font-medium">{"Expressive voice"}</p>
-            <SelectField label="Expressive voice" options={options.clone()} value={AttrValue::from((*expressive).clone())} on_change={change_voice(true, expressive.clone())} disabled={*loading || *busy || !available} invalid={available && !expressive_valid} />
+            <SelectField
+                label="Expressive voice"
+                options={options.clone()}
+                value={AttrValue::from((*expressive).clone())}
+                on_change={change_voice(true, expressive.clone())}
+                disabled={*loading || *busy || !available}
+                invalid={available && !expressive_valid}
+            />
             if available && (!pronunciation_valid || !expressive_valid) {
                 <p role="alert">{"A saved voice is not supported by the reported model. Choose another voice or the service default."}</p>
             }
-            <label class="text-sm font-medium" for="speech-voice-test-text">{"Test text"}</label>
-            <TextField id="speech-voice-test-text" label="Test text" value={AttrValue::from((*text).clone())} on_input={{let text = text.clone(); Callback::from(move |event: InputEvent| text.set(event.target_unchecked_into::<web_sys::HtmlInputElement>().value()))}} disabled={*busy} />
-            <Button on_click={test_pronunciation} disabled={*loading || *busy || !available || !pronunciation_valid || text.trim().is_empty()} variant={ButtonVariant::CompactSecondary} class="flex items-center justify-center gap-2"><Icon data={IconData::LUCIDE_VOLUME_2} />{"Test pronunciation (bypass cache)"}</Button>
-            <Button on_click={test_expressive} disabled={*loading || *busy || !available || !expressive_valid || text.trim().is_empty()} variant={ButtonVariant::CompactSecondary} class="flex items-center justify-center gap-2"><Icon data={IconData::LUCIDE_VOLUME_2} />{"Test expressive (bypass cache)"}</Button>
+            <label
+                class="text-sm font-medium"
+                for="speech-voice-test-text"
+            >{"Test text"}</label>
+            <TextField
+                id="speech-voice-test-text"
+                label="Test text"
+                value={AttrValue::from((*text).clone())}
+                on_input={{let text = text.clone(); Callback::from(move |event: InputEvent| text.set(event.target_unchecked_into::<web_sys::HtmlInputElement>().value()))}}
+                disabled={*busy}
+            />
+            <Button
+                on_click={test_pronunciation}
+                disabled={*loading || *busy || !available || !pronunciation_valid || text.trim().is_empty()}
+                variant={ButtonVariant::CompactSecondary}
+                class="flex items-center justify-center gap-2"
+            ><Icon data={IconData::LUCIDE_VOLUME_2} />{"Test pronunciation (bypass cache)"}</Button>
+            <Button
+                on_click={test_expressive}
+                disabled={*loading || *busy || !available || !expressive_valid || text.trim().is_empty()}
+                variant={ButtonVariant::CompactSecondary}
+                class="flex items-center justify-center gap-2"
+            ><Icon data={IconData::LUCIDE_VOLUME_2} />{"Test expressive (bypass cache)"}</Button>
             <p aria-live="polite">{&*feedback}</p>
         </div>
     }

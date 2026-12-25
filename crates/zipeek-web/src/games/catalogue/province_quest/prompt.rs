@@ -39,11 +39,24 @@ pub fn province_prompt(props: &ProvincePromptProps) -> Html {
         height + 2.0 * margin
     );
     html! {
-        <div class="space-y-1.5 rounded-lg bg-raised px-2 py-2 text-center" data-province-prompt="">
+        <div
+            class="space-y-1.5 rounded-lg bg-raised px-2 py-2 text-center"
+            data-province-prompt=""
+        >
             <p class="flex items-center justify-center gap-2 text-sm text-muted"><Icon data={if choice_round { IconData::LUCIDE_TARGET } else { IconData::LUCIDE_MAP_PIN }} width="17px" height="17px" />{if choice_round { "Identify the highlighted region" } else { prompt.title }}</p>
             if outline {
-                <svg viewBox={outline_view_box} class="mx-auto h-24 w-full max-w-xs" role="img" aria-label="Silhouette of the region to identify">
-                    <path d={props.region.path.clone()} fill="var(--province-map-fill)" stroke="var(--province-map-stroke)" stroke-width="1.5"/>
+                <svg
+                    viewBox={outline_view_box}
+                    class="mx-auto h-24 w-full max-w-xs"
+                    role="img"
+                    aria-label="Silhouette of the region to identify"
+                >
+                    <path
+                        d={props.region.path.clone()}
+                        fill="var(--province-map-fill)"
+                        stroke="var(--province-map-stroke)"
+                        stroke-width="1.5"
+                    />
                 </svg>
             }
             if !choice_round && prompt.show_hanzi {
@@ -59,7 +72,15 @@ pub fn province_prompt(props: &ProvincePromptProps) -> Html {
             }
             if !props.reviewing && ((!choice_round && (!prompt.show_pinyin || !prompt.show_hanzi))
                 || (choice_round && props.support != LearningSupport::Guided && !props.revealed)) {
-                <IconButton label="Reveal help" title="Reveal help" class="mx-auto grid size-9 place-items-center rounded-lg border border-line text-accent" on_click={props.on_reveal.clone()} icon={IconData::LUCIDE_EYE} width="18px" height="18px" />
+                <IconButton
+                    label="Reveal help"
+                    title="Reveal help"
+                    class="mx-auto grid size-9 place-items-center rounded-lg border border-line text-accent"
+                    on_click={props.on_reveal.clone()}
+                    icon={IconData::LUCIDE_EYE}
+                    width="18px"
+                    height="18px"
+                />
             }
         </div>
     }

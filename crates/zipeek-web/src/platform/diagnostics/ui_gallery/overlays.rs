@@ -68,8 +68,14 @@ pub fn overlay_examples() -> Html {
         <Panel style={PanelStyle::Standard}>
             <h4 class={Typography::Heading.class()}>{"Overlays"}</h4>
             <ActionToolbar>
-                <Button variant={ButtonVariant::CompactSecondary} on_click={open_confirmation}>{"Open confirmation"}</Button>
-                <Button variant={ButtonVariant::CompactSecondary} on_click={open_drawer}>{"Open drawer"}</Button>
+                <Button
+                    variant={ButtonVariant::CompactSecondary}
+                    on_click={open_confirmation}
+                >{"Open confirmation"}</Button>
+                <Button
+                    variant={ButtonVariant::CompactSecondary}
+                    on_click={open_drawer}
+                >{"Open drawer"}</Button>
                 <Button
                     variant={ButtonVariant::CompactSecondary}
                     node_ref={menu_anchor.clone()}
@@ -83,22 +89,41 @@ pub fn overlay_examples() -> Html {
                     label="Example actions"
                     items={menu_items}
                 />
-                <InfoPopover title="Example information" label="Open example information">
+                <InfoPopover
+                    title="Example information"
+                    label="Open example information"
+                >
                     <DescriptionList items={vec![
                         DescriptionItem::new("Status", "Ready"),
                         DescriptionItem::new("Example path", "C:/zipeek/models/long-example-dictionary-model-filename.gguf"),
                     ]} />
-                    <CopyButton label="Copy example diagnostics" on_copy={on_copy.clone()} />
+                    <CopyButton
+                        label="Copy example diagnostics"
+                        on_copy={on_copy.clone()}
+                    />
                 </InfoPopover>
-                <InfoPopover title="Compact information" label="Open compact information" density={InfoPopoverDensity::Compact}>
-                    <DescriptionList density={DescriptionListDensity::Compact} items={vec![
+                <InfoPopover
+                    title="Compact information"
+                    label="Open compact information"
+                    density={InfoPopoverDensity::Compact}
+                >
+                    <DescriptionList
+                        density={DescriptionListDensity::Compact}
+                        items={vec![
                         DescriptionItem::new("Status", "Ready"),
                         DescriptionItem::new("Example path", "C:/zipeek/models/long-example-dictionary-model-filename.gguf"),
-                    ]} />
-                    <CopyButton label="Copy compact diagnostics" {on_copy} />
+                    ]}
+                    />
+                    <CopyButton
+                        label="Copy compact diagnostics"
+                        {on_copy}
+                    />
                 </InfoPopover>
             </ActionToolbar>
-            <p class={Typography::BodyMuted.class()} role="status">{*result}</p>
+            <p
+                class={Typography::BodyMuted.class()}
+                role="status"
+            >{*result}</p>
             {match *active {
                 Some(Overlay::Confirmation) => html! {
                     <ConfirmationDialog
@@ -110,7 +135,10 @@ pub fn overlay_examples() -> Html {
                     />
                 },
                 Some(Overlay::Drawer) => html! {
-                    <Drawer title="Example drawer" {on_close}>
+                    <Drawer
+                        title="Example drawer"
+                        {on_close}
+                    >
                         <p class={Typography::BodyMuted.class()}>{"This drawer uses the application's existing lifecycle and focus handling."}</p>
                     </Drawer>
                 },

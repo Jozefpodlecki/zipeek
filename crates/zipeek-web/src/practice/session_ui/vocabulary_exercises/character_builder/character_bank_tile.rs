@@ -55,8 +55,15 @@ pub fn character_bank_tile(props: &CharacterBankTileProps) -> Html {
             class="practice-character-tile touch-none min-h-20 min-w-20 flex flex-col items-center justify-center rounded-xl border border-line bg-raised disabled:opacity-30"
             lang="zh-Hans"
         >
-            <span class="character-builder-hanzi" lang="zh-Hans">{props.character}</span>
-            <span class="character-builder-reading text-muted" lang="zh-Latn" data-character-reading="">{props.reading.clone()}</span>
+            <span
+                class="character-builder-hanzi"
+                lang="zh-Hans"
+            >{props.character}</span>
+            <span
+                class="character-builder-reading text-muted"
+                lang="zh-Latn"
+                data-character-reading=""
+            >{props.reading.clone()}</span>
         </button>
     }
 }

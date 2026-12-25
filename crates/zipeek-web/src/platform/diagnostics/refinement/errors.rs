@@ -92,7 +92,10 @@ pub fn errors_panel(props: &Props) -> Html {
                                         <p class="font-medium">{issue.title}</p>
                                         <p class="break-words text-sm text-muted">{&issue.details}</p>
                                     </div>
-                                    <DiagnosticInfo code={issue.code} details={issue.details.clone()} />
+                                    <DiagnosticInfo
+                                        code={issue.code}
+                                        details={issue.details.clone()}
+                                    />
                                 </div>
                             }
                         })}

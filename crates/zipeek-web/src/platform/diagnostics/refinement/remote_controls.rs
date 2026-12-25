@@ -81,7 +81,11 @@ pub fn remote_controls(props: &Props) -> Html {
         })
     };
     html! {
-        <section class={PanelStyle::Standard.class()} data-ui="refinement-provider" data-provider={provider.as_str()}>
+        <section
+            class={PanelStyle::Standard.class()}
+            data-ui="refinement-provider"
+            data-provider={provider.as_str()}
+        >
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex min-w-0 items-center gap-3">
                     <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-muted">
@@ -102,8 +106,12 @@ pub fn remote_controls(props: &Props) -> Html {
                     </div>
                 </div>
                 <label class="flex min-h-12 items-center gap-2 text-sm cursor-theme-pointer">
-                    <SwitchControl checked={effective.unwrap_or(false)} disabled={disabled} on_change={change}
-                        label={format!("Enable {label}")} />
+                    <SwitchControl
+                        checked={effective.unwrap_or(false)}
+                        disabled={disabled}
+                        on_change={change}
+                        label={format!("Enable {label}")}
+                    />
                     {"Enabled"}
                     if *state != SaveState::Idle {
                         <Icon
@@ -115,8 +123,12 @@ pub fn remote_controls(props: &Props) -> Html {
                     }
                 </label>
             </div>
-            <LookupTest {provider} enabled={props.enabled.is_some() && effective == Some(true) && *state != SaveState::Saving}
-                on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
+            <LookupTest
+                {provider}
+                enabled={props.enabled.is_some() && effective == Some(true) && *state != SaveState::Saving}
+                on_error={props.on_error.clone()}
+                on_clear_issue={props.on_clear_issue.clone()}
+            />
         </section>
     }
 }

@@ -31,7 +31,10 @@ pub fn review_settings() -> Html {
     };
     html! {
         <div class="space-y-3">
-            <ConfigSection label="Review focus" description="Choose which learning evidence to show in Statistics → Review.">
+            <ConfigSection
+                label="Review focus"
+                description="Choose which learning evidence to show in Statistics → Review."
+            >
                 <ConfigOptionGroup layout={ConfigLayout::Segments}>
                     {for ReviewFocus::ALL.into_iter().map(|(value, label)| {
                         let choose = choose.clone();

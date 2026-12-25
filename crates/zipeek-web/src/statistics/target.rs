@@ -160,7 +160,10 @@ pub fn target_selector() -> Html {
         })
     };
     html! {
-        <div class="space-y-2" data-learning-target="">
+        <div
+            class="space-y-2"
+            data-learning-target=""
+        >
             <label class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{"HSK vocabulary target"}</span><SelectField label="HSK vocabulary target" class="text-sm" value={selected} on_change={onchange}
                 options={once(SelectOption::new("", "No target")).chain(HskSystem::ALL.into_iter().flat_map(|system| system.levels().iter().copied()).map(|level| SelectOption::new(format!("{}:{}", level.system().number(), level.as_i32()), level.badge_label()))).collect::<Vec<_>>()} /></label>
             {match context.state {

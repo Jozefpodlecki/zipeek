@@ -34,9 +34,16 @@ pub struct CompletionFeedback {
 #[function_component(SessionRestoring)]
 pub fn session_restoring() -> Html {
     html! {
-        <section role="status" aria-live="polite" data-component="practice-session-restoring"
-            class="mx-auto flex w-full max-w-3xl min-h-[min(40dvh,22rem)] flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface/95 p-8 text-center">
-            <span class="loading-spinner" aria-hidden="true" />
+        <section
+            role="status"
+            aria-live="polite"
+            data-component="practice-session-restoring"
+            class="mx-auto flex w-full max-w-3xl min-h-[min(40dvh,22rem)] flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface/95 p-8 text-center"
+        >
+            <span
+                class="loading-spinner"
+                aria-hidden="true"
+            />
             <span class="sr-only">{"Preparing practice"}</span>
         </section>
     }
@@ -63,8 +70,14 @@ pub fn preparation_failure_view(props: &PreparationFailureViewProps) -> Html {
         },
     };
     html! {
-        <section data-component="practice-preparation-failure" class="mb-4 rounded-2xl border border-line bg-surface">
-            <ErrorState error={presentation} on_retry={Some(props.on_retry.clone())} />
+        <section
+            data-component="practice-preparation-failure"
+            class="mb-4 rounded-2xl border border-line bg-surface"
+        >
+            <ErrorState
+                error={presentation}
+                on_retry={Some(props.on_retry.clone())}
+            />
             <div class="pb-5 text-center">
                 <Link<Route> to={Route::PracticeSetup} classes="underline">{"Back to Practice"}</Link<Route>>
             </div>

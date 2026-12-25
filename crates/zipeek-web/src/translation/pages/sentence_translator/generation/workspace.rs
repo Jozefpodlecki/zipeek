@@ -35,22 +35,46 @@ pub fn generation_controls(props: &GenerationControlsProps) -> Html {
         configuration.grammar.len()
     };
     html! {
-        <section data-component="sentence-generation" data-generation-step={props.active.key()}
-            class="space-y-3 rounded-2xl border border-line bg-surface p-3 sm:p-4">
-            <GenerationTabs active={props.active} vocabulary_count={configuration.vocabulary.words().len()}
-                {grammar_count} busy={props.busy} on_change={props.on_tab.clone()} />
+        <section
+            data-component="sentence-generation"
+            data-generation-step={props.active.key()}
+            class="space-y-3 rounded-2xl border border-line bg-surface p-3 sm:p-4"
+        >
+            <GenerationTabs
+                active={props.active}
+                vocabulary_count={configuration.vocabulary.words().len()}
+                {grammar_count}
+                busy={props.busy}
+                on_change={props.on_tab.clone()}
+            />
             <div hidden={props.active != GenerationTab::Vocabulary}>
-                <VocabularyCatalogue vocabulary={configuration.vocabulary.clone()} busy={props.busy}
-                    {on_target} />
+                <VocabularyCatalogue
+                    vocabulary={configuration.vocabulary.clone()}
+                    busy={props.busy}
+                    {on_target}
+                />
             </div>
             <div hidden={props.active != GenerationTab::Grammar}>
-                <GrammarCatalogue selected={configuration.grammar.clone()} busy={props.busy}
-                    catalogue={catalogue.clone()} on_retry={on_retry.clone()} on_select={on_grammar} on_clear={on_clear_grammar} />
+                <GrammarCatalogue
+                    selected={configuration.grammar.clone()}
+                    busy={props.busy}
+                    catalogue={catalogue.clone()}
+                    on_retry={on_retry.clone()}
+                    on_select={on_grammar}
+                    on_clear={on_clear_grammar}
+                />
             </div>
             if props.active == GenerationTab::Generate {
-                <GenerationReview configuration={configuration.clone()} catalogue={catalogue.clone()}
-                    busy={props.busy} model_ready={props.model_ready} {on_complexity}
-                    on_submit={props.on_submit.clone()} on_edit={props.on_tab.clone()} on_retry={on_retry} />
+                <GenerationReview
+                    configuration={configuration.clone()}
+                    catalogue={catalogue.clone()}
+                    busy={props.busy}
+                    model_ready={props.model_ready}
+                    {on_complexity}
+                    on_submit={props.on_submit.clone()}
+                    on_edit={props.on_tab.clone()}
+                    on_retry={on_retry}
+                />
             }
         </section>
     }

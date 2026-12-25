@@ -123,31 +123,67 @@ pub fn vocabulary_catalogue(props: &VocabularyCatalogueProps) -> Html {
         SearchResult::Ready(items) => html! {
             <div class={GridStyle::Catalogue.class()}>
                 {for items.iter().map(|word| html! {
-                    <VocabularyCard key={word.id.to_string()} word={word.clone()} selected={props.vocabulary.contains(&TargetWord::from(word.clone()))}
-                        busy={props.busy || !props.vocabulary.can_select(&TargetWord::from(word.clone()))} on_select={props.on_target.clone()} />
+                    <VocabularyCard
+                        key={word.id.to_string()}
+                        word={word.clone()}
+                        selected={props.vocabulary.contains(&TargetWord::from(word.clone()))}
+                        busy={props.busy || !props.vocabulary.can_select(&TargetWord::from(word.clone()))}
+                        on_select={props.on_target.clone()}
+                    />
                 })}
             </div>
         },
     };
     html! {
-        <section class="space-y-2" aria-label="Vocabulary selection">
+        <section
+            class="space-y-2"
+            aria-label="Vocabulary selection"
+        >
             <div class="flex flex-wrap items-center gap-1">
                 {for props.vocabulary.words().iter().map(|word| {
                     let target = word.clone();
                     let onclick = props.on_target.reform(move |_: MouseEvent| target.clone());
                     html! {
-                        <Button key={word.hanzi.clone()} disabled={props.busy} on_click={onclick} label={format!("Remove target vocabulary {}", word.hanzi)} title={display_meaning(&word.meaning)} class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 text-sm focus-visible:outline-accent" data={DataAttributes::default().with("data-sentence-selected-word", word.hanzi.clone())}>
+                        <Button
+                            key={word.hanzi.clone()}
+                            disabled={props.busy}
+                            on_click={onclick}
+                            label={format!("Remove target vocabulary {}", word.hanzi)}
+                            title={display_meaning(&word.meaning)}
+                            class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 text-sm focus-visible:outline-accent"
+                            data={DataAttributes::default().with("data-sentence-selected-word", word.hanzi.clone())}
+                        >
                             <span lang="zh-Hans">{&word.hanzi}</span><Icon data={IconData::LUCIDE_X} width="14px" />
                         </Button>
                     }
                 })}
-                <span class="ml-auto text-xs text-muted" title="Maximum target vocabulary per sentence">{format!("{} / {}", props.vocabulary.words().len(), MAX_SENTENCE_TARGETS)}</span>
+                <span
+                    class="ml-auto text-xs text-muted"
+                    title="Maximum target vocabulary per sentence"
+                >{format!("{} / {}", props.vocabulary.words().len(), MAX_SENTENCE_TARGETS)}</span>
             </div>
             <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-3 focus-within:border-accent">
-                <Icon data={IconData::LUCIDE_SEARCH} width="17px" />
-                <SearchField id="sentence-vocabulary" maxlength="128" autocomplete="off" label="Search target vocabulary" value={state.query.clone()} on_input={oninput} disabled={props.busy} placeholder="Search target vocabulary" class="min-h-10 min-w-0 flex-1 bg-transparent text-sm" />
+                <Icon
+                    data={IconData::LUCIDE_SEARCH}
+                    width="17px"
+                />
+                <SearchField
+                    id="sentence-vocabulary"
+                    maxlength="128"
+                    autocomplete="off"
+                    label="Search target vocabulary"
+                    value={state.query.clone()}
+                    on_input={oninput}
+                    disabled={props.busy}
+                    placeholder="Search target vocabulary"
+                    class="min-h-10 min-w-0 flex-1 bg-transparent text-sm"
+                />
             </div>
-            <div data-sentence-vocabulary-results="" class="max-h-[min(28rem,48dvh)] overflow-y-auto p-1" aria-label="Matching vocabulary">
+            <div
+                data-sentence-vocabulary-results=""
+                class="max-h-[min(28rem,48dvh)] overflow-y-auto p-1"
+                aria-label="Matching vocabulary"
+            >
                 {results}
             </div>
         </section>

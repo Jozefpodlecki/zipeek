@@ -38,10 +38,22 @@ pub fn translation_sentence_input(props: &TranslationSentenceInputProps) -> Html
                 data={DataAttributes::default().with("data-translation-source", "")}
             />
             if !props.source.is_empty() {
-                <IconButton label="Clear sentence" title="Clear sentence" on_click={props.on_clear.clone()} class="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink" icon={IconData::LUCIDE_X} width="17px" height="17px" />
+                <IconButton
+                    label="Clear sentence"
+                    title="Clear sentence"
+                    on_click={props.on_clear.clone()}
+                    class="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink"
+                    icon={IconData::LUCIDE_X}
+                    width="17px"
+                    height="17px"
+                />
             }
             if near_limit {
-                <p id="sentence-limit-status" role="status" class="text-right text-xs tabular-nums text-muted">{format!("{} characters remaining", SOURCE_LIMIT.saturating_sub(count))}</p>
+                <p
+                    id="sentence-limit-status"
+                    role="status"
+                    class="text-right text-xs tabular-nums text-muted"
+                >{format!("{} characters remaining", SOURCE_LIMIT.saturating_sub(count))}</p>
             }
         </div>
     }

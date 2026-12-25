@@ -20,8 +20,13 @@ pub fn answer_choices(props: &Props) -> Html {
         ImageQuestionMode::OneOfThree | ImageQuestionMode::SelectAll => 3,
     };
     html! {
-        <ImageAnswerGrid words={props.question.options.clone()} selected={props.selected.clone()}
-            columns={columns} checked={props.checked} disabled={false}
-            on_toggle={props.on_toggle.clone()} />
+        <ImageAnswerGrid
+            words={props.question.options.clone()}
+            selected={props.selected.clone()}
+            columns={columns}
+            checked={props.checked}
+            disabled={false}
+            on_toggle={props.on_toggle.clone()}
+        />
     }
 }

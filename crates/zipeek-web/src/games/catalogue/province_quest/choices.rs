@@ -48,7 +48,13 @@ pub fn hanzi_choices(props: &HanziChoicesProps) -> Html {
             props.on_select.reform(move |_: MouseEvent| id.clone())
         };
         Some(html! {
-            <Button key={id.clone()} disabled={props.disabled} class={classes!(format!("rounded-xl border px-3 py-2 text-lg font-semibold transition-colors disabled:cursor-theme-default {status_class}"))} on_click={onclick} data={DataAttributes::default().with("data-province-choice", id.clone())}>
+            <Button
+                key={id.clone()}
+                disabled={props.disabled}
+                class={classes!(format!("rounded-xl border px-3 py-2 text-lg font-semibold transition-colors disabled:cursor-theme-default {status_class}"))}
+                on_click={onclick}
+                data={DataAttributes::default().with("data-province-choice", id.clone())}
+            >
                 <span class="block">{&region.hanzi}</span>
                 if props.disabled || props.revealed || props.support == LearningSupport::Guided {
                     <span class="mt-1 block text-sm font-normal text-muted">{&region.pinyin}</span>
@@ -57,7 +63,10 @@ pub fn hanzi_choices(props: &HanziChoicesProps) -> Html {
         })
     }).collect::<Html>();
     html! {
-        <fieldset class="mt-2" data-province-choices="">
+        <fieldset
+            class="mt-2"
+            data-province-choices=""
+        >
             <legend class="sr-only">{"Which Hanzi names the highlighted region?"}</legend>
             <div class="grid gap-2">{buttons}</div>
         </fieldset>

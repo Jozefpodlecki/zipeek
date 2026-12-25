@@ -37,7 +37,10 @@ pub fn available_tiles(props: &AvailableTilesProps) -> Html {
             >
                 {if props.presentation == WordBankPresentation::Guided { html! { <p class={Typography::SmallHeading.class()}>{format!("Available {} tiles", if props.target_language == "zh" { "Chinese" } else { "English" })}</p> } } else { Html::default() }}
                 <div
-                    data-translation-word-bank="" data-transformation-word-bank={props.transformation.then_some("")} role="group" aria-label={if props.presentation == WordBankPresentation::Builder { "Available Chinese phrase tiles" } else { "Available word tiles" }}
+                    data-translation-word-bank=""
+                    data-transformation-word-bank={props.transformation.then_some("")}
+                    role="group"
+                    aria-label={if props.presentation == WordBankPresentation::Builder { "Available Chinese phrase tiles" } else { "Available word tiles" }}
                     class="flex min-h-20 flex-wrap gap-2 rounded-xl border border-line bg-surface p-3"
                     data-sort-zone="pool"
                 >
@@ -56,8 +59,12 @@ pub fn available_tiles(props: &AvailableTilesProps) -> Html {
                             <button
                                 key={index}
                                 type="button"
-                                data-sort-item={index.to_string()} data-pointer-sort-source={(props.drag_source == Some(index)).then_some("")} draggable="false"
-                                data-bank-tile={(!placeholder).then(|| index.to_string())} data-transformation-bank-tile={props.transformation.then(|| index.to_string())} aria-hidden={used.then_some("true")}
+                                data-sort-item={index.to_string()}
+                                data-pointer-sort-source={(props.drag_source == Some(index)).then_some("")}
+                                draggable="false"
+                                data-bank-tile={(!placeholder).then(|| index.to_string())}
+                                data-transformation-bank-tile={props.transformation.then(|| index.to_string())}
+                                aria-hidden={used.then_some("true")}
                                 disabled={props.disabled || props.at_capacity || used}
                                 class={classes!("min-h-11", "rounded-lg", "border", "px-3", "py-2", "font-medium", "shadow-sm", "transition-colors", "duration-200", "ease-out", "hover:border-brand-action", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent", if placeholder { "invisible" } else if used { "opacity-25" } else { "" }, if is_first {classes!("border-brand-action", "bg-accent-soft", "text-ink")} else if is_last {classes!("border-brand-action/70", "border-dashed", "bg-brand-action/10", "text-ink")} else {classes!("border-line", "bg-surface")})}
                                 aria-label={format!("{}{}{}", if props.presentation == WordBankPresentation::Builder || props.transformation { "Add " } else { "" }, props.words[index], if is_first && is_last {", correct first and last word"} else if is_first {", correct first word"} else if is_last {", correct last word"} else {""})}

@@ -170,15 +170,22 @@ fn recorder_playback(props: &RecorderPlaybackProps) -> Html {
                 onemptied={on_change.reform(|_: Event| false)}
             />
             if props.compact {
-                <IconButton variant={ButtonVariant::RaisedIcon}
+                <IconButton
+                    variant={ButtonVariant::RaisedIcon}
                     icon={if *playing { IconData::LUCIDE_SQUARE } else { IconData::LUCIDE_PLAY }}
                     title={if *failed { "Playback failed. Try again" } else if *playing { "Stop recording playback" } else { "Play your recording" }}
                     label={if *playing { "Stop recording playback" } else { "Play your recording" }}
-                    on_click={toggle} disabled={props.disabled}
+                    on_click={toggle}
+                    disabled={props.disabled}
                     data={DataAttributes::default().with("data-action", "play-recording")}
-                    width="20" height="20" />
+                    width="20"
+                    height="20"
+                />
                 if *failed {
-                    <span role="alert" class="sr-only">{"Recording playback failed."}</span>
+                    <span
+                        role="alert"
+                        class="sr-only"
+                    >{"Recording playback failed."}</span>
                 }
             }
         </>
@@ -387,8 +394,15 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
         let feedback = match &*checks.transcript {
             CheckState::Finished(Ok(text)) => match verdict {
                 Some(TargetVerification::Match) => html! {
-                    <span class="inline-flex items-center gap-2 text-accent" title="Recognized text matches; pronunciation and tones are not scored">
-                        <Icon data={IconData::LUCIDE_CHECK} width="18" height="18" />
+                    <span
+                        class="inline-flex items-center gap-2 text-accent"
+                        title="Recognized text matches; pronunciation and tones are not scored"
+                    >
+                        <Icon
+                            data={IconData::LUCIDE_CHECK}
+                            width="18"
+                            height="18"
+                        />
                         <span>{"Text matched"}</span>
                     </span>
                 },
@@ -399,41 +413,75 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
                 _ => html! { <span class="text-muted">{"Text check unavailable"}</span> },
             },
             CheckState::Finished(Err(error)) => html! {
-                <span role="alert" class="text-muted" title={error.clone()}>{"Speech recognition unavailable"}</span>
+                <span
+                    role="alert"
+                    class="text-muted"
+                    title={error.clone()}
+                >{"Speech recognition unavailable"}</span>
             },
             _ => Html::default(),
         };
         return html! {
-            <section data-component="speaking-recorder"
+            <section
+                data-component="speaking-recorder"
                 data-recorder-phase={recorder.phase.as_data_value()}
                 data-recorder-initialized={recorder.initialized.to_string()}
                 data-recorder-action-count={recorder.action_count.to_string()}
-                class="space-y-4" aria-label="Pronunciation recording">
-                <AudioWaveform peaks={WaveformPeaks::from_levels(&recorder.levels)}
-                    activity={if recording { WaveformActivity::Active } else { WaveformActivity::Quiet }} />
-                <span class="sr-only" role="status" aria-live="polite">{recorder.phase.status()}</span>
+                class="space-y-4"
+                aria-label="Pronunciation recording"
+            >
+                <AudioWaveform
+                    peaks={WaveformPeaks::from_levels(&recorder.levels)}
+                    activity={if recording { WaveformActivity::Active } else { WaveformActivity::Quiet }}
+                />
+                <span
+                    class="sr-only"
+                    role="status"
+                    aria-live="polite"
+                >{recorder.phase.status()}</span>
                 if !recorder.error.is_empty() {
-                    <p role="alert" class="text-sm text-danger">{&recorder.error}</p>
+                    <p
+                        role="alert"
+                        class="text-sm text-danger"
+                    >{&recorder.error}</p>
                 }
-                <div class="flex items-center justify-center gap-2 text-sm" role="status" aria-live="polite"
-                    data-component="target-verification">
+                <div
+                    class="flex items-center justify-center gap-2 text-sm"
+                    role="status"
+                    aria-live="polite"
+                    data-component="target-verification"
+                >
                     if is_checking {
-                        <span class="loading-spinner" aria-hidden="true" />
+                        <span
+                            class="loading-spinner"
+                            aria-hidden="true"
+                        />
                         <span class="sr-only">{"Checking spoken text"}</span>
                     } else {
                         {feedback}
                         if matches!(&*checks.transcript, CheckState::Finished(Err(_))) {
-                            <IconButton variant={ButtonVariant::CompactIconOutline} icon={IconData::LUCIDE_REFRESH_CW}
-                                title="Retry speech recognition" label="Retry speech recognition"
-                                on_click={on_transcribe.clone()} disabled={locked} width="18" height="18" />
+                            <IconButton
+                                variant={ButtonVariant::CompactIconOutline}
+                                icon={IconData::LUCIDE_REFRESH_CW}
+                                title="Retry speech recognition"
+                                label="Retry speech recognition"
+                                on_click={on_transcribe.clone()}
+                                disabled={locked}
+                                width="18"
+                                height="18"
+                            />
                         }
                     }
                 </div>
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     if let Some(reference) = &props.reference {
-                        <PreparedAudioPlayer pronunciation={reference.clone()} autoplay={false}
+                        <PreparedAudioPlayer
+                            pronunciation={reference.clone()}
+                            autoplay={false}
                             layout={PreparedAudioLayout::Compact}
-                            suspended={locked || *learner_playing} on_playback_change={on_reference_change} />
+                            suspended={locked || *learner_playing}
+                            on_playback_change={on_reference_change}
+                        />
                     }
                     <IconButton
                         on_click={if recording { on_stop.clone() } else { on_start.clone() }}
@@ -443,18 +491,29 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
                         data={DataAttributes::default().with("data-action", if recording { "stop-recording" } else { "start-recording" })}
                         icon={if recording { IconData::LUCIDE_SQUARE } else { IconData::LUCIDE_MIC }}
                         class="grid size-14 shrink-0 place-items-center rounded-full bg-brand-action text-white hover:bg-brand-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
-                        width="24" height="24"
+                        width="24"
+                        height="24"
                     />
                     if ready {
                         <RecorderPlayback key={recorder.audio_url.clone()} audio_url={recorder.audio_url.clone()}
                             {on_playback_change} compact=true disabled={locked || *reference_playing} />
-                        <IconButton variant={ButtonVariant::RaisedIcon} icon={IconData::LUCIDE_TRASH_2}
-                            title="Discard recording" label="Discard recording"
+                        <IconButton
+                            variant={ButtonVariant::RaisedIcon}
+                            icon={IconData::LUCIDE_TRASH_2}
+                            title="Discard recording"
+                            label="Discard recording"
                             data={DataAttributes::default().with("data-action", "discard-recording")}
-                            on_click={on_discard} disabled={recorder.phase.is_busy() || recording || *learner_playing || *reference_playing}
-                            width="20" height="20" />
+                            on_click={on_discard}
+                            disabled={recorder.phase.is_busy() || recording || *learner_playing || *reference_playing}
+                            width="20"
+                            height="20"
+                        />
                     }
-                    <ContinueExercise {on_continue} disabled={!can_continue} kind={ContinueExerciseKind::Speaking} />
+                    <ContinueExercise
+                        {on_continue}
+                        disabled={!can_continue}
+                        kind={ContinueExerciseKind::Speaking}
+                    />
                 </div>
             </section>
         };
@@ -474,11 +533,18 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
                     peaks={WaveformPeaks::from_levels(&recorder.levels)}
                     activity={if recording { WaveformActivity::Active } else { WaveformActivity::Quiet }}
                 />
-                <p role="status" aria-live="polite" class={Typography::BodyMuted.class()}>
+                <p
+                    role="status"
+                    aria-live="polite"
+                    class={Typography::BodyMuted.class()}
+                >
                     {recorder.phase.status()}
                 </p>
                 if !recorder.error.is_empty() {
-                    <p role="alert" class="text-sm text-danger">
+                    <p
+                        role="alert"
+                        class="text-sm text-danger"
+                    >
                         {&recorder.error}
                     </p>
                 }
@@ -491,7 +557,10 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
                     on_discard={on_discard}
                 />
                 if ready {
-                    <RecorderPlayback audio_url={recorder.audio_url.clone()} {on_playback_change} />
+                    <RecorderPlayback
+                        audio_url={recorder.audio_url.clone()}
+                        {on_playback_change}
+                    />
                     <RecordingResults
                         allowed={local_speech::allowed()}
                         {busy}

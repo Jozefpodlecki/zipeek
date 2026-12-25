@@ -75,8 +75,14 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
         })
     };
     html! {
-        <div class="w-full" data-dialogue-response="">
-            <ExerciseSurface icon={InstructionIcon::Exercise("dialogue-response")} instruction="Complete the chat">
+        <div
+            class="w-full"
+            data-dialogue-response=""
+        >
+            <ExerciseSurface
+                icon={InstructionIcon::Exercise("dialogue-response")}
+                instruction="Complete the chat"
+            >
                 <div class="flex items-start gap-3">
                     <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-raised border border-line"><Icon data={IconData::LUCIDE_USER} width="24" height="24" /></span>
                     <div class="min-w-0 rounded-2xl rounded-tl-sm border border-line bg-surface p-3 space-y-1">
@@ -90,43 +96,71 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
                                 width="24"
                                 height="24"
                             />
-                            <p class={classes!(typography.tile(), "break-words")} lang="zh-Hans">{&props.content.speaker_text}</p>
+                            <p
+                                class={classes!(typography.tile(), "break-words")}
+                                lang="zh-Hans"
+                            >{&props.content.speaker_text}</p>
                         </div>
                         if props.show_pinyin && !props.content.speaker_pinyin.is_empty() {
-                            <p class={Typography::BodyMuted.class()} lang="zh-Latn">{&props.content.speaker_pinyin}</p>
+                            <p
+                                class={Typography::BodyMuted.class()}
+                                lang="zh-Latn"
+                            >{&props.content.speaker_pinyin}</p>
                         }
                     </div>
                 </div>
                 <div class="flex items-start justify-end gap-3">
                     <div class="min-w-0 rounded-2xl rounded-tr-sm border border-line bg-raised p-3">
-                        <p class={classes!(typography.tile(), "break-words")} lang="zh-Hans">{reply.map(String::as_str).unwrap_or("______")}</p>
+                        <p
+                            class={classes!(typography.tile(), "break-words")}
+                            lang="zh-Hans"
+                        >{reply.map(String::as_str).unwrap_or("______")}</p>
                     </div>
                     <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-raised border border-line"><Icon data={IconData::LUCIDE_USER} width="24" height="24" /></span>
                 </div>
-                <div role="radiogroup" aria-label="Choose your reply" class="space-y-2">
+                <div
+                    role="radiogroup"
+                    aria-label="Choose your reply"
+                    class="space-y-2"
+                >
                     {for props.content.choices.iter().enumerate().map(|(index, text)| {
                         let selected_state = selected.clone();
                         let answered = verdict.is_some();
                         let onclick = Callback::from(move |_: MouseEvent| { if !answered { selected_state.set(Some(index)); } });
                         let style = AnswerState::for_choice(*verdict, *selected == Some(index), index == correct);
                         html! {
-                            <button type="button" role="radio" aria-checked={(*selected == Some(index)).to_string()} disabled={answered}
-                                class={classes!("flex", "items-center", "gap-3", "w-full", "rounded-xl", "border", "p-3", "text-left", style.class(), typography.tile())} {onclick}>
-                                <span class="shrink-0 rounded-md border border-line px-2 text-sm" aria-hidden="true">{index + 1}</span>
-                                <span class="min-w-0 flex-1 break-words" lang="zh-Hans">{text}</span>
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={(*selected == Some(index)).to_string()}
+                                disabled={answered}
+                                class={classes!("flex", "items-center", "gap-3", "w-full", "rounded-xl", "border", "p-3", "text-left", style.class(), typography.tile())}
+                                {onclick}
+                            >
+                                <span
+                                    class="shrink-0 rounded-md border border-line px-2 text-sm"
+                                    aria-hidden="true"
+                                >{index + 1}</span>
+                                <span
+                                    class="min-w-0 flex-1 break-words"
+                                    lang="zh-Hans"
+                                >{text}</span>
                                 if answered && index == correct { <Icon data={IconData::LUCIDE_CHECK} width="20" height="20" /> }
                                 else if answered && *selected == Some(index) { <Icon data={IconData::LUCIDE_X} width="20" height="20" /> }
                             </button>
                         }
                     })}
                 </div>
-                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(verdict.is_some())} actions={if verdict.is_some() { Html::default() } else { html! {
+                <ExerciseReviewSlot
+                    phase={ReviewPhase::from_reviewed(verdict.is_some())}
+                    actions={if verdict.is_some() { Html::default() } else { html! {
                     <ExercisePrimaryAction
                         label="Check answer"
                         on_activate={on_check}
                         disabled={selected.is_none()}
                     />
-                } } }>
+                } } }
+                >
                 if let Some(result) = *verdict {
                     <ExerciseReview reserved=true verdict={if result { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} {on_continue}>
                         <div class="flex items-center gap-2">

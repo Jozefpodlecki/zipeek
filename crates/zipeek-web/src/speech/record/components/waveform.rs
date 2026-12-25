@@ -69,8 +69,15 @@ pub fn waveform(props: &WaveformProps) -> Html {
         })
     });
     html! {
-        <div class="group relative flex h-10 min-w-0 items-center justify-center" role="group" aria-label={props.label.clone()}>
-            <div class="flex w-full items-center justify-center gap-0.5 overflow-hidden" aria-hidden="true">
+        <div
+            class="group relative flex h-10 min-w-0 items-center justify-center"
+            role="group"
+            aria-label={props.label.clone()}
+        >
+            <div
+                class="flex w-full items-center justify-center gap-0.5 overflow-hidden"
+                aria-hidden="true"
+            >
                 {for props.peaks.iter().enumerate().map(|(index, peak)| {
                     let height = 3.0 + peak.clamp(0.0, 1.0) * 34.0;
                     let played = (index as f64 + 0.5) / props.peaks.len().max(1) as f64;
@@ -81,12 +88,21 @@ pub fn waveform(props: &WaveformProps) -> Html {
                     };
                     let class = classes!("min-w-0", "w-1", "rounded-full", "transition-colors", color);
                     html! {
-                        <span key={index} {class} style={format!("height:{height:.1}px")} />
+                        <span
+                            key={index}
+                            {class}
+                            style={format!("height:{height:.1}px")}
+                        />
                     }
                 })}
             </div>
             if let Some(on_activate) = props.on_activate.as_ref() {
-                <Button on_click={on_activate.clone()} label={format!("Play {}", props.label)} title="Play audio" class="absolute inset-0 flex h-full w-full cursor-theme-pointer items-center justify-center rounded-lg text-sm font-medium text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">
+                <Button
+                    on_click={on_activate.clone()}
+                    label={format!("Play {}", props.label)}
+                    title="Play audio"
+                    class="absolute inset-0 flex h-full w-full cursor-theme-pointer items-center justify-center rounded-lg text-sm font-medium text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300"
+                >
                     {if props.peaks.is_empty() {
                         html! {
                             <span class="text-xs">
@@ -111,7 +127,16 @@ pub fn waveform(props: &WaveformProps) -> Html {
             }
             if let Some(on_seek) = on_seek {
                 if !props.peaks.is_empty() {
-                    <input type="range" min="0" max="1000" step="1" value={(progress * 1000.0).round().to_string()} oninput={on_seek} aria-label={format!("Seek {}", props.label)} class="absolute inset-0 h-full w-full cursor-theme-pointer opacity-0 focus-visible:opacity-30" />
+                    <input
+                        type="range"
+                        min="0"
+                        max="1000"
+                        step="1"
+                        value={(progress * 1000.0).round().to_string()}
+                        oninput={on_seek}
+                        aria-label={format!("Seek {}", props.label)}
+                        class="absolute inset-0 h-full w-full cursor-theme-pointer opacity-0 focus-visible:opacity-30"
+                    />
                 }
             }
         </div>

@@ -35,16 +35,29 @@ pub fn session_timeline(session: &PracticeSession) -> Html {
         format!("{completed} completed, {assessed} assessed or scored, {skipped} skipped");
     let maximum = session.steps.len().max(1);
     html! {
-        <div data-component="practice-session-progress" data-state={if endless { "endless" } else if session.is_completed() { "completed" } else { "in-progress" }}
-            class="flex flex-col gap-2">
-            <p role="status" class="text-xs text-muted">
+        <div
+            data-component="practice-session-progress"
+            data-state={if endless { "endless" } else if session.is_completed() { "completed" } else { "in-progress" }}
+            class="flex flex-col gap-2"
+        >
+            <p
+                role="status"
+                class="text-xs text-muted"
+            >
                 {if endless { format!("Endless practice: {summary}. {activity}.") } else { format!("{finished} of {} finished: {summary}.", session.steps.len()) }}
             </p>
             if !endless {
-                <LinearProgress label="Practice session progress" class="h-2 overflow-hidden rounded-full bg-raised"
-                    maximum={maximum.to_string()} value={Some(AttrValue::from(finished.to_string()))}
-                    value_text={Some(AttrValue::from(summary))}>
-                    <ScaledProgressFill fraction={finished as f64 / maximum as f64} class="h-full origin-left rounded-full bg-brand-action" />
+                <LinearProgress
+                    label="Practice session progress"
+                    class="h-2 overflow-hidden rounded-full bg-raised"
+                    maximum={maximum.to_string()}
+                    value={Some(AttrValue::from(finished.to_string()))}
+                    value_text={Some(AttrValue::from(summary))}
+                >
+                    <ScaledProgressFill
+                        fraction={finished as f64 / maximum as f64}
+                        class="h-full origin-left rounded-full bg-brand-action"
+                    />
                 </LinearProgress>
             }
         </div>

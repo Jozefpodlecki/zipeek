@@ -25,7 +25,14 @@ pub struct CharacterBankProps {
 pub fn character_bank(props: &CharacterBankProps) -> Html {
     let on_drag_over = Callback::from(|event: DragEvent| event.prevent_default());
     html! {
-        <div class="practice-character-bank border-t border-line pt-4 flex flex-wrap justify-center gap-3" role="group" aria-label="Available characters" data-character-bank="" ondragover={on_drag_over} ondrop={props.on_drop.clone()}>
+        <div
+            class="practice-character-bank border-t border-line pt-4 flex flex-wrap justify-center gap-3"
+            role="group"
+            aria-label="Available characters"
+            data-character-bank=""
+            ondragover={on_drag_over}
+            ondrop={props.on_drop.clone()}
+        >
             {for props.bank.iter().enumerate().map(|(tile, character)| {
                 let disabled = props.disabled || props.selected.contains(&tile) || props.selected.len() == props.capacity;
                 let reading = reading_for_character(*character, &props.word, &props.words);

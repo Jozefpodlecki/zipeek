@@ -30,12 +30,18 @@ fn collection_examples() -> Html {
     };
     let content = html! {
         <Panel style={PanelStyle::Standard}>
-            <InlineTitle title={(*title).clone()} {on_save} />
+            <InlineTitle
+                title={(*title).clone()}
+                {on_save}
+            />
             <p>{"Editable title example"}</p>
         </Panel>
     };
     html! {
-        <CollectionWorkspace {sidebar} {content} />
+        <CollectionWorkspace
+            {sidebar}
+            {content}
+        />
     }
 }
 
@@ -55,15 +61,24 @@ pub fn presentation_examples() -> Html {
                 </Badge>
             </div>
             <div class="grid grid-cols-2 gap-3">
-                <MetricCard label="Completed" value="24" />
-                <MetricCard label="Remaining" value="12" />
+                <MetricCard
+                    label="Completed"
+                    value="24"
+                />
+                <MetricCard
+                    label="Remaining"
+                    value="12"
+                />
             </div>
             <StatusNotice
                 kind={StatusKind::Success}
                 title="Example completed"
                 message="This is a local presentation example."
             />
-            <StatusNotice kind={StatusKind::Error} message="Example error state" />
+            <StatusNotice
+                kind={StatusKind::Error}
+                message="Example error state"
+            />
             <div class="flex items-center gap-4">
                 <LoadingState label="Small spinner" inline=true size={SpinnerSize::Small} />
                 <LoadingState label="Compact spinner" inline=true size={SpinnerSize::Compact} />
@@ -82,7 +97,11 @@ pub fn presentation_examples() -> Html {
                 item_label="Round"
                 segments={vec![SegmentState::Matched, SegmentState::Assisted, SegmentState::Failed, SegmentState::Pending]}
             />
-            <DisclosurePanel class="rounded-lg border border-line p-3" summary_class="cursor-theme-pointer text-sm font-semibold" summary={html! { {"Example data table"} }}>
+            <DisclosurePanel
+                class="rounded-lg border border-line p-3"
+                summary_class="cursor-theme-pointer text-sm font-semibold"
+                summary={html! { {"Example data table"} }}
+            >
                 <DataTable style={TableStyle::Standard}>
                     <caption class="sr-only">{"Example progress data"}</caption>
                     <thead>
@@ -235,7 +254,10 @@ pub fn presentation_examples() -> Html {
                 time_extent_ms={280}
             />
             <CollectionExamples />
-            <EmptyState title="No matching items" message="An empty result is distinct from a failure." />
+            <EmptyState
+                title="No matching items"
+                message="An empty result is distinct from a failure."
+            />
         </Panel>
     }
 }

@@ -54,7 +54,13 @@ pub fn market_setup(props: &MarketSetupProps) -> Html {
                             MarketDifficulty::Hard => ("Hard", "¥0.25 / ¥25.34"),
                         };
                         html! {
-                            <Segment key={title} selected={selected} on_select={onclick} class={classes!(button_classes)} data={DataAttributes::default().with("data-market-difficulty", title.to_lowercase())}>
+                            <Segment
+                                key={title}
+                                selected={selected}
+                                on_select={onclick}
+                                class={classes!(button_classes)}
+                                data={DataAttributes::default().with("data-market-difficulty", title.to_lowercase())}
+                            >
                                 <span class="block font-semibold">{title}</span>
                                 <span class="block text-sm text-muted">{example}</span>
                             </Segment>
@@ -76,7 +82,13 @@ pub fn market_setup(props: &MarketSetupProps) -> Html {
                         };
                         let support_classes = setup_option_classes(selected, true);
                         html! {
-                            <Segment key={key} selected={selected} on_select={onclick} class={classes!(support_classes)} data={DataAttributes::default().with("data-market-support", key)}>
+                            <Segment
+                                key={key}
+                                selected={selected}
+                                on_select={onclick}
+                                class={classes!(support_classes)}
+                                data={DataAttributes::default().with("data-market-support", key)}
+                            >
                                 <span class="block font-semibold">{support.label()}</span>
                                 <span class="mt-1 block text-sm text-muted">{description}</span>
                             </Segment>
@@ -92,12 +104,19 @@ pub fn market_setup(props: &MarketSetupProps) -> Html {
             </div>
             <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-raised p-4">
                 <span class={Typography::BodyMuted.class()}>{format!("{ROUND_COUNT} new random prices per game")}</span>
-                <Button on_click={props.on_start.clone()} class="min-h-11 rounded-xl bg-brand-action px-6 font-semibold text-white" data={DataAttributes::default().with("data-game-start", "")}>
+                <Button
+                    on_click={props.on_start.clone()}
+                    class="min-h-11 rounded-xl bg-brand-action px-6 font-semibold text-white"
+                    data={DataAttributes::default().with("data-game-start", "")}
+                >
                     {"Start game"}
                 </Button>
             </div>
             if let Some(error) = &props.error {
-                <p role="alert" class="text-sm text-rose-400">{error}</p>
+                <p
+                    role="alert"
+                    class="text-sm text-rose-400"
+                >{error}</p>
             }
         </section>
     }
@@ -118,19 +137,44 @@ pub fn market_price_prompt(props: &MarketPricePromptProps) -> Html {
     let show_hanzi = props.support.show_hanzi(props.revealed);
     let show_pinyin = props.support.show_pinyin(props.revealed);
     html! {
-        <section data-market-price-prompt="" class="flex flex-col items-center justify-center gap-4 rounded-xl border border-line bg-raised p-5 sm:flex-row">
-            <IconButton on_click={props.on_listen.clone()} label="Listen to price again" title="Listen to price again" class="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-market-listen", "")} icon={IconData::LUCIDE_VOLUME_2} width="24" height="24" />
+        <section
+            data-market-price-prompt=""
+            class="flex flex-col items-center justify-center gap-4 rounded-xl border border-line bg-raised p-5 sm:flex-row"
+        >
+            <IconButton
+                on_click={props.on_listen.clone()}
+                label="Listen to price again"
+                title="Listen to price again"
+                class="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                data={DataAttributes::default().with("data-market-listen", "")}
+                icon={IconData::LUCIDE_VOLUME_2}
+                width="24"
+                height="24"
+            />
             <div class="min-w-0 flex-1 space-y-2 text-center sm:text-left">
                 if show_hanzi {
-                    <p data-market-hanzi="" class="text-2xl font-semibold tracking-wide sm:text-3xl">{props.hanzi.clone()}</p>
+                    <p
+                        data-market-hanzi=""
+                        class="text-2xl font-semibold tracking-wide sm:text-3xl"
+                    >{props.hanzi.clone()}</p>
                 } else {
-                    <p data-market-hidden="" class={Typography::BodyMuted.class()}>{"Listen and choose the amount"}</p>
+                    <p
+                        data-market-hidden=""
+                        class={Typography::BodyMuted.class()}
+                    >{"Listen and choose the amount"}</p>
                 }
                 if show_pinyin {
-                    <p data-market-pinyin="" class="text-base text-muted">{props.pinyin.clone()}</p>
+                    <p
+                        data-market-pinyin=""
+                        class="text-base text-muted"
+                    >{props.pinyin.clone()}</p>
                 }
                 if !props.revealed && props.support != MarketSupport::Guided {
-                    <Button on_click={props.on_reveal.clone()} class="rounded-lg border border-line px-3 py-2 text-sm text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-market-reveal", "")}>
+                    <Button
+                        on_click={props.on_reveal.clone()}
+                        class="rounded-lg border border-line px-3 py-2 text-sm text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        data={DataAttributes::default().with("data-market-reveal", "")}
+                    >
                         {"Reveal help"}
                     </Button>
                 }

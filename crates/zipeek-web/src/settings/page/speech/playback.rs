@@ -29,7 +29,10 @@ pub fn speech_playback(props: &SpeechPlaybackProps) -> Html {
             <h3 class={Typography::Heading.class()}>
                 {"Listen to a phrase"}
             </h3>
-            <p class="text-lg font-medium" lang="zh-CN">
+            <p
+                class="text-lg font-medium"
+                lang="zh-CN"
+            >
                 {VOICE_SAMPLE}
             </p>
             <div class="mt-auto flex items-center gap-3">
@@ -45,11 +48,18 @@ pub fn speech_playback(props: &SpeechPlaybackProps) -> Html {
                 />
                 if props.playing { {speech_activity()} }
             </div>
-            <div data-speech-tts-status="" class="min-h-5" aria-live="polite">
+            <div
+                data-speech-tts-status=""
+                class="min-h-5"
+                aria-live="polite"
+            >
                 if let Some(Err(error)) = &props.tts_feedback {
                     {speech_error(error)}
                 } else if let Some(Ok(Some(source))) = &props.tts_feedback {
-                    <p data-speech-actual-source={source.as_str()} class={Typography::BodyMuted.class()}>
+                    <p
+                        data-speech-actual-source={source.as_str()}
+                        class={Typography::BodyMuted.class()}
+                    >
                         {match source {
                             PronunciationSource::Browser => "Played using browser synthesis.",
                             PronunciationSource::Local => "Played using the local speech engine.",

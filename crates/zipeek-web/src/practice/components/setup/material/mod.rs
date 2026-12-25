@@ -59,7 +59,11 @@ pub fn grammar_material(props: &GrammarMaterialProps) -> Html {
         return Html::default();
     }
     html! {
-        <section class={PanelStyle::Surface.class()} data-practice-grammar-material="" aria-label="Grammar material">
+        <section
+            class={PanelStyle::Surface.class()}
+            data-practice-grammar-material=""
+            aria-label="Grammar material"
+        >
             <h3 class="flex items-center gap-2 font-semibold">
                 <Icon
                     data={IconData::LUCIDE_BOOK_OPEN}
@@ -69,7 +73,11 @@ pub fn grammar_material(props: &GrammarMaterialProps) -> Html {
                 {"Grammar patterns"}
             </h3>
             if props.transformation && props.narrative {
-                <div class="flex flex-wrap gap-2" role="group" aria-label="Exercises using grammar patterns">
+                <div
+                    class="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="Exercises using grammar patterns"
+                >
                     {for [(GrammarGroup::Transformation, "Sentence Transformation", "transformation"), (GrammarGroup::Narrative, "Stories, reading and conversations", "narrative")].into_iter().map(|(candidate, title, id)| {
                         let active = active.clone();
                         let on_click = Callback::from(move |_| active.set(candidate));

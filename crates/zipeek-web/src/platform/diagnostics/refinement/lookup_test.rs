@@ -135,7 +135,11 @@ pub fn lookup_test(props: &Props) -> Html {
         })
     };
     html! {
-        <div class="space-y-2 border-t border-line pt-3" data-ui="refinement-provider-lookup" data-provider={props.provider.as_str()}>
+        <div
+            class="space-y-2 border-t border-line pt-3"
+            data-ui="refinement-provider-lookup"
+            data-provider={props.provider.as_str()}
+        >
             <div class={FlowStyle::WrappingRow.class()}>
                 <TextField
                     class={classes!(FIELD, "w-full", "min-w-0", "sm:w-auto", "max-lg:min-h-12")}
@@ -144,7 +148,11 @@ pub fn lookup_test(props: &Props) -> Html {
                     on_input={on_query}
                     disabled={busy || !props.enabled}
                 />
-                <Button class={classes!(BUTTON, "w-full", "sm:w-auto", "max-lg:min-h-12")} on_click={lookup.clone()} disabled={!props.enabled || !valid || busy}>
+                <Button
+                    class={classes!(BUTTON, "w-full", "sm:w-auto", "max-lg:min-h-12")}
+                    on_click={lookup.clone()}
+                    disabled={!props.enabled || !valid || busy}
+                >
                     <Icon
                         data={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_SEARCH }}
                         width="16"
@@ -157,9 +165,12 @@ pub fn lookup_test(props: &Props) -> Html {
             {match &*state {
                 TestState::NotChecked | TestState::Checking => Html::default(),
                 TestState::Failed { issue, kind } => html! {
-                    <InlineError message={issue.title} code={issue.code}
+                    <InlineError
+                        message={issue.title}
+                        code={issue.code}
                         description={format!("{} {}", issue.details, failure_guidance(*kind))}
-                        details={issue.details.clone()} />
+                        details={issue.details.clone()}
+                    />
                 },
                 TestState::Finished { evidence, elapsed_ms } => {
                     let origin = match evidence.origin {
@@ -168,7 +179,10 @@ pub fn lookup_test(props: &Props) -> Html {
                     };
                     html! {
                         <div class="space-y-2 rounded-lg bg-raised p-3 text-sm">
-                            <p role="status" class="flex items-center gap-2">
+                            <p
+                                role="status"
+                                class="flex items-center gap-2"
+                            >
                                 <Icon
                                     data={if evidence.entries.is_empty() { IconData::LUCIDE_ALERT_TRIANGLE } else { IconData::LUCIDE_CHECK_CIRCLE }}
                                     width="16"

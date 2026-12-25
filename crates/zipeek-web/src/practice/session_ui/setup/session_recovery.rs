@@ -61,7 +61,10 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                                     to={Route::LocalPracticeSession { id: session.id.to_string() }}
                                     classes="inline-flex size-11 items-center justify-center rounded-xl bg-brand-action text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
                                 >
-                                    <span title={if session.is_completed() { "Recover results" } else { "Resume practice" }} class="grid size-full place-items-center">
+                                    <span
+                                        title={if session.is_completed() { "Recover results" } else { "Resume practice" }}
+                                        class="grid size-full place-items-center"
+                                    >
                                         <Icon
                                             data={IconData::LUCIDE_PLAY}
                                             width="22"
@@ -118,7 +121,10 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                     </ActionToolbar>
             </header>
             if let Some(warning) = &props.warning {
-                <p role="status" class="rounded-xl border border-line bg-surface p-3 text-sm text-ink">{warning}</p>
+                <p
+                    role="status"
+                    class="rounded-xl border border-line bg-surface p-3 text-sm text-ink"
+                >{warning}</p>
             }
             if let Some(session) = &props.session {
                 <SessionOverview session={session.clone()} />

@@ -45,11 +45,21 @@ pub struct RangeFieldProps {
 #[function_component(RangeField)]
 pub fn range_field(props: &RangeFieldProps) -> Html {
     html! {
-        <div data-simulator-range={props.field_id.clone()} class="border-b border-line">
-            <ConfigRangeField label={props.label.clone()} icon={props.icon.icon()}
+        <div
+            data-simulator-range={props.field_id.clone()}
+            class="border-b border-line"
+        >
+            <ConfigRangeField
+                label={props.label.clone()}
+                icon={props.icon.icon()}
                 slider_id={format!("simulator-slider-{}", props.field_id)}
-                min={props.min} max={props.max} step={props.step} value={props.value}
-                on_change={props.on_change.clone()} compact={props.compact} />
+                min={props.min}
+                max={props.max}
+                step={props.step}
+                value={props.value}
+                on_change={props.on_change.clone()}
+                compact={props.compact}
+            />
         </div>
     }
 }

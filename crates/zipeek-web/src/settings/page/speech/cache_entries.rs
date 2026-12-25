@@ -147,7 +147,11 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
         matches!(&entry.persistence, PersistenceState::Failed(_) | PersistenceState::Missing | PersistenceState::Pending | PersistenceState::Recovery(_))
     });
     html! {
-        <section class="space-y-2 border-t border-line pt-2" aria-label="Generated audio recordings" data-speech-cache-inspector="">
+        <section
+            class="space-y-2 border-t border-line pt-2"
+            aria-label="Generated audio recordings"
+            data-speech-cache-inspector=""
+        >
             <div class="flex items-center gap-2">
                 <SearchField
                     class={classes!("w-full", "min-w-0", "rounded-lg", "border", "border-line", "bg-raised", "px-3", "min-h-9")}
@@ -160,19 +164,30 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
                     variant={ButtonVariant::CompactIconOutline}
                     label="Retry unsaved audio and WAV recovery"
                     title="Retry unsaved audio and WAV recovery without synthesis"
-                    icon={IconData::LUCIDE_SAVE} width="18px" height="18px"
+                    icon={IconData::LUCIDE_SAVE}
+                    width="18px"
+                    height="18px"
                     disabled={!retryable || active.is_some()}
                     on_click={props.on_retry.clone()}
                 />
             </div>
             if let Some(message) = &*error {
-                <p role="alert" class="break-words text-sm text-ink">{message}</p>
+                <p
+                    role="alert"
+                    class="break-words text-sm text-ink"
+                >{message}</p>
             }
             if let Some(message) = &*list_error {
-                <p role="alert" class="break-words text-sm text-ink">{message}</p>
+                <p
+                    role="alert"
+                    class="break-words text-sm text-ink"
+                >{message}</p>
             }
             if *loading {
-                <LoadingState label="Loading recordings" inline={true}/>
+                <LoadingState
+                    label="Loading recordings"
+                    inline={true}
+                />
             } else if let Some(result) = &*page {
                 if result.entries.is_empty() {
                     <p class={Typography::Caption.class()}>{"No matching recordings."}</p>
@@ -201,27 +216,55 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
                             };
                             let title = format!("{label}: {detail}");
                             html! {
-                                <div key={entry.key.clone()} data-speech-cache-entry={entry.key.clone()}>
+                                <div
+                                    key={entry.key.clone()}
+                                    data-speech-cache-entry={entry.key.clone()}
+                                >
                                     <div class="flex min-w-0 items-center gap-2 px-2 py-1">
-                                        <span class="min-w-0 flex-1 truncate text-sm font-medium" title={entry.text.clone()}>{&entry.text}</span>
+                                        <span
+                                            class="min-w-0 flex-1 truncate text-sm font-medium"
+                                            title={entry.text.clone()}
+                                        >{&entry.text}</span>
                                         if let Some(duration) = entry.duration_ms {
                                             <span class="shrink-0 text-xs tabular-nums text-muted">{duration_label(duration)}</span>
                                         }
                                         <span class="shrink-0 text-xs text-muted">{&entry.backend}</span>
-                                        <IconButton variant={ButtonVariant::CompactIconOutline} icon={icon}
-                                            label={label} title={title} expanded={selected.to_string()} width="16px" height="16px" on_click={toggle}/>
-                                        <IconButton variant={ButtonVariant::CompactIconOutline}
+                                        <IconButton
+                                            variant={ButtonVariant::CompactIconOutline}
+                                            icon={icon}
+                                            label={label}
+                                            title={title}
+                                            expanded={selected.to_string()}
+                                            width="16px"
+                                            height="16px"
+                                            on_click={toggle}
+                                        />
+                                        <IconButton
+                                            variant={ButtonVariant::CompactIconOutline}
                                             label={if playing {"Stop cached audio"} else {"Play cached audio"}}
                                             title={if playing {"Stop cached audio"} else {"Play cached audio"}}
                                             icon={if playing {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_PLAY}}
-                                            width="16px" height="16px" disabled={active.is_some() && !playing} on_click={play}/>
-                                        <IconButton variant={ButtonVariant::CompactIconOutline}
-                                            label="Download cached WAV" title="Download cached WAV"
-                                            icon={IconData::LUCIDE_DOWNLOAD} width="16px" height="16px"
-                                            disabled={active.is_some()} on_click={download}/>
+                                            width="16px"
+                                            height="16px"
+                                            disabled={active.is_some() && !playing}
+                                            on_click={play}
+                                        />
+                                        <IconButton
+                                            variant={ButtonVariant::CompactIconOutline}
+                                            label="Download cached WAV"
+                                            title="Download cached WAV"
+                                            icon={IconData::LUCIDE_DOWNLOAD}
+                                            width="16px"
+                                            height="16px"
+                                            disabled={active.is_some()}
+                                            on_click={download}
+                                        />
                                     </div>
                                     if selected {
-                                        <div class="space-y-1 border-t border-line bg-raised px-2 py-1.5 text-xs text-muted" role="status">
+                                        <div
+                                            class="space-y-1 border-t border-line bg-raised px-2 py-1.5 text-xs text-muted"
+                                            role="status"
+                                        >
                                             <p class="break-words">{detail}</p>
                                             if entry.duration_outlier { <p>{"Abnormal short-phrase duration."}</p> }
                                             if matches!(&entry.persistence, PersistenceState::Persisted | PersistenceState::Recovery(_)) {
@@ -235,11 +278,17 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
                     </div>
                     <div class="flex items-center justify-between gap-2">
                         <span class={Typography::Caption.class()}>{format!("{} recordings", result.total)}</span>
-                        <Pagination position={PagePosition { index: result.page as usize, count: (result.total as usize).div_ceil(CACHE_PAGE_SIZE) }}
-                            label="Cached audio pages" class={classes!("flex", "items-center", "gap-1")}
-                            button_class={classes!("p-1")} on_change={on_page}
-                            disabled={active.is_some()} titles={true} action_markers={true}
-                            data={DataAttributes::default().with("data-speech-cache-pagination", "")}/>
+                        <Pagination
+                            position={PagePosition { index: result.page as usize, count: (result.total as usize).div_ceil(CACHE_PAGE_SIZE) }}
+                            label="Cached audio pages"
+                            class={classes!("flex", "items-center", "gap-1")}
+                            button_class={classes!("p-1")}
+                            on_change={on_page}
+                            disabled={active.is_some()}
+                            titles={true}
+                            action_markers={true}
+                            data={DataAttributes::default().with("data-speech-cache-pagination", "")}
+                        />
                     </div>
                 }
             }
