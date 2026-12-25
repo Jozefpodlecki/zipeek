@@ -1,27 +1,29 @@
+mod candidate_cache;
 use crate::dictionary::*;
+use candidate_cache::CandidateCache;
+pub use candidate_cache::VocabularyCandidateRequest;
+use std::{cell::RefCell, rc::Rc};
 mod filters;
 mod graphic_material;
 mod profiles;
-pub use profiles::{PracticeProfilesStore, PracticeProfilesStoreError};
 pub use filters::PracticeCategoryChoice;
+pub use profiles::{PracticeProfilesStore, PracticeProfilesStoreError};
 mod quiz_vocabulary;
 mod selection;
 pub use selection::{VocabularyLoadError, VocabularySelection, VocabularySelectionError};
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use zipeek_core::{Word, WordId, practice::PracticeFilter, round::CandidatePool};
-
-use crate::dictionary::*;
 
 use zipeek_db::practice::*;
 
 #[derive(Clone, PartialEq)]
-pub struct PracticeRepository(Database);
+pub struct PracticeRepository(Database, Rc<RefCell<BTreeMap<String, CandidateCache>>>);
 
 impl PracticeRepository {
     pub fn new(database: &Database) -> Self {
-        Self(database.clone())
+        Self(database.clone(), Rc::default())
     }
 
     pub async fn text_reading_candidates(

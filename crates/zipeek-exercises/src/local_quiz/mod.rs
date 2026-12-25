@@ -1,5 +1,8 @@
 use crate::image_questions;
 use zipeek_core::seeded_random::SeededRandom;
+use zipeek_pedagogy::learning::{
+    LearningItem, assessment::AssessmentCapability, material_selection::MaterialPriorities,
+};
 mod assessment;
 mod counts;
 pub use counts::{ChoiceCounts, SelectionCounts};
@@ -33,11 +36,17 @@ pub struct QuizWord {
 
 impl QuizWord {
     pub fn into_visual_word(self) -> VisualWord {
-        VisualWord { id:self.id,hanzi:self.hanzi,english:self.meaning,assessed:self.assessed }
+        VisualWord {
+            id: self.id,
+            hanzi: self.hanzi,
+            english: self.meaning,
+            assessed: self.assessed,
+        }
     }
     pub fn visual_subject(&self) -> Option<String> {
         let visual = self.assessed.as_ref()?;
-        (Some(visual.sense_id) == self.sense_id && visual.standalone()).then(|| visual.subject.clone())
+        (Some(visual.sense_id) == self.sense_id && visual.standalone())
+            .then(|| visual.subject.clone())
     }
 
     pub fn visual_prompt(&self) -> Option<String> {
@@ -115,10 +124,74 @@ pub fn prepare_for_format_with_count(
     })
 }
 
+pub fn assessment_capability(format: ExerciseVariant) -> Option<AssessmentCapability> {
+    match format {
+        ExerciseVariant::MatchingHanziMeaning
+        | ExerciseVariant::MultipleChoiceHanziMeaning
+        | ExerciseVariant::MultipleChoiceMeaningHanzi => {
+            Some(AssessmentCapability::VocabularyMeaningMatching)
+        }
+        ExerciseVariant::MatchingPinyinHanzi
+        | ExerciseVariant::MatchingEnglishPinyin
+        | ExerciseVariant::MultipleChoiceMeaningPinyin => Some(AssessmentCapability::PinyinReading),
+        _ => None,
+    }
+}
+
+pub fn prepare_adaptive_for_format(
+    words: &[QuizWord],
+    seed: u64,
+    format: ExerciseVariant,
+    pair_count: usize,
+    priorities: &MaterialPriorities,
+) -> Result<QuizRound, QuizError> {
+    if !(2..=7).contains(&pair_count)
+        || (format.is_mcq() && pair_count > usize::from(ChoiceCounts::MAX))
+    {
+        return Err(QuizError::InvalidSelection);
+    }
+    let candidates = compatible_candidates_with_priorities(words, seed, format, Some(priorities))?;
+    let selected = priorities.select(
+        candidates
+            .iter()
+            .map(|word| LearningItem::Vocabulary(word.id)),
+        pair_count,
+        seed,
+    );
+    if selected.len() < pair_count {
+        return Err(QuizError::InsufficientDistinctWords);
+    }
+    let mut words = selected
+        .iter()
+        .filter_map(|item| {
+            candidates
+                .iter()
+                .find(|word| item == &LearningItem::Vocabulary(word.id))
+                .cloned()
+        })
+        .collect::<Vec<_>>();
+    let answer_id = words[0].id;
+    words.rotate_left(((seed >> 16) % pair_count as u64) as usize);
+    Ok(QuizRound {
+        words,
+        answer_id,
+        format,
+    })
+}
+
 pub fn compatible_candidates(
     words: &[QuizWord],
     seed: u64,
     format: ExerciseVariant,
+) -> Result<Vec<QuizWord>, QuizError> {
+    compatible_candidates_with_priorities(words, seed, format, None)
+}
+
+fn compatible_candidates_with_priorities(
+    words: &[QuizWord],
+    seed: u64,
+    format: ExerciseVariant,
+    priorities: Option<&MaterialPriorities>,
 ) -> Result<Vec<QuizWord>, QuizError> {
     let mut eligible = words
         .iter()
@@ -144,6 +217,10 @@ pub fn compatible_candidates(
     }
     let mut rng = SeededRandom::new(seed);
     rng.shuffle(&mut eligible);
+    if let Some(priorities) = priorities {
+        let pending = priorities.pending();
+        eligible.sort_by_key(|word| !pending.contains(&LearningItem::Vocabulary(word.id)));
+    }
     let mut prompts = BTreeSet::new();
     let mut choices = BTreeSet::new();
     let mut subjects: Vec<String> = Vec::new();
@@ -160,8 +237,16 @@ pub fn compatible_candidates(
             return false;
         }
         if format.needs_image() {
-            let Some(visual) = &word.assessed else { return false; };
-            if visual.family_ids.iter().any(|id| visual_families.contains(id)) { return false; }
+            let Some(visual) = &word.assessed else {
+                return false;
+            };
+            if visual
+                .family_ids
+                .iter()
+                .any(|id| visual_families.contains(id))
+            {
+                return false;
+            }
             let Some(subject) = word.visual_subject() else {
                 return false;
             };

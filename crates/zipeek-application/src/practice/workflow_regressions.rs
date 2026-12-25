@@ -4,7 +4,11 @@ use serde_json::{Value, json};
 use zipeek_core::WordId;
 use zipeek_exercises::practice_draft::PracticeDraft;
 
-use super::{ExercisePreparation, PracticeExerciseOptions, PracticeProfile, PracticeProfileError, PreparationStatus, SessionVocabulary, decode_profiles, encode_profiles, remove_profile, same_preparation, save_profile, session::*};
+use super::{
+    ExercisePreparation, PracticeExerciseOptions, PracticeProfile, PracticeProfileError,
+    PreparationStatus, SessionVocabulary, decode_profiles, encode_profiles, remove_profile,
+    same_preparation, save_profile, session::*,
+};
 
 fn session(exercise: &str) -> PracticeSession {
     PracticeSession::new(
@@ -12,8 +16,10 @@ fn session(exercise: &str) -> PracticeSession {
         &BTreeSet::from([exercise.to_owned()]),
         2,
         17,
-        SessionVocabulary::snapshot((1..=10).map(|id| WordId::try_from(id).unwrap()).collect()).unwrap(),
-    ).unwrap()
+        SessionVocabulary::snapshot((1..=10).map(|id| WordId::try_from(id).unwrap()).collect())
+            .unwrap(),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -69,23 +75,37 @@ fn generation_admission_serializes_work_and_rejects_completed_or_replaced_sessio
     assert!(request.identity.accepts(&request.started));
     assert!(request.started.admit_generation().unwrap().is_none());
     let mut replacement = request.started.clone();
-    replacement.id = "018f0000-0000-7000-8000-000000000002".parse::<PracticeSessionId>().unwrap();
+    replacement.id = "018f0000-0000-7000-8000-000000000002"
+        .parse::<PracticeSessionId>()
+        .unwrap();
     assert!(!request.identity.accepts(&replacement));
     let mut completed = request.started.clone();
     completed.current = completed.steps.len();
     assert!(!request.identity.accepts(&completed));
     assert!(completed.admit_generation().unwrap().is_none());
-    assert_eq!(completed.generation_failed(request.identity.step_id(), 1, "failure".to_owned()), Err(SessionStateError::AlreadyFinished));
+    assert_eq!(
+        completed.generation_failed(request.identity.step_id(), 1, "failure".to_owned()),
+        Err(SessionStateError::AlreadyFinished)
+    );
     let mut recovered = request.started.clone();
     recovered.recover_interrupted_generation();
     let retry = recovered.admit_generation().unwrap().unwrap();
     assert!(!request.identity.accepts(&retry.started));
     assert!(retry.identity.accepts(&retry.started));
-    assert_eq!(retry.started.steps[0].readiness, ExerciseReadiness::Generating);
+    assert_eq!(
+        retry.started.steps[0].readiness,
+        ExerciseReadiness::Generating
+    );
 }
 
 fn profile(name: &str) -> PracticeProfile {
-    PracticeProfile::capture(name, false, &PracticeDraft::default(), PracticeExerciseOptions::default()).unwrap()
+    PracticeProfile::capture(
+        name,
+        false,
+        &PracticeDraft::default(),
+        PracticeExerciseOptions::default(),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -94,26 +114,45 @@ fn profiles_round_trip_restore_and_replace_case_insensitive_names() {
     let encoded = encode_profiles(&[original.clone()]).unwrap();
     let decoded = decode_profiles(&encoded).unwrap();
     assert_eq!(decoded, vec![original]);
-    assert_eq!(decoded[0].restore().unwrap(), (PracticeDraft::default(), PracticeExerciseOptions::default(), false));
+    assert_eq!(
+        decoded[0].restore().unwrap(),
+        (
+            PracticeDraft::default(),
+            PracticeExerciseOptions::default(),
+            false
+        )
+    );
     let mut saved = decoded;
     save_profile(&mut saved, profile("daily")).unwrap();
     assert_eq!(saved.len(), 1);
     assert_eq!(saved[0].name, "daily");
     remove_profile(&mut saved, "DAILY").unwrap();
     assert!(saved.is_empty());
-    assert!(matches!(remove_profile(&mut saved, "Daily"), Err(PracticeProfileError::NotFound)));
+    assert!(matches!(
+        remove_profile(&mut saved, "Daily"),
+        Err(PracticeProfileError::NotFound)
+    ));
 }
 
 #[test]
 fn profiles_reject_duplicate_names_formats_and_unknown_tokens() {
-    assert!(matches!(encode_profiles(&[profile("Daily"), profile("daily")]), Err(PracticeProfileError::DuplicateName)));
+    assert!(matches!(
+        encode_profiles(&[profile("Daily"), profile("daily")]),
+        Err(PracticeProfileError::DuplicateName)
+    ));
     let mut value: Value = serde_json::to_value([profile("Daily")]).unwrap();
     value[0]["matching_formats"] = json!(["unknown-format"]);
-    assert!(matches!(decode_profiles(&value.to_string()), Err(PracticeProfileError::UnknownFormat(_))));
+    assert!(matches!(
+        decode_profiles(&value.to_string()),
+        Err(PracticeProfileError::UnknownFormat(_))
+    ));
     let mut value = serde_json::to_value([profile("Daily")]).unwrap();
     let token = value[0]["matching_formats"][0].clone();
     value[0]["matching_formats"] = json!([token, token]);
-    assert!(matches!(decode_profiles(&value.to_string()), Err(PracticeProfileError::IncompatibleFormats)));
+    assert!(matches!(
+        decode_profiles(&value.to_string()),
+        Err(PracticeProfileError::IncompatibleFormats)
+    ));
 }
 
 #[test]
@@ -123,5 +162,21 @@ fn invalid_profile_mutation_preserves_the_existing_collection() {
     invalid.name.clear();
     assert!(save_profile(&mut saved, invalid).is_err());
     assert_eq!(saved, vec![profile("Daily")]);
-    assert!(matches!(decode_profiles("{"), Err(PracticeProfileError::Json(_))));
+    assert!(matches!(
+        decode_profiles("{"),
+        Err(PracticeProfileError::Json(_))
+    ));
+}
+
+#[test]
+fn preparation_rejects_changed_committed_evidence_but_not_lookahead_progress() {
+    use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
+    let mut original = session("multiple-choice");
+    original.current = 1;
+    original.steps[0].outcome = Some(ExerciseOutcome::Completed);
+    let mut desired = original.clone();
+    desired.revision += 1;
+    assert!(same_preparation(&original, &desired));
+    desired.steps[0].outcome = Some(ExerciseOutcome::Skipped);
+    assert!(!same_preparation(&original, &desired));
 }

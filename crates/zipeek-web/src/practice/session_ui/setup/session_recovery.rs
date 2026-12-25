@@ -8,7 +8,7 @@ use zipeek_ui::layout::ActionToolbar;
 use zipeek_ui::typography::Typography;
 
 use crate::app::Route;
-use crate::practice::session_ui::session_overview::session_overview;
+use crate::practice::session_ui::session_overview::SessionOverview;
 use crate::shared::ui::*;
 use zipeek_application::practice::session::PracticeSession;
 
@@ -121,7 +121,7 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                 <p role="status" class="rounded-xl border border-line bg-surface p-3 text-sm text-ink">{warning}</p>
             }
             if let Some(session) = &props.session {
-                {session_overview(session)}
+                <SessionOverview session={session.clone()} />
             }
             if *pending_discard {
                 <ConfirmationDialog

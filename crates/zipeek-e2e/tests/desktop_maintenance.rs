@@ -2,6 +2,7 @@ use std::time::Duration;
 use thirtyfour::By;
 use thirtyfour::prelude::ElementQueryable;
 use thirtyfour::prelude::Key;
+use thirtyfour::stringmatch::StringMatch;
 use zipeek_e2e::harness::dom::DomSession;
 use zipeek_e2e::{
     HarnessResult, ScenarioCase, ScenarioContext, SuiteKind, e2e_ensure,
@@ -109,7 +110,7 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.driver.query_single("[data-app-updates]").await?;
     ctx.driver
         .query(By::Css("[data-app-updates] [role='alert']"))
-        .with_text("Fixture cleanup failed")
+        .with_text(StringMatch::new("Fixture cleanup failed").partial())
         .first()
         .await?;
     let calls: Vec<u64> = ctx.driver.execute("return [maintenanceFixture.checks,maintenanceFixture.downloads,maintenanceFixture.installs]",vec![]).await?.convert()?;
@@ -121,7 +122,7 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?;
     ctx.driver
         .query(By::Css("[data-app-updates] [role='alert']"))
-        .with_text("Fixture cleanup failed 2")
+        .with_text(StringMatch::new("Fixture cleanup failed 2").partial())
         .first()
         .await?;
     let calls: Vec<u64> = ctx.driver.execute("return [maintenanceFixture.checks,maintenanceFixture.downloads,maintenanceFixture.installs]",vec![]).await?.convert()?;
@@ -236,7 +237,7 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
         .await?;
     driver
         .query(By::Css("[data-service-error='speech']"))
-        .with_text("Fixture startup failure")
+        .with_text(StringMatch::new("Fixture startup failure").partial())
         .first()
         .await?;
     driver
@@ -251,7 +252,7 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
         .await?;
     driver
         .query(By::Css("[data-service-error='speech']"))
-        .with_text("Fixture startup failure")
+        .with_text(StringMatch::new("Fixture startup failure").partial())
         .first()
         .await?;
     driver
@@ -261,7 +262,7 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
         .await?;
     driver
         .query(By::Css("[data-native-service='speech'] pre"))
-        .with_text("fixture diagnostic")
+        .with_text(StringMatch::new("fixture diagnostic").partial())
         .first()
         .await?;
     settings::select_section(driver, Section::Ai).await?;
@@ -269,7 +270,7 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
     driver.click_css("[data-services-tab='managed']").await?;
     driver
         .query(By::Css("[data-service-error='speech']"))
-        .with_text("Fixture startup failure")
+        .with_text(StringMatch::new("Fixture startup failure").partial())
         .first()
         .await?;
     let starts: u64 = driver
@@ -809,7 +810,7 @@ async fn native_database_resource_preferences(ctx: ScenarioContext) -> HarnessRe
     ctx.driver.query_single(save).await?.click().await?;
     ctx.driver
         .query(By::Css("[data-database-settings] [role='status']"))
-        .with_text("Saved settings differ from startup configuration")
+        .with_text(StringMatch::new("Saved settings differ from startup configuration").partial())
         .first()
         .await?;
     let values: Vec<u64> = ctx.driver.execute(

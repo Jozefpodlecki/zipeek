@@ -38,6 +38,8 @@ Zipeek is a Mandarin Chinese dictionary and learning application. These are the 
 - [Project management](project-management/README.md): current work, decisions and future plans.
 - [Issue library](issues/README.md): issue provenance, reports and status.
 
+- [Adaptive material selection](learning-practice/practice/material-selection.md): shared Practice and AI Tutor priorities, evidence and retrieval policy.
+
 ## Documentation rules
 
 Follow [documentation maintenance](project-management/documentation-quality.md). Each domain has an entry guide; specialist articles retain their own canonical contracts. Existing document paths are stable. Root `README.md`, `AGENTS.md` and `RELEASE_NOTES.md` are repository entry/handoff files, not in-app articles; their detailed policies and instructions live here.

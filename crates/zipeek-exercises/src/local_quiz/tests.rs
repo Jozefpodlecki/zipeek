@@ -99,8 +99,11 @@ fn every_quiz_format_presents_the_approved_prompt_and_option_fields() {
                 word.sense_id = Some(1);
                 word.parts_of_speech = vec!["noun".into()];
                 word.assessed = Some(AssessedVisual {
-                    sense_id: 1, representation_id: format!("{:064x}", word.id), subject: meaning.into(),
-                    family_ids: vec![format!("{:064x}",word.id+1000)], contextual: false,
+                    sense_id: 1,
+                    representation_id: format!("{:064x}", word.id),
+                    subject: meaning.into(),
+                    family_ids: vec![format!("{:064x}", word.id + 1000)],
+                    contextual: false,
                 });
             }
         }
@@ -335,10 +338,13 @@ fn required_media_respects_direction_and_visual_senses() {
         word.meaning = meaning.into();
         word.sense_id = Some(1);
         word.parts_of_speech = vec!["noun".into()];
-                word.assessed = Some(AssessedVisual {
-                    sense_id: 1, representation_id: format!("{:064x}", word.id), subject: meaning.into(),
-                    family_ids: vec![format!("{:064x}",word.id+1000)], contextual: false,
-                });
+        word.assessed = Some(AssessedVisual {
+            sense_id: 1,
+            representation_id: format!("{:064x}", word.id),
+            subject: meaning.into(),
+            family_ids: vec![format!("{:064x}", word.id + 1000)],
+            contextual: false,
+        });
     }
     let image_to_audio =
         prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceImageAudio, 3)
@@ -354,5 +360,42 @@ fn required_media_respects_direction_and_visual_senses() {
     assert!(
         prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceHanziImage, 4)
             .is_err()
+    );
+}
+
+#[test]
+fn adaptive_matching_revisits_both_confused_endpoints_after_recovery() {
+    use zipeek_pedagogy::learning::{LearningItem, material_selection::MaterialPriorities};
+    let candidates = words();
+    let round = prepare(&candidates, 17).unwrap();
+    let left = round.words[0].id;
+    let right = round.words[1].id;
+    let mut interaction =
+        QuizInteraction::default().transition(QuizInteractionAction::PairIncorrect(left, right));
+    for word in &round.words {
+        interaction = interaction.transition(QuizInteractionAction::PairCorrect(word.id));
+    }
+    let assessment = evaluate(&round, &interaction, LocalQuizMode::Matching, 2, false).unwrap();
+    let mut priorities = MaterialPriorities::default();
+    priorities.assess(
+        "matching-error",
+        &assessment.item_evidence,
+        AssessmentCapability::VocabularyMeaningMatching,
+    );
+    assert_eq!(
+        priorities.pending(),
+        BTreeSet::from([
+            LearningItem::Vocabulary(left),
+            LearningItem::Vocabulary(right)
+        ])
+    );
+    let next = prepare_adaptive_for_format(&candidates, 81, round.format, 4, &priorities).unwrap();
+    assert!(next.words.iter().any(|word| word.id == left));
+    assert!(next.words.iter().any(|word| word.id == right));
+    let mut reversed = candidates;
+    reversed.reverse();
+    assert_eq!(
+        next,
+        prepare_adaptive_for_format(&reversed, 81, round.format, 4, &priorities).unwrap()
     );
 }

@@ -36,3 +36,7 @@ Union deduplicates by word ID and sorts by ID. `quiz_candidates` partitions unio
 ## Verification and outstanding work
 
 The sampling module includes a regression asserting repeatability and sensitivity to high seed bits. It does not establish population completeness, exposure fairness or runtime performance. Catalogue and workflow regression modules exist in Exercises and Application; their execution is not established here. TODO-10 retains exact live admission, cache identity/lifetime, bounded refill, presentation and cross-session exposure, other exercise paths and quantitative performance acceptance. The exact ranked path reads the full eligible population per preparation; 128 bounds the final candidate list, not database reads or peak memory. No new cache, refill or exposure policy is approved by this article.
+
+## Shared material priority
+
+[Adaptive material selection](learning-practice/practice/material-selection.md) owns reinforcement, evidence versus exposure, allocation, cache defaults and presentation fencing. Existing feature-specific eligibility remains mandatory. See the current source handoff for implementation and acceptance limits.

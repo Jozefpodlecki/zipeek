@@ -145,14 +145,20 @@ pub enum Action {
     RemoveForm(usize),
     MoveForm(usize, usize),
     Context(String),
-    Assessed(Review),
+    Assessed {
+        draft: SentenceDraft,
+        editing: Option<Box<SentenceRecord>>,
+        review: Review,
+    },
     UseRevision,
     Edit(String),
     CancelEdit,
     Created,
     Saved,
     Inspect(String),
-    Failed { load: bool },
+    Failed {
+        load: bool,
+    },
 }
 
 impl Reducible for BankState {
@@ -261,8 +267,15 @@ impl Reducible for BankState {
                 next.context = value;
                 next.review = None;
             }
-            Action::Assessed(result) => {
-                next.review = Some(result);
+            Action::Assessed {
+                draft,
+                editing,
+                review,
+            } if next.operation == Some(Operation::Assessing)
+                && next.draft().as_ref() == Some(&draft)
+                && next.editing == editing =>
+            {
+                next.review = Some(review);
                 next.operation = None;
             }
             Action::UseRevision if !next.busy() => {

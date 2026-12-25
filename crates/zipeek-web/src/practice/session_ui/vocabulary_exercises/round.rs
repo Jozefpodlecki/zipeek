@@ -1,10 +1,12 @@
-use std::collections::{BTreeMap, BTreeSet};
-use zipeek_core::WordId;
-use zipeek_pedagogy::learning::{LearningItem, assessment::ExerciseOutcome};
-use zipeek_services::practice::PracticeRepository;
 use crate::practice::session_ui::preparation::PreparationError;
+use std::collections::BTreeSet;
 use zipeek_application::practice::session::PracticeSession;
+use zipeek_core::WordId;
 use zipeek_exercises::vocabulary_round::*;
+use zipeek_pedagogy::learning::LearningItem;
+use zipeek_pedagogy::learning::material_selection::{MaterialPriorities, MaterialSelectionPolicy};
+use zipeek_services::learning::LearningHistoryRepository;
+use zipeek_services::practice::{PracticeRepository, VocabularyCandidateRequest};
 
 use zipeek_services::practice::VocabularySelection;
 
@@ -13,7 +15,9 @@ pub struct VocabularyRequest {
     selection: VocabularySelection,
     options: VocabularyExerciseOptions,
     seed: u64,
-    exposures: BTreeMap<WordId, usize>,
+    cache_key: String,
+    sampling_seed: u64,
+    priorities: MaterialPriorities,
 }
 
 impl VocabularyRequest {
@@ -25,34 +29,76 @@ impl VocabularyRequest {
             .current_step()
             .ok_or(PreparationError::Configuration)?
             .instance_seed;
-        let mut exposures = BTreeMap::new();
-        for step in saved.steps.iter().take(saved.current) {
-            if let Some(ExerciseOutcome::Assessed(assessment)) = &step.outcome {
-                let ids = assessment.item_evidence.iter().filter_map(|evidence| {
-                    match &evidence.item {
-                        Some(LearningItem::Vocabulary(id)) => WordId::try_from(i64::from(*id)).ok(),
-                        _ => None,
-                    }
-                }).collect::<BTreeSet<_>>();
-                for id in ids {
-                    *exposures.entry(id).or_insert(0) += 1;
-                }
-            }
-        }
         Ok(Self {
             selection: VocabularySelection::from_session(saved)?,
             options,
             seed,
-            exposures,
+            cache_key: format!(
+                "{}:{}",
+                saved.id,
+                saved
+                    .current_step()
+                    .ok_or(PreparationError::Configuration)?
+                    .configuration_id
+            ),
+            sampling_seed: saved.scheduling_seed,
+            priorities: saved.material_priorities(options.capability()),
         })
     }
 
     pub async fn prepare(
         &self,
         repository: &PracticeRepository,
+        history: &LearningHistoryRepository,
     ) -> Result<PreparedVocabulary, PreparationError> {
-        let words = self.selection.load_exact(repository).await?;
-        let words = prioritize_vocabulary(words, self.options, self.seed, &self.exposures, 128);
+        let policy = MaterialSelectionPolicy::default();
+        let mut priorities = self.priorities.clone();
+        let ids = |items: BTreeSet<LearningItem>| {
+            items
+                .into_iter()
+                .filter_map(|item| match item {
+                    LearningItem::Vocabulary(id) => WordId::try_from(i64::from(id)).ok(),
+                    _ => None,
+                })
+                .collect::<BTreeSet<_>>()
+        };
+        let assessed = ids(self.priorities.assessed());
+        let mut words = repository
+            .vocabulary_candidates(VocabularyCandidateRequest {
+                key: &self.cache_key,
+                source: &self.selection,
+                options: self.options,
+                seed: self.sampling_seed,
+                assessed: &assessed,
+                capacity: policy.cache_capacity,
+                refill: policy.refill_size,
+            })
+            .await?;
+        let existing = words.iter().map(|word| word.id).collect::<BTreeSet<_>>();
+        words.extend(
+            self.selection
+                .load_targets(repository, &ids(self.priorities.pending()))
+                .await?
+                .into_iter()
+                .filter(|word| !existing.contains(&word.id)),
+        );
+        let items = words
+            .iter()
+            .map(|word| LearningItem::Vocabulary(word.id.as_i32()))
+            .collect::<Vec<_>>();
+        for (event, evidence) in history
+            .material_assessments(&items, self.options.capability())
+            .await?
+        {
+            priorities.assess_recorded(&event, evidence, self.options.capability());
+        }
+        let words = prioritize_adaptive_vocabulary(
+            words,
+            self.options,
+            self.seed,
+            &priorities,
+            MaterialSelectionPolicy::default().cache_capacity,
+        );
         PreparedVocabulary::new_ranked(words, self.options, self.seed).map_err(|error| {
             PreparationError::InsufficientVocabulary {
                 found: error.found,

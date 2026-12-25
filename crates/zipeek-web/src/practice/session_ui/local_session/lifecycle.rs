@@ -1,17 +1,19 @@
+use crate::platform::service_hooks::use_database_service;
 use std::rc::Rc;
+use zipeek_services::{database::DatabaseService, learning::LearningHistoryRepository};
 
 use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::practice::session_ui::preparation::*;
-use zipeek_services::practice::PracticeRepository;
-use zipeek_services::dictionary::Database;
-use zipeek_plugin_web::contexts::dictionary::use_dictionary;
-use zipeek_plugin_web::practice::repository::use_practice_repository;
-use zipeek_services::speech::SpeechService;
-use zipeek_plugin_web::contexts::speech::use_speech_service;
 use zipeek_application::practice::session::PracticeSession;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
+use zipeek_services::dictionary::Database;
+use zipeek_services::practice::PracticeRepository;
+use zipeek_services::speech::SpeechService;
 
 pub use zipeek_application::practice::TransitionTicket;
 use zipeek_application::practice::*;
@@ -47,10 +49,15 @@ impl PreparationTask {
         database: &Database,
         repository: &PracticeRepository,
         speech: &SpeechService,
+        personal: &DatabaseService,
     ) -> Result<PreparedExercise, PreparationFailure> {
         PreparationRequest::from_session(&self.saved, database)
             .map_err(PreparationFailure::from)?
-            .prepare(repository, speech)
+            .prepare(
+                repository,
+                speech,
+                &LearningHistoryRepository::new(personal.clone()),
+            )
             .await
             .map_err(PreparationFailure::from)
     }
@@ -327,8 +334,11 @@ impl Reducible for ExerciseLifecycle {
 pub fn use_exercise_lifecycle(
     desired: Option<Rc<PracticeSession>>,
 ) -> UseReducerHandle<ExerciseLifecycle> {
-    let database = use_dictionary().database().expect("Ready dictionary required");
+    let database = use_dictionary()
+        .database()
+        .expect("Ready dictionary required");
     let repository = use_practice_repository();
+    let personal = use_database_service();
     let speech = use_speech_service();
     let lifecycle = use_reducer_eq(ExerciseLifecycle::default);
     {
@@ -342,16 +352,20 @@ pub fn use_exercise_lifecycle(
         let task = lifecycle.pending().cloned();
         let ticket = task.as_ref().map(|task| task.ticket);
         use_effect_with(
-            (ticket, database, repository, speech),
-            move |(_, database, repository, speech)| {
+            (ticket, database, repository, speech, personal),
+            move |(_, database, repository, speech, personal)| {
                 let (abort, registration) = AbortHandle::new_pair();
                 if let Some(task) = task {
                     let database = database.clone();
                     let repository = repository.clone();
                     let speech = speech.clone();
+                    let personal = personal.clone();
                     spawn_local(async move {
-                        if let Ok(result) =
-                            Abortable::new(task.prepare(&database, &repository, &speech), registration).await
+                        if let Ok(result) = Abortable::new(
+                            task.prepare(&database, &repository, &speech, &personal),
+                            registration,
+                        )
+                        .await
                         {
                             lifecycle.dispatch(LifecycleAction::Resolved {
                                 ticket: task.ticket,

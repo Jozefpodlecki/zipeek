@@ -1,5 +1,5 @@
-use std::path::Component;
 use std::io::ErrorKind;
+use std::path::Component;
 use std::{
     fs::{self, File, OpenOptions},
     path::{Path, PathBuf},
@@ -49,6 +49,9 @@ pub fn lock(root: &Path) -> Result<File> {
         .create(true)
         .truncate(false)
         .open(path)?;
-    file.try_lock().map_err(|_| DownloadError::Busy)?;
+    file.try_lock().map_err(|error| match error {
+        fs::TryLockError::WouldBlock => DownloadError::Busy,
+        fs::TryLockError::Error(error) => error.into(),
+    })?;
     Ok(file)
 }

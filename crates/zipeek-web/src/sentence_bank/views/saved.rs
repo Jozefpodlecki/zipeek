@@ -32,7 +32,7 @@ pub fn saved_sentences(props: &BankViewProps) -> Html {
                                 {sentence.draft.text()}
                             </p>
                             if let Some(assessment) = &sentence.assessment {
-                                {for assessment.analysis.translations.iter().take(1).map(|item| html! { <p lang={item.language_code.to_string()} class={Typography::BodyMuted.class()}>{&item.text}</p> })}
+                                {for assessment.analysis.translations.iter().take(1).map(|item| html! { <p lang={item.language_code.to_string()} class={Typography::BodyMuted.class()}>{format!("{} / {}: {}", item.language_code, item.kind.code(), item.text)}</p> })}
                             }
                         </Button>
                     }
@@ -91,8 +91,16 @@ struct EditSentenceButtonProps {
 #[function_component(EditSentenceButton)]
 fn edit_sentence_button(props: &EditSentenceButtonProps) -> Html {
     let registered = props.state.snapshot.as_ref().is_some_and(|snapshot| {
-        snapshot.sentences.iter().find(|sentence| sentence.id == props.id)
-            .is_some_and(|sentence| snapshot.writing_profile.validate_draft(&sentence.draft).is_ok())
+        snapshot
+            .sentences
+            .iter()
+            .find(|sentence| sentence.id == props.id)
+            .is_some_and(|sentence| {
+                snapshot
+                    .writing_profile
+                    .validate_draft(&sentence.draft)
+                    .is_ok()
+            })
     });
     let on_edit = {
         let state = props.state.clone();

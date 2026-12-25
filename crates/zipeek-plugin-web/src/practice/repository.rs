@@ -8,5 +8,5 @@ pub fn use_practice_repository() -> PracticeRepository {
     let database = dictionary
         .database()
         .expect("PracticeRepository requires a ready DatabaseBoundary");
-    PracticeRepository::new(&database)
+    (*yew::use_memo(database, PracticeRepository::new)).clone()
 }

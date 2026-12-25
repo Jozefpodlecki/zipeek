@@ -35,7 +35,13 @@ async fn practice_preferences_and_character_builder(ctx: ScenarioContext) -> Har
 
     for (width, height) in [(320, 568), (360, 640), (393, 852), (412, 915), (480, 960)] {
         ctx.viewport().viewport(width, height, true).await?;
-        let fits = driver.execute(include_str!("../fixtures/browser_probes/practice/practice_responsive_setup_01.js"), vec![]).await?.convert::<bool>()?;
+        let fits = driver
+            .execute(
+                include_str!("../fixtures/browser_probes/practice/practice_responsive_setup_01.js"),
+                vec![],
+            )
+            .await?
+            .convert::<bool>()?;
         zipeek_e2e::e2e_ensure!(fits, "Practice categories overflow at {width} × {height}");
     }
     ctx.viewport().viewport(393, 852, true).await?;
@@ -76,8 +82,19 @@ async fn practice_preferences_and_character_builder(ctx: ScenarioContext) -> Har
     driver.query_single(selectors::AUDIO).await?;
     for (width, height) in [(320, 568), (393, 852), (800, 360)] {
         ctx.viewport().viewport(width, height, true).await?;
-        let fits = driver.execute(include_str!("../fixtures/browser_probes/practice/practice_responsive_builder_01.js"), vec![]).await?.convert::<bool>()?;
-        zipeek_e2e::e2e_ensure!(fits, "Character Builder must retain compact controls without horizontal overflow at {width} × {height}");
+        let fits = driver
+            .execute(
+                include_str!(
+                    "../fixtures/browser_probes/practice/practice_responsive_builder_01.js"
+                ),
+                vec![],
+            )
+            .await?
+            .convert::<bool>()?;
+        zipeek_e2e::e2e_ensure!(
+            fits,
+            "Character Builder must retain compact controls without horizontal overflow at {width} × {height}"
+        );
     }
     ctx.viewport().viewport(393, 852, true).await?;
 
@@ -320,6 +337,7 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
     }
     advance(driver).await?;
     advance(driver).await?;
+    driver.click("[data-setup-choice='20']").await?;
     driver.query_single(selectors::START).await?.click().await?;
     driver
         .query_single("[data-exercise='character-builder']")
@@ -350,6 +368,47 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
     driver
         .query_single("[data-practice-overview-exercise][aria-current='step']")
         .await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        cards.len(),
+        12,
+        "Only one page of exercise cards is rendered"
+    );
+    let range = "[data-practice-overview-range]";
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .query_single(range)
+            .await?
+            .text()
+            .await?
+            .contains("1\u{2013}12 of 20")
+    );
+    let pagination = "[data-practice-overview-pagination]";
+    driver
+        .click(&format!("{pagination} [data-page-action='next']"))
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .query_single(range)
+            .await?
+            .text()
+            .await?
+            .contains("13\u{2013}20 of 20")
+    );
+    zipeek_e2e::e2e_ensure_eq!(
+        driver
+            .find_all_css("[data-practice-overview-exercise]")
+            .await?
+            .len(),
+        8
+    );
+    ctx.viewport().responsive(360, 800, true).await?;
+    zipeek_e2e::e2e_ensure!(page_objects::browser::no_horizontal_overflow(driver).await?);
+    ctx.checkpoint("practice-overview-mobile-last-page").await?;
+    driver
+        .click(&format!("{pagination} [data-page-action='first']"))
+        .await?;
+    ctx.viewport().responsive(1280, 900, false).await?;
+
     driver
         .query_single("[data-component='practice-session-progress']")
         .await?;
@@ -794,4 +853,24 @@ async fn character_builder_pages() -> HarnessResult<()> {
         )
         .await?;
     harness.finish().await
+}
+
+#[tokio::test]
+async fn practice_overview_pages() -> HarnessResult<()> {
+    let mut harness = Harness::start(SuiteKind::Pages).await?;
+    let result = harness
+        .run("practice-overview-pages", interrupted_practice_is_resumable)
+        .await;
+    let cleanup = harness.finish().await;
+    result.and(cleanup)
+}
+
+#[tokio::test]
+async fn practice_overview_root() -> HarnessResult<()> {
+    let mut harness = Harness::start(SuiteKind::Root).await?;
+    let result = harness
+        .run("practice-overview-root", interrupted_practice_is_resumable)
+        .await;
+    let cleanup = harness.finish().await;
+    result.and(cleanup)
 }

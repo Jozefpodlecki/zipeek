@@ -7,3 +7,5 @@ pub mod projection;
 pub use events::*;
 pub mod recorded_games;
 pub mod study_sets;
+
+pub mod material_selection;

@@ -42,6 +42,7 @@ pub(super) struct Registry {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Transition {
+    ResolvingModels,
     Starting,
     Stopping,
 }
@@ -51,12 +52,12 @@ impl Registry {
         self.transitions.get(&kind).copied()
     }
 
-    fn begin_transition(&mut self, kind: ServiceKey, transition: Transition) -> u64 {
+    pub(super) fn begin_transition(&mut self, kind: ServiceKey, transition: Transition) -> u64 {
         self.transitions.insert(kind, transition);
         self.invalidate(kind)
     }
 
-    fn finish_transition(&mut self, kind: ServiceKey) {
+    pub(super) fn finish_transition(&mut self, kind: ServiceKey) {
         self.transitions.remove(&kind);
         self.invalidate(kind);
     }
@@ -78,7 +79,7 @@ impl Registry {
         *epoch
     }
 
-    fn transitioning(&self, kind: ServiceKey) -> bool {
+    pub(super) fn transitioning(&self, kind: ServiceKey) -> bool {
         self.transition(kind).is_some()
     }
 }
@@ -164,6 +165,14 @@ impl NativeServices {
     }
 
     pub fn start_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
+        self.start_resolved(service, None)
+    }
+
+    pub(super) fn start_resolved(
+        &self,
+        service: &str,
+        preparation: Option<u64>,
+    ) -> Result<ServiceStatus, ServiceError> {
         let kind = ServiceKey::parse(service)?;
         if self.0.closing.load(Ordering::Acquire) {
             return Err(ServiceError::StateTransition("Zipeek is closing".into()));
@@ -183,7 +192,15 @@ impl NativeServices {
             if self.0.closing.load(Ordering::Acquire) {
                 return Err(ServiceError::StateTransition("Zipeek is closing".into()));
             }
-            if registry.transitioning(kind) {
+            if preparation.is_some_and(|epoch| {
+                registry.epoch(kind) != epoch
+                    || registry.transition(kind) != Some(Transition::ResolvingModels)
+            }) {
+                return Err(ServiceError::StateTransition(
+                    "Service startup was superseded".into(),
+                ));
+            }
+            if preparation.is_none() && registry.transitioning(kind) {
                 return Err(ServiceError::StateTransition(format!(
                     "{} is already changing state",
                     kind.label()
@@ -195,6 +212,9 @@ impl NativeServices {
                     .map_err(|error| ServiceError::ProcessFailure(error.to_string()))?
                     .is_none()
                 {
+                    if preparation.is_some() {
+                        registry.finish_transition(kind);
+                    }
                     drop(registry);
                     drop(operation);
                     return self.status_blocking(service);
@@ -208,7 +228,9 @@ impl NativeServices {
         {
             let mut registry = self.lock()?;
             if registry.epoch(kind) != epoch {
-                return Err(ServiceError::StateTransition("Service startup was superseded".into()));
+                return Err(ServiceError::StateTransition(
+                    "Service startup was superseded".into(),
+                ));
             }
             registry.finish_transition(kind);
             if let Err(message) = &result {
@@ -347,11 +369,11 @@ impl NativeServices {
         if registry.epoch(kind) != epoch && !transitioning {
             return Err(ServiceError::StateTransition("Service status changed during readiness observation".into()));
         }
-        if current && !registry.processes.contains_key(&kind) {
-            if let Some(process) = candidate {
-                registry.processes.insert(kind, process);
-                registry.failures.remove(&kind);
-            }
+        if current && !registry.processes.contains_key(&kind)
+            && let Some(process) = candidate
+        {
+            registry.processes.insert(kind, process);
+            registry.failures.remove(&kind);
         }
         let mut healthy = current && observed.as_ref().is_some_and(|health| {
             health.is_ready_for(kind.kind()) && registry.processes.get(&kind)
@@ -387,7 +409,10 @@ impl NativeServices {
         }
         let phase = if registry.transition(kind) == Some(Transition::Stopping) {
             ServicePhase::Stopping
-        } else if registry.transition(kind) == Some(Transition::Starting) {
+        } else if matches!(
+            registry.transition(kind),
+            Some(Transition::ResolvingModels | Transition::Starting)
+        ) {
             ServicePhase::Starting
         } else if pid.is_some() && healthy {
             if registry
@@ -411,6 +436,11 @@ impl NativeServices {
         let message = match phase {
             ServicePhase::Running => "Running and healthy".into(),
             ServicePhase::Reconnected => "Automatically acquired a verified Zipeek service".into(),
+            ServicePhase::Starting
+                if registry.transition(kind) == Some(Transition::ResolvingModels) =>
+            {
+                "Waiting for model access and resolving configured models".into()
+            }
             ServicePhase::Starting => "Starting; waiting for the health endpoint".into(),
             ServicePhase::Stopping => "Stopping service".into(),
             ServicePhase::External if !healthy => "An unverified or non-ready listener occupies this endpoint".into(),

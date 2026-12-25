@@ -33,21 +33,43 @@ fn ordered_query() -> SelectQuery {
 }
 
 impl PracticeRepository {
-    pub(super) async fn visual_words(&self, filters: Option<&DictionaryFilters>,
-        ids: Option<&BTreeSet<WordId>>, exclusions: &BTreeSet<WordId>, seed: u64) -> Result<Vec<Word>,DbError> {
-        if ids.is_some_and(BTreeSet::is_empty) { return Ok(Vec::new()); }
-        let mut query=if let Some(filters)=filters { filtered_query(filters)? } else { SelectQuery::from_table(LexicalEntries::BROWSE) };
-        if let Some(ids)=ids {
-            query.filter(LexicalEntries::BROWSE_ID.in_values(ids.iter().map(|id| json!(id.as_i32()))));
+    pub(super) async fn visual_words(
+        &self,
+        filters: Option<&DictionaryFilters>,
+        ids: Option<&BTreeSet<WordId>>,
+        exclusions: &BTreeSet<WordId>,
+        seed: u64,
+    ) -> Result<Vec<Word>, DbError> {
+        if ids.is_some_and(BTreeSet::is_empty) {
+            return Ok(Vec::new());
+        }
+        let mut query = if let Some(filters) = filters {
+            filtered_query(filters)?
+        } else {
+            SelectQuery::from_table(LexicalEntries::BROWSE)
+        };
+        if let Some(ids) = ids {
+            query.filter(
+                LexicalEntries::BROWSE_ID.in_values(ids.iter().map(|id| json!(id.as_i32()))),
+            );
         }
         if !exclusions.is_empty() {
-            query.filter(LexicalEntries::BROWSE_ID.not_in_values(exclusions.iter().map(|id| json!(id.as_i32()))));
+            query.filter(
+                LexicalEntries::BROWSE_ID
+                    .not_in_values(exclusions.iter().map(|id| json!(id.as_i32()))),
+            );
         }
-        let empty=BTreeSet::new();
-        let categories=json!(filters.map_or(&empty,|filters| &filters.categories)).to_string();
-        let pos=json!(filters.map_or(&empty,|filters| &filters.parts_of_speech)).to_string();
-        query.filter(SqlFragment::new(assessed_visual_entry_membership_sql(),[json!(categories),json!(categories),json!(pos),json!(pos)]));
-        query.order_by(SqlFragment::new(SEEDED_SAMPLE_ORDER,[json!(seed.to_string())]));
+        let empty = BTreeSet::new();
+        let categories = json!(filters.map_or(&empty, |filters| &filters.categories)).to_string();
+        let pos = json!(filters.map_or(&empty, |filters| &filters.parts_of_speech)).to_string();
+        query.filter(SqlFragment::new(
+            assessed_visual_entry_membership_sql(),
+            [json!(categories), json!(categories), json!(pos), json!(pos)],
+        ));
+        query.order_by(SqlFragment::new(
+            SEEDED_SAMPLE_ORDER,
+            [json!(seed.to_string())],
+        ));
         query.order_by(LexicalEntries::BROWSE_ID.asc());
         query.limit(zipeek_exercises::image_questions::ASSESSED_VISUAL_SEARCH_LIMIT as u32);
         self.eligible_words(query).await
@@ -112,26 +134,52 @@ impl PracticeRepository {
         let mut query = filtered_query(filters)?;
         validate_limit(limit)?;
         if !exclusions.is_empty() {
-            query.filter(LexicalEntries::BROWSE_ID.not_in_values(
-                exclusions.iter().map(|id| json!(id.as_i32())),
-            ));
+            query.filter(
+                LexicalEntries::BROWSE_ID
+                    .not_in_values(exclusions.iter().map(|id| json!(id.as_i32()))),
+            );
         }
         query.filter(SqlFragment::new(SAMPLE_WRITTEN_ELIGIBILITY, []));
         query.filter(SqlFragment::new(
-            format!("trim(split_part({}, '|', 1)) <> ''", MeaningSelection::First.expression()),
+            format!(
+                "trim(split_part({}, '|', 1)) <> ''",
+                MeaningSelection::First.expression()
+            ),
             [],
         ));
         // Rank the entire eligible population before applying the bound.
         // Bind the seed as text to preserve all 64 bits across the JS bridge.
         query.order_by(match seed {
-            Some(seed) => SqlFragment::new(
-                SEEDED_SAMPLE_ORDER,
-                [json!(seed.to_string())],
-            ),
+            Some(seed) => SqlFragment::new(SEEDED_SAMPLE_ORDER, [json!(seed.to_string())]),
             None => SqlFragment::new("random()", []),
         });
         query.order_by(LexicalEntries::BROWSE_ID.asc());
         query.limit(limit);
+        self.eligible_words(query).await
+    }
+
+    pub(super) async fn practice_candidate_page(
+        &self,
+        filters: &DictionaryFilters,
+        exclusions: &BTreeSet<WordId>,
+        seed: u64,
+        offset: u32,
+        limit: u32,
+    ) -> Result<Vec<Word>, DbError> {
+        validate_limit(limit)?;
+        let mut query = filtered_query(filters)?;
+        if !exclusions.is_empty() {
+            query.filter(
+                LexicalEntries::BROWSE_ID
+                    .not_in_values(exclusions.iter().map(|id| json!(id.as_i32()))),
+            );
+        }
+        query.order_by(SqlFragment::new(
+            SEEDED_SAMPLE_ORDER,
+            [json!(seed.to_string())],
+        ));
+        query.order_by(LexicalEntries::BROWSE_ID.asc());
+        query.paginate(limit, offset);
         self.eligible_words(query).await
     }
 
@@ -252,13 +300,7 @@ impl PracticeRepository {
     pub async fn practice_category_catalogue(
         &self,
     ) -> Result<Vec<PracticeCategoryChoice>, DbError> {
-        let rows: Vec<PracticeCategoryChoice> = self
-            .0
-            .query(
-                CATEGORY_CATALOGUE,
-                vec![],
-            )
-            .await?;
+        let rows: Vec<PracticeCategoryChoice> = self.0.query(CATEGORY_CATALOGUE, vec![]).await?;
         if rows.len() > 4096 {
             return Err(DbError::Decode(
                 "Practice category catalogue exceeds its supported size".into(),

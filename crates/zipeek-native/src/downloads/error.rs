@@ -8,6 +8,10 @@ use thiserror::Error;
 pub enum DownloadError {
     #[error("Another download or installation is already running")]
     Busy,
+    #[error(
+        "Timed out waiting for model access; another model operation is still running. Try Start again when it finishes"
+    )]
+    ModelAccessTimeout,
     #[error("Download cancelled")]
     Cancelled,
     #[error("{0}")]

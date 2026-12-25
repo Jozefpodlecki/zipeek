@@ -22,7 +22,17 @@ pub fn same_preparation(current: &PracticeSession, desired: &PracticeSession) ->
     match (active_step(current), active_step(desired)) {
         (None, None) => true,
         (Some(left), Some(right)) => {
-            left.id == right.id
+            current
+                .steps
+                .iter()
+                .take(current.current)
+                .map(|step| (&step.id, &step.outcome))
+                .eq(desired
+                    .steps
+                    .iter()
+                    .take(desired.current)
+                    .map(|step| (&step.id, &step.outcome)))
+                && left.id == right.id
                 && left.exercise_id == right.exercise_id
                 && left.configuration_id == right.configuration_id
                 && left.instance_seed == right.instance_seed
@@ -84,7 +94,10 @@ impl ExercisePreparation {
     }
 
     pub fn request(&mut self, saved: Rc<PracticeSession>) -> bool {
-        if self.desired().is_some_and(|current| same_preparation(current, &saved)) {
+        if self
+            .desired()
+            .is_some_and(|current| same_preparation(current, &saved))
+        {
             self.desired = Some(saved);
             return false;
         }

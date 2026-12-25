@@ -18,6 +18,9 @@ use super::catalog::*;
 use super::error::*;
 use zipeek_ai_server::local_model::*;
 
+#[path = "model_access.rs"]
+mod model_access;
+
 #[derive(Clone, Copy, Default, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum DownloadPhase {
@@ -110,6 +113,7 @@ struct DownloadsInner {
     packs: Vec<ModelPack>,
     statuses: Mutex<HashMap<String, DownloadStatus>>,
     cancellation: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    model_access: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl NativeDownloads {
@@ -122,6 +126,7 @@ impl NativeDownloads {
             packs: catalog::bundled()?,
             statuses: Mutex::new(HashMap::new()),
             cancellation: Mutex::new(HashMap::new()),
+            model_access: Arc::default(),
         })))
     }
 
@@ -484,6 +489,10 @@ impl NativeDownloads {
 
     pub fn environment(&self, service: &str) -> Result<HashMap<String, PathBuf>> {
         let _lock = storage::lock(&self.0.root)?;
+        self.environment_locked(service)
+    }
+
+    pub(super) fn environment_locked(&self, service: &str) -> Result<HashMap<String, PathBuf>> {
         let mut result = HashMap::new();
         for (slot, selection) in self.read_selections()? {
             if slot.service() != service {

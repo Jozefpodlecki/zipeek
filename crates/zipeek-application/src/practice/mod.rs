@@ -1,10 +1,11 @@
 mod generation_retry;
+mod material_priority;
 mod preparation;
+pub use generation_retry::GenerationRetryPolicy;
 pub use preparation::{
     ExercisePreparation, PreparationStatus, TransitionTicket, active_step, same_preparation,
     waiting_for_generation,
 };
-pub use generation_retry::GenerationRetryPolicy;
 mod configuration;
 mod contextual_visual;
 mod generated;
@@ -42,8 +43,8 @@ pub use material_storage::restore_profile_material;
 
 mod material_resolution;
 pub use material_resolution::{
-    ExerciseCandidateAvailability, GraphicMaterialCoverage, MaterialResolution, MaterialValidationFailure,
-    VocabularyPopulation,
+    ExerciseCandidateAvailability, GraphicMaterialCoverage, MaterialResolution,
+    MaterialValidationFailure, VocabularyPopulation,
 };
 
 #[cfg(test)]
@@ -55,4 +56,7 @@ mod workflow_regressions;
 pub mod setup_flow;
 
 mod profiles;
-pub use profiles::{PracticeProfile, PracticeProfileError, decode_profiles, encode_profiles, save_profile, remove_profile};
+pub use profiles::{
+    PracticeProfile, PracticeProfileError, decode_profiles, encode_profiles, remove_profile,
+    save_profile,
+};

@@ -19,6 +19,7 @@ fn downloads() -> NativeDownloads {
         packs: catalog::bundled().unwrap(),
         statuses: Mutex::new(HashMap::new()),
         cancellation: Mutex::new(HashMap::new()),
+        model_access: Arc::default(),
     }))
 }
 

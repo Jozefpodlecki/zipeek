@@ -9,7 +9,7 @@ use super::status::StepStatus;
 
 fn metric(icon: IconData, label: &str, value: String) -> Html {
     html! {
-        <span class="inline-flex items-center gap-1.5 text-sm tabular-nums" title={label.to_owned()}>
+        <span class="inline-flex items-center gap-1.5 text-sm tabular-nums" title={format!("{label}: {value}")}>
             <Icon
                 data={icon}
                 width="16px"

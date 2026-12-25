@@ -357,3 +357,7 @@ right-label-only rules above; no selection, draw-order or canonical encoding
 was changed by A53. Before altering the builder, present the replay impact and
 obtain explicit format/compatibility approval required by AGENTS. Do not merge
 source reading identities. See FUTURE.
+
+## Shared material priority
+
+[Adaptive material selection](learning-practice/practice/material-selection.md) owns reinforcement, evidence versus exposure, allocation, cache defaults and presentation fencing. Existing feature-specific eligibility remains mandatory. See the current source handoff for implementation and acceptance limits.

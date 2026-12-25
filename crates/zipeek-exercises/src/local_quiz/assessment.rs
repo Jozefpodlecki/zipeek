@@ -1,7 +1,5 @@
 use super::*;
-use zipeek_core::practice::ExerciseVariant;
 use zipeek_pedagogy::learning::assessment::*;
-use zipeek_pedagogy::learning::{LearningItem, assessment::*};
 
 pub fn evaluate(
     question: &QuizRound,
@@ -56,16 +54,8 @@ fn item_evidence(
     mode: LocalQuizMode,
     recognition_eligible: bool,
 ) -> Vec<AssessmentEvidence> {
-    let capability = match question.format {
-        ExerciseVariant::MatchingHanziMeaning
-        | ExerciseVariant::MultipleChoiceHanziMeaning
-        | ExerciseVariant::MultipleChoiceMeaningHanzi => {
-            AssessmentCapability::VocabularyMeaningMatching
-        }
-        ExerciseVariant::MatchingPinyinHanzi
-        | ExerciseVariant::MatchingEnglishPinyin
-        | ExerciseVariant::MultipleChoiceMeaningPinyin => AssessmentCapability::PinyinReading,
-        _ => return Vec::new(),
+    let Some(capability) = assessment_capability(question.format) else {
+        return Vec::new();
     };
     question
         .words

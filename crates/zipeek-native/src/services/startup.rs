@@ -11,7 +11,10 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use super::{NativeServices, ServiceError, ServiceStatus};
+use super::{
+    NativeServices, ServiceError, ServiceStatus,
+    registry::{ServiceKey, Transition},
+};
 use crate::downloads::NativeDownloads;
 
 #[derive(Default, Deserialize, Serialize)]
@@ -100,6 +103,48 @@ impl ServiceStartupStore {
     }
 }
 
+struct ModelPreparation {
+    services: NativeServices,
+    kind: ServiceKey,
+    epoch: u64,
+}
+
+impl ModelPreparation {
+    fn begin(services: NativeServices, kind: ServiceKey) -> Result<Self, ServiceError> {
+        let epoch = {
+            let _operation = services.operation_guard(kind)?;
+            let mut registry = services.lock()?;
+            if services.0.closing.load(Ordering::Acquire) || registry.transitioning(kind) {
+                return Err(ServiceError::StateTransition(
+                    "Service startup is unavailable while closing or changing state".into(),
+                ));
+            }
+            registry.failures.remove(&kind);
+            registry.begin_transition(kind, Transition::ResolvingModels)
+        };
+        Ok(Self {
+            services,
+            kind,
+            epoch,
+        })
+    }
+
+    fn start(self, service: &str) -> Result<ServiceStatus, ServiceError> {
+        self.services.start_resolved(service, Some(self.epoch))
+    }
+}
+
+impl Drop for ModelPreparation {
+    fn drop(&mut self) {
+        if let Ok(mut registry) = self.services.lock()
+            && registry.epoch(self.kind) == self.epoch
+            && registry.transition(self.kind) == Some(Transition::ResolvingModels)
+        {
+            registry.finish_transition(self.kind);
+        }
+    }
+}
+
 impl NativeServices {
     pub async fn start_configured(
         &self,
@@ -109,27 +154,36 @@ impl NativeServices {
         if self.0.closing.load(Ordering::Acquire) {
             return Err(ServiceError::StateTransition("Zipeek is closing".into()));
         }
-        let model_service = service.clone();
-        let models = tokio::task::spawn_blocking(move || downloads.environment(&model_service))
+        let kind = ServiceKey::parse(&service)?;
+        let existing = self.status(service.clone()).await?;
+        if existing.healthy {
+            return Ok(existing);
+        }
+        let services = self.clone();
+        let preparation =
+            tokio::task::spawn_blocking(move || ModelPreparation::begin(services, kind))
+                .await
+                .map_err(|error| ServiceError::TaskFailure(error.to_string()))??;
+        let models = downloads
+            .service_environment(service.clone(), || self.0.closing.load(Ordering::Acquire))
             .await
             .map_err(|error| {
-                ServiceError::TaskFailure(format!("Cannot resolve service models: {error}"))
-            })
-            .and_then(|result| {
-                result.map_err(|error| {
-                    ServiceError::ProcessFailure(format!("Cannot resolve service models: {error}"))
-                })
+                ServiceError::ProcessFailure(format!("Cannot resolve service models: {error}"))
             });
         if let Err(error) = models.and_then(|models| self.configure_models(&service, models)) {
+            drop(preparation);
             let _ = self.record_start_preflight_failure(&service, &error);
             return Err(error);
         }
-        self.start(service).await
+        tokio::task::spawn_blocking(move || preparation.start(&service))
+            .await
+            .map_err(|error| ServiceError::TaskFailure(error.to_string()))?
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::ServicePhase;
     use super::*;
     use std::{
         env,
@@ -203,5 +257,52 @@ mod tests {
             Err(ServiceError::StateTransition(_))
         ));
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn model_preparation_is_visible_and_abandoned_requests_clear_the_transition() {
+        let services = NativeServices::default();
+        let kind = ServiceKey::Speech;
+        let epoch = services
+            .lock()
+            .unwrap()
+            .begin_transition(kind, Transition::ResolvingModels);
+        let preparation = ModelPreparation {
+            services: services.clone(),
+            kind,
+            epoch,
+        };
+        let status = services.status_blocking("speech").unwrap();
+        assert_eq!(status.phase, ServicePhase::Starting);
+        assert_eq!(
+            status.message,
+            "Waiting for model access and resolving configured models"
+        );
+        assert!(!status.running);
+        drop(preparation);
+        assert_eq!(services.lock().unwrap().transition(kind), None);
+    }
+
+    #[test]
+    fn abandoned_model_preparation_cannot_clear_a_newer_start() {
+        let services = NativeServices::default();
+        let kind = ServiceKey::Speech;
+        let epoch = services
+            .lock()
+            .unwrap()
+            .begin_transition(kind, Transition::ResolvingModels);
+        let preparation = ModelPreparation {
+            services: services.clone(),
+            kind,
+            epoch,
+        };
+        let next = services
+            .lock()
+            .unwrap()
+            .begin_transition(kind, Transition::Starting);
+        drop(preparation);
+        let registry = services.lock().unwrap();
+        assert_eq!(registry.epoch(kind), next);
+        assert_eq!(registry.transition(kind), Some(Transition::Starting));
     }
 }

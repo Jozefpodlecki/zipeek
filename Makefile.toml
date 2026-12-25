@@ -4,7 +4,8 @@ skip_core_tasks = true
 
 [env]
 CARGO_BUILD_TARGET = "${CARGO_MAKE_RUST_TARGET_TRIPLE}"
-DUCKDB_LIB_DIR = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/${CARGO_MAKE_RUST_TARGET_TRIPLE}/duckdb", condition = { platforms = ["linux", "windows"] } }
+# DUCKDB_LIB_DIR = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/${CARGO_MAKE_RUST_TARGET_TRIPLE}/duckdb", condition = { platforms = ["linux", "windows"] } }
+DUCKDB_LIB_DIR = { value = "C:\\bin", condition = { platforms = ["linux", "windows"] } }
 PATH = { value = "${DUCKDB_LIB_DIR};${PATH}", condition = { platforms = ["windows"] } }
 LD_LIBRARY_PATH = { value = "${DUCKDB_LIB_DIR}:${LD_LIBRARY_PATH}", condition = { platforms = ["linux"] } }
 ZIPEEK_REFINEMENT_WORKSPACE = { value = "target/dictionary-refinement-reconciled", condition = { env_not_set = ["ZIPEEK_REFINEMENT_WORKSPACE"] } }

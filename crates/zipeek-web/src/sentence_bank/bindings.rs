@@ -77,7 +77,14 @@ pub fn use_bank_commands(
                         Err(error) => Err(error),
                     },
                     Command::Assess => match draft {
-                        Some(draft) => controller.assess(draft, editing.as_deref()).await.map(Action::Assessed),
+                        Some(draft) => controller
+                            .assess(draft.clone(), editing.as_deref())
+                            .await
+                            .map(|review| Action::Assessed {
+                                draft,
+                                editing,
+                                review,
+                            }),
                         None => Err(BankError::InvalidDraft(
                             "Choose valid registered written forms".into(),
                         )),

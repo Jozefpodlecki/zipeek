@@ -1,21 +1,22 @@
 use std::rc::Rc;
 use zipeek_exercises::vocabulary_round::PreparedVocabulary;
+use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
 
 use super::listening_session::*;
 use super::speaking_session::{PreparedSpeaking, SpeakingRequest};
-use zipeek_services::speech::*;
 use thiserror::Error;
 use zipeek_exercises::listening_choice::ListeningError;
 use zipeek_exercises::local_quiz::*;
+use zipeek_services::speech::*;
 
 use crate::app::*;
-use zipeek_services::practice::PracticeRepository;
 use crate::practice::generated::GeneratedInstanceError;
 use zipeek_application::practice::ExerciseConfiguration;
 use zipeek_application::practice::session::ExerciseReadiness;
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
 use zipeek_services::dictionary::*;
+use zipeek_services::practice::PracticeRepository;
 
 use super::local_quiz_session::QuizRequest;
 use super::vocabulary_exercises::VocabularyRequest;
@@ -57,6 +58,8 @@ pub enum PreparationRequest {
 #[derive(Debug, Error)]
 pub enum PreparationError {
     #[error(transparent)]
+    History(#[from] LearningHistoryError),
+    #[error(transparent)]
     Selection(#[from] VocabularySelectionError),
     #[error(transparent)]
     Dictionary(#[from] DbError),
@@ -82,12 +85,15 @@ pub enum PreparationError {
 
 impl PreparationError {
     pub fn can_retry(&self) -> bool {
-        matches!(self, Self::Dictionary(_) | Self::Speech(_))
+        matches!(
+            self,
+            Self::Dictionary(_) | Self::Speech(_) | Self::History(_)
+        )
     }
 
     pub fn message(&self) -> &'static str {
         match self {
-            Self::Dictionary(_) => "Could not prepare vocabulary. Try again.",
+            Self::Dictionary(_) | Self::History(_) => "Could not prepare vocabulary. Try again.",
             Self::Speech(_) => {
                 "Could not prepare pronunciation audio. Check speech availability and try again."
             }
@@ -132,7 +138,10 @@ impl PreparationFailure {
 }
 
 impl PreparationRequest {
-    pub fn from_session(saved: &PracticeSession, database: &Database) -> Result<Self, PreparationError> {
+    pub fn from_session(
+        saved: &PracticeSession,
+        database: &Database,
+    ) -> Result<Self, PreparationError> {
         let Some(step) = saved.current_step().filter(|_| !saved.is_completed()) else {
             return Ok(Self::Inactive);
         };
@@ -140,7 +149,9 @@ impl PreparationRequest {
             return Ok(Self::Inactive);
         }
         if !exercise_is_registered(database, &step.exercise_id) {
-            return Err(PreparationError::UnregisteredExercise(step.exercise_id.clone()));
+            return Err(PreparationError::UnregisteredExercise(
+                step.exercise_id.clone(),
+            ));
         }
         let configuration = saved
             .exercise_configurations
@@ -188,7 +199,9 @@ impl PreparationRequest {
             | ExerciseConfiguration::ConversationPractice(_)
             | ExerciseConfiguration::DialogueResponse(_) => Self::Direct(DirectExercise::Generated),
             ExerciseConfiguration::WriteHanzi(_) | ExerciseConfiguration::BuildHanzi(_) => {
-                return Err(PreparationError::UnregisteredExercise(step.exercise_id.clone()));
+                return Err(PreparationError::UnregisteredExercise(
+                    step.exercise_id.clone(),
+                ));
             }
             ExerciseConfiguration::ListeningChoice(options) => {
                 Self::Listening(ListeningRequest::from_session(saved, *options)?)
@@ -214,15 +227,16 @@ impl PreparationRequest {
         &self,
         repository: &PracticeRepository,
         speech: &SpeechService,
+        history: &LearningHistoryRepository,
     ) -> Result<PreparedExercise, PreparationError> {
         match self {
             Self::Quiz(request) => request
-                .prepare(repository)
+                .prepare(repository, history)
                 .await
                 .map(Rc::new)
                 .map(PreparedExercise::Quiz),
             Self::Vocabulary(request) => request
-                .prepare(repository)
+                .prepare(repository, history)
                 .await
                 .map(Rc::new)
                 .map(PreparedExercise::Vocabulary),

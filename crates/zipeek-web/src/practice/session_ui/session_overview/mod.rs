@@ -3,4 +3,4 @@ mod status;
 mod tile;
 mod timeline;
 
-pub use grid::session_overview;
+pub use grid::SessionOverview;

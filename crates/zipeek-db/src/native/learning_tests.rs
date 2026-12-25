@@ -688,3 +688,37 @@ fn word_set_replacement_rejects_unknown_dictionary_ids_before_mutation() {
     );
     assert_eq!(repository.word_sets().unwrap(), Some(vec![set]));
 }
+
+#[test]
+fn material_assessments_use_latest_assessment_without_promoting_unassessed_completion() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+    let mut failed = practice(0, 1);
+    let LearningEventKind::Practice { attempts } = &mut failed.activity else { unreachable!() };
+    let ExerciseOutcome::Assessed(assessment) = &mut attempts[0].outcome else { unreachable!() };
+    assessment.verdict = ExerciseVerdict::Incorrect;
+    assessment.mistakes = 1;
+    assessment.item_evidence[0].verdict = ExerciseVerdict::Incorrect;
+    assessment.item_evidence[0].mistakes = 1;
+    repository.record(&failed.id.0, &failed.encode().unwrap()).unwrap();
+    let mut unassessed = practice(1, 1);
+    let LearningEventKind::Practice { attempts } = &mut unassessed.activity else { unreachable!() };
+    attempts[0].outcome = ExerciseOutcome::Completed;
+    repository.record(&unassessed.id.0, &unassessed.encode().unwrap()).unwrap();
+    let query = LearningQuery::MaterialAssessments {
+        items: vec![LearningItem::Hanzi('\u{6c34}')], capability: "hanzi_recognition".into(),
+    };
+    let rows = repository.query(query.clone()).unwrap();
+    assert_eq!(rows.len(), 1);
+    let evidence: AssessmentEvidence = serde_json::from_str(rows[0]["details_json"].as_str().unwrap()).unwrap();
+    assert_eq!(evidence.verdict, ExerciseVerdict::Incorrect);
+    let clean = practice(2, 1);
+    repository.record(&clean.id.0, &clean.encode().unwrap()).unwrap();
+    let rows = repository.query(query).unwrap();
+    assert_eq!(rows.len(), 1);
+    let evidence: AssessmentEvidence = serde_json::from_str(rows[0]["details_json"].as_str().unwrap()).unwrap();
+    assert_eq!(evidence.verdict, ExerciseVerdict::Correct);
+}

@@ -8,6 +8,7 @@ use zipeek_db::learning::analysis::AnalysisCheckpoint;
 use zipeek_db::{
     EvidenceError, PracticeOutcomeSummary, contracts::HistoryRow, learning::queries::LearningQuery,
 };
+use zipeek_pedagogy::learning::assessment::{AssessmentCapability, AssessmentEvidence};
 use zipeek_pedagogy::learning::*;
 
 #[derive(Debug, Error)]
@@ -72,6 +73,43 @@ impl LearningHistoryRepository {
             .into_iter()
             .map(|row| serde_json::from_value(row).map_err(LearningHistoryError::from))
             .collect()
+    }
+
+    pub async fn material_assessments(
+        &self,
+        items: &[LearningItem],
+        capability: AssessmentCapability,
+    ) -> Result<Vec<(String, AssessmentEvidence)>, LearningHistoryError> {
+        #[derive(Deserialize)]
+        struct Row {
+            observation_id: String,
+            details_json: String,
+        }
+        let mut result = Vec::new();
+        for chunk in items.chunks(128) {
+            let rows: Vec<Row> = self
+                .query_rows(LearningQuery::MaterialAssessments {
+                    items: chunk.to_vec(),
+                    capability: capability_key(capability).to_owned(),
+                })
+                .await?;
+            for row in rows {
+                let evidence: AssessmentEvidence = serde_json::from_str(&row.details_json)?;
+                if !evidence.valid()
+                    || evidence.capability != capability
+                    || !evidence
+                        .item
+                        .as_ref()
+                        .is_some_and(|item| chunk.contains(item))
+                {
+                    return Err(LearningHistoryError::Query(
+                        "Invalid material assessment evidence".into(),
+                    ));
+                }
+                result.push((row.observation_id, evidence));
+            }
+        }
+        Ok(result)
     }
 
     pub async fn practice_round_evidence(

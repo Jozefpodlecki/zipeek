@@ -32,13 +32,15 @@ impl ExerciseConfiguration {
         overrides: &ExerciseParameterOverrides,
     ) -> Result<Self, CatalogueConfigurationError> {
         let implementation = &definition.implementation_code;
-        let compiled = compiled_definition(implementation)
-            .filter(|compiled| definition.enabled && compiled.accepts_catalogue_contract(
-                &definition.exercise_code,
-                implementation,
-                definition.implementation_version,
-                definition.implementation_plugin.is_some(),
-            ));
+        let compiled = compiled_definition(implementation).filter(|compiled| {
+            definition.enabled
+                && compiled.accepts_catalogue_contract(
+                    &definition.exercise_code,
+                    implementation,
+                    definition.implementation_version,
+                    definition.implementation_plugin.is_some(),
+                )
+        });
         if compiled.is_none() {
             return Err(CatalogueConfigurationError::UnsupportedImplementation(
                 implementation.clone(),
@@ -53,14 +55,16 @@ impl ExerciseConfiguration {
         definition: &ExerciseDefinitionRecord,
     ) -> Result<ExerciseParameterOverrides, CatalogueConfigurationError> {
         let implementation = &definition.implementation_code;
-        if !definition.enabled || !self.valid_for_exercise(implementation)
-            || !compiled_definition(implementation)
-                .is_some_and(|compiled| compiled.accepts_catalogue_contract(
+        if !definition.enabled
+            || !self.valid_for_exercise(implementation)
+            || !compiled_definition(implementation).is_some_and(|compiled| {
+                compiled.accepts_catalogue_contract(
                     &definition.exercise_code,
                     implementation,
                     definition.implementation_version,
                     definition.implementation_plugin.is_some(),
-                ))
+                )
+            })
         {
             return Err(CatalogueConfigurationError::InvalidConfiguration(
                 implementation.clone(),
@@ -458,7 +462,8 @@ mod tests {
                 exercise_code: id.into(),
                 implementation_code: id.into(),
                 implementation_version: compiled.version,
-                implementation_plugin: None,
+                implementation_plugin: matches!(id, "write-hanzi" | "build-hanzi")
+                    .then(|| "zipeek-hanzi".to_owned()),
                 category: String::new(),
                 category_title: String::new(),
                 category_order: 0,

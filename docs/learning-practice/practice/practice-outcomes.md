@@ -48,3 +48,7 @@ An actual browser run is required to verify timings, semantic hints, screen-read
 ## typed-outcome integration status
 
 The persisted `ExerciseOutcome::Assessed(ExerciseAssessment)` shape now supports explicit `Correct`, `PartiallyCorrect` and `Incorrect` verdicts, cumulative attempts/mistakes/hints and an assistance flag. `Completed` remains unassessed, and old `Scored { earned, possible }` values remain readable for existing saved sessions. The session summary uses verdict bars based only on assessed outcomes, with completed-but-unassessed outcomes reported separately rather than classified as correct. Binary generated evaluators supply a minimum one-attempt assessment; they cannot infer partial correctness, prior retries or hint use. Migrating every exercise to report full evidence remains outstanding and requires actual evaluator integration and browser acceptance.
+
+## Shared material priority
+
+[Adaptive material selection](learning-practice/practice/material-selection.md) owns reinforcement, evidence versus exposure, allocation, cache defaults and presentation fencing. Existing feature-specific eligibility remains mandatory. See the current source handoff for implementation and acceptance limits.

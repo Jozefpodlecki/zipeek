@@ -46,14 +46,18 @@ pub struct ReportingPeriod {
     pub end_ms: Option<i64>,
 }
 
+use super::history_query::*;
 pub use super::history_query::{
     HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek,
 };
-use super::history_query::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "query", rename_all = "snake_case")]
 pub enum LearningQuery {
+    MaterialAssessments {
+        items: Vec<LearningItem>,
+        capability: String,
+    },
     PracticeRoundEvents {
         session_id: String,
         event_ids: Vec<String>,
@@ -153,6 +157,21 @@ pub struct QueryPlan {
 impl LearningQuery {
     pub fn plan(&self) -> Result<QueryPlan, String> {
         match self {
+            Self::MaterialAssessments { items, capability } => {
+                if items.is_empty() || items.len() > 128 || items.iter().any(|item| !item.valid())
+                    || capability.is_empty() || capability.len() > 80 || !capability.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'_') {
+                    return Err("Invalid material assessment query".into());
+                }
+                let mut parameters = vec![json!(capability)];
+                let conditions = items.iter().map(|item| {
+                    parameters.extend([json!(item.domain()), json!(item.key())]);
+                    "(o.domain = ? AND o.item_id = ?)"
+                }).collect::<Vec<_>>().join(" OR ");
+                return Ok(QueryPlan {
+                    sql: format!("SELECT o.observation_id, o.details_json FROM learning_observations o JOIN learning_attempts a ON a.attempt_id = o.attempt_id WHERE a.assessed AND o.capability = ? AND ({conditions}) QUALIFY row_number() OVER (PARTITION BY o.domain, o.item_id ORDER BY o.occurred_at_ms DESC, o.event_id DESC, a.sequence DESC, o.observation_id DESC) = 1 ORDER BY o.domain, o.item_id LIMIT 128"),
+                    parameters,
+                });
+            }
             Self::PracticeRoundEvents { session_id, event_ids } => {
                 let prefix = format!("{session_id}/round/");
                 if session_id.is_empty() || session_id.len() > 160
@@ -248,7 +267,7 @@ WITH reporting_period AS (
 )
 "#;
         let query = match self {
-            Self::PracticeRoundEvents { .. } => unreachable!("Practice round queries have their own plan"),
+            Self::MaterialAssessments { .. } | Self::PracticeRoundEvents { .. } => unreachable!("Practice round queries have their own plan"),
             Self::MaterialProgressState | Self::MaterialProgressRows | Self::MaterialProgressDirty { .. }
             | Self::MaterialProgressLearned { .. } | Self::MaterialProgressCounts { .. } => unreachable!("material progress queries have their own plans"),
             Self::Membership {items} => {
@@ -337,5 +356,46 @@ ORDER BY day
             sql: format!("{scope}{query}"),
             parameters,
         })
+    }
+}
+
+#[cfg(test)]
+mod material_assessment_tests {
+    use super::*;
+
+    #[test]
+    fn material_assessments_are_bounded_assessments_with_bound_identity_parameters() {
+        let query = LearningQuery::MaterialAssessments {
+            items: vec![LearningItem::Vocabulary(1)],
+            capability: "vocabulary_meaning_matching".into(),
+        };
+        let plan = query.plan().unwrap();
+        assert!(plan.sql.contains("a.assessed"));
+        assert!(plan.sql.contains("PARTITION BY o.domain, o.item_id"));
+        assert!(plan.sql.ends_with("LIMIT 128"));
+        assert_eq!(
+            plan.parameters,
+            vec![
+                json!("vocabulary_meaning_matching"),
+                json!("vocabulary"),
+                json!("1")
+            ]
+        );
+        assert!(
+            LearningQuery::MaterialAssessments {
+                items: vec![LearningItem::Vocabulary(1); 129],
+                capability: "hanzi_typing".into()
+            }
+            .plan()
+            .is_err()
+        );
+        assert!(
+            LearningQuery::MaterialAssessments {
+                items: vec![LearningItem::Vocabulary(1)],
+                capability: "' OR true".into()
+            }
+            .plan()
+            .is_err()
+        );
     }
 }

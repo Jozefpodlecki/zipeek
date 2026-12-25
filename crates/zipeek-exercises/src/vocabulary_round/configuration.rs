@@ -1,6 +1,8 @@
+use zipeek_pedagogy::learning::assessment::AssessmentCapability;
+
 use crate::answer_policy::AnswerPolicy;
 use crate::character_builder::*;
-use crate::typed_vocabulary::TypeExerciseOptions;
+use crate::typed_vocabulary::{TypeExerciseOptions, capability};
 use crate::word_mosaics::MosaicOptions;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -11,6 +13,14 @@ pub enum VocabularyExerciseOptions {
 }
 
 impl VocabularyExerciseOptions {
+    pub fn capability(self) -> AssessmentCapability {
+        match self {
+            Self::CharacterBuilder(_) => AssessmentCapability::CharacterSequenceConstruction,
+            Self::TypeExercise(options) => capability(options.answer_kind),
+            Self::WordMosaics(_) => AssessmentCapability::VocabularyMeaningMatching,
+        }
+    }
+
     pub fn retry_incorrect(self) -> bool {
         match self {
             Self::CharacterBuilder(options) => {

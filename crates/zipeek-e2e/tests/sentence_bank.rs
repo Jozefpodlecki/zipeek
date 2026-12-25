@@ -138,3 +138,16 @@ async fn sentence_bank_profile_workflow() -> HarnessResult<()> {
     let cleanup = harness.finish().await;
     result.and(cleanup)
 }
+
+#[tokio::test]
+async fn sentence_bank_profile_workflow_pages() -> HarnessResult<()> {
+    let mut harness = Harness::start(SuiteKind::Pages).await?;
+    let result = harness
+        .run(
+            "sentence-bank-profile-workflow-pages",
+            assessed_sentences_persist_and_share_membership,
+        )
+        .await;
+    let cleanup = harness.finish().await;
+    result.and(cleanup)
+}
