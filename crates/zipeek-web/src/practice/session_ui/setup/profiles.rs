@@ -1,3 +1,4 @@
+use wasm_bindgen_futures::spawn_local;
 use zipeek_application::practice::*;
 use zipeek_application::practice::session::SessionRequirements;
 use crate::app::exercise_is_selectable;
@@ -35,6 +36,7 @@ pub enum ProfileAction {
         name: String,
         profiles: Result<Vec<PracticeProfile>, String>,
     },
+    Refreshed(Result<Vec<PracticeProfile>, String>),
     Failed(String),
 }
 
@@ -80,6 +82,7 @@ impl Reducible for ProfileState {
                     next.name.clear();
                 }
             }
+            ProfileAction::Refreshed(profiles) => next.profiles = profiles,
             ProfileAction::Failed(message) => {
                 next.saved_notice = None;
                 next.error = Some(message);
@@ -115,6 +118,14 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
         })
     };
 
+    {
+        let store = store.clone(); let state = state.clone();
+        use_effect_with(store.clone(), move |_| {
+            let source = store.clone();
+            let subscription = store.subscribe(move || state.dispatch(ProfileAction::Refreshed(source.read().map_err(|error| error.to_string()))));
+            move || drop(subscription)
+        });
+    }
     let on_name_change = {
         let state = state.clone();
         Callback::from(move |event: InputEvent| {
@@ -128,6 +139,9 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
         let state = state.clone();
         let flow = flow.clone();
         Callback::from(move |_: MouseEvent| {
+            let database = database.clone(); let store = store.clone(); let state = state.clone(); let flow = flow.clone();
+            spawn_local(async move {
+
             if let Some(code) = flow.draft.exercise_ids.iter().find(|code| {
                 !exercise_is_selectable(&database, code, flow.navigation.advanced)
             }) {
@@ -148,17 +162,13 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
                 state.dispatch(ProfileAction::Failed(error.to_string()));
                 return;
             }
-            let result = PracticeProfile::capture(
-                &state.name,
-                flow.navigation.advanced,
-                &flow.draft,
-                flow.exercise_options,
-            )
-            .map_err(|error| error.to_string())
-            .and_then(|profile| {
-                store.save(profile.clone()).map_err(|error| error.to_string())?;
-                Ok(profile)
-            });
+            let result = async {
+                let profile = PracticeProfile::capture(
+                    &state.name, flow.navigation.advanced, &flow.draft, flow.exercise_options,
+                ).map_err(|error| error.to_string())?;
+                store.save(profile.clone()).await.map_err(|error| error.to_string())?;
+                Ok::<_, String>(profile)
+            }.await;
             match result {
                 Ok(profile) => state.dispatch(ProfileAction::Saved {
                     profile,
@@ -166,6 +176,7 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
                 }),
                 Err(message) => state.dispatch(ProfileAction::Failed(message)),
             }
+            });
         })
     };
     let on_load = {
@@ -228,16 +239,19 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
         let store = store.clone();
         let state = state.clone();
         Callback::from(move |_: MouseEvent| {
+            let store = store.clone(); let state = state.clone();
+            spawn_local(async move {
             let Some(name) = &state.pending_delete else {
                 return;
             };
-            match store.remove(name) {
+            match store.remove(name).await {
                 Ok(()) => state.dispatch(ProfileAction::Removed {
                     name: name.clone(),
                     profiles: store.read().map_err(|error| error.to_string()),
                 }),
                 Err(message) => state.dispatch(ProfileAction::Failed(message.to_string())),
             }
+            });
         })
     };
 

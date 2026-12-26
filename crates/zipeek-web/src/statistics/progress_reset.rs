@@ -37,6 +37,7 @@ impl From<BrowserLockError> for ProgressResetError {
 
 pub async fn wipe_progress(
     repository: &LearningHistoryRepository,
+    native: bool,
     session: &AppStorageSession,
     storage: &Storage,
     sessions: &PracticeSessionStore,
@@ -46,8 +47,7 @@ pub async fn wipe_progress(
     let storage = storage.clone();
     let sessions = sessions.clone();
     let notifications = notifications.clone();
-    session
-        .with_single_window(move || async move {
+    let operation = move || async move {
             let inventory = sessions
                 .recoverable_sessions()
                 .map_err(ProgressResetError::Session)?;
@@ -67,6 +67,6 @@ pub async fn wipe_progress(
                     courses: courses.err().unwrap_or_default(),
                 }),
             }
-        })
-        .await
+        };
+    if native { operation().await } else { session.with_single_window(operation).await }
 }

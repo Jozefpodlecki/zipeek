@@ -2,8 +2,8 @@ use crate::appearance::CHARACTER_SIZES;
 use crate::appearance::HANZI_FONTS;
 use crate::appearance::character_size;
 use crate::appearance::font_name;
-use crate::platform::browser::use_document_root;
-use crate::settings::use_preferences_service;
+use crate::settings::{use_preferences_service, use_preference_value};
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::layout::FlowStyle;
@@ -12,51 +12,54 @@ use zipeek_ui::typography::Typography;
 
 #[function_component(CharacterSettings)]
 pub fn character_settings() -> Html {
-    let cap_browser_document = use_document_root();
     let cap_preferences = use_preferences_service();
-    let initial_appearance = cap_preferences.appearance();
-    let font = use_state(move || initial_appearance.font.key.to_owned());
+    let font = use_preference_value(|preferences| preferences.font.clone());
     let character_size_value =
-        use_state(move || initial_appearance.character_size.key().to_owned());
+        use_preference_value(|preferences| preferences.character_size.clone());
     let on_character_size = {
         let character_size_value = character_size_value.clone();
-        let document = cap_browser_document.clone();
         let preferences = cap_preferences.clone();
         Callback::from(move |selected: String| {
-            if character_size(&selected) != selected {
-                return;
-            }
-            if let Err(error) = document.set_root_attribute("data-character-size", &selected) {
-                log::warn!("Could not apply character size: {error:?}");
-                return;
-            }
-            if let Err(error) = preferences.update(|settings| {
-                settings.character_size = selected.clone();
-            }) {
-                log::warn!("Could not save character size: {error}");
-                return;
-            }
-            character_size_value.set(selected);
+            let character_size_value = character_size_value.clone();
+            let preferences = preferences.clone();
+            spawn_local(async move {
+                if character_size(&selected) != selected {
+                    return;
+                }
+                if let Err(error) = preferences
+                    .update(|settings| {
+                        settings.character_size = selected.clone();
+                    })
+                    .await
+                {
+                    log::warn!("Could not save character size: {error}");
+                    return;
+                }
+                character_size_value.set(preferences.read().character_size);
+            });
         })
     };
     let on_font = {
         let font = font.clone();
-        let browser_document = cap_browser_document.clone();
         let preferences = cap_preferences.clone();
         Callback::from(move |selected: String| {
-            if !HANZI_FONTS.iter().any(|option| option.key == selected) {
-                return;
-            }
-            if let Err(error) = browser_document.set_root_attribute("data-hanzi-font", &selected) {
-                log::warn!("Could not apply Chinese font: {error:?}");
-            }
-            if let Err(error) = preferences.update(|settings| {
-                settings.font = selected.clone();
-            }) {
-                log::warn!("Chinese font preference was not saved: {error}");
-                return;
-            }
-            font.set(selected);
+            let font = font.clone();
+            let preferences = preferences.clone();
+            spawn_local(async move {
+                if !HANZI_FONTS.iter().any(|option| option.key == selected) {
+                    return;
+                }
+                if let Err(error) = preferences
+                    .update(|settings| {
+                        settings.font = selected.clone();
+                    })
+                    .await
+                {
+                    log::warn!("Chinese font preference was not saved: {error}");
+                    return;
+                }
+                font.set(preferences.read().font);
+            });
         })
     };
     html! {

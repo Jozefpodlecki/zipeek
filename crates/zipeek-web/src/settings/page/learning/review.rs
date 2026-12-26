@@ -1,6 +1,8 @@
+use crate::settings::use_preference_value;
 use crate::settings::use_preferences_service;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_ui::button::Button;
 use zipeek_ui::config::*;
 use zipeek_ui::typography::Typography;
@@ -11,7 +13,7 @@ use zipeek_application::preferences::ReviewFocus;
 pub fn review_settings() -> Html {
     let cap_notifications = use_notification_bus();
     let cap_preferences = use_preferences_service();
-    let focus = use_state_eq(|| cap_preferences.read().review_focus);
+    let focus = use_preference_value(|preferences| preferences.review_focus);
     let error = use_state(|| None::<String>);
     let choose = {
         let preferences = cap_preferences.clone();
@@ -19,14 +21,23 @@ pub fn review_settings() -> Html {
         let focus = focus.clone();
         let error = error.clone();
         Callback::from(move |value: ReviewFocus| {
-            match preferences.update(|settings| settings.review_focus = value) {
-                Ok(()) => {
-                    focus.set(value);
-                    error.set(None);
-                    notifications.publish();
+            let error = error.clone();
+            let focus = focus.clone();
+            let notifications = notifications.clone();
+            let preferences = preferences.clone();
+            spawn_local(async move {
+                match preferences
+                    .update(|settings| settings.review_focus = value)
+                    .await
+                {
+                    Ok(()) => {
+                        focus.set(value);
+                        error.set(None);
+                        notifications.publish();
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            }
+            });
         })
     };
     html! {

@@ -77,3 +77,5 @@ mod tests {
         assert!(!runtime.supports_desktop_controls());
     }
 }
+mod windows;
+pub use windows::{ApplicationWindowStatus, MaintenancePhase, MaintenanceStatus, SessionAdmission, WindowGeometry};

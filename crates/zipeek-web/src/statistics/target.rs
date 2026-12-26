@@ -2,7 +2,6 @@ use crate::dictionary::use_word_query_service;
 use crate::platform::service_hooks::use_database_service;
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::Revision;
-use zipeek_plugin_web::contexts::notifications::*;
 use crate::simulator::*;
 use std::{cell::Cell, iter::once, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
@@ -10,6 +9,7 @@ use yew::prelude::*;
 use zipeek_core::*;
 use zipeek_db::learning::queries::LearningQuery;
 use zipeek_pedagogy::learning::LearningItem;
+use zipeek_plugin_web::contexts::notifications::*;
 use zipeek_services::learning::LearningHistoryRepository;
 use zipeek_ui::input::*;
 use zipeek_ui::typography::Typography;
@@ -129,13 +129,23 @@ pub fn learning_target_provider(props: &LearningTargetProviderProps) -> Html {
         _ => TargetState::Loading,
     };
     let select = Callback::from(move |target: Option<HskLevel>| {
-        match preferences.update(|settings| {
-            settings.learning_target =
-                target.map(|level| (level.system().number(), level.as_i32() as u8))
-        }) {
-            Ok(()) => bus.configuration.publish(),
-            Err(error) => notifications.error(format!("Could not save learning target: {error}")),
-        }
+        let bus = bus.clone();
+        let notifications = notifications.clone();
+        let preferences = preferences.clone();
+        spawn_local(async move {
+            match preferences
+                .update(|settings| {
+                    settings.learning_target =
+                        target.map(|level| (level.system().number(), level.as_i32() as u8))
+                })
+                .await
+            {
+                Ok(()) => bus.configuration.publish(),
+                Err(error) => {
+                    notifications.error(format!("Could not save learning target: {error}"))
+                }
+            }
+        });
     });
     html! { <ContextProvider<LearningTargetContext> context={LearningTargetContext { target, state, select }}>{props.children.clone()}</ContextProvider<LearningTargetContext>> }
 }

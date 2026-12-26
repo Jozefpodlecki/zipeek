@@ -26,7 +26,7 @@ Invalid settings fail startup. Qwen processing runs on decoder floats before PCM
 
 ## Controlled local comparison
 
-`qwen_tts_probe MODEL_ROOT CASES.json NEW_OUTPUT_DIRECTORY` bypasses service caches and accepts up to sixty-four bounded cases. It preserves original decoder floats (`.f32le`, 24 kHz mono), WAV, FLAC, acoustic codes, conditioning, timings and float/PCM measurements. The approved pronunciation policy remains temperature 0.65, top-k 25, top-p 0.90, seed 659 and repetition penalty 1.05. Errors are recorded per case, including repeated-code rejection.
+`qwen_tts_probe MODEL_ROOT CASES.json NEW_OUTPUT_DIRECTORY` bypasses service caches and accepts up to sixty-four bounded cases. It preserves original decoder floats (`.f32le`, 24 kHz mono), WAV, FLAC, acoustic codes, conditioning, timings and float/PCM measurements. The approved pronunciation policy remains temperature 0.65, top-k 25, top-p 0.90, random seed (explicit diagnostic override supported) and repetition penalty 1.05. Errors are recorded per case, including repeated-code rejection.
 
 For the controlled Mandarin matrix, use `eric`, `dylan`, `vivian`, `serena` and `uncle_fu` where present in the checkpoint, with 找到, 你好, 谢谢, 中国, 妖魔鬼怪, 我终于找到了。 and 今天的天气很好。. Run the same cases separately against installed 0.6B and 1.7B CustomVoice checkpoints, preserving identical sampling and seed. Each case has a short ASCII `name`, `text` and `speaker`; for example `{"name":"eric-find","text":"找到","speaker":"eric"}` within a JSON array. Record missing checkpoints and rejected generations explicitly rather than replacing them with cached output.
 

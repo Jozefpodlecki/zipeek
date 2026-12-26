@@ -42,8 +42,8 @@ impl PracticeSessionStore {
     {
         let store = self.clone();
         let id = id.to_owned();
-        self.locked(move || async move { mutate_session(&store, &id, kind, operation) })
-            .await
+        let saved = self.locked(move || async move { mutate_session(&store, &id, kind, operation) }).await?;
+        Ok(saved)
     }
 
     pub(super) fn reconcile_observations(
@@ -51,7 +51,12 @@ impl PracticeSessionStore {
         session: &PracticeSession,
     ) -> Result<(), PracticeSessionError> {
         self.ensure_current()?;
-        reconcile(&self.storage, session, self.generation.as_ref())
+        reconcile(
+            &self.storage,
+            &self.preferences,
+            session,
+            self.generation.as_ref(),
+        )
     }
 }
 
@@ -82,9 +87,12 @@ impl SessionMutationPort for PracticeSessionStore {
         self.ensure_current()?;
         match scope {
             ObservationScope::Completed => self.reconcile_observations(session),
-            ObservationScope::Latest => {
-                reconcile_progress(&self.storage, session, self.generation.as_ref())
-            }
+            ObservationScope::Latest => reconcile_progress(
+                &self.storage,
+                &self.preferences,
+                session,
+                self.generation.as_ref(),
+            ),
         }
     }
 }

@@ -4,6 +4,9 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 
 use super::exit_dialog::*;
+use crate::platform::desktop::application_windows::SessionWindowClose;
+use wasm_bindgen_futures::spawn_local;
+use zipeek_services::AppServices;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ExitPrompt {
@@ -26,6 +29,14 @@ pub struct SessionControlsProps {
 #[function_component(SessionControls)]
 pub fn session_controls(props: &SessionControlsProps) -> Html {
     let prompt = use_state_eq(|| ExitPrompt::Hidden);
+    let services = use_context::<AppServices>().expect("Application services provider is required");
+    let close_request = use_context::<SessionWindowClose>();
+    {
+        let prompt = prompt.clone(); let pending = props.on_exit_pending.clone();
+        use_effect_with(close_request, move |request| {
+            if let Some(request) = request && request.requested() { pending.emit(true); prompt.set(ExitPrompt::Choose); request.handled(); }
+        });
+    }
     let on_exit = {
         let prompt = prompt.clone();
         let pending = props.on_exit_pending.clone();
@@ -34,7 +45,12 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
     let on_cancel = {
         let prompt = prompt.clone();
         let pending = props.on_exit_pending.clone();
-        Callback::from(move |()| { prompt.set(ExitPrompt::Hidden); pending.emit(false); })
+        let service = services.window();
+        Callback::from(move |()| {
+            prompt.set(ExitPrompt::Hidden); pending.emit(false);
+            let service = service.clone();
+            spawn_local(async move { if let Err(error) = service.cancel_close().await { log::error!("Cannot cancel session window closure: {error}"); } });
+        })
     };
     let on_choose = {
         let prompt = prompt.clone();

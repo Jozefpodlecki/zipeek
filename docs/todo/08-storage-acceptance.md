@@ -71,3 +71,9 @@ Current source also contains native fixtures `generic_assessment_preserves_alter
 ### Scope, decisions and closure
 
 No automatic reset, migration for obsolete formats, or physical FK change without evidence and applicable approval. Record changed paths, requirement-to-test evidence, actual commands/results and unresolved gates in the root handoff. Existing fixtures are not passing results. Apply the owning execution profile; no task closes until applicable acceptance is demonstrated.
+
+## Native preference prerequisite and dependency review
+
+The native `preferences` feature selects a specialised authoritative repository using Application-owned preference values and mutation policy. Its private file helper has no application imports. One host-composed instance serializes field mutations, rejects stale changed fields and replaces the file before publishing its revision. The semantic adapter hydrates and subscribes before frontend bootstrap; native failure never writes to WebView localStorage. Browser preference writes now use the existing Web Locks capability. Recording consent consumers receive the composed preference store rather than constructing independent browser stores.
+
+This is partial prerequisite implementation, not completion of native filesystem storage or multi-window support. Remaining work: move separately stored local voice/audio and AI settings and Practice profiles through their owning preference boundaries, reconcile native onboarding and reset semantics, verify reactive settings drafts and response ordering, and exercise native persistence failures and simultaneous mutations. Do not enable additional application windows until the remaining storage, session ownership, learning invalidation, maintenance, audio, geometry and shutdown contracts are satisfied. No task is accepted or removed by this review; the inherited ten indexed tasks and three unindexed documents remain unchanged.

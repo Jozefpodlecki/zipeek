@@ -112,6 +112,7 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
 }
 
 pub async fn reset(window: &Window, native: bool) -> Result<(), AppStorageError> {
+    if native { return reset_data(window, true).await.map_err(AppStorageError::Reset); }
     let session = AppStorageSession::new(&window.navigator())?;
     let window = window.clone();
     session

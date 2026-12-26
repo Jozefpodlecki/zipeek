@@ -6,10 +6,12 @@ use super::PracticeSessionStore;
 
 impl PracticeSessionStore {
     pub async fn create(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+        let lease = self.acquire_session(session.id.as_str()).await?;
         let store = self.clone();
         let session = session.clone();
-        self.locked(move || async move { store.create_locked(&session) })
-            .await
+        let result = self.locked(move || async move { store.create_locked(&session) }).await;
+        if result.is_err() { self.release_lease(lease).await?; }
+        result
     }
 
     pub async fn save(

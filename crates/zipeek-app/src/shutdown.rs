@@ -92,7 +92,7 @@ pub fn shutdown_force_exit(app: AppHandle, shutdown: State<'_, Shutdown>) -> Res
     Ok(())
 }
 
-fn request(app: &AppHandle) {
+pub(crate) fn request(app: &AppHandle) {
     if app.state::<Shutdown>().phase() == ShutdownPhase::Failed {
         app.state::<Shutdown>()
             .exit_allowed
@@ -174,13 +174,25 @@ pub fn handle_event(app: &AppHandle, event: RunEvent) {
             label,
             event: WindowEvent::CloseRequested { api, .. },
             ..
-        } if label == "main" => {
+        } => {
             api.prevent_close();
-            request(app);
+            if let Err(error) = app.state::<crate::windows::ApplicationWindows>().request_close(&label) {
+                tracing::error!(event="window_close_failed", %label, %error);
+            }
+        }
+        RunEvent::WindowEvent { label, event: WindowEvent::Destroyed, .. } => {
+            app.state::<crate::windows::ApplicationWindows>().closed(&label);
+        }
+        RunEvent::WindowEvent { label, event: WindowEvent::Moved(_) | WindowEvent::Resized(_), .. } => {
+            if let Some(window) = app.get_webview_window(&label)
+                && let Err(error) = app.state::<crate::windows::ApplicationWindows>().capture_geometry(&window)
+            { tracing::error!(event="window_geometry_failed", %label, %error); }
         }
         RunEvent::ExitRequested { api, .. } => {
             api.prevent_exit();
-            request(app);
+            if let Err(error) = app.state::<crate::windows::ApplicationWindows>().request_close("main") {
+                tracing::error!(event="application_close_failed", %error);
+            }
         }
         _ => {}
     }

@@ -76,7 +76,8 @@ impl WordSetRepository {
 
     pub fn generate_id() -> Result<WordSetId, String> {
         let mut bytes = [0_u8; 16];
-        getrandom::fill(&mut bytes).map_err(|error| format!("Cannot generate Word Set ID: {error}"))?;
+        getrandom::fill(&mut bytes)
+            .map_err(|error| format!("Cannot generate Word Set ID: {error}"))?;
         let id: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
         id.parse()
     }
@@ -189,6 +190,7 @@ impl WordSetRepository {
                 store
                     .preferences
                     .set_recording_enabled(enabled)
+                    .await
                     .map_err(|error| error.to_string())?;
                 store.reconcile().await?;
                 store.publish_revision();

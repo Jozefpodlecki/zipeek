@@ -8,6 +8,7 @@ use super::{PracticeSessionStore, transaction::GENERATION_LOCK_NAME};
 
 impl PracticeSessionStore {
     pub async fn restore(&self, id: &str, database: &Database) -> Result<PracticeSession, PracticeSessionError> {
+        let lease = if !self.load(id)?.is_completed() { self.acquire_session(id).await? } else { None };
         let store = self.clone();
         let owned_id = id.to_owned();
         let catalogue = database.clone();
@@ -17,12 +18,14 @@ impl PracticeSessionStore {
                 store.restore_locked(&owned_id, true, &catalogue).await
             })
             .await;
-        match recovery {
+        let result = match recovery {
             Err(PracticeSessionError::Lock(BrowserLockError::Busy)) => {
                 self.restore_locked(id, false, database).await
             }
             result => result,
-        }
+        };
+        if result.is_err() { self.release_lease(lease).await?; }
+        result
     }
 
     async fn restore_locked(

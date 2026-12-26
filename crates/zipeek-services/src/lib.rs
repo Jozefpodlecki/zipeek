@@ -1,3 +1,5 @@
+#[cfg(all(feature = "speech", target_arch = "wasm32"))]
+mod audio;
 #[cfg(feature = "image-generation")]
 use image_generation::VocabularyImageCache;
 #[cfg(feature = "image-generation")]

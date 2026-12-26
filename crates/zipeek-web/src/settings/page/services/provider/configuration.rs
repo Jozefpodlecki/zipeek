@@ -1,3 +1,4 @@
+use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use zipeek_application::service_providers::*;
@@ -61,7 +62,10 @@ impl ProviderConfiguration {
         let draft = self.draft.clone();
         let runtime = self.runtime;
         Callback::from(move |value: AttrValue| {
-            if let Some(choice) = ProviderChoice::ALL.into_iter().find(|choice| choice.key() == value.as_str() && choice.permitted_on(runtime)) {
+            if let Some(choice) = ProviderChoice::ALL
+                .into_iter()
+                .find(|choice| choice.key() == value.as_str() && choice.permitted_on(runtime))
+            {
                 draft.dispatch(ProviderAction::Choose(choice));
             }
         })
@@ -87,22 +91,26 @@ impl ProviderConfiguration {
         let configuration = self.clone();
         Callback::from(move |event: SubmitEvent| {
             event.prevent_default();
-            configuration.save();
+            let configuration = configuration.clone();
+            spawn_local(async move {
+                configuration.save().await;
+            });
         })
     }
 
-    fn save(&self) {
+    async fn save(&self) {
         if !self.can_save() {
             return;
         }
-        let result = self.persist();
+        let result = self.persist().await;
         self.draft.dispatch(ProviderAction::SaveCompleted(result));
     }
 
-    fn persist(&self) -> Result<AiProvider, ProviderConfigurationError> {
+    async fn persist(&self) -> Result<AiProvider, ProviderConfigurationError> {
         let provider = self.draft.provider()?;
         self.preferences
-            .set_ai_provider_preference(self.runtime, provider.clone())?;
+            .set_ai_provider_preference(self.runtime, provider.clone())
+            .await?;
         Ok(provider)
     }
 }

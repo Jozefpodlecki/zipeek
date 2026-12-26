@@ -50,6 +50,8 @@ See [dictionary regeneration](../dictionary-data/schema/regeneration.md). `db-fu
 | `db-full` | Compile, generate, compress and install the curated dictionary |
 | `db-full-dev` | Generate and install the curated dictionary, then start Trunk |
 
+Dictionary installation does not retain historical backups. Temporary rollback files live inside the installation staging directory and are removed after successful publication or successful rollback. Existing `target/db-workflow/backups` directories are not used or automatically deleted.
+
 ### Physical dictionary inspection
 
 `db-check` remains the compiler/generator input check. To inspect the native dictionary actually opened by the application, close the application/writer and use the dedicated read-only command:

@@ -3,7 +3,11 @@ pub use learning::{EvidenceSubmission, HskPreferences, ReviewFocus};
 mod appearance;
 mod discovery;
 mod model;
+mod mutation;
 pub use discovery::{DiscoveryMode, DiscoveryPreferences};
+pub use mutation::{
+    PreferenceChange, PreferenceCommit, PreferenceSnapshot, apply_preference_changes, preference_changes,
+};
 mod discovery_scene;
 pub use discovery_scene::DiscoveryScene;
 mod illustrations;

@@ -55,7 +55,7 @@ fn installing_dictionary_preserves_unrelated_static_assets() {
     let root = temp_dir().join(format!("zipeek-db-install-{}-{unique}", id()));
     let stage = root.join("stage");
     let dest = root.join("static");
-    let backup = root.join("backup");
+    let rollback = root.join("rollback");
     let html = root.join("index.html");
     fs::create_dir_all(stage.join("notices")).unwrap();
     fs::create_dir_all(dest.join("practice")).unwrap();
@@ -77,7 +77,7 @@ fn installing_dictionary_preserves_unrelated_static_assets() {
         "hanzi-20261117-200000.duckdb.gz".to_owned(),
         MANIFEST.to_owned(),
     ];
-    install_dictionary_files(&stage, &dest, &backup, &html, "new html", &names).unwrap();
+    install_dictionary_files(&stage, &dest, &rollback, &html, "new html", &names).unwrap();
     for (path, expected) in [
         ("practice/white-tiger.webp", b"white tiger".as_slice()),
         ("courses/card.png", b"course image".as_slice()),
@@ -90,14 +90,7 @@ fn installing_dictionary_preserves_unrelated_static_assets() {
     }
     assert!(!dest.join("hanzi-20261106-111200.duckdb").exists());
     assert!(!dest.join("hanzi-20261106-111200.duckdb.gz").exists());
-    assert_eq!(
-        fs::read(backup.join("hanzi-20261106-111200.duckdb")).unwrap(),
-        b"old db"
-    );
-    assert_eq!(
-        fs::read(backup.join("hanzi.manifest.json")).unwrap(),
-        b"old manifest"
-    );
+    assert!(!rollback.exists());
     assert_eq!(fs::read(&html).unwrap(), b"new html");
     fs::remove_dir_all(root).unwrap();
 }
@@ -121,7 +114,7 @@ fn install_rejects_unrelated_manifest_paths_without_touching_assets() {
         install_dictionary_files(
             &stage,
             &dest,
-            &root.join("backup"),
+            &root.join("rollback"),
             &html,
             "new html",
             &["practice/white-tiger.webp".to_owned()],

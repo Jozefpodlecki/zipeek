@@ -1,3 +1,5 @@
+mod ownership;
+pub use ownership::{PlaybackOwnership, PlaybackRegistration, configure_playback_ownership, reserve_playback, playback_is_current, register_playback, stop_before, playback_cancelled, playback_was_cancelled};
 mod listeners;
 pub use listeners::PlaybackListeners;
 mod decoder;
@@ -5,7 +7,7 @@ mod playback;
 mod waveform;
 
 pub use decoder::{AudioDecoder, DecodedAudioMetadata};
-pub use playback::AudioPlayer;
+pub use playback::AudioService;
 #[cfg(feature = "local-speech")]
 pub(crate) use playback::{PlaybackCompletion, PlaybackMedia};
 pub use waveform::WaveformPeaks;

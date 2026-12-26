@@ -1,5 +1,6 @@
 use crate::app::*;
 use crate::dictionary::LexicalEntryFields;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_application::preferences::*;
@@ -21,28 +22,36 @@ impl PresentationEditorState {
     fn new(store: &PreferencesStore) -> Self {
         match store.read_checked() {
             Ok(preferences) => Self {
-                profile: preferences.presentation.lexical_browse(browse_presentation_defaults(), browse_presentation_layout()),
+                profile: preferences
+                    .presentation
+                    .lexical_browse(browse_presentation_defaults(), browse_presentation_layout()),
                 error: None,
             },
             Err(error) => Self {
-                profile: LexicalPresentationProfile::resolve(browse_presentation_defaults(), None, browse_presentation_layout()),
+                profile: LexicalPresentationProfile::resolve(
+                    browse_presentation_defaults(),
+                    None,
+                    browse_presentation_layout(),
+                ),
                 error: Some(error),
             },
         }
     }
 
-    fn change(&self, store: &PreferencesStore, change: LexicalPresentationChange) -> Self {
-        let mut profile = self.profile.clone();
-        match store.update(|preferences| {
-            profile = preferences.presentation.change_lexical_browse(
-                browse_presentation_defaults(),
-                browse_presentation_layout(),
-                change,
-            );
-        }) {
-            Ok(()) => Self { profile, error: None },
+    async fn change(&self, store: &PreferencesStore, change: LexicalPresentationChange) -> Self {
+        match store
+            .update(|preferences| {
+                preferences.presentation.change_lexical_browse(
+                    browse_presentation_defaults(),
+                    browse_presentation_layout(),
+                    change,
+                );
+            })
+            .await
+        {
+            Ok(()) => Self::new(store),
             Err(error) => Self {
-                profile: self.profile.clone(),
+                profile: Self::new(store).profile,
                 error: Some(error),
             },
         }
@@ -56,7 +65,11 @@ pub fn presentation_settings() -> Html {
     let on_change = {
         let state = state.clone();
         Callback::from(move |change: LexicalPresentationChange| {
-            state.set(state.change(&store, change));
+            let state = state.clone();
+            let store = store.clone();
+            spawn_local(async move {
+                state.set(state.change(&store, change).await);
+            });
         })
     };
     let profile = &state.profile;
@@ -155,9 +168,9 @@ struct PresentationFieldRowProps {
 #[function_component(PresentationFieldRow)]
 fn presentation_field_row(props: &PresentationFieldRowProps) -> Html {
     let field = props.setting.field();
-    let on_visibility = props.on_change.reform(move |visible| {
-        LexicalPresentationChange::Visibility(field, visible)
-    });
+    let on_visibility = props
+        .on_change
+        .reform(move |visible| LexicalPresentationChange::Visibility(field, visible));
     let on_earlier = props.on_change.reform(move |_: MouseEvent| {
         LexicalPresentationChange::Move(field, PresentationDirection::Earlier)
     });

@@ -7,7 +7,8 @@ mod scene;
 mod sentence_assessment;
 mod translation;
 
-use zipeek_browser::ai_configuration::AiConfigurationStore;
+use crate::preferences::PreferencesStore;
+use runtime::SessionCredentials;
 
 use super::AiService;
 
@@ -16,7 +17,8 @@ pub use models::{AiConfiguration, AiConnectionTrace, AiTraceMessage, Translation
 #[derive(Clone, Debug, PartialEq)]
 pub struct AiRuntime {
     capability: AiService,
-    store: AiConfigurationStore,
+    store: PreferencesStore,
+    credentials: SessionCredentials,
     scene_json_debug: bool,
 }
 

@@ -4,7 +4,6 @@ mod motion;
 mod page;
 mod palette_preview;
 mod provider;
-mod state;
 mod theme;
 
 pub use fonts::{
@@ -14,4 +13,6 @@ pub use manager::{AppearanceManager, AppearanceSettings};
 pub use palette_preview::PalettePreview;
 pub use provider::ThemeProvider;
 pub use theme::ThemeManager;
-pub use zipeek_plugin_web::contexts::appearance::{Density, Preset, use_appearance, use_theme, use_theme_commands};
+pub use zipeek_plugin_web::contexts::appearance::{
+    Density, Preset, use_appearance, use_theme, use_theme_commands,
+};

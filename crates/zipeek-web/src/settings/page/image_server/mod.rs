@@ -5,13 +5,13 @@ mod state;
 use super::native_services::NativeServicePanel;
 use crate::platform::service_hooks::*;
 use crate::settings::use_preferences_service;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::shared::request_lifecycle::use_request_scope;
 use state::{Feedback, ImageServerAction, ImageServerState, ImageTask};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::*;
 use zipeek_ui::feedback::*;
@@ -86,18 +86,24 @@ pub fn image_server_settings() -> Html {
         let state = state.clone();
         let request_scope = request_scope.clone();
         Callback::from(move |event: FocusEvent| {
-            let value = event.target_unchecked_into::<HtmlInputElement>().value();
-            if value == state.saved_url && value == state.url {
-                return;
-            }
-            request_scope.invalidate();
-            match preferences.set_image_server_url(&value) {
-                Ok(()) => {
-                    state.dispatch(ImageServerAction::Saved(preferences.image_server_url()));
-                    notifications.publish();
+            let notifications = notifications.clone();
+            let preferences = preferences.clone();
+            let request_scope = request_scope.clone();
+            let state = state.clone();
+            spawn_local(async move {
+                let value = event.target_unchecked_into::<HtmlInputElement>().value();
+                if value == state.saved_url && value == state.url {
+                    return;
                 }
-                Err(error) => state.dispatch(ImageServerAction::Failed(error)),
-            }
+                request_scope.invalidate();
+                match preferences.set_image_server_url(&value).await {
+                    Ok(()) => {
+                        state.dispatch(ImageServerAction::Saved(preferences.image_server_url()));
+                        notifications.publish();
+                    }
+                    Err(error) => state.dispatch(ImageServerAction::Failed(error)),
+                }
+            });
         })
     };
     let on_reset = {
@@ -106,15 +112,21 @@ pub fn image_server_settings() -> Html {
         let request_scope = request_scope.clone();
         let state = state.clone();
         Callback::from(move |_: MouseEvent| {
-            request_scope.invalidate();
-            state.dispatch(ImageServerAction::CancelPending);
-            match preferences.reset_image_server_url() {
-                Ok(()) => {
-                    state.dispatch(ImageServerAction::Reset(preferences.image_server_url()));
-                    notifications.publish();
+            let notifications = notifications.clone();
+            let preferences = preferences.clone();
+            let request_scope = request_scope.clone();
+            let state = state.clone();
+            spawn_local(async move {
+                request_scope.invalidate();
+                state.dispatch(ImageServerAction::CancelPending);
+                match preferences.reset_image_server_url().await {
+                    Ok(()) => {
+                        state.dispatch(ImageServerAction::Reset(preferences.image_server_url()));
+                        notifications.publish();
+                    }
+                    Err(error) => state.dispatch(ImageServerAction::Failed(error)),
                 }
-                Err(error) => state.dispatch(ImageServerAction::Failed(error)),
-            }
+            });
         })
     };
     let on_check = {
@@ -122,25 +134,30 @@ pub fn image_server_settings() -> Html {
         let state = state.clone();
         let request_scope = request_scope.clone();
         Callback::from(move |_: MouseEvent| {
-            if dirty {
-                return;
-            }
-            let Some(ticket) = request_scope.try_begin() else {
-                return;
-            };
-            let endpoint = if is_desktop {
-                image_generation::DEFAULT_URL.to_owned()
-            } else {
-                state.saved_url.clone()
-            };
-            state.dispatch(ImageServerAction::Started(ImageTask::Checking));
-            let state = state.clone();
             let image = image.clone();
+            let request_scope = request_scope.clone();
+            let state = state.clone();
             spawn_local(async move {
-                let result = image_generation::check_health(&image, &endpoint).await;
-                if ticket.complete() {
-                    state.dispatch(ImageServerAction::Healthy(result));
+                if dirty {
+                    return;
                 }
+                let Some(ticket) = request_scope.try_begin() else {
+                    return;
+                };
+                let endpoint = if is_desktop {
+                    image_generation::DEFAULT_URL.to_owned()
+                } else {
+                    state.saved_url.clone()
+                };
+                state.dispatch(ImageServerAction::Started(ImageTask::Checking));
+                let state = state.clone();
+                let image = image.clone();
+                spawn_local(async move {
+                    let result = image_generation::check_health(&image, &endpoint).await;
+                    if ticket.complete() {
+                        state.dispatch(ImageServerAction::Healthy(result));
+                    }
+                });
             });
         })
     };
@@ -149,36 +166,41 @@ pub fn image_server_settings() -> Html {
         let state = state.clone();
         let request_scope = request_scope.clone();
         Callback::from(move |_: MouseEvent| {
-            if dirty {
-                return;
-            }
-            let Some(ticket) = request_scope.try_begin() else {
-                return;
-            };
-            let endpoint = if is_desktop {
-                image_generation::DEFAULT_URL.to_owned()
-            } else {
-                state.saved_url.clone()
-            };
-            state.dispatch(ImageServerAction::Started(ImageTask::Generating));
-            let state = state.clone();
             let image = image.clone();
+            let request_scope = request_scope.clone();
+            let state = state.clone();
             spawn_local(async move {
-                let result = image_generation::generate(
-                    &image,
-                    &endpoint,
-                    "A simple Chinese landscape painting of a mountain and river",
-                )
-                .await;
-                if !ticket.complete() {
-                    if let Ok(url) = result {
-                        image_generation::release_preview(&url);
-                    }
+                if dirty {
                     return;
                 }
-                state.dispatch(ImageServerAction::Generated(
-                    result.map_err(|error| error.to_string()),
-                ));
+                let Some(ticket) = request_scope.try_begin() else {
+                    return;
+                };
+                let endpoint = if is_desktop {
+                    image_generation::DEFAULT_URL.to_owned()
+                } else {
+                    state.saved_url.clone()
+                };
+                state.dispatch(ImageServerAction::Started(ImageTask::Generating));
+                let state = state.clone();
+                let image = image.clone();
+                spawn_local(async move {
+                    let result = image_generation::generate(
+                        &image,
+                        &endpoint,
+                        "A simple Chinese landscape painting of a mountain and river",
+                    )
+                    .await;
+                    if !ticket.complete() {
+                        if let Ok(url) = result {
+                            image_generation::release_preview(&url);
+                        }
+                        return;
+                    }
+                    state.dispatch(ImageServerAction::Generated(
+                        result.map_err(|error| error.to_string()),
+                    ));
+                });
             });
         })
     };

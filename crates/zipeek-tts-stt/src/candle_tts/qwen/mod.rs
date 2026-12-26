@@ -21,6 +21,25 @@ pub mod transformer;
 
 use crate::runtime::models::QwenTtsAssets;
 
+#[derive(Debug)]
+pub(crate) enum SynthesisFailure {
+    AcousticLoop,
+    Other(String),
+}
+
+impl From<String> for SynthesisFailure {
+    fn from(message: String) -> Self { Self::Other(message) }
+}
+
+impl std::fmt::Display for SynthesisFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::AcousticLoop => f.write_str(model::REPEATED_CODE_LOOP),
+            Self::Other(message) => f.write_str(message),
+        }
+    }
+}
+
 pub const NEURAL_WAVEFORM_DECODER_READY: bool = true;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,53 +161,74 @@ impl QwenTtsEngine {
         on_progress: impl FnMut(TtsProgress),
     ) -> Result<Vec<u8>, String> {
         self.synthesize_with_processing(text, policy, None, cancelled, on_progress)
+            .map_err(|error| error.to_string())
     }
 
-    pub fn synthesize_with_processing(
+    pub(crate) fn synthesize_with_processing(
         &mut self,
         text: &str,
         policy: SynthesisPolicy,
         processing: Option<SpeechLoudness>,
         cancelled: &AtomicBool,
         mut on_progress: impl FnMut(TtsProgress),
-    ) -> Result<Vec<u8>, String> {
+    ) -> Result<Vec<u8>, SynthesisFailure> {
         validate_mandarin_text(text)?;
         if cancelled.load(Ordering::Relaxed) {
-            return Err("Qwen3-TTS inference cancelled".into());
+            return Err("Qwen3-TTS inference cancelled".to_owned().into());
         }
         on_progress(TtsProgress::Tokenizing);
         let prompt = self.tokenizer.encode_assistant_mandarin(text)?;
-        self.talker.reset();
-        let seed = policy.fixed_seed.unwrap_or_else(SamplingRng::entropy_seed);
+        const MAX_ATTEMPTS: usize = 3;
+        let max_attempts = if policy.fixed_seed.is_some() { 1 } else { MAX_ATTEMPTS };
+        let mut used_seeds = Vec::with_capacity(max_attempts);
         let prefix = self.talker.config.mandarin_codec_prefix(policy.speaker)?;
-        tracing::debug!(?policy, seed, device = ?self.device.location(), language = "zh-CN", codec_prefix = ?prefix, text_token_count = prompt.len(), "Qwen TTS synthesis started");
-        let inference_started = Instant::now();
-        let codes_result = self.talker.generate_custom_voice_codes_with_policy(
-            &mut self.predictor,
-            &prompt,
-            &self.device,
-            375,
-            &mut |frames| {
-                on_progress(TtsProgress::GeneratingAcousticCodes {
-                    frames,
-                    maximum_frames: 375,
-                })
-            },
-            &|| cancelled.load(Ordering::Relaxed),
-            policy,
-            seed,
-        );
-        self.talker.reset();
-        let codes = codes_result
-            .map_err(|error| format!("Qwen3-TTS acoustic token generation: {error}"))?;
-        tracing::debug!(
-            frames = codes.len(),
-            acoustic_tokens = codes.iter().map(Vec::len).sum::<usize>(),
-            inference_seconds = inference_started.elapsed().as_secs_f64(),
-            "Qwen acoustic generation finished"
-        );
+        let codes = loop {
+            if cancelled.load(Ordering::Relaxed) {
+                return Err("Qwen3-TTS inference cancelled".to_owned().into());
+            }
+            let attempt = used_seeds.len() + 1;
+            let mut seed = policy.fixed_seed.unwrap_or_else(SamplingRng::entropy_seed);
+            while used_seeds.contains(&seed) || (seed == 0 && policy.fixed_seed.is_none()) {
+                seed = seed.wrapping_add(1);
+            }
+            used_seeds.push(seed);
+            self.talker.reset();
+            tracing::info!(attempt, max_attempts, seed, ?policy, device = ?self.device.location(), language = "zh-CN", codec_prefix = ?prefix, text_token_count = prompt.len(), "Qwen TTS synthesis attempt started");
+            let inference_started = Instant::now();
+            let codes_result = self.talker.generate_custom_voice_codes_with_policy(
+                &mut self.predictor,
+                &prompt,
+                &self.device,
+                375,
+                &mut |frames| {
+                    on_progress(TtsProgress::GeneratingAcousticCodes {
+                        frames,
+                        maximum_frames: 375,
+                    })
+                },
+                &|| cancelled.load(Ordering::Relaxed),
+                policy,
+                seed,
+            );
+            self.talker.reset();
+            let inference_seconds = inference_started.elapsed().as_secs_f64();
+            match codes_result {
+                Ok(codes) => {
+                    tracing::info!(attempt, seed, frames = codes.len(), acoustic_tokens = codes.iter().map(Vec::len).sum::<usize>(), inference_seconds, "Qwen acoustic generation finished");
+                    break codes;
+                }
+                Err(error) => {
+                    let repeated_loop = matches!(&error, candle_core::Error::Msg(message) if message == model::REPEATED_CODE_LOOP);
+                    let retry = repeated_loop && attempt < max_attempts && !cancelled.load(Ordering::Relaxed);
+                    tracing::warn!(attempt, max_attempts, seed, inference_seconds, repeated_loop, retry, error = %error, "Qwen acoustic generation attempt failed");
+                    if !retry {
+                        return Err(if repeated_loop { SynthesisFailure::AcousticLoop } else { SynthesisFailure::Other(format!("Qwen3-TTS acoustic token generation: {error}")) });
+                    }
+                }
+            }
+        };
         if cancelled.load(Ordering::Relaxed) {
-            return Err("Qwen3-TTS inference cancelled".into());
+            return Err("Qwen3-TTS inference cancelled".to_owned().into());
         }
         on_progress(TtsProgress::DecodingWaveform {
             frames: codes.len(),
@@ -204,13 +244,13 @@ impl QwenTtsEngine {
         );
         trace_waveform("decoder_output", &samples, 24_000);
         if cancelled.load(Ordering::Relaxed) {
-            return Err("Qwen3-TTS inference cancelled".into());
+            return Err("Qwen3-TTS inference cancelled".to_owned().into());
         }
         if samples.iter().any(|sample| !sample.is_finite()) {
-            return Err("Qwen3-TTS generated non-finite audio".into());
+            return Err("Qwen3-TTS generated non-finite audio".to_owned().into());
         }
         if !samples.iter().any(|sample| sample.abs() > 0.001) {
-            return Err("Qwen3-TTS generated silent audio".into());
+            return Err("Qwen3-TTS generated silent audio".to_owned().into());
         }
         if let Some(processing) = processing {
             processing

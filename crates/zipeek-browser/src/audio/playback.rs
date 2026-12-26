@@ -3,6 +3,7 @@ use std::{
     rc::Rc,
 };
 
+use futures::future::LocalBoxFuture;
 use js_sys::{Function, Promise};
 use wasm_bindgen::{JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
@@ -14,7 +15,8 @@ use crate::object_url::ObjectUrl;
 pub(crate) struct PlaybackMedia {
     audio: HtmlAudioElement,
     _url: ObjectUrl,
-    detached: Cell<bool>,
+    detached: Rc<Cell<bool>>,
+    pending: Rc<RefCell<Option<Function>>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,7 +39,8 @@ impl PlaybackMedia {
         Ok(Self {
             audio,
             _url: url,
-            detached: Cell::new(false),
+            detached: Rc::new(Cell::new(false)),
+            pending: Rc::new(RefCell::new(None)),
         })
     }
 
@@ -48,6 +51,7 @@ impl PlaybackMedia {
 
     pub fn stop(&self) {
         if !self.detached.replace(true) {
+            if let Some(resolve) = self.pending.borrow_mut().take() { let _ = resolve.call1(&JsValue::NULL, &JsValue::FALSE); }
             let _ = self.audio.pause();
             let _ = self.audio.remove_attribute("src");
             self.audio.load();
@@ -86,10 +90,17 @@ impl PlaybackMedia {
         signal: AbortSignal,
         on_started: impl FnOnce(),
     ) -> Result<PlaybackCompletion, JsValue> {
-        if signal.aborted() {
-            return Ok(PlaybackCompletion::Cancelled);
-        }
-        let resolver = Rc::new(RefCell::new(None::<Function>));
+        if signal.aborted() || self.detached.get() { return Ok(PlaybackCompletion::Cancelled); }
+        let sequence = super::reserve_playback().await?;
+        let detached = self.detached.clone(); let pending = self.pending.clone(); let audio = self.audio.clone();
+        let _registration = super::register_playback(sequence, move || {
+            if !detached.replace(true) {
+                if let Some(resolve) = pending.borrow_mut().take() { let _ = resolve.call1(&JsValue::NULL, &JsValue::FALSE); }
+                let _ = audio.pause(); let _ = audio.remove_attribute("src"); audio.load();
+            }
+        });
+        if !super::playback_is_current(sequence).await? || signal.aborted() || self.detached.get() { return Ok(PlaybackCompletion::Cancelled); }
+        let resolver = self.pending.clone();
         let finished = Promise::new(&mut {
             let resolver = resolver.clone();
             move |resolve, _reject| {
@@ -110,13 +121,11 @@ impl PlaybackMedia {
         let _listeners =
             PlaybackListeners::new(&self.audio, signal.clone(), on_end, on_error, on_abort)?;
         let started = JsFuture::from(self.audio.play()?).await;
-        if signal.aborted() {
-            return Ok(PlaybackCompletion::Cancelled);
-        }
+        if signal.aborted() || self.detached.get() { return Ok(PlaybackCompletion::Cancelled); }
         started?;
         on_started();
         let completed = JsFuture::from(finished).await?.as_bool() == Some(true);
-        Ok(if signal.aborted() {
+        Ok(if signal.aborted() || self.detached.get() {
             PlaybackCompletion::Cancelled
         } else if completed {
             PlaybackCompletion::Ended
@@ -152,10 +161,10 @@ impl Playback {
 }
 
 #[derive(Clone, Default)]
-pub struct AudioPlayer(Rc<RefCell<Option<Rc<Playback>>>>);
+struct BrowserAudioAdapter(Rc<RefCell<Option<Rc<Playback>>>>);
 
 struct PlaybackLease<'a> {
-    player: &'a AudioPlayer,
+    player: &'a BrowserAudioAdapter,
     playback: Rc<Playback>,
 }
 
@@ -172,7 +181,7 @@ impl Drop for PlaybackLease<'_> {
     }
 }
 
-impl AudioPlayer {
+impl BrowserAudioAdapter {
     pub fn cancel(&self) {
         let playback = self.0.borrow_mut().take();
         if let Some(playback) = playback {
@@ -194,9 +203,52 @@ impl AudioPlayer {
             .await?
         {
             PlaybackCompletion::Ended => Ok(()),
-            PlaybackCompletion::Failed | PlaybackCompletion::Cancelled => {
+            PlaybackCompletion::Cancelled => Err(super::playback_cancelled()),
+            PlaybackCompletion::Failed => {
                 Err(JsValue::from_str("Audio playback failed or was cancelled"))
             }
         }
+    }
+}
+
+trait AudioPlaybackAdapter {
+    fn cancel(&self);
+
+    fn play<'a>(
+        &'a self,
+        clip: &'a Blob,
+        on_started: Box<dyn FnOnce() + 'a>,
+    ) -> LocalBoxFuture<'a, Result<(), JsValue>>;
+}
+
+impl AudioPlaybackAdapter for BrowserAudioAdapter {
+    fn cancel(&self) {
+        BrowserAudioAdapter::cancel(self);
+    }
+
+    fn play<'a>(
+        &'a self,
+        clip: &'a Blob,
+        on_started: Box<dyn FnOnce() + 'a>,
+    ) -> LocalBoxFuture<'a, Result<(), JsValue>> {
+        Box::pin(BrowserAudioAdapter::play(self, clip, on_started))
+    }
+}
+
+pub struct AudioService(Box<dyn AudioPlaybackAdapter>);
+
+impl Default for AudioService {
+    fn default() -> Self {
+        Self(Box::new(BrowserAudioAdapter::default()))
+    }
+}
+
+impl AudioService {
+    pub fn cancel(&self) {
+        self.0.cancel();
+    }
+
+    pub async fn play(&self, clip: &Blob, on_started: impl FnOnce()) -> Result<(), JsValue> {
+        self.0.play(clip, Box::new(on_started)).await
     }
 }

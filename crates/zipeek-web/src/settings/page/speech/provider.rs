@@ -1,4 +1,5 @@
 use crate::settings::use_preferences_service;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_application::speech::*;
@@ -72,13 +73,21 @@ pub fn speech_provider() -> Html {
         let snapshot = snapshot.clone();
         let failure = failure.clone();
         Callback::from(move |provider: TtsProvider| {
-            match preferences.update(|settings| settings.tts_provider = provider) {
-                Ok(()) => {
-                    snapshot.set(preferences.read());
-                    failure.set(None);
+            let failure = failure.clone();
+            let preferences = preferences.clone();
+            let snapshot = snapshot.clone();
+            spawn_local(async move {
+                match preferences
+                    .update(|settings| settings.tts_provider = provider)
+                    .await
+                {
+                    Ok(()) => {
+                        snapshot.set(preferences.read());
+                        failure.set(None);
+                    }
+                    Err(error) => failure.set(Some(error)),
                 }
-                Err(error) => failure.set(Some(error)),
-            }
+            });
         })
     };
     let select_stt = {
@@ -86,13 +95,21 @@ pub fn speech_provider() -> Html {
         let snapshot = snapshot.clone();
         let failure = failure.clone();
         Callback::from(move |provider: SttProvider| {
-            match preferences.update(|settings| settings.stt_provider = provider) {
-                Ok(()) => {
-                    snapshot.set(preferences.read());
-                    failure.set(None);
+            let failure = failure.clone();
+            let preferences = preferences.clone();
+            let snapshot = snapshot.clone();
+            spawn_local(async move {
+                match preferences
+                    .update(|settings| settings.stt_provider = provider)
+                    .await
+                {
+                    Ok(()) => {
+                        snapshot.set(preferences.read());
+                        failure.set(None);
+                    }
+                    Err(error) => failure.set(Some(error)),
                 }
-                Err(error) => failure.set(Some(error)),
-            }
+            });
         })
     };
     html! {

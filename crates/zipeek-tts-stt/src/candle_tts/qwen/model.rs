@@ -5,6 +5,8 @@ use candle_nn::{Embedding, Linear, VarBuilder};
 
 use super::{config::CustomVoiceConfig, sampling::*, transformer::CausalTransformer};
 
+pub(super) const REPEATED_CODE_LOOP: &str = "Qwen3-TTS acoustic generation entered a repeated-code loop";
+
 pub struct QwenTtsTalker {
     pub config: CustomVoiceConfig,
     text_embedding: Embedding,
@@ -218,6 +220,7 @@ impl QwenTtsTalker {
         max_frames: usize,
         on_frame: &mut impl FnMut(usize),
         on_diagnostic: &mut impl FnMut(AcousticFrameDiagnostic),
+        seed: u64,
     ) -> Result<Vec<Vec<u32>>> {
         self.generate_custom_voice_codes_observed(
             predictor,
@@ -228,7 +231,7 @@ impl QwenTtsTalker {
             &|| false,
             Some(on_diagnostic),
             SynthesisPolicy::for_profile(zipeek_tts_stt_client::SynthesisProfile::Pronunciation),
-            SamplingRng::seeded(659),
+            SamplingRng::seeded(seed),
         )
     }
 
@@ -329,7 +332,7 @@ impl QwenTtsTalker {
                 repeated_frames = 1;
             }
             if repeated_frames >= 32 {
-                candle_core::bail!("Qwen3-TTS acoustic generation entered a repeated-code loop");
+                return Err(candle_core::Error::Msg(REPEATED_CODE_LOOP.into()));
             }
             code_history.push(code);
             let first_embedding = self.embed_codec(&[code], device)?;

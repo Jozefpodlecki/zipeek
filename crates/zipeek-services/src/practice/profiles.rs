@@ -1,51 +1,54 @@
-use web_sys::Storage;
 use zipeek_application::practice::*;
-use zipeek_browser::js_interop::JsInteropError;
-
-const KEY: &str = "zipeek.practice.profiles.v1";
+use zipeek_application::notifications::Subscription;
+use crate::preferences::{PreferencesStore, PreferencesError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum PracticeProfilesStoreError {
     #[error(transparent)]
     Profile(#[from] PracticeProfileError),
     #[error(transparent)]
-    Storage(#[from] JsInteropError),
+    Preferences(#[from] PreferencesError),
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PracticeProfilesStore(Storage);
+pub struct PracticeProfilesStore(PreferencesStore);
 
 impl PracticeProfilesStore {
-    pub fn new(storage: Storage) -> Self {
-        Self(storage)
-    }
+    pub fn new(preferences: PreferencesStore) -> Self { Self(preferences) }
 
     pub fn read(&self) -> Result<Vec<PracticeProfile>, PracticeProfilesStoreError> {
-        match self.0.get_item(KEY).map_err(|error| {
-            JsInteropError::new("read Practice profiles", error)
-        })? {
-            Some(raw) => Ok(decode_profiles(&raw)?),
-            None => Ok(Vec::new()),
-        }
+        let preferences = self.0.read_checked()?;
+        let json = format!("[{}]", preferences.practice_profiles.values().cloned().collect::<Vec<_>>().join(","));
+        Ok(decode_profiles(&json)?)
     }
 
-    fn write(&self, profiles: &[PracticeProfile]) -> Result<(), PracticeProfilesStoreError> {
-        let data = encode_profiles(profiles)?;
-        self.0.set_item(KEY, &data).map_err(|error| {
-            JsInteropError::new("save Practice profiles", error)
-        })?;
+    pub fn subscribe(&self, listener: impl Fn() + 'static) -> Subscription { self.0.subscribe(listener) }
+
+    async fn change(&self, change: impl FnOnce(&mut Vec<PracticeProfile>) -> Result<(), PracticeProfileError>) -> Result<(), PracticeProfilesStoreError> {
+        let mut validation: Result<(), PracticeProfileError> = Ok(());
+        self.0.update(|preferences| {
+            validation = (|| {
+                let json = format!("[{}]", preferences.practice_profiles.values().cloned().collect::<Vec<_>>().join(","));
+                let mut profiles = decode_profiles(&json)?;
+                change(&mut profiles)?;
+                let encoded = encode_profiles(&profiles)?;
+                let profiles = decode_profiles(&encoded)?;
+                preferences.practice_profiles = profiles.into_iter().map(|profile| {
+                    let encoded = serde_json::to_string(&profile)?;
+                    Ok::<_, PracticeProfileError>((profile.name.clone(), encoded))
+                }).collect::<Result<_, PracticeProfileError>>()?;
+                Ok(())
+            })();
+        }).await?;
+        validation?;
         Ok(())
     }
 
-    pub fn save(&self, profile: PracticeProfile) -> Result<(), PracticeProfilesStoreError> {
-        let mut profiles = self.read()?;
-        save_profile(&mut profiles, profile)?;
-        self.write(&profiles)
+    pub async fn save(&self, profile: PracticeProfile) -> Result<(), PracticeProfilesStoreError> {
+        self.change(move |profiles| save_profile(profiles, profile)).await
     }
 
-    pub fn remove(&self, name: &str) -> Result<(), PracticeProfilesStoreError> {
-        let mut profiles = self.read()?;
-        remove_profile(&mut profiles, name)?;
-        self.write(&profiles)
+    pub async fn remove(&self, name: &str) -> Result<(), PracticeProfilesStoreError> {
+        self.change(|profiles| remove_profile(profiles, name)).await
     }
 }

@@ -113,6 +113,7 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                     class={classes!("flex", "shrink-0", "items-center", if custom_window { "h-full gap-2" } else { "gap-3" })}
                 >
                     <ThemeToggle />
+                    <crate::platform::desktop::application_windows::NewWindowButton />
                     if custom_window {
                         <DesktopWindowControls />
                     }

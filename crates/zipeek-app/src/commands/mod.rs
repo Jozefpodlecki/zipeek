@@ -5,6 +5,8 @@ use tauri::ipc::Invoke;
 
 #[cfg(desktop)]
 mod ai;
+#[cfg(any(desktop, target_os = "android"))]
+pub(crate) mod audio;
 mod database;
 mod database_resources;
 #[cfg(all(desktop, debug_assertions))]
@@ -19,6 +21,9 @@ mod image;
 mod lexical_sources;
 #[cfg(desktop)]
 mod multiplayer;
+mod preferences;
+#[cfg(desktop)]
+mod windows;
 #[cfg(all(desktop, debug_assertions))]
 mod refinement;
 #[cfg(desktop)]
@@ -32,6 +37,8 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
             tauri::generate_handler![
                 $($module::$command,)*
                 host::load,
+                preferences::preferences_read,
+                preferences::preferences_update,
                 database::database_open,
                 database_resources::database_resource_settings,
                 database_resources::save_database_resource_settings,
@@ -76,9 +83,26 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
                     downloads::reveal_ai_model,
                     shutdown::shutdown_status,
                     shutdown::shutdown_force_exit,
+                    windows::audio_connect,
+                    windows::audio_reserve,
+                    windows::audio_acknowledge,
+                    windows::audio_validate,
+                    windows::application_window_status,
+                    windows::application_recover_resources,
+                    windows::application_window_open,
+                    windows::practice_acquire,
+                    windows::practice_release,
+                    windows::practice_focus,
+                    windows::application_close_confirmed,
+                    windows::application_close_cancel,
                     image::image_generate,
                     image::image_health,
                     speech::speech_request,
+                    audio::audio_play,
+                    audio::audio_stop,
+                    audio::audio_pause,
+                    audio::audio_resume,
+                    audio::audio_status,
                     speech::reveal_speech_cache,
                     ai::ai_models,
                     ai::ai_probe,
@@ -120,6 +144,14 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
         #[cfg(not(debug_assertions))]
         return desktop_handlers![];
     }
-    #[cfg(not(desktop))]
+    #[cfg(target_os = "android")]
+    return handlers![
+        audio::audio_play,
+        audio::audio_stop,
+        audio::audio_pause,
+        audio::audio_resume,
+        audio::audio_status
+    ];
+    #[cfg(not(any(desktop, target_os = "android")))]
     handlers![]
 }

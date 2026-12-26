@@ -59,3 +59,5 @@ Follow the approved scope, execution profile and data safety rules. Record defer
 ### Scope, decisions and closure
 
 Do not change evidence cardinality or duplicate policy without checking the owning contract; unresolved registry policy requires approval. Record changed paths, requirement-to-test evidence, actual commands/results and unresolved gates in the root handoff. Existing fixtures are not passing results. Apply the owning execution profile; no task closes until applicable acceptance is demonstrated.
+
+Native playback remaining: resolve Rodio/CPAL lockfile, compile desktop and Android, connect frontend adapter with request identity and completion semantics, verify fallback and Android lifecycle. Browser playback remains independent.

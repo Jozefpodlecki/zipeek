@@ -29,7 +29,7 @@ fn existing_file(path: &Path) -> Result<bool> {
 pub fn install_dictionary_files(
     stage: &Path,
     dest: &Path,
-    backup: &Path,
+    rollback: &Path,
     html_path: &Path,
     next_html: &str,
     names: &[String],
@@ -81,21 +81,24 @@ pub fn install_dictionary_files(
     if existing_file(&temp_html)? {
         return Err("Previous HTML installation temporary file exists".into());
     }
-    let saved_html = backup.join("index.web.html");
-    fs::create_dir_all(backup)?;
+    let saved_html = rollback.join("index.web.html");
+    if rollback.exists() || rollback.is_symlink() {
+        return Err("Dictionary rollback directory already exists".into());
+    }
+    fs::create_dir_all(rollback)?;
     fs::write(&temp_html, next_html)?;
-    let mut backed_up = Vec::new();
+    let mut displaced = Vec::new();
     let mut installed = Vec::new();
-    let mut html_backed_up = false;
+    let mut html_displaced = false;
     let result = (|| -> Result<()> {
         fs::create_dir_all(dest)?;
         for relative in published.iter().chain(obsolete.iter()) {
             let current = dest.join(relative);
             if existing_file(&current)? {
-                let saved = backup.join(relative);
-                fs::create_dir_all(saved.parent().ok_or("Missing backup parent")?)?;
+                let saved = rollback.join(relative);
+                fs::create_dir_all(saved.parent().ok_or("Missing rollback parent")?)?;
                 fs::rename(&current, &saved)?;
-                backed_up.push(relative.clone());
+                displaced.push(relative.clone());
             }
         }
         for relative in &published {
@@ -106,24 +109,26 @@ pub fn install_dictionary_files(
         }
         if existing_file(html_path)? {
             fs::rename(html_path, &saved_html)?;
-            html_backed_up = true;
+            html_displaced = true;
         }
         fs::rename(&temp_html, html_path)?;
         Ok(())
     })();
     if let Err(error) = result {
-        if html_backed_up {
+        if html_displaced {
             fs::rename(&saved_html, html_path)?;
         }
         for relative in installed.iter().rev() {
             fs::remove_file(dest.join(relative))?;
         }
-        for relative in backed_up.iter().rev() {
-            fs::rename(backup.join(relative), dest.join(relative))?;
+        for relative in displaced.iter().rev() {
+            fs::rename(rollback.join(relative), dest.join(relative))?;
         }
         let _ = fs::remove_file(&temp_html);
+        fs::remove_dir_all(rollback)?;
         return Err(error);
     }
+    fs::remove_dir_all(rollback)?;
     Ok(())
 }
 
@@ -156,7 +161,7 @@ pub fn install_candidate(root: &Path, candidate: &Path, require_enrichment: bool
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let unique = format!("{}-{}-{nonce}", stamp, id());
     let stage = work.join("staging").join(&unique);
-    let backup = work.join("backups").join(&unique);
+    let rollback = stage.join("rollback");
     fs::create_dir_all(&stage)?;
     for name in &files {
         let source = checked_file(candidate, name)?;
@@ -194,7 +199,6 @@ pub fn install_candidate(root: &Path, candidate: &Path, require_enrichment: bool
     )?;
     validate(root, &stage, require_enrichment)?;
     let dest = root.join(cli::STATIC_ROOT);
-    fs::create_dir_all(backup.parent().ok_or("Invalid backup destination")?)?;
     let mut installed_names = files;
     for name in &mut installed_names {
         if *name == database {
@@ -207,13 +211,13 @@ pub fn install_candidate(root: &Path, candidate: &Path, require_enrichment: bool
     install_dictionary_files(
         &stage,
         &dest,
-        &backup,
+        &rollback,
         &html_path,
         &next_html,
         &installed_names,
     )?;
     println!("Installed dictionary: {}", dest.join(&stamped).display());
     println!("HTML preload: {selected}");
-    println!("Previous dictionary backup: {}", backup.display());
+    fs::remove_dir_all(&stage)?;
     Ok(())
 }

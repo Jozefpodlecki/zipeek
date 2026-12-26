@@ -298,6 +298,7 @@ fn qwen3_tts_bubian_eos_diagnostic() {
             }
             trace.push(frame);
         },
+        659,
     );
     let longest_run = trace
         .chunk_by(|a, b| a.selected_code.is_some() && a.selected_code == b.selected_code)

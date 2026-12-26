@@ -14,7 +14,6 @@ use crate::platform::storage::{
 use crate::practice::*;
 use crate::settings::PreferencesService;
 use crate::shared::notifications::NotificationProvider;
-use zipeek_services::speech::SpeechService;
 use web_sys::{Document, Navigator, Storage, Window};
 use yew::prelude::*;
 use yew_router::{HashRouter, Switch, prelude::use_route};
@@ -24,8 +23,9 @@ use zipeek_browser::document::BrowserDocument;
 use zipeek_browser::static_assets::StaticAssetClient;
 use zipeek_browser::storage::StorageGeneration;
 use zipeek_browser::time::PerformanceClock;
-use zipeek_services::*;
 use zipeek_services::preferences::PreferencesStore;
+use zipeek_services::speech::SpeechService;
+use zipeek_services::*;
 
 use crate::app::environment::*;
 use crate::app::routing::{Route, switch};
@@ -65,11 +65,33 @@ pub fn app(props: &AppEnvironment) -> Html {
         let window = props.window.clone();
         let storage = props.local_storage.clone();
         let notifications = props.notifications.clone();
+        let preferences = props.preferences.store().clone();
         use_effect_with((), move |_| {
             let error_monitor = BrowserErrorMonitor::new(&window);
             let learning_events = LearningEvents::new(&window, notifications.learning.clone());
-            let storage_events = BrowserStorageEvents::new(&window, &storage, notifications);
-            move || drop((error_monitor, storage_events, learning_events))
+            let storage_events = BrowserStorageEvents::new(
+                &window,
+                &storage,
+                notifications.clone(),
+                preferences.clone(),
+            );
+            let voice_preferences = preferences.clone();
+            let preference_changes = preferences.subscribe(move || {
+                let voices = voice_preferences.read();
+                zipeek_browser::local_speech::configure_voice_preferences(voices.pronunciation_voice, voices.expressive_voice);
+                notifications.configuration.publish();
+                notifications.navigation.publish();
+                notifications.recording.publish();
+                notifications.word_sets.publish();
+            });
+            move || {
+                drop((
+                    error_monitor,
+                    storage_events,
+                    learning_events,
+                    preference_changes,
+                ))
+            }
         });
     }
 
@@ -100,7 +122,9 @@ pub fn app(props: &AppEnvironment) -> Html {
     let application = match props.services.runtime() {
         RuntimeKind::Desktop => html! {
             <WindowChromeProvider>
-                <DesktopLifecycle>{application}</DesktopLifecycle>
+                <crate::platform::desktop::application_windows::ApplicationWindowsProvider>
+                    <DesktopLifecycle>{application}</DesktopLifecycle>
+                </crate::platform::desktop::application_windows::ApplicationWindowsProvider>
             </WindowChromeProvider>
         },
         RuntimeKind::Browser | RuntimeKind::Android => application,
@@ -135,6 +159,7 @@ fn entry_boundary(props: &EntryProps) -> Html {
     let route = use_route::<Route>();
     let forced = use_state_eq(|| props.environment.reset_onboarding);
     let entered = use_state_eq(move || {
+        if !props.environment.primary_window || props.environment.preferences.read().onboarding_complete { return true; }
         [
             PREFERENCES_KEY,
             "zipeek.user_word_sets.v1",
@@ -156,6 +181,7 @@ fn entry_boundary(props: &EntryProps) -> Html {
         let entered = entered.clone();
         let forced = forced.clone();
         let window = props.environment.window.clone();
+        let preferences = props.environment.preferences.clone();
         Callback::from(move |_: MouseEvent| {
             if !ready || dictionary.database().is_err() {
                 return;
@@ -167,7 +193,14 @@ fn entry_boundary(props: &EntryProps) -> Html {
                 }
                 forced.set(false);
             }
-            entered.set(true);
+            let entered = entered.clone();
+            let preferences = preferences.clone();
+            wasm_bindgen_futures::spawn_local(async move {
+                match preferences.update(|preferences| preferences.onboarding_complete = true).await {
+                    Ok(()) => entered.set(true),
+                    Err(error) => log::error!("Cannot complete onboarding: {error}"),
+                }
+            });
         })
     };
     if *forced || (home && !*entered) {

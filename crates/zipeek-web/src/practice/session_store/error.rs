@@ -10,6 +10,8 @@ use zipeek_browser::storage::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum PracticeSessionError {
+    #[error("A practice session is active in another window. Finish or exit it before starting a new session.")]
+    ActiveInAnotherWindow,
     #[error(transparent)]
     State(#[from] SessionStateError),
     #[error("Exercise is unavailable in this product or dictionary: {0}")]

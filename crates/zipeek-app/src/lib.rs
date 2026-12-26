@@ -21,6 +21,8 @@ mod shutdown;
 mod single_instance;
 #[cfg(desktop)]
 mod updates;
+#[cfg(desktop)]
+mod windows;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -36,6 +38,8 @@ pub fn run() {
         .plugin(TauriPluginUpdaterBuilder::new().build())
         .manage(Shutdown::default())
         .manage(ExportRegistry::default());
+    #[cfg(any(desktop, target_os = "android"))]
+    let builder = builder.manage(commands::audio::NativeAudio::default());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_fs::init());
     let app = builder

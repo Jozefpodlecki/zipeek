@@ -1,4 +1,6 @@
 use tauri::{State, WebviewWindow, command};
+#[cfg(desktop)]
+use tauri::Manager;
 
 use super::error::CommandError;
 use crate::readiness::HostReadiness;
@@ -11,4 +13,9 @@ pub async fn load(
         eprintln!("Failed to show main window: {error}");
     }
     host.wait().await.map_err(CommandError::from)
+        ?;
+    #[cfg(desktop)]
+    window.app_handle().state::<crate::windows::ApplicationWindows>().connected(window.label())
+        .map_err(zipeek_native::database::DatabaseError::Operation)?;
+    Ok(())
 }

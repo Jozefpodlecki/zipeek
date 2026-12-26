@@ -90,6 +90,7 @@ fn use_onboarding_controller(on_enter: Callback<MouseEvent>) -> OnboardingContro
                 let result = match repository.set_learning(enabled).await {
                     Ok(()) => preferences
                         .update(|settings| settings.preset = chosen.key().to_owned())
+                        .await
                         .map_err(|message| {
                             format!(
                                 "Learning preference saved, but theme could not be saved: {message}"

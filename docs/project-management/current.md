@@ -1,5 +1,19 @@
 # Current state
 
+Native preference dependency review: retained optional Application preference policy dependency for the specialised native repository; isolated path/byte persistence, field-level conflict checks, asynchronous commits and hydrated native adapters implemented. Windows host, WASM and isolated Android preference compilation pass; existing 29 portable tests pass. Full native filesystem storage and multi-window support remain incomplete. See TODO-08 and root handoff for remaining work and verification limits.
+
+R943 WIP: Rodio 0.23.0 API migration and Android native host command registration; minSdk 28 unchanged. Root lockfile, compilation and runtime acceptance pending. Frontend adapter routing remains pending.
+
+R942 WIP: desktop Tauri audio commands registered with lazy native service initialization and blocking-worker dispatch. Browser routing remains unchanged. Removed newly introduced audio comments; documented no unsolicited code comments. Cargo.lock remains unresolved; compilation and runtime pending.
+
+R941 WIP: desktop-only zipeek-audio workspace crate, Rodio 0.21.1 with persistent worker-owned stream and semantic replace/stop/pause/resume/status. No host wiring or browser behavior changes. Cargo.lock resolution, compilation and runtime verification pending.
+
+R940 WIP: private boxed browser playback adapter and tuple AudioService; existing recorded/prepared playback and voice preview use the wrapper. Native output, runtime selection, local speech progress/seek consolidation and shared preview ownership remain pending. No dependency or test changes; compilation pending.
+
+R939 WIP: development dictionary installation no longer retains persistent backups; temporary rollback lives in staging and is removed after success or successful rollback. Existing historical backups are untouched. Existing test expectations updated; compilation and native acceptance pending.
+
+R938 WIP: random Qwen seeds per uncached inference attempt, up to three attempts on repeated-code loops, unchanged sampling and speaker, request-scoped exhaustion without disabling the loaded worker, info-level attempt logs and sampling cache identity v3. Diagnostic probe accepts explicit seeds. Compilation, inference/listening, Docs and native unpack acceptance pending.
+
 R937 WIP: Yew formatting batch 10; 472 Rust files processed across ten batches. Formatting-only, conservative line-leading tags; inline/ambiguous syntax and compilation remain outstanding. See root handoff and engineering/yew-format-batches.md.
 
 R936 WIP: Yew formatting batch 09; 250 Rust files processed across nine batches. Formatting-only, conservative line-leading tags; inline/ambiguous syntax and compilation remain outstanding. See root handoff and engineering/yew-format-batches.md.

@@ -14,7 +14,7 @@ documents = ["zipeek-browser/static-assets", "dep:zipeek-docs"]
 monitoring = ["dep:futures", "dep:gloo"]
 hanzi = ["dictionary", "dep:zipeek-handwriting"]
 materials = ["dictionary", "dep:zipeek-pedagogy", "dep:chrono"]
-practice = ["dictionary", "dep:zipeek-exercises", "zipeek-application/practice"]
+practice = ["dictionary", "preferences", "dep:zipeek-exercises", "zipeek-application/practice"]
 simulation = ["dictionary", "materials", "dep:zipeek-simulator", "zipeek-simulator/resolved-catalogue"]
 recorded-audio = ["zipeek-application/speech", "zipeek-browser/audio", "dep:gloo", "dep:futures", "web-sys/Blob", "web-sys/Response"]
 speech = [
@@ -34,7 +34,7 @@ browser-export = ["zipeek-browser/files", "web-sys/Blob"]
 image-generation = ["dep:gloo", "dep:futures", "zipeek-application/operations"]
 
 learning = ["dep:zipeek-pedagogy"]
-preferences = ["zipeek-application/preferences", "zipeek-browser/storage-generation", "dep:log"]
+preferences = ["zipeek-application/preferences", "zipeek-application/notifications", "zipeek-browser/storage-generation", "dep:log"]
 word-sets = ["preferences", "dictionary", "zipeek-application/personal-data", "zipeek-application/notifications", "dep:getrandom"]
 
 ai-execution = ["practice", "dep:zipeek-ai-client", "dep:uuid", "dep:futures", "dep:gloo", "dep:log", "zipeek-browser/ai-configuration", "zipeek-browser/websocket", "web-sys/console"]

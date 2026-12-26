@@ -101,7 +101,7 @@ fn error_response(error: SpeechError) -> Response {
         SpeechError::Busy => StatusCode::TOO_MANY_REQUESTS,
         SpeechError::Timeout(_) => StatusCode::GATEWAY_TIMEOUT,
         SpeechError::Cancelled => StatusCode::REQUEST_TIMEOUT,
-        SpeechError::Inference(_) | SpeechError::Codec(_) | SpeechError::Io(_) => {
+        SpeechError::AcousticLoop | SpeechError::Inference(_) | SpeechError::Codec(_) | SpeechError::Io(_) => {
             StatusCode::INTERNAL_SERVER_ERROR
         }
     };
@@ -112,13 +112,14 @@ fn error_response(error: SpeechError) -> Response {
         | SpeechError::Timeout(_)
         | SpeechError::Cancelled => error.to_string(),
         SpeechError::ModelLoad(_) => "speech model unavailable".to_owned(),
-        SpeechError::Inference(_) => "speech inference failed".to_owned(),
+        SpeechError::AcousticLoop | SpeechError::Inference(_) => "speech inference failed".to_owned(),
         SpeechError::Codec(_) => "speech audio conversion failed".to_owned(),
         SpeechError::Io(_) => "speech service failed".to_owned(),
     };
     if matches!(
         &error,
         SpeechError::ModelLoad(_)
+            | SpeechError::AcousticLoop
             | SpeechError::Inference(_)
             | SpeechError::Codec(_)
             | SpeechError::Io(_)

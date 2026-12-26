@@ -103,7 +103,10 @@ pub fn external_ai_service_panel(props: &ExternalAiServicePanelProps) -> Html {
                 return;
             }
             request_scope.invalidate();
-            match ai.save_external_endpoint(&endpoint) {
+            let ai = ai.clone(); let state = state.clone(); let notifications = notifications.clone();
+            let saved = saved.clone(); let draft = draft.clone(); let error = error.clone();
+            spawn_local(async move {
+            match ai.save_external_endpoint(&endpoint).await {
                 Ok(()) => {
                     let value = endpoint.as_str().to_owned();
                     saved.set(value.clone());
@@ -114,6 +117,7 @@ pub fn external_ai_service_panel(props: &ExternalAiServicePanelProps) -> Html {
                 }
                 Err(failure) => error.set(Some(failure)),
             }
+            });
         })
     };
     let on_probe = {

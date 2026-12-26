@@ -49,18 +49,16 @@ pub async fn synthesize_pronunciation(text: &str) -> Result<Blob, JsValue> {
     synthesize(text, 4096).await
 }
 
-fn voice_key(expressive: bool) -> &'static str {
-    if expressive { "zipeek.speech.voice.expressive" } else { "zipeek.speech.voice.pronunciation" }
+thread_local! {
+    static VOICE_PREFERENCES: RefCell<[Option<String>; 2]> = const { RefCell::new([None, None]) };
+}
+
+pub fn configure_voice_preferences(pronunciation: Option<String>, expressive: Option<String>) {
+    VOICE_PREFERENCES.with(|preferences| *preferences.borrow_mut() = [pronunciation, expressive]);
 }
 
 pub fn voice_preference(expressive: bool) -> Option<String> {
-    web_sys::window()?.local_storage().ok()??.get_item(voice_key(expressive)).ok().flatten()
-}
-
-pub fn set_voice_preference(expressive: bool, speaker: &str) -> Result<(), JsValue> {
-    if !speaker.is_empty() && !valid_speaker(speaker) { return Err(rejected("Invalid speaker key")); }
-    let storage = web_sys::window().ok_or_else(|| rejected("Window unavailable"))?.local_storage()?.ok_or_else(|| rejected("Storage unavailable"))?;
-    if speaker.is_empty() { storage.remove_item(voice_key(expressive)) } else { storage.set_item(voice_key(expressive), speaker) }
+    VOICE_PREFERENCES.with(|preferences| preferences.borrow()[usize::from(expressive)].clone())
 }
 
 fn valid_speaker(speaker: &str) -> bool {

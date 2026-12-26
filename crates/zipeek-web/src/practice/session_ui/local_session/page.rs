@@ -28,6 +28,13 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let database = use_database_service();
     let catalogue = use_dictionary().database().expect("Ready dictionary required");
     let store = use_practice_session_store();
+    {
+        let store = store.clone();
+        use_effect_with(props.id.clone(), move |_| move || {
+            let release = store.release_session();
+            spawn_local(async move { if let Err(error) = release.await { log::error!("Cannot release suspended practice session: {error}"); } });
+        });
+    }
     let session = use_reducer_eq(SessionState::default);
     let ready_preview = use_state(|| None::<CompletionPreview>);
     let history_retry = use_state_eq(|| 0_u32);
@@ -158,7 +165,19 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let navigator = use_required_navigator();
     let on_pause = {
         let navigator = navigator.clone();
-        Callback::from(move |_: MouseEvent| navigator.push(&Route::PracticeSetup))
+        let store = store.clone();
+        let exit_error = exit_error.clone();
+        Callback::from(move |_: MouseEvent| {
+            let navigator = navigator.clone();
+            let store = store.clone();
+            let exit_error = exit_error.clone();
+            spawn_local(async move {
+                match store.release_session().await {
+                    Ok(()) => navigator.push(&Route::PracticeSetup),
+                    Err(error) => exit_error.set(Some(error)),
+                }
+            });
+        })
     };
     let mounted = use_mut_ref(|| true);
     {

@@ -83,9 +83,11 @@ pub fn personal_learning_history_panel() -> Html {
                             .map(|()| "Learning database download requested.".to_owned())
                     }
                     Operation::Wipe => {
+                        let native = database.runtime().uses_native_database();
                         match storage_session {
                             Some(session) => wipe_progress(
                                 &LearningHistoryRepository::new(database),
+                                native,
                                 &session,
                                 &storage,
                                 &sessions,

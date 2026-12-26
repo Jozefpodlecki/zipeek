@@ -20,7 +20,7 @@ use std::{
 use web_sys::{Blob, Window};
 use zipeek_application::speech::*;
 use zipeek_browser::speech::{self as browser_stt, BrowserRecognition, RecognitionError};
-use zipeek_browser::{audio::AudioPlayer, local_speech};
+use zipeek_browser::{audio::AudioService, local_speech};
 
 use browser::BrowserSpeechService;
 use local::LocalSpeechService;
@@ -58,7 +58,7 @@ pub struct SpeechService {
     browser: BrowserSpeechService,
     local: LocalSpeechService,
     recorded: RecordedSpeechService,
-    audio_player: AudioPlayer,
+    audio_player: Rc<AudioService>,
     clock: PerformanceClock,
     mode: SpeechMode,
     notifications: SpeechNotifications,
@@ -99,7 +99,7 @@ impl SpeechService {
             browser,
             local: LocalSpeechService,
             recorded,
-            audio_player: AudioPlayer::default(),
+            audio_player: Rc::new(AudioService::default()),
             clock,
             mode,
             notifications,

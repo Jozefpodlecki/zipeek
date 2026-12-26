@@ -1,4 +1,6 @@
+use crate::settings::use_preference_value;
 use crate::settings::use_preferences_service;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_application::preferences::EvidenceSubmission;
@@ -12,37 +14,47 @@ use zipeek_application::preferences::HanziAnimationSpeed;
 #[function_component(ProgressionSettings)]
 pub fn progression_settings() -> Html {
     let cap_preferences = use_preferences_service();
-    let tolerance = use_state_eq(|| cap_preferences.matching_mistake_tolerance());
-    let speed = use_state_eq(|| cap_preferences.hanzi_animation_speed());
+    let tolerance = use_preference_value(|preferences| preferences.matching_mistake_tolerance());
+    let speed = use_preference_value(|preferences| preferences.hanzi_animation_speed);
     let error = use_state(|| None::<String>);
-    let submission = use_state_eq(|| cap_preferences.read().evidence_submission);
+    let submission = use_preference_value(|preferences| preferences.evidence_submission);
     let set_submission = {
         let preferences = cap_preferences.clone();
         let submission = submission.clone();
         let error = error.clone();
-        Callback::from(
-            move |value| match preferences.set_evidence_submission(value) {
-                Ok(()) => {
-                    submission.set(value);
-                    error.set(None);
+        Callback::from(move |value| {
+            let error = error.clone();
+            let preferences = preferences.clone();
+            let submission = submission.clone();
+            spawn_local(async move {
+                match preferences.set_evidence_submission(value).await {
+                    Ok(()) => {
+                        submission.set(preferences.read().evidence_submission);
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            },
-        )
+            });
+        })
     };
-    let policy = use_state_eq(|| cap_preferences.read().recognition_policy);
+    let policy = use_preference_value(|preferences| preferences.recognition_policy);
     let save_policy = {
         let preferences = cap_preferences.clone();
         let policy = policy.clone();
         let error = error.clone();
         Callback::from(move |value: RecognitionPolicy| {
-            match preferences.set_recognition_policy(value) {
-                Ok(()) => {
-                    policy.set(value);
-                    error.set(None);
+            let error = error.clone();
+            let policy = policy.clone();
+            let preferences = preferences.clone();
+            spawn_local(async move {
+                match preferences.set_recognition_policy(value).await {
+                    Ok(()) => {
+                        policy.set(preferences.read().recognition_policy);
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            }
+            });
         })
     };
     let reset_policy = {
@@ -111,28 +123,38 @@ pub fn progression_settings() -> Html {
         let preferences = cap_preferences.clone();
         let tolerance = tolerance.clone();
         let error = error.clone();
-        Callback::from(
-            move |value: u8| match preferences.set_matching_mistake_tolerance(value) {
-                Ok(()) => {
-                    tolerance.set(value);
-                    error.set(None);
+        Callback::from(move |value: u8| {
+            let error = error.clone();
+            let preferences = preferences.clone();
+            let tolerance = tolerance.clone();
+            spawn_local(async move {
+                match preferences.set_matching_mistake_tolerance(value).await {
+                    Ok(()) => {
+                        tolerance.set(preferences.read().matching_mistake_tolerance());
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            },
-        )
+            });
+        })
     };
     let set_speed = {
         let preferences = cap_preferences.clone();
         let speed = speed.clone();
         let error = error.clone();
         Callback::from(move |value: HanziAnimationSpeed| {
-            match preferences.set_hanzi_animation_speed(value) {
-                Ok(()) => {
-                    speed.set(value);
-                    error.set(None);
+            let error = error.clone();
+            let preferences = preferences.clone();
+            let speed = speed.clone();
+            spawn_local(async move {
+                match preferences.set_hanzi_animation_speed(value).await {
+                    Ok(()) => {
+                        speed.set(preferences.read().hanzi_animation_speed);
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            }
+            });
         })
     };
     html! {

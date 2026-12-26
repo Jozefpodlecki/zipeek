@@ -26,13 +26,15 @@ impl PracticeSessionStore {
         database: DatabaseService,
         notifications: &Notifications,
     ) -> Result<(), PracticeSessionError> {
+        let lease = self.lease.get();
         self.with_submission(expected.id.as_str(), database, notifications, {
             let expected = expected.clone();
             move |saved, port| {
                 async move { discard_with_history(saved, &expected, port).await }.boxed_local()
             }
         })
-        .await
+        .await?;
+        self.release_lease(lease).await
     }
 
     pub async fn finalize_history(
@@ -41,13 +43,16 @@ impl PracticeSessionStore {
         database: DatabaseService,
         notifications: &Notifications,
     ) -> Result<CompletionDisposition, PracticeSessionError> {
-        self.with_submission(expected.id.as_str(), database, notifications, {
+        let lease = self.lease.get();
+        let result = self.with_submission(expected.id.as_str(), database, notifications, {
             let expected = expected.clone();
             move |saved, port| {
                 async move { finalize_history(saved, &expected, port).await }.boxed_local()
             }
         })
-        .await
+        .await?;
+        self.release_lease(lease).await?;
+        Ok(result)
     }
 
     async fn with_submission<T, F>(

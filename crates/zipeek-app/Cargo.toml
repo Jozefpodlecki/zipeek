@@ -17,7 +17,8 @@ tauri-build = { version = "2.8.1", features = [] }
 [dependencies]
 zipeek-logging = { path = "../zipeek-logging" }
 tracing.workspace = true
-zipeek-native = { path = "../zipeek-native", default-features = false, features = ["database"] }
+zipeek-native = { path = "../zipeek-native", default-features = false, features = ["database", "preferences"] }
+zipeek-application = { path = "../zipeek-application", default-features = false, features = ["preferences"] }
 serde_json = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 tauri = { version = "2.13.1", features = [] }
@@ -30,11 +31,13 @@ zipeek-db = { path = "../zipeek-db", features = ["native"] }
 tauri-plugin-os = "2.4.0"
 
 [target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
+zipeek-audio = { path = "../zipeek-audio" }
 zipeek-native = { path = "../zipeek-native", default-features = false, features = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "refinement"] }
 zipeek-lexical-sources = { path = "../zipeek-lexical-sources" }
 tauri-plugin-updater = "=2.14.1"
 tauri-plugin-single-instance = "=2.5.5"
 
 [target.'cfg(target_os = "android")'.dependencies]
+zipeek-audio = { path = "../zipeek-audio" }
 tauri-plugin-fs = "2.8.0"
 sha2.workspace = true

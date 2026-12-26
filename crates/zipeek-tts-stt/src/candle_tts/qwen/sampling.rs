@@ -1,8 +1,11 @@
 use super::config::Speaker;
-use std::process::id;
+use std::{
+    collections::hash_map::RandomState,
+    hash::{BuildHasher, Hasher},
+    sync::atomic::{AtomicU64, Ordering},
+};
 use zipeek_tts_stt_client::SynthesisProfile;
 
-use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Copy, Debug)]
 pub struct GenerationSampling {
@@ -34,28 +37,25 @@ pub struct SynthesisPolicy {
 
 impl SynthesisPolicy {
     pub fn for_profile(profile: SynthesisProfile) -> Self {
-        let (sampling, fixed_seed) = match profile {
-            SynthesisProfile::Pronunciation => (
-                GenerationSampling {
-                    temperature: 0.65,
-                    top_k: 25,
-                    top_p: 0.90,
-                    repetition_penalty: 1.05,
-                },
-                Some(659),
-            ),
-            SynthesisProfile::Expressive => (GenerationSampling::default(), None),
+        let sampling = match profile {
+            SynthesisProfile::Pronunciation => GenerationSampling {
+                temperature: 0.65,
+                top_k: 25,
+                top_p: 0.90,
+                repetition_penalty: 1.05,
+            },
+            SynthesisProfile::Expressive => GenerationSampling::default(),
         };
         Self {
             speaker: Speaker::Vivian,
             talker: sampling,
             predictor: sampling,
-            fixed_seed,
+            fixed_seed: None,
         }
     }
 
     pub fn cache_identity(self) -> String {
-        format!("sampling-v2:speaker={}:talker={:?}:predictor={:?}:seed={:?}",
+        format!("sampling-v3:speaker={}:talker={:?}:predictor={:?}:seed={:?}",
             self.speaker.key(), self.talker, self.predictor, self.fixed_seed)
     }
 
@@ -78,10 +78,10 @@ impl SamplingRng {
     }
 
     pub fn entropy_seed() -> u64 {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |duration| duration.as_nanos() as u64);
-        nanos ^ (id() as u64).rotate_left(17)
+        static SEQUENCE: AtomicU64 = AtomicU64::new(0);
+        let mut hasher = RandomState::new().build_hasher();
+        hasher.write_u64(SEQUENCE.fetch_add(1, Ordering::Relaxed));
+        hasher.finish()
     }
 
     pub(crate) fn unit_f64(&mut self) -> f64 {
@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn pronunciation_sampling_invalidates_previous_cache_entries() {
         let policy = SynthesisPolicy::for_profile(SynthesisProfile::Pronunciation);
-        assert_eq!(policy.fixed_seed, Some(659));
+        assert_eq!(policy.fixed_seed, None);
         for stage in [policy.talker, policy.predictor] {
             assert_eq!(stage.temperature, 0.65);
             assert_eq!(stage.top_k, 25);

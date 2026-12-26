@@ -1,9 +1,11 @@
-use zipeek_plugin_web::practice::typography::ExerciseTypography;
+use crate::settings::use_preference_value;
 use crate::settings::use_preferences_service;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_application::preferences::MAX_GENERATION_RETRIES;
 use zipeek_application::preferences::*;
+use zipeek_plugin_web::practice::typography::ExerciseTypography;
 use zipeek_ui::button::Button;
 use zipeek_ui::config::NumberPicker;
 use zipeek_ui::input::*;
@@ -12,23 +14,35 @@ use zipeek_ui::typography::Typography;
 #[function_component(ExerciseSettings)]
 pub fn exercise_settings() -> Html {
     let cap_preferences = use_preferences_service();
-    let size = use_state(|| cap_preferences.read().exercise_hanzi_size);
-    let spacing = use_state(|| cap_preferences.read().exercise_hanzi_spacing);
-    let ambient = use_state(|| cap_preferences.read().ambient_practice_vocabulary);
-    let retries = use_state(|| cap_preferences.read().generation_retries());
-    let illustrations = use_state_eq(|| cap_preferences.read().illustrations);
+    let size = use_preference_value(|preferences| preferences.exercise_hanzi_size);
+    let spacing = use_preference_value(|preferences| preferences.exercise_hanzi_spacing);
+    let ambient = use_preference_value(|preferences| preferences.ambient_practice_vocabulary);
+    let retries = use_preference_value(|preferences| preferences.generation_retries());
+    let illustrations = use_preference_value(|preferences| preferences.illustrations);
     let error = use_state(|| None::<String>);
-    let auto_continue = use_state(|| cap_preferences.read().auto_continue_exercises);
-    let continuation_delay = use_state(|| cap_preferences.read().auto_continue_delay_seconds.min(2));
+    let auto_continue = use_preference_value(|preferences| preferences.auto_continue_exercises);
+    let continuation_delay =
+        use_state(|| cap_preferences.read().auto_continue_delay_seconds.min(2));
     let toggle_auto_continue = {
         let preferences = cap_preferences.clone();
         let state = auto_continue.clone();
         let error = error.clone();
         Callback::from(move |value: bool| {
-            match preferences.update(|settings| settings.auto_continue_exercises = value) {
-                Ok(()) => { state.set(value); error.set(None); }
-                Err(message) => error.set(Some(message)),
-            }
+            let error = error.clone();
+            let preferences = preferences.clone();
+            let state = state.clone();
+            spawn_local(async move {
+                match preferences
+                    .update(|settings| settings.auto_continue_exercises = value)
+                    .await
+                {
+                    Ok(()) => {
+                        state.set(preferences.read().auto_continue_exercises);
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
+                }
+            });
         })
     };
     let choose_continuation_delay = {
@@ -36,11 +50,22 @@ pub fn exercise_settings() -> Html {
         let state = continuation_delay.clone();
         let error = error.clone();
         Callback::from(move |value: u8| {
-            let value = value.min(2);
-            match preferences.update(|settings| settings.auto_continue_delay_seconds = value) {
-                Ok(()) => { state.set(value); error.set(None); }
-                Err(message) => error.set(Some(message)),
-            }
+            let error = error.clone();
+            let preferences = preferences.clone();
+            let state = state.clone();
+            spawn_local(async move {
+                let value = value.min(2);
+                match preferences
+                    .update(|settings| settings.auto_continue_delay_seconds = value)
+                    .await
+                {
+                    Ok(()) => {
+                        state.set(preferences.read().auto_continue_delay_seconds);
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
+                }
+            });
         })
     };
     let choose = {
@@ -48,13 +73,21 @@ pub fn exercise_settings() -> Html {
         let size = size.clone();
         let error = error.clone();
         Callback::from(move |value: ExerciseHanziSize| {
-            match preferences.update(|settings| settings.exercise_hanzi_size = value) {
-                Ok(()) => {
-                    size.set(value);
-                    error.set(None);
+            let error = error.clone();
+            let preferences = preferences.clone();
+            let size = size.clone();
+            spawn_local(async move {
+                match preferences
+                    .update(|settings| settings.exercise_hanzi_size = value)
+                    .await
+                {
+                    Ok(()) => {
+                        size.set(preferences.read().exercise_hanzi_size);
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            }
+            });
         })
     };
     let choose_spacing = {
@@ -62,13 +95,21 @@ pub fn exercise_settings() -> Html {
         let spacing = spacing.clone();
         let error = error.clone();
         Callback::from(move |value: ExerciseHanziSpacing| {
-            match preferences.update(|settings| settings.exercise_hanzi_spacing = value) {
-                Ok(()) => {
-                    spacing.set(value);
-                    error.set(None);
+            let error = error.clone();
+            let preferences = preferences.clone();
+            let spacing = spacing.clone();
+            spawn_local(async move {
+                match preferences
+                    .update(|settings| settings.exercise_hanzi_spacing = value)
+                    .await
+                {
+                    Ok(()) => {
+                        spacing.set(preferences.read().exercise_hanzi_spacing);
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            }
+            });
         })
     };
     let toggle_ambient = {
@@ -76,15 +117,23 @@ pub fn exercise_settings() -> Html {
         let ambient = ambient.clone();
         let error = error.clone();
         Callback::from(move |value: bool| {
-            match preferences.update(|settings| settings.ambient_practice_vocabulary = value) {
-                Ok(()) => {
-                    ambient.set(value);
-                    error.set(None);
+            let ambient = ambient.clone();
+            let error = error.clone();
+            let preferences = preferences.clone();
+            spawn_local(async move {
+                match preferences
+                    .update(|settings| settings.ambient_practice_vocabulary = value)
+                    .await
+                {
+                    Ok(()) => {
+                        ambient.set(preferences.read().ambient_practice_vocabulary);
+                        error.set(None);
+                    }
+                    Err(message) => {
+                        error.set(Some(message));
+                    }
                 }
-                Err(message) => {
-                    error.set(Some(message));
-                }
-            }
+            });
         })
     };
     let choose_retries = {
@@ -92,15 +141,23 @@ pub fn exercise_settings() -> Html {
         let retries = retries.clone();
         let error = error.clone();
         Callback::from(move |value: u8| {
-            match preferences.update(|settings| {
-                settings.ai_generation_retries = value.min(MAX_GENERATION_RETRIES)
-            }) {
-                Ok(()) => {
-                    retries.set(value);
-                    error.set(None);
+            let error = error.clone();
+            let preferences = preferences.clone();
+            let retries = retries.clone();
+            spawn_local(async move {
+                match preferences
+                    .update(|settings| {
+                        settings.ai_generation_retries = value.min(MAX_GENERATION_RETRIES)
+                    })
+                    .await
+                {
+                    Ok(()) => {
+                        retries.set(preferences.read().generation_retries());
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            }
+            });
         })
     };
     enum IllustrationChange {
@@ -113,17 +170,31 @@ pub fn exercise_settings() -> Html {
         let illustrations = illustrations.clone();
         let error = error.clone();
         Callback::from(move |change: IllustrationChange| {
-            match preferences.update(|settings| match change {
-                IllustrationChange::Enabled(value) => settings.illustrations.enabled = value,
-                IllustrationChange::Frequency(value) => settings.illustrations.frequency = value,
-                IllustrationChange::Prefetch(value) => settings.illustrations.prefetch = value,
-            }) {
-                Ok(()) => {
-                    illustrations.set(preferences.read().illustrations);
-                    error.set(None);
+            let error = error.clone();
+            let illustrations = illustrations.clone();
+            let preferences = preferences.clone();
+            spawn_local(async move {
+                match preferences
+                    .update(|settings| match change {
+                        IllustrationChange::Enabled(value) => {
+                            settings.illustrations.enabled = value
+                        }
+                        IllustrationChange::Frequency(value) => {
+                            settings.illustrations.frequency = value
+                        }
+                        IllustrationChange::Prefetch(value) => {
+                            settings.illustrations.prefetch = value
+                        }
+                    })
+                    .await
+                {
+                    Ok(()) => {
+                        illustrations.set(preferences.read().illustrations);
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            }
+            });
         })
     };
     let toggle_illustrations = {

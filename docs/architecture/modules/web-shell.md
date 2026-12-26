@@ -6,6 +6,10 @@ This page describes the checked-in Rust/Yew implementation. Approved changes tha
 
 `crates/zipeek-web/index.html` provides the static loading shell before WASM mounts. `crates/zipeek-web/src/app/bootstrap.rs` applies the stored theme and appearance preferences before rendering `crates/zipeek-web/src/app/root.rs`. A static bootstrap failure must be distinguished from a dictionary initialization failure after Yew starts.
 
+## Native preference bootstrap
+
+The composition root now awaits `PreferencesStore::connect` after host readiness. Native clients subscribe to revision invalidations before hydration and read the authoritative host repository; subscription and read failures stop bootstrap rather than selecting browser storage. Each frontend retains a revision-fenced preference cache and scoped subscription. Successful changes publish existing configuration, navigation and recording notifications; theme and appearance observe the same store without persisting incoming events. Browser mode retains its own storage backend and serializes preference writes with Web Locks. This preference prerequisite does not establish multi-window session, database maintenance, audio or shutdown safety. Separately stored preferences and onboarding/reset integration remain outstanding.
+
 ## Database ownership
 
 `DatabaseProvider` (`crates/zipeek-web/src/platform/database/provider.rs`) owns database state and retry commands. In `app/root.rs`, `OperationalApplication` wraps the operational providers, shell and route switch in `DatabaseBoundary`. The boundary renders loading, ready or failure content; operational routes (including Docs, Settings and Statistics) are not exempt in the current source. `EntryBoundary` separately controls onboarding; its enter callback requires ready status and a usable dictionary. The failure boundary exposes retry and a guarded dictionary WAL recovery action. Browser acceptance of startup and recovery remains outstanding. See [presentation lifecycle](ui-presentation-lifecycle.md) for ownership and publication limits.

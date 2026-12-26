@@ -107,7 +107,7 @@ pub fn use_ai_readiness(needed: bool, handle: ServiceHandle, ai_client: AiRuntim
                                         let current = ai_client.configuration();
                                         if auto_configurable(&current.url, &current.model)
                                         {
-                                            match ai_client.save_configuration(MANAGED_AI_URL, &model, "") {
+                                            match ai_client.save_configuration(MANAGED_AI_URL, &model, "").await {
                                                 Ok(()) => {
                                                     notifications.publish();
                                                     AiReadiness::Ready

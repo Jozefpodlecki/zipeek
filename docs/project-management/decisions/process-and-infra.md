@@ -237,14 +237,14 @@ remains separate A44 work. Owning instructions are in schema/regeneration.md.
 Approved 2026-10-29: use installed cargo-make and existing Node/Rust/Trunk tools,
 with no new dependencies, to provide db-check, db-generate, db-install, serve and
 dev. The explicit dev command generates once, installs the complete verified
-bundle with backup/rollback, then starts Trunk. Bare cargo make lists tasks;
+bundle with temporary rollback, then starts Trunk. Bare cargo make lists tasks;
 serve alone reuses installed data. Never regenerate during Trunk rebuilds or
 Pages builds. Keep all reports/INPUTS/attribution/notices with the database.
 Validate every file checksum and pinned input manifest before replacement, stage
-and recheck the complete copy, retain the previous directory and roll back failed
+and recheck the complete copy, temporarily retain displaced files and roll back failed
 publication. Refuse unsafe paths, symlinks, partial bundles and checksum mismatch.
 User approval covers this workflow's real bundle installation and focused smoke
-validation. Candidates/backups remain under target/db-workflow for review.
+validation. Candidates remain under target/db-workflow for review. R939 user decision: no persistent development dictionary backups; temporary rollback is removed after successful installation or successful rollback. Existing historical backups may be manually deleted.
 
 ## Tauri frontend/database separation
 Approved by the user in this session: separate desktop database/assets first. The Yew/WASM UI remains shared; a Tauri frontend must omit browser dictionary preloads, compressed dictionary downloads and DuckDB-WASM/Arrow vendor assets. Browser builds retain their existing engine and `/zipeek/` deployment behavior. Select the database backend once during startup and keep shared metadata, history-row contracts and pure evidence summaries independent of the WASM transport. Native resource staging must select the installed manifest's dictionary, validate bytes and SHA-256, and package a stable native resource without regeneration or dependency changes.

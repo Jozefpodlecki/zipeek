@@ -1,6 +1,8 @@
+use crate::settings::{use_preferences_service, use_preference_value};
+use std::rc::Rc;
 use yew::prelude::*;
 use wasm_bindgen_futures::spawn_local;
-use zipeek_browser::{audio::AudioPlayer, local_speech};
+use zipeek_browser::{audio::AudioService, local_speech};
 use yew_icons::{Icon, IconData};
 use zipeek_ui::button::*;
 use zipeek_ui::input::{SelectField, SelectOption, TextField};
@@ -12,7 +14,7 @@ pub fn local_voice_settings() -> Html {
     let text = use_state(|| "你好，今天天气很好。".to_owned());
     let loading = use_state(|| true);
     let busy = use_state(|| false);
-    let player = use_mut_ref(AudioPlayer::default);
+    let player = use_mut_ref(|| Rc::new(AudioService::default()));
     let refresh = {
         let capabilities = capabilities.clone();
         let loading = loading.clone();
@@ -36,8 +38,9 @@ pub fn local_voice_settings() -> Html {
             });
         });
     }
-    let pronunciation = use_state(|| local_speech::voice_preference(false).unwrap_or_default());
-    let expressive = use_state(|| local_speech::voice_preference(true).unwrap_or_default());
+    let preferences = use_preferences_service();
+    let pronunciation = use_preference_value(|preferences| preferences.pronunciation_voice.clone().unwrap_or_default());
+    let expressive = use_preference_value(|preferences| preferences.expressive_voice.clone().unwrap_or_default());
     let test = {
         let feedback = feedback.clone();
         let busy = busy.clone();
@@ -105,11 +108,22 @@ pub fn local_voice_settings() -> Html {
     };
     let change_voice = |expressive: bool, state: UseStateHandle<String>| {
         let feedback = feedback.clone();
+        let preferences = preferences.clone();
         Callback::from(move |value: AttrValue| {
-            match local_speech::set_voice_preference(expressive, value.as_ref()) {
-                Ok(()) => { state.set(value.to_string()); feedback.set("Voice preference saved for new requests.".into()); }
-                Err(error) => feedback.set(format!("Could not save voice: {error:?}")),
-            }
+            let feedback = feedback.clone(); let preferences = preferences.clone(); let state = state.clone();
+            spawn_local(async move {
+                let voice = (!value.is_empty()).then(|| value.to_string());
+                match preferences.update(|preferences| {
+                    if expressive { preferences.expressive_voice = voice; } else { preferences.pronunciation_voice = voice; }
+                }).await {
+                    Ok(()) => {
+                        let saved = preferences.read();
+                        state.set(if expressive { saved.expressive_voice } else { saved.pronunciation_voice }.unwrap_or_default());
+                        feedback.set("Voice preference saved for new requests.".into());
+                    }
+                    Err(error) => feedback.set(format!("Could not save voice: {error}")),
+                }
+            });
         })
     };
     let available = matches!(&*capabilities, Some(Ok(value)) if value.diagnostics.contains_key("tts_supported_speaker_keys"));

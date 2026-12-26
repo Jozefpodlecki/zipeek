@@ -8,7 +8,7 @@ use zipeek_tts_stt::candle_tts::{
         codec::SpeechCodebookDecoder,
         config::Speaker,
         model::{QwenTtsCodePredictor, QwenTtsTalker},
-        sampling::{GenerationSampling, SynthesisPolicy},
+        sampling::{GenerationSampling, SamplingRng, SynthesisPolicy},
         tokenizer::MandarinBpeTokenizer,
     },
     waveform::encode_mono_pcm16_wav,
@@ -99,7 +99,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             _ => return Err("sampling must be pronunciation or checkpoint".into()),
         }
-        let seed = case["seed"].as_u64().unwrap_or(659);
+        let seed = case["seed"].as_u64().unwrap_or_else(SamplingRng::entropy_seed);
         policy.fixed_seed = Some(seed);
         talker.config.speaker_language_tokens = language_tokens.clone();
         if let Some(token) = case["language_token"].as_u64() {
@@ -145,7 +145,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         talker.reset();
         let mut report = json!({
             "case":case,"model_root":root,"text_tokens":tokens,"codec_prefix":prefix,
-            "policy":format!("{policy:?}"),"frames":frames,"sample_rate":24000,
+            "policy":format!("{policy:?}"),"seed":seed,"frames":frames,"sample_rate":24000,
             "inference_seconds": inference_seconds,
         });
         match codes {

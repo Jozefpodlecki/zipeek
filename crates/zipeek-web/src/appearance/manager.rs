@@ -1,3 +1,4 @@
+use wasm_bindgen_futures::spawn_local;
 use web_sys::Document;
 use yew::prelude::*;
 use zipeek_browser::document::*;
@@ -89,6 +90,28 @@ pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
     let density =
         use_state(move || Density::parse(&preferences.read().density).unwrap_or(Density::Grid));
     {
+        let preferences = props.preferences.clone();
+        let manager = props.manager.clone();
+        let preset = preset.clone();
+        let density = density.clone();
+        use_effect_with(preferences.clone(), move |_| {
+            let store = preferences.store().clone();
+            let subscription = store.subscribe(move || {
+                if let Err(error) = preferences.ensure_current() {
+                    log::error!("Cannot refresh appearance preferences: {error}");
+                    return;
+                }
+                let appearance = preferences.appearance();
+                preset.set(appearance.preset);
+                density.set(appearance.density);
+                if let Err(error) = manager.apply(&appearance) {
+                    log::error!("Cannot apply appearance preferences: {error}");
+                }
+            });
+            move || drop(subscription)
+        });
+    }
+    {
         let manager = props.manager.clone();
         use_effect_with((*preset, *density), move |(selected, layout)| {
             if let Err(error) = manager.apply_palette(*selected, *layout) {
@@ -104,15 +127,24 @@ pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
         let preferences = props.preferences.clone();
         let transition = theme_transition.clone();
         Callback::from(move |new_preset: Preset| {
-            if *preset != new_preset {
-                transition.borrow_mut().begin();
-            }
-            if let Err(error) = preferences.update(|settings| {
-                settings.preset = new_preset.key().to_owned();
-            }) {
-                log::warn!("Could not save background preset: {error}");
-            }
-            preset.set(new_preset);
+            let preferences = preferences.clone();
+            let preset = preset.clone();
+            let transition = transition.clone();
+            spawn_local(async move {
+                if *preset != new_preset {
+                    transition.borrow_mut().begin();
+                }
+                if let Err(error) = preferences
+                    .update(|settings| {
+                        settings.preset = new_preset.key().to_owned();
+                    })
+                    .await
+                {
+                    log::warn!("Could not save background preset: {error}");
+                    return;
+                }
+                preset.set(preferences.appearance().preset);
+            });
         })
     };
     let preview_preset = {
@@ -129,12 +161,20 @@ pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
         let density = density.clone();
         let preferences = props.preferences.clone();
         Callback::from(move |new_density: Density| {
-            if let Err(error) = preferences.update(|settings| {
-                settings.density = new_density.key().to_owned();
-            }) {
-                log::warn!("Could not save layout density: {error}");
-            }
-            density.set(new_density);
+            let density = density.clone();
+            let preferences = preferences.clone();
+            spawn_local(async move {
+                if let Err(error) = preferences
+                    .update(|settings| {
+                        settings.density = new_density.key().to_owned();
+                    })
+                    .await
+                {
+                    log::warn!("Could not save layout density: {error}");
+                    return;
+                }
+                density.set(preferences.appearance().density);
+            });
         })
     };
     html! {

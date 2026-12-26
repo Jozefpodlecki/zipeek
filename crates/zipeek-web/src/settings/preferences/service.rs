@@ -1,12 +1,12 @@
-use zipeek_local_tls::is_previous_managed_image_url;
-use zipeek_plugin_web::practice::typography::ExerciseTypography;
-use zipeek_services::preferences::*;
 use crate::appearance::*;
 use zipeek_application::preferences::*;
 use zipeek_application::runtime::RuntimeKind;
 use zipeek_application::service_providers::AiProvider;
+use zipeek_local_tls::is_previous_managed_image_url;
 use zipeek_pedagogy::RecognitionPolicy;
+use zipeek_plugin_web::practice::typography::ExerciseTypography;
 use zipeek_services::image_generation::*;
+use zipeek_services::preferences::*;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PreferencesService(PreferencesStore);
@@ -36,14 +36,18 @@ impl PreferencesService {
         self.0.read_checked().map_err(|error| error.to_string())
     }
 
-    pub fn ensure_initialized(&self) -> Result<(), String> {
+    pub async fn ensure_initialized(&self) -> Result<(), String> {
         self.0
             .ensure_initialized()
+            .await
             .map_err(|error| error.to_string())
     }
 
-    pub fn update(&self, change: impl FnOnce(&mut Preferences)) -> Result<(), String> {
-        self.0.update(change).map_err(|error| error.to_string())
+    pub async fn update(&self, change: impl FnOnce(&mut Preferences)) -> Result<(), String> {
+        self.0
+            .update(change)
+            .await
+            .map_err(|error| error.to_string())
     }
 
     pub fn appearance(&self) -> AppearanceSettings {
@@ -57,49 +61,59 @@ impl PreferencesService {
     }
 
     pub fn recording_enabled(&self) -> Result<bool, String> {
-        self.0.recording_enabled().map_err(|error| error.to_string())
+        self.0
+            .recording_enabled()
+            .map_err(|error| error.to_string())
     }
 
-    pub fn set_evidence_submission(&self, value: EvidenceSubmission) -> Result<(), String> {
+    pub async fn set_evidence_submission(&self, value: EvidenceSubmission) -> Result<(), String> {
         self.update(|settings| settings.evidence_submission = value)
+            .await
     }
 
-    pub fn set_recognition_policy(&self, policy: RecognitionPolicy) -> Result<(), String> {
+    pub async fn set_recognition_policy(&self, policy: RecognitionPolicy) -> Result<(), String> {
         if !policy.valid() {
             return Err("Invalid recognition policy".to_owned());
         }
         self.update(|settings| settings.recognition_policy = policy)
+            .await
     }
 
     pub fn matching_mistake_tolerance(&self) -> u8 {
         self.read().matching_mistake_tolerance()
     }
 
-    pub fn set_matching_mistake_tolerance(&self, tolerance: u8) -> Result<(), String> {
+    pub async fn set_matching_mistake_tolerance(&self, tolerance: u8) -> Result<(), String> {
         if tolerance > 2 {
             return Err("Matching mistake tolerance must be between 0 and 2".to_owned());
         }
         self.update(|settings| settings.matching_mistake_tolerance = tolerance)
+            .await
     }
 
     pub fn hanzi_animation_speed(&self) -> HanziAnimationSpeed {
         self.read().hanzi_animation_speed
     }
 
-    pub fn set_hanzi_animation_speed(&self, speed: HanziAnimationSpeed) -> Result<(), String> {
+    pub async fn set_hanzi_animation_speed(
+        &self,
+        speed: HanziAnimationSpeed,
+    ) -> Result<(), String> {
         self.update(|settings| settings.hanzi_animation_speed = speed)
+            .await
     }
 
     pub fn ai_provider_preference(
         &self,
         runtime: RuntimeKind,
     ) -> Result<AiProvider, PreferencesError> {
-        self.0.read_checked()?
+        self.0
+            .read_checked()?
             .effective_ai_provider(runtime)
             .ok_or(PreferencesError::UnsupportedAiProvider)
     }
 
-    pub fn set_ai_provider_preference(
+    pub async fn set_ai_provider_preference(
         &self,
         runtime: RuntimeKind,
         provider: AiProvider,
@@ -109,6 +123,7 @@ impl PreferencesService {
         }
         self.0
             .update(|settings| settings.ai_provider_preference = Some(provider))
+            .await
     }
 
     pub fn image_server_url(&self) -> String {
@@ -118,14 +133,16 @@ impl PreferencesService {
             .unwrap_or_else(|| DEFAULT_URL.to_owned())
     }
 
-    pub fn set_image_server_url(&self, url: &str) -> Result<(), String> {
+    pub async fn set_image_server_url(&self, url: &str) -> Result<(), String> {
         let url = validate_api_url(url).map_err(str::to_owned)?;
         self.update(|settings| {
             settings.image_server_url = Some(url.to_owned());
         })
+        .await
     }
 
-    pub fn reset_image_server_url(&self) -> Result<(), String> {
+    pub async fn reset_image_server_url(&self) -> Result<(), String> {
         self.update(|settings| settings.image_server_url = None)
+            .await
     }
 }

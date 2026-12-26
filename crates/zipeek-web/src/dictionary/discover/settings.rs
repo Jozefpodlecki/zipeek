@@ -1,3 +1,4 @@
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_application::preferences::DiscoveryPreferences;
 use zipeek_ui::attributes::DataAttributes;
@@ -46,16 +47,23 @@ pub fn discovery_settings(props: &DiscoverySettingsProps) -> Html {
         let on_change = props.on_change.clone();
         let error = error.clone();
         let change = Callback::from(move |checked_now: bool| {
-            match service.update(|preferences| setting.set(&mut preferences.discovery, checked_now))
-            {
-                Ok(()) => {
-                    error.set(None);
-                    on_change.emit(service.read().discovery);
+            let service = service.clone();
+            let error = error.clone();
+            let on_change = on_change.clone();
+            spawn_local(async move {
+                match service
+                    .update(|preferences| setting.set(&mut preferences.discovery, checked_now))
+                    .await
+                {
+                    Ok(()) => {
+                        error.set(None);
+                        on_change.emit(service.read().discovery);
+                    }
+                    Err(message) => {
+                        error.set(Some(message));
+                    }
                 }
-                Err(message) => {
-                    error.set(Some(message));
-                }
-            }
+            });
         });
         html! {
             <label class="flex items-center justify-between gap-3 py-1.5 text-sm">

@@ -15,7 +15,7 @@ use zipeek_tts_stt_client::SynthesisProfile;
 use tokio::sync::{OwnedSemaphorePermit, mpsc, oneshot};
 
 use crate::{
-    candle_stt::inference::QwenAsrEngine, candle_tts::qwen::QwenTtsEngine, speech::SpeechError,
+    candle_stt::inference::QwenAsrEngine, candle_tts::qwen::{QwenTtsEngine, SynthesisFailure}, speech::SpeechError,
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -228,14 +228,17 @@ impl TtsWorker {
                                             if cancelled.load(Ordering::Relaxed) {
                                                 SpeechError::Cancelled
                                             } else {
-                                                SpeechError::Inference(error)
+                                                match error {
+                                                    SynthesisFailure::AcousticLoop => SpeechError::AcousticLoop,
+                                                    other => SpeechError::Inference(other.to_string()),
+                                                }
                                             }
                                         })
                                 })
                             };
                             if let Err(error) = &result {
                                 match error {
-                                    SpeechError::ModelLoad(_) => {}
+                                    SpeechError::ModelLoad(_) | SpeechError::AcousticLoop => {}
                                     SpeechError::Cancelled => {
                                         if started && engine.is_some() {
                                             engine = None;

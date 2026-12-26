@@ -1,7 +1,7 @@
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::*;
 use crate::practice::recording_preference;
-use zipeek_plugin_web::contexts::notifications::*;
+use crate::settings::use_preferences_service;
 use crate::shared::randomness;
 use chrono::Utc;
 use std::{cell::Cell, rc::Rc};
@@ -12,6 +12,7 @@ use zipeek_browser::time::LearningClock;
 use zipeek_pedagogy::learning::games::*;
 use zipeek_pedagogy::learning::recorded_games::*;
 use zipeek_pedagogy::learning::*;
+use zipeek_plugin_web::contexts::notifications::*;
 use zipeek_services::learning::LearningHistoryRepository;
 
 #[derive(Default)]
@@ -22,7 +23,7 @@ struct RecordingSession {
 
 #[hook]
 pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) -> Html {
-    let cap_local_storage = use_local_storage();
+    let preferences = use_preferences_service();
     let generation = use_storage_generation();
     let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
@@ -33,7 +34,7 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
         let session = session.clone();
         let saved = saved.clone();
         let database = cap_database_service.clone();
-        let storage = cap_local_storage.clone();
+        let preferences = preferences.store().clone();
         let notifications = cap_notifications.learning.clone();
         use_effect_with((active, details), move |(active, details)| {
             let alive = Rc::new(Cell::new(true));
@@ -64,7 +65,7 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                                 .ensure_current()
                                 .map_err(|error| error.to_string())?;
                         }
-                        if recording_preference(&storage)? == RecordingPreference::Disabled {
+                        if recording_preference(&preferences)? == RecordingPreference::Disabled {
                             return Ok(None);
                         }
                         if let Some(event) = session.borrow().event.clone() {

@@ -1,8 +1,8 @@
 use super::DiscoveryPreferences;
 use super::DrawerDestination;
 use super::*;
-use crate::service_providers::AiProvider;
 use crate::runtime::RuntimeKind;
+use crate::service_providers::AiProvider;
 use crate::speech::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Error as SerdeJsonError;
@@ -11,6 +11,11 @@ use zipeek_pedagogy::RecognitionPolicy;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
+    pub practice_profiles: std::collections::BTreeMap<String, String>,
+    pub pronunciation_voice: Option<String>,
+    pub expressive_voice: Option<String>,
+    pub onboarding_complete: bool,
+    pub primary_geometry: Option<crate::runtime::WindowGeometry>,
     pub tts_provider: TtsProvider,
     pub stt_provider: SttProvider,
     pub preset: String,
@@ -49,6 +54,11 @@ pub struct Preferences {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
+            practice_profiles: Default::default(),
+            pronunciation_voice: None,
+            expressive_voice: None,
+            onboarding_complete: false,
+            primary_geometry: None,
             tts_provider: Default::default(),
             stt_provider: Default::default(),
             preset: "lavender".to_owned(),
@@ -87,6 +97,28 @@ impl Default for Preferences {
 }
 
 impl Preferences {
+    pub fn validate(&self) -> Result<(), String> {
+        for voice in [&self.pronunciation_voice, &self.expressive_voice].into_iter().flatten() {
+            if voice.is_empty() || voice.len() > 64 || !voice.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_') { return Err("Invalid speech voice preference".into()); }
+        }
+        if !self.recognition_policy.valid() {
+            return Err("Invalid recognition policy".into());
+        }
+        if self.matching_mistake_tolerance > 2 {
+            return Err("Matching mistake tolerance must be between 0 and 2".into());
+        }
+        if self.ai_generation_retries > MAX_GENERATION_RETRIES {
+            return Err("Generation retry count exceeds the supported range".into());
+        }
+        if self.auto_continue_delay_seconds > 2 {
+            return Err("Automatic continuation delay must be between 0 and 2 seconds".into());
+        }
+        if self.illustrations.frequency > 100 {
+            return Err("Illustration frequency must be between 0 and 100".into());
+        }
+        Ok(())
+    }
+
     pub fn drawer_visible(&self, id: &DrawerDestination, default_visible: bool) -> bool {
         !self.hidden_drawer_items.contains(id)
             && (default_visible || self.shown_drawer_items.contains(id))
@@ -131,7 +163,9 @@ impl Preferences {
     }
 
     pub fn effective_ai_provider(&self, runtime: RuntimeKind) -> Option<AiProvider> {
-        let provider = self.ai_provider_preference.clone()
+        let provider = self
+            .ai_provider_preference
+            .clone()
             .unwrap_or_else(|| AiProvider::default_for(runtime));
         provider.permitted_on(runtime).then_some(provider)
     }
@@ -153,10 +187,19 @@ mod tests {
     #[test]
     fn effective_preferences_preserve_runtime_and_matching_bounds() {
         let mut preferences = Preferences::default();
-        assert_eq!(preferences.effective_ai_provider(RuntimeKind::Desktop), Some(AiProvider::ManagedLocal));
-        assert_eq!(preferences.effective_ai_provider(RuntimeKind::Browser), Some(AiProvider::Disabled));
+        assert_eq!(
+            preferences.effective_ai_provider(RuntimeKind::Desktop),
+            Some(AiProvider::ManagedLocal)
+        );
+        assert_eq!(
+            preferences.effective_ai_provider(RuntimeKind::Browser),
+            Some(AiProvider::Disabled)
+        );
         preferences.ai_provider_preference = Some(AiProvider::ManagedLocal);
-        assert_eq!(preferences.effective_ai_provider(RuntimeKind::Browser), None);
+        assert_eq!(
+            preferences.effective_ai_provider(RuntimeKind::Browser),
+            None
+        );
         preferences.matching_mistake_tolerance = 9;
         assert_eq!(preferences.matching_mistake_tolerance(), 2);
     }
@@ -164,8 +207,22 @@ mod tests {
     #[test]
     fn drawer_preferences_round_trip_current_and_unknown_ids() {
         let preferences = Preferences::parse(r#"{"drawer_order":["hanzi.studio","core.home","future.feature"],"hidden_drawer_items":["hanzi.studio","core.record"],"shown_drawer_items":["future.feature"]}"#).unwrap();
-        assert_eq!(preferences.drawer_order.iter().map(DrawerDestination::as_str).collect::<Vec<_>>(), vec!["hanzi.studio", "core.home", "future.feature"]);
-        assert_eq!(preferences.hidden_drawer_items.iter().map(DrawerDestination::as_str).collect::<Vec<_>>(), vec!["hanzi.studio", "core.record"]);
+        assert_eq!(
+            preferences
+                .drawer_order
+                .iter()
+                .map(DrawerDestination::as_str)
+                .collect::<Vec<_>>(),
+            vec!["hanzi.studio", "core.home", "future.feature"]
+        );
+        assert_eq!(
+            preferences
+                .hidden_drawer_items
+                .iter()
+                .map(DrawerDestination::as_str)
+                .collect::<Vec<_>>(),
+            vec!["hanzi.studio", "core.record"]
+        );
         let encoded = serde_json::to_string(&preferences).unwrap();
         assert_eq!(Preferences::parse(&encoded).unwrap(), preferences);
     }
@@ -202,7 +259,10 @@ mod tests {
 
     #[test]
     fn provider_preference_round_trips_without_altering_legacy_endpoints() {
-        let mut preferences = Preferences::parse(r#"{"ai_model":"existing-model","ai_url":"http://127.0.0.1:1234/v1/"}"#).unwrap();
+        let mut preferences = Preferences::parse(
+            r#"{"ai_model":"existing-model","ai_url":"http://127.0.0.1:1234/v1/"}"#,
+        )
+        .unwrap();
         assert_eq!(preferences.ai_provider_preference, None);
         let existing_url = preferences.ai_url.clone();
         preferences.ai_provider_preference = Some(AiProvider::Remote {

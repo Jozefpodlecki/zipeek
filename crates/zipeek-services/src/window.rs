@@ -3,6 +3,9 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 
 use crate::{AppServices, ServiceError, TauriError, message};
+use crate::tauri::{EventSubscription, TauriEvents};
+pub use zipeek_application::runtime::{ApplicationWindowStatus, MaintenancePhase, SessionAdmission};
+use serde::{Serialize, de::DeserializeOwned};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WindowAction {
@@ -11,10 +14,52 @@ pub enum WindowAction {
     Close,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct WindowService(pub(crate) AppServices);
 
 impl WindowService {
+    pub fn supports_additional_windows(&self) -> bool { self.0.runtime().supports_desktop_controls() }
+
+    pub async fn status(&self) -> Result<ApplicationWindowStatus, ServiceError> {
+        Ok(self.0.desktop_native()?.invoke("application_window_status", &()).await?)
+    }
+
+    pub async fn open_application_window(&self) -> Result<(), ServiceError> {
+        Ok(self.0.desktop_native()?.invoke("application_window_open", &()).await?)
+    }
+
+    pub async fn acquire_practice(&self, id: &str) -> Result<SessionAdmission, ServiceError> {
+        #[derive(Serialize)] struct Acquire<'a> { id: &'a str }
+        Ok(self.0.desktop_native()?.invoke("practice_acquire", &Acquire { id }).await?)
+    }
+
+    pub async fn release_practice(&self, token: u64) -> Result<(), ServiceError> {
+        #[derive(Serialize)] struct Release { token: u64 }
+        Ok(self.0.desktop_native()?.invoke("practice_release", &Release { token }).await?)
+    }
+
+    pub async fn focus_practice(&self) -> Result<(), ServiceError> {
+        Ok(self.0.desktop_native()?.invoke("practice_focus", &()).await?)
+    }
+
+    pub async fn confirm_application_close(&self) -> Result<(), ServiceError> {
+        Ok(self.0.desktop_native()?.invoke("application_close_confirmed", &()).await?)
+    }
+
+    pub async fn cancel_close(&self) -> Result<(), ServiceError> {
+        if !self.supports_additional_windows() { return Ok(()); }
+        Ok(self.0.desktop_native()?.invoke("application_close_cancel", &()).await?)
+    }
+
+    pub async fn recover_resources(&self) -> Result<(), ServiceError> {
+        Ok(self.0.desktop_native()?.invoke("application_recover_resources", &()).await?)
+    }
+
+    pub async fn subscribe<T, F>(&self, name: &str, mut handler: F) -> Result<EventSubscription, ServiceError>
+    where T: DeserializeOwned + 'static, F: FnMut(Result<T, ServiceError>) + 'static {
+        let native = self.0.desktop_native()?;
+        Ok(TauriEvents::new(&native)?.listen(name, move |result| handler(result.map_err(ServiceError::from))).await?)
+    }
     fn function(object: &JsValue, name: &'static str) -> Result<Function, TauriError> {
         Reflect::get(object, &JsValue::from_str(name))
             .map_err(|error| TauriError::JavaScript(message(error)))?

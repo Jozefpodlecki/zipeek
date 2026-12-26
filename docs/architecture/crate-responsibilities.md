@@ -134,6 +134,12 @@ See [Platform and runtime adapter crates](crates/platform.md#zipeek-browser---br
 
 See [Platform and runtime adapter crates](crates/platform.md#zipeek-logging---executable-tracing-infrastructure).
 
+## `zipeek-audio` — Native audio output
+
+The desktop and Android Tauri hosts own a lazily initialized service and dispatches playback commands off its async event loop. Browser adapter routing is not yet connected.
+
+Owns the Rodio output stream, decoding and playback worker. Native-only dependencies; no Tauri, speech generation or browser dependencies. See [platform crates](crates/platform.md).
+
 ## `zipeek-native` — Non-Tauri native infrastructure
 
 See [Platform and runtime adapter crates](crates/platform.md#zipeek-native---non-tauri-native-infrastructure).

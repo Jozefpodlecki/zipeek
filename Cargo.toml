@@ -29,6 +29,7 @@ members = [
     "crates/zipeek-services",
     "crates/zipeek-application",
     "crates/zipeek-native",
+    "crates/zipeek-audio",
     "crates/zipeek-db",
     "crates/zipeek-app",
     "crates/zipeek-e2e",

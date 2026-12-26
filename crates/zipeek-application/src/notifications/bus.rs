@@ -111,6 +111,7 @@ impl Debug for SpeechNotifications {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AppNotifications {
+    pub exclusions: Notifications,
     pub learning: Notifications,
     pub configuration: Notifications,
     pub navigation: Notifications,

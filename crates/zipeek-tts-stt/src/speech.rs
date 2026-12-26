@@ -72,6 +72,7 @@ pub enum SpeechError {
     Timeout(&'static str),
     ModelLoad(String),
     Inference(String),
+    AcousticLoop,
     Codec(String),
     Cancelled,
     Io(io::Error),
@@ -86,6 +87,7 @@ impl fmt::Display for SpeechError {
             Self::ModelLoad(message) | Self::Inference(message) | Self::Codec(message) => {
                 f.write_str(message)
             }
+            Self::AcousticLoop => f.write_str("Qwen3-TTS acoustic generation entered a repeated-code loop"),
             Self::Cancelled => f.write_str("speech request cancelled"),
             Self::Io(error) => fmt::Display::fmt(error, f),
         }

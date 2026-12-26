@@ -1,3 +1,4 @@
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::platform::storage::use_local_storage;
 use wasm_bindgen_futures::spawn_local;
 use zipeek_ui::button::*;
@@ -19,6 +20,7 @@ use self::state::*;
 
 #[function_component(ExcludedWords)]
 pub fn excluded_words() -> Html {
+    let notifications = use_notification_bus().exclusions;
     let cap_local_storage = use_local_storage();
     let words = use_word_query_service();
     let search_scope = use_dictionary_search_scope();
@@ -79,29 +81,26 @@ pub fn excluded_words() -> Html {
         );
     }
 
-    let save = {
-        let state = state.clone();
-        let storage = cap_local_storage.clone();
-        Callback::from(move |(id, include): (WordId, bool)| {
-            let mut ids = match exclusions::read_saved_checked(&storage) {
-                Ok(ids) => ids,
-                Err(message) => {
-                    state.dispatch(Action::SaveFailed(message));
-                    return;
-                }
-            };
-            let changed = if include {
-                ids.insert(id)
-            } else {
-                ids.remove(&id)
-            };
-            if !changed {
-                return;
-            }
-            match exclusions::write_saved(&storage, &ids) {
-                Ok(()) => state.dispatch(Action::ExclusionsSaved(ids)),
+    {
+        let state = state.clone(); let storage = cap_local_storage.clone(); let notifications = notifications.clone();
+        use_effect_with((), move |_| {
+            let subscription = notifications.subscribe(move || match exclusions::read_saved_checked(&storage) {
+                Ok(ids) => state.dispatch(Action::ExclusionsSaved(ids)),
                 Err(message) => state.dispatch(Action::SaveFailed(message)),
-            }
+            });
+            move || drop(subscription)
+        });
+    }
+    let save = {
+        let state = state.clone(); let storage = cap_local_storage.clone();
+        Callback::from(move |(id, include): (WordId, bool)| {
+            let state = state.clone(); let storage = storage.clone(); let notifications = notifications.clone();
+            spawn_local(async move {
+                match exclusions::change_saved(&storage, id, include).await {
+                    Ok(ids) => { state.dispatch(Action::ExclusionsSaved(ids)); notifications.publish(); }
+                    Err(message) => state.dispatch(Action::SaveFailed(message)),
+                }
+            });
         })
     };
 

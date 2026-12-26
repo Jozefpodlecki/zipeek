@@ -47,14 +47,14 @@ The shared client `SynthesisProfile` selects purpose, not language or text lengt
 
 | Profile | Temperature | Top-k | Top-p | Repetition penalty | Seed |
 | --- | --- | --- | --- | --- | --- |
-| Pronunciation | 0.65 | 25 | 0.90 | 1.05 | 659 |
+| Pronunciation | 0.65 | 25 | 0.90 | 1.05 | Entropy |
 | Expressive | 0.9 | 50 | 1.0 | 1.05 | Entropy |
 
-These are experimental presets, not benchmarked optimal settings. The provider policy carries independent primary and residual acoustic code sampling parameters, with the same preset applied to both stages for each profile. Fixed seeds improve reproducibility on the same runtime, not guaranteed bitwise parity across devices. Debug tracing records policy and seed without logging input text. Existing duration and silence checks remain; non-finite decoded samples are rejected.
+These are experimental presets, not benchmarked optimal settings. The provider policy carries independent primary and residual acoustic code sampling parameters, with the same preset applied to both stages for each profile. Fixed seeds improve reproducibility on the same runtime, not guaranteed bitwise parity across devices. Info tracing records each attempt, policy, seed and acoustic outcome without logging input text. Production cache misses draw a fresh seed; repeated-code loops alone trigger up to two retries with distinct seeds and unchanged sampling and speaker. The existing request deadline and cancellation apply across attempts. Exhausted loops return a request-scoped error without marking the loaded worker failed. Explicit diagnostic seeds use one attempt. Existing duration and silence checks remain; non-finite decoded samples are rejected.
 
-Neural cache identity includes the profile, effective speaker and actual sampling policy, preventing old or cross-profile cache hits. Old files remain on disk; no destructive cache reset occurs. Expressive requests can reuse their cached first accepted generation; entropy applies on a cache miss. eSpeak pronunciation identity is unchanged.
+Neural cache identity includes the profile, effective speaker and actual sampling policy, preventing old or cross-profile cache hits. Old files remain on disk; no destructive cache reset occurs. Both profiles reuse their cached first accepted generation; entropy applies on a cache miss. Sampling identity v3 invalidates earlier neural cache lookups without deleting files. eSpeak pronunciation identity is unchanged.
 
-Outstanding quality gates: compare both profiles with real checkpoints, including repeated 无色 and other short words, longer sentences, tone accuracy, extra vocalizations, EOS, latency and CPU/CUDA reproducibility. Add bounded retry and independent content verification only after defining rejection thresholds and resource admission; STT agreement alone does not prove pronunciation correctness. Existing application callers are not yet routed to expressive synthesis by context. No new UI preference is introduced.
+Outstanding quality gates: compare both profiles with real checkpoints, including repeated 无色 and other short words, longer sentences, tone accuracy, extra vocalizations, EOS, latency and CPU/CUDA reproducibility. Validate bounded retry latency and define independent content verification thresholds; STT agreement alone does not prove pronunciation correctness. Existing application callers are not yet routed to expressive synthesis by context. No new UI preference is introduced.
 
 ## Audio and native client boundaries
 

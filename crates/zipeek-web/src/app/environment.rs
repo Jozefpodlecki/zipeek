@@ -3,9 +3,9 @@ use crate::documents::*;
 use crate::platform::ai::AiRuntime;
 use crate::practice::*;
 use crate::settings::PreferencesService;
-use zipeek_services::preferences::PreferencesStore;
 use zipeek_application::notifications::AppNotifications;
 use zipeek_browser::local_speech::configure_origin;
+use zipeek_services::preferences::PreferencesStore;
 use zipeek_services::*;
 
 use std::str::FromStr;
@@ -23,11 +23,12 @@ use zipeek_browser::static_assets::StaticAssetClient;
 use zipeek_browser::storage::*;
 use zipeek_browser::time::PerformanceClock;
 
-use zipeek_services::speech::*;
 use yew::prelude::*;
+use zipeek_services::speech::*;
 
 #[derive(Debug, Clone, PartialEq, Properties)]
 pub struct AppEnvironment {
+    pub primary_window: bool,
     pub root: HtmlElement,
     pub window: Window,
     pub document: Document,
@@ -111,6 +112,10 @@ impl AppEnvironment {
 
         let notifications = AppNotifications::default();
         let services = ServiceFactory::create(&window).await?;
+        let primary_window = if services.window().supports_additional_windows() {
+            services.window().status().await.map_err(|error| AppEnvironmentError::DatabaseBackend(error.to_string()))?.primary
+        } else { true };
+        services.connect_audio_ownership().await.map_err(|error| AppEnvironmentError::DatabaseBackend(error.to_string()))?;
         let native_storage = services.runtime().uses_native_database();
         let desktop_assets = document
             .query_selector("meta[name=zipeek-platform][content=desktop]")
@@ -132,14 +137,16 @@ impl AppEnvironment {
             )?)
         };
         let reset_onboarding = !native_storage && reset_onboarding_pending(&window)?;
-        let preferences = PreferencesService::new(PreferencesStore::new(
-            &local_storage,
-            storage_generation.clone(),
-        ));
+        let preferences = PreferencesService::new(
+            PreferencesStore::connect(&local_storage, storage_generation.clone(), &services)
+                .await
+                .map_err(|error| AppEnvironmentError::NoStorage(error.to_string()))?,
+        );
         let theme_manager = ThemeManager::new(browser_document.clone(), preferences.clone());
         let appearance_manager = AppearanceManager::new(browser_document.clone());
 
         Ok(Self {
+            primary_window,
             root,
             window,
             document,
@@ -185,7 +192,7 @@ impl OperationalCapabilities {
         let window = &environment.window;
         let local_storage = &environment.local_storage;
         let notifications = &environment.notifications;
-        let practice_profiles = PracticeProfilesStore::new(local_storage.clone());
+        let practice_profiles = PracticeProfilesStore::new(environment.preferences.store().clone());
         let opfs_store = OpfsStore::new(if window.is_secure_context() {
             PrivateStorage::new(environment.navigator.storage())
         } else {
@@ -214,6 +221,8 @@ impl OperationalCapabilities {
             let _ = environment.root.set_attribute("data-e2e-speech", "silent");
         }
 
+        let voice_preferences = environment.preferences.read();
+        zipeek_browser::local_speech::configure_voice_preferences(voice_preferences.pronunciation_voice, voice_preferences.expressive_voice);
         let speech = SpeechService::new(
             window.clone(),
             environment.performance_clock.clone(),
@@ -224,12 +233,14 @@ impl OperationalCapabilities {
 
         let ai = AiRuntime::new(
             environment.services.ai(),
-            local_storage.clone(),
+            environment.preferences.store().clone(),
             window.session_storage().ok().flatten().as_ref(),
         );
 
         let practice_sessions = PracticeSessionStore::new(
             local_storage.clone(),
+            environment.preferences.store().clone(),
+            environment.services.window(),
             notifications.sessions.clone(),
             environment.storage_generation.clone(),
             LockManager::from_navigator(&window.navigator()).map(BrowserLockService::new),

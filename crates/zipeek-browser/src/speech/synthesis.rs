@@ -56,6 +56,23 @@ impl Drop for SynthesisState {
 #[derive(Clone)]
 pub struct BrowserSynthesis(Rc<SynthesisState>);
 
+pub struct BrowserSynthesisPlayback {
+    state: Weak<SynthesisState>,
+    identity: Rc<()>,
+}
+
+impl BrowserSynthesisPlayback {
+    pub fn cancel(&self) {
+        if let Some(state) = self.state.upgrade() {
+            let current = state.active.borrow().as_ref().is_some_and(|active| Rc::ptr_eq(&active.identity, &self.identity));
+            if current {
+                state.active.borrow_mut().take();
+                if let Some(synthesis) = &state.synthesis { synthesis.cancel(); }
+            }
+        }
+    }
+}
+
 fn finish(state: &Weak<SynthesisState>, identity: &Rc<()>, succeeded: bool) {
     let Some(state) = state.upgrade() else {
         return;
@@ -109,6 +126,10 @@ impl BrowserSynthesis {
                     .filter_map(|voice| voice.dyn_into::<SpeechSynthesisVoice>().ok())
                     .any(|voice| matching_language(&voice, language))
         })
+    }
+
+    pub fn current_playback(&self) -> Option<BrowserSynthesisPlayback> {
+        self.0.active.borrow().as_ref().map(|active| BrowserSynthesisPlayback { state: Rc::downgrade(&self.0), identity: active.identity.clone() })
     }
 
     pub fn cancel(&self) {

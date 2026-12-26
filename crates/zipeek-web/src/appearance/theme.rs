@@ -33,10 +33,12 @@ impl ThemeManager {
         }
     }
 
-    pub fn save(&self, theme: Theme) -> Result<(), String> {
-        self.preferences.update(|settings| {
-            settings.dark = theme.is_dark();
-        })
+    pub async fn save(&self, theme: Theme) -> Result<(), String> {
+        self.preferences
+            .update(|settings| {
+                settings.dark = theme.is_dark();
+            })
+            .await
     }
 
     pub fn apply(&self, theme: Theme) -> Result<(), BrowserDocumentError> {

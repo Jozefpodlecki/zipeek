@@ -614,7 +614,7 @@ impl SpeechService {
                                 .audio_player
                                 .play(clip, || started.set(true))
                                 .await
-                                .map_err(SpeechError::AudioPlayback)?;
+                                .map_err(|error| if zipeek_browser::audio::playback_was_cancelled(&error) { SpeechError::Cancelled } else { SpeechError::AudioPlayback(error) })?;
                         }
                         Ok(())
                     }
@@ -626,7 +626,10 @@ impl SpeechService {
                         Ok(()) => service.state.complete_playback(ticket, Ok(())),
                         Err(error) => {
                             service.pronunciation_failure(audio.source, &error);
-                            if !started.get() && !remaining.is_empty() {
+                            if error != SpeechError::Cancelled && !matches!(&error, SpeechError::AudioPlayback(error) if {
+                                use wasm_bindgen::JsCast;
+                                error.dyn_ref::<js_sys::Error>().is_some_and(|error| error.name() == "PlaybackCoordinationError")
+                            }) && !started.get() && !remaining.is_empty() {
                                 if let Err(error) =
                                     service.start_candidates(request, remaining, ticket)
                                 {

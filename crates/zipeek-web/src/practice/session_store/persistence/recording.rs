@@ -10,7 +10,7 @@ impl PracticeSessionStore {
     pub(super) fn recording_enabled(&self) -> Result<bool, PracticeSessionError> {
         self.ensure_current()?;
         Ok(
-            recording_preference(&self.storage).map_err(PracticeSessionError::Storage)?
+            recording_preference(&self.preferences).map_err(PracticeSessionError::Storage)?
                 == RecordingPreference::Enabled,
         )
     }
