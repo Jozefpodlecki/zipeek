@@ -2,7 +2,7 @@ use crate::appearance::CHARACTER_SIZES;
 use crate::appearance::HANZI_FONTS;
 use crate::appearance::character_size;
 use crate::appearance::font_name;
-use crate::settings::{use_preferences_service, use_preference_value};
+use crate::settings::{use_preference_value, use_preferences_service};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;

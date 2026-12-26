@@ -1,5 +1,5 @@
-use super::Settlement;
 use super::super::{NativeRefinement, RunOptions, observer::InferenceObserver, state::now_ms};
+use super::Settlement;
 use serde_json::{Value, json};
 use std::time::Duration;
 use zipeek_ai_client::*;
@@ -20,7 +20,10 @@ pub enum Proposal {
 }
 
 fn invalid_response(message: impl ToString) -> AiClientError {
-    AiClientError::Provider(AiFailure::new(AiFailureClass::InvalidResponse, message.to_string()))
+    AiClientError::Provider(AiFailure::new(
+        AiFailureClass::InvalidResponse,
+        message.to_string(),
+    ))
 }
 
 pub async fn research(
@@ -30,7 +33,10 @@ pub async fn research(
     claim: &Claim,
     options: &RunOptions,
 ) -> Result<Proposal, AiClientError> {
-    worker.event("loading_difficulty", "Loading vocabulary difficulty context");
+    worker.event(
+        "loading_difficulty",
+        "Loading vocabulary difficulty context",
+    );
     let research = match worker.0.database.difficulty_research(claim).await {
         Ok(value) => value,
         Err(RefinementError::Conflict) => return Ok(Proposal::Stale),
@@ -48,7 +54,10 @@ pub async fn research(
         }
     }
     let methodology = &context.methodology;
-    let metrics = methodology.definition.metrics.iter()
+    let metrics = methodology
+        .definition
+        .metrics
+        .iter()
         .filter(|metric| metric.assessment_method == AssessmentMethod::EditorialOrAi)
         .collect::<Vec<_>>();
     let schema = difficulty_metrics(metrics.iter().map(|metric| metric.id.as_str()));
@@ -66,17 +75,23 @@ pub async fn research(
         ToolMessage::text(ToolRole::User, request.to_string()),
     ];
     let max_tokens = 1700.min(config.context_tokens / 3);
-    let budget = ContextBudget { window_tokens: config.context_tokens, reserve_tokens: 512 };
+    let budget = ContextBudget {
+        window_tokens: config.context_tokens,
+        reserve_tokens: 512,
+    };
     if !budget.measure(&(&messages, &format), max_tokens)?.fits() {
         return Err(AiClientError::ContextBudget);
     }
-    let reasoning = options.reasoning.map(|enabled| {
-        if enabled {
-            RealtimeReasoningMode::Enabled
-        } else {
-            RealtimeReasoningMode::Disabled
-        }
-    }).or_else(|| (config.model == "local-gguf").then_some(RealtimeReasoningMode::Disabled));
+    let reasoning = options
+        .reasoning
+        .map(|enabled| {
+            if enabled {
+                RealtimeReasoningMode::Enabled
+            } else {
+                RealtimeReasoningMode::Disabled
+            }
+        })
+        .or_else(|| (config.model == "local-gguf").then_some(RealtimeReasoningMode::Disabled));
     let completion_options = CompletionOptions {
         max_completion_tokens: Some(max_tokens),
         reasoning,
@@ -92,10 +107,18 @@ pub async fn research(
     });
     let result = tokio::time::timeout(
         Duration::from_secs(u64::from(config.deadline_seconds)),
-        client.complete_with_options(messages, &config.key, Some(&format), completion_options, |update| {
-            (observer.observer)(ToolSessionEvent::Update(update));
-        }),
-    ).await.unwrap_or(Err(AiClientError::Deadline));
+        client.complete_with_options(
+            messages,
+            &config.key,
+            Some(&format),
+            completion_options,
+            |update| {
+                (observer.observer)(ToolSessionEvent::Update(update));
+            },
+        ),
+    )
+    .await
+    .unwrap_or(Err(AiClientError::Deadline));
     worker.control().status.execution_started_at_ms = None;
     let payload = match &result {
         Ok(content) => json!({"content": content}),
@@ -104,10 +127,14 @@ pub async fn research(
     (observer.observer)(ToolSessionEvent::Response { turn: 1, payload });
     observer.check_capture()?;
     let output = result?;
-    worker.event("validating_result", "Validating ZDF metric values and rationales");
+    worker.event(
+        "validating_result",
+        "Validating ZDF metric values and rationales",
+    );
     let value: Value = serde_json::from_str(&output).map_err(AiClientError::Json)?;
     validate_value(&schema, &value).map_err(AiClientError::Contract)?;
-    let drafts: DifficultyMetricDrafts = serde_json::from_value(value).map_err(AiClientError::Json)?;
+    let drafts: DifficultyMetricDrafts =
+        serde_json::from_value(value).map_err(AiClientError::Json)?;
     validate_subjective_drafts(&metrics, &drafts).map_err(invalid_response)?;
     Ok(Proposal::Assess {
         drafts,
@@ -139,11 +166,21 @@ pub async fn settle(
         committed: false,
     };
     let error = match proposal {
-        Proposal::Assess { drafts, input_sha256, attribution } => {
-            worker.event("persisting_refinement", "Committing fingerprint-bound ZDF assessment");
-            match worker.0.database.commit_difficulty_refinement(
-                claim, input_sha256, drafts, attribution, latency_ms,
-            ).await {
+        Proposal::Assess {
+            drafts,
+            input_sha256,
+            attribution,
+        } => {
+            worker.event(
+                "persisting_refinement",
+                "Committing fingerprint-bound ZDF assessment",
+            );
+            match worker
+                .0
+                .database
+                .commit_difficulty_refinement(claim, input_sha256, drafts, attribution, latency_ms)
+                .await
+            {
                 Ok(()) => {
                     result.committed = true;
                     return Ok(result);
@@ -166,11 +203,13 @@ pub async fn settle(
         }
         RefinementError::Protected => {
             result.outcome = JobOutcome::Deferred;
-            result.error = Some("Reviewed difficulty assessment requires editorial replacement".into());
+            result.error =
+                Some("Reviewed difficulty assessment requires editorial replacement".into());
         }
         RefinementError::Conflict => {
             result.outcome = JobOutcome::RetryScheduled;
-            result.error = Some("Difficulty input changed; reassess current lexical context".into());
+            result.error =
+                Some("Difficulty input changed; reassess current lexical context".into());
         }
         error => return Err(error),
     }

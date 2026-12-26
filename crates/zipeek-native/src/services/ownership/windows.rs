@@ -41,8 +41,19 @@ unsafe extern "system" {
     fn OpenProcess(access: u32, inherit: i32, process_id: u32) -> Handle;
     fn CloseHandle(handle: Handle) -> i32;
     fn GetCurrentProcess() -> Handle;
-    fn GetProcessTimes(handle: Handle, creation: *mut FileTime, exit: *mut FileTime, kernel: *mut FileTime, user: *mut FileTime) -> i32;
-    fn QueryFullProcessImageNameW(handle: Handle, flags: u32, path: *mut u16, length: *mut u32) -> i32;
+    fn GetProcessTimes(
+        handle: Handle,
+        creation: *mut FileTime,
+        exit: *mut FileTime,
+        kernel: *mut FileTime,
+        user: *mut FileTime,
+    ) -> i32;
+    fn QueryFullProcessImageNameW(
+        handle: Handle,
+        flags: u32,
+        path: *mut u16,
+        length: *mut u32,
+    ) -> i32;
     fn WaitForSingleObject(handle: Handle, milliseconds: u32) -> u32;
     fn TerminateProcess(handle: Handle, exit_code: u32) -> i32;
     fn GetExitCodeProcess(handle: Handle, exit_code: *mut u32) -> i32;
@@ -51,20 +62,35 @@ unsafe extern "system" {
 #[link(name = "advapi32")]
 unsafe extern "system" {
     fn OpenProcessToken(process: Handle, desired_access: u32, token: *mut Handle) -> i32;
-    fn GetTokenInformation(token: Handle, class: u32, information: *mut c_void, length: u32, returned: *mut u32) -> i32;
+    fn GetTokenInformation(
+        token: Handle,
+        class: u32,
+        information: *mut c_void,
+        length: u32,
+        returned: *mut u32,
+    ) -> i32;
     fn EqualSid(first: *const c_void, second: *const c_void) -> i32;
 }
 
 #[link(name = "iphlpapi")]
 unsafe extern "system" {
-    fn GetExtendedTcpTable(table: *mut c_void, size: *mut u32, order: i32, family: u32, class: u32, reserved: u32) -> u32;
+    fn GetExtendedTcpTable(
+        table: *mut c_void,
+        size: *mut u32,
+        order: i32,
+        family: u32,
+        class: u32,
+        reserved: u32,
+    ) -> u32;
 }
 
 struct ProcessHandle(Handle);
 
 impl Drop for ProcessHandle {
     fn drop(&mut self) {
-        unsafe { CloseHandle(self.0); }
+        unsafe {
+            CloseHandle(self.0);
+        }
     }
 }
 
@@ -76,20 +102,34 @@ pub struct RecoveredProcess {
 
 impl RecoveredProcess {
     pub fn open(pid: u32) -> io::Result<Self> {
-        let handle = unsafe { OpenProcess(PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, 0, pid) };
+        let handle = unsafe {
+            OpenProcess(
+                PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE,
+                0,
+                pid,
+            )
+        };
         if handle == 0 {
             return Err(io::Error::last_os_error());
         }
         let handle = ProcessHandle(handle);
         let creation_time = creation_time(handle.0)?;
-        Ok(Self { handle, pid, creation_time })
+        Ok(Self {
+            handle,
+            pid,
+            creation_time,
+        })
     }
 
     pub fn id(&self) -> u32 {
         self.pid
     }
 
-    pub fn verify(&mut self, kind: ServiceKey, expected: &Path) -> Result<(), ProcessIdentityError> {
+    pub fn verify(
+        &mut self,
+        kind: ServiceKey,
+        expected: &Path,
+    ) -> Result<(), ProcessIdentityError> {
         self.verify_identity(expected)?;
         if !owns_listener(kind, self.pid)? {
             return Err(ProcessIdentityError::Mismatch("loopback listening socket"));
@@ -163,12 +203,16 @@ fn token_user(process: Handle) -> io::Result<Vec<usize>> {
     }
     let token = ProcessHandle(token);
     let mut length = 0;
-    unsafe { GetTokenInformation(token.0, 1, null_mut(), 0, &mut length); }
+    unsafe {
+        GetTokenInformation(token.0, 1, null_mut(), 0, &mut length);
+    }
     if length < size_of::<TokenUser>() as u32 || length > 64 * 1024 {
         return Err(io::Error::other("Invalid Windows token user size"));
     }
     let mut buffer = vec![0usize; (length as usize).div_ceil(size_of::<usize>())];
-    if unsafe { GetTokenInformation(token.0, 1, buffer.as_mut_ptr().cast(), length, &mut length) } == 0 {
+    if unsafe { GetTokenInformation(token.0, 1, buffer.as_mut_ptr().cast(), length, &mut length) }
+        == 0
+    {
         return Err(io::Error::last_os_error());
     }
     Ok(buffer)
@@ -184,9 +228,20 @@ fn same_user(process: Handle) -> io::Result<bool> {
 
 fn owns_listener(kind: ServiceKey, pid: u32) -> io::Result<bool> {
     let address = kind.address();
-    let IpAddr::V4(ip) = address.ip() else { return Ok(false); };
+    let IpAddr::V4(ip) = address.ip() else {
+        return Ok(false);
+    };
     let mut size = 0;
-    let result = unsafe { GetExtendedTcpTable(null_mut(), &mut size, 0, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0) };
+    let result = unsafe {
+        GetExtendedTcpTable(
+            null_mut(),
+            &mut size,
+            0,
+            AF_INET,
+            TCP_TABLE_OWNER_PID_LISTENER,
+            0,
+        )
+    };
     if result != ERROR_INSUFFICIENT_BUFFER {
         return Err(io::Error::from_raw_os_error(result as i32));
     }
@@ -195,7 +250,16 @@ fn owns_listener(kind: ServiceKey, pid: u32) -> io::Result<bool> {
             return Err(io::Error::other("Invalid Windows TCP table size"));
         }
         let mut table = vec![0u32; (size as usize).div_ceil(4)];
-        let result = unsafe { GetExtendedTcpTable(table.as_mut_ptr().cast(), &mut size, 0, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0) };
+        let result = unsafe {
+            GetExtendedTcpTable(
+                table.as_mut_ptr().cast(),
+                &mut size,
+                0,
+                AF_INET,
+                TCP_TABLE_OWNER_PID_LISTENER,
+                0,
+            )
+        };
         if result == ERROR_INSUFFICIENT_BUFFER {
             continue;
         }
@@ -203,7 +267,8 @@ fn owns_listener(kind: ServiceKey, pid: u32) -> io::Result<bool> {
             return Err(io::Error::from_raw_os_error(result as i32));
         }
         let returned_words = (size as usize) / size_of::<u32>();
-        let returned = table.get(..returned_words)
+        let returned = table
+            .get(..returned_words)
             .filter(|words| !words.is_empty())
             .ok_or_else(|| io::Error::other("Invalid returned TCP table size"))?;
         let count = returned[0] as usize;
@@ -212,9 +277,13 @@ fn owns_listener(kind: ServiceKey, pid: u32) -> io::Result<bool> {
             return Err(io::Error::other("Truncated Windows TCP table"));
         }
         return Ok(rows.chunks_exact(6).take(count).any(|row| {
-            row[0] == 2 && row[1] == u32::from_ne_bytes(ip.octets())
-                && u16::from_be(row[2] as u16) == address.port() && row[5] == pid
+            row[0] == 2
+                && row[1] == u32::from_ne_bytes(ip.octets())
+                && u16::from_be(row[2] as u16) == address.port()
+                && row[5] == pid
         }));
     }
-    Err(io::Error::other("Windows TCP table changed during inspection"))
+    Err(io::Error::other(
+        "Windows TCP table changed during inspection",
+    ))
 }

@@ -97,24 +97,34 @@ impl Default for Preferences {
 }
 
 impl Preferences {
-    pub fn validate(&self) -> Result<(), String> {
-        for voice in [&self.pronunciation_voice, &self.expressive_voice].into_iter().flatten() {
-            if voice.is_empty() || voice.len() > 64 || !voice.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_') { return Err("Invalid speech voice preference".into()); }
+    pub fn validate(&self) -> Result<(), PreferenceError> {
+        for voice in [&self.pronunciation_voice, &self.expressive_voice]
+            .into_iter()
+            .flatten()
+        {
+            if voice.is_empty()
+                || voice.len() > 64
+                || !voice
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+            {
+                return Err(PreferenceError::InvalidVoice);
+            }
         }
         if !self.recognition_policy.valid() {
-            return Err("Invalid recognition policy".into());
+            return Err(PreferenceError::InvalidRecognitionPolicy);
         }
         if self.matching_mistake_tolerance > 2 {
-            return Err("Matching mistake tolerance must be between 0 and 2".into());
+            return Err(PreferenceError::InvalidMatchingMistakeTolerance);
         }
         if self.ai_generation_retries > MAX_GENERATION_RETRIES {
-            return Err("Generation retry count exceeds the supported range".into());
+            return Err(PreferenceError::InvalidGenerationRetries);
         }
         if self.auto_continue_delay_seconds > 2 {
-            return Err("Automatic continuation delay must be between 0 and 2 seconds".into());
+            return Err(PreferenceError::InvalidContinuationDelay);
         }
         if self.illustrations.frequency > 100 {
-            return Err("Illustration frequency must be between 0 and 100".into());
+            return Err(PreferenceError::InvalidIllustrationFrequency);
         }
         Ok(())
     }

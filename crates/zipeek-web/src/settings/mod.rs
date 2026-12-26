@@ -5,7 +5,7 @@ mod personal_storage;
 mod preferences;
 mod widget;
 
-pub use hooks::{use_preferences_service, use_preference_value};
+pub use hooks::{use_preference_value, use_preferences_service};
 
 pub use hsk_preferences_selector::HskPreferencesSelector;
 pub use page::SettingsPage;

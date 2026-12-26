@@ -451,8 +451,12 @@ pub fn worker(
             }
             Request::SentenceBankMutate(change, reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    let dictionary = &connections.as_ref().ok_or("Dictionary database is not open")?.dictionary;
-                    admit_sentence_change(dictionary, &change).map_err(|error| error.to_string())?;
+                    let dictionary = &connections
+                        .as_ref()
+                        .ok_or("Dictionary database is not open")?
+                        .dictionary;
+                    admit_sentence_change(dictionary, &change)
+                        .map_err(|error| error.to_string())?;
                     let response = NativeSentenceBank::new(connection)
                         .mutate(change)
                         .map_err(|error| error.to_string())?;

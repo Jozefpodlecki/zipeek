@@ -113,9 +113,19 @@ impl AppEnvironment {
         let notifications = AppNotifications::default();
         let services = ServiceFactory::create(&window).await?;
         let primary_window = if services.window().supports_additional_windows() {
-            services.window().status().await.map_err(|error| AppEnvironmentError::DatabaseBackend(error.to_string()))?.primary
-        } else { true };
-        services.connect_audio_ownership().await.map_err(|error| AppEnvironmentError::DatabaseBackend(error.to_string()))?;
+            services
+                .window()
+                .status()
+                .await
+                .map_err(|error| AppEnvironmentError::DatabaseBackend(error.to_string()))?
+                .primary
+        } else {
+            true
+        };
+        services
+            .connect_audio_ownership()
+            .await
+            .map_err(|error| AppEnvironmentError::DatabaseBackend(error.to_string()))?;
         let native_storage = services.runtime().uses_native_database();
         let desktop_assets = document
             .query_selector("meta[name=zipeek-platform][content=desktop]")
@@ -222,7 +232,10 @@ impl OperationalCapabilities {
         }
 
         let voice_preferences = environment.preferences.read();
-        zipeek_browser::local_speech::configure_voice_preferences(voice_preferences.pronunciation_voice, voice_preferences.expressive_voice);
+        zipeek_browser::local_speech::configure_voice_preferences(
+            voice_preferences.pronunciation_voice,
+            voice_preferences.expressive_voice,
+        );
         let speech = SpeechService::new(
             window.clone(),
             environment.performance_clock.clone(),

@@ -47,21 +47,42 @@ impl BrowserSpeechService {
         spawn_local(async move {
             let sequence = match zipeek_browser::audio::reserve_playback().await {
                 Ok(sequence) => sequence,
-                Err(error) => { if let Some(state) = state.upgrade() { state.complete_playback(request_id, Err(SpeechError::Browser(error))); } return; }
+                Err(error) => {
+                    if let Some(state) = state.upgrade() {
+                        state.complete_playback(request_id, Err(SpeechError::Browser(error)));
+                    }
+                    return;
+                }
             };
-            if !state.upgrade().is_some_and(|state| state.is_current(request_id)) { return; }
+            if !state
+                .upgrade()
+                .is_some_and(|state| state.is_current(request_id))
+            {
+                return;
+            }
             match zipeek_browser::audio::playback_is_current(sequence).await {
                 Ok(true) => {}
                 _ => return,
             }
             let completion = match browser.speak(&text, &language) {
                 Ok(completion) => completion,
-                Err(_) => { if let Some(state) = state.upgrade() { state.complete_playback(request_id, Err(SpeechError::BrowserUnavailable)); } return; }
+                Err(_) => {
+                    if let Some(state) = state.upgrade() {
+                        state.complete_playback(request_id, Err(SpeechError::BrowserUnavailable));
+                    }
+                    return;
+                }
             };
             let cancellation = browser.current_playback();
-            let _registration = zipeek_browser::audio::register_playback(sequence, move || { if let Some(cancellation) = &cancellation { cancellation.cancel(); } });
+            let _registration = zipeek_browser::audio::register_playback(sequence, move || {
+                if let Some(cancellation) = &cancellation {
+                    cancellation.cancel();
+                }
+            });
             let Ok(outcome) = completion.await else {
-                if let Some(state) = state.upgrade() { state.complete_playback(request_id, Err(SpeechError::Cancelled)); }
+                if let Some(state) = state.upgrade() {
+                    state.complete_playback(request_id, Err(SpeechError::Cancelled));
+                }
                 return;
             };
             let Some(state) = state.upgrade().filter(|state| state.is_current(request_id)) else {

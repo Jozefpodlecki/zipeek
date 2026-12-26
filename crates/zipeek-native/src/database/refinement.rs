@@ -119,23 +119,50 @@ impl NativeDatabase {
     }
 
     pub async fn prepare_difficulty_refinement(&self) -> Result<(), RefinementError> {
-        self.refinement(RefinementRequest::PrepareDifficulty).await.map(|_| ())
+        self.refinement(RefinementRequest::PrepareDifficulty)
+            .await
+            .map(|_| ())
     }
     pub async fn prepare_visual_refinement(&self) -> Result<(), RefinementError> {
-        self.refinement(RefinementRequest::PrepareVisual).await.map(|_| ())
+        self.refinement(RefinementRequest::PrepareVisual)
+            .await
+            .map(|_| ())
     }
 
     pub async fn visual_research(&self, claim: &Claim) -> Result<VisualResearch, RefinementError> {
-        self.refinement_result(RefinementRequest::VisualResearch { claim: claim.clone() }).await
+        self.refinement_result(RefinementRequest::VisualResearch {
+            claim: claim.clone(),
+        })
+        .await
     }
 
-    pub async fn commit_visual_refinement(&self, claim: &Claim, input_sha256: String,
-        draft: VisualAssessmentDraft, attribution: Attribution, latency_ms: u64) -> Result<(), RefinementError> {
-        self.refinement(RefinementRequest::CommitVisual { claim: claim.clone(), input_sha256, draft, attribution, latency_ms }).await.map(|_| ())
+    pub async fn commit_visual_refinement(
+        &self,
+        claim: &Claim,
+        input_sha256: String,
+        draft: VisualAssessmentDraft,
+        attribution: Attribution,
+        latency_ms: u64,
+    ) -> Result<(), RefinementError> {
+        self.refinement(RefinementRequest::CommitVisual {
+            claim: claim.clone(),
+            input_sha256,
+            draft,
+            attribution,
+            latency_ms,
+        })
+        .await
+        .map(|_| ())
     }
 
-    pub async fn difficulty_research(&self, claim: &Claim) -> Result<DifficultyResearch, RefinementError> {
-        self.refinement_result(RefinementRequest::DifficultyResearch { claim: claim.clone() }).await
+    pub async fn difficulty_research(
+        &self,
+        claim: &Claim,
+    ) -> Result<DifficultyResearch, RefinementError> {
+        self.refinement_result(RefinementRequest::DifficultyResearch {
+            claim: claim.clone(),
+        })
+        .await
     }
 
     pub async fn commit_difficulty_refinement(
@@ -147,8 +174,14 @@ impl NativeDatabase {
         latency_ms: u64,
     ) -> Result<(), RefinementError> {
         self.refinement(RefinementRequest::CommitDifficulty {
-            claim: claim.clone(), input_sha256, drafts, attribution, latency_ms,
-        }).await.map(|_| ())
+            claim: claim.clone(),
+            input_sha256,
+            drafts,
+            attribution,
+            latency_ms,
+        })
+        .await
+        .map(|_| ())
     }
 
     pub async fn refinement_queue(&self) -> Result<QueueStatus, RefinementError> {
@@ -160,8 +193,11 @@ impl NativeDatabase {
         capability: RefinementCapability,
         max_attempts: u32,
     ) -> Result<Option<Claim>, RefinementError> {
-        self.refinement_result(RefinementRequest::Claim { capability, max_attempts })
-            .await
+        self.refinement_result(RefinementRequest::Claim {
+            capability,
+            max_attempts,
+        })
+        .await
     }
 
     pub async fn refinement_entry(&self, entry_id: u32) -> Result<EntryEvidence, RefinementError> {

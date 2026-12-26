@@ -51,7 +51,9 @@ impl PlaybackMedia {
 
     pub fn stop(&self) {
         if !self.detached.replace(true) {
-            if let Some(resolve) = self.pending.borrow_mut().take() { let _ = resolve.call1(&JsValue::NULL, &JsValue::FALSE); }
+            if let Some(resolve) = self.pending.borrow_mut().take() {
+                let _ = resolve.call1(&JsValue::NULL, &JsValue::FALSE);
+            }
             let _ = self.audio.pause();
             let _ = self.audio.remove_attribute("src");
             self.audio.load();
@@ -90,16 +92,26 @@ impl PlaybackMedia {
         signal: AbortSignal,
         on_started: impl FnOnce(),
     ) -> Result<PlaybackCompletion, JsValue> {
-        if signal.aborted() || self.detached.get() { return Ok(PlaybackCompletion::Cancelled); }
+        if signal.aborted() || self.detached.get() {
+            return Ok(PlaybackCompletion::Cancelled);
+        }
         let sequence = super::reserve_playback().await?;
-        let detached = self.detached.clone(); let pending = self.pending.clone(); let audio = self.audio.clone();
+        let detached = self.detached.clone();
+        let pending = self.pending.clone();
+        let audio = self.audio.clone();
         let _registration = super::register_playback(sequence, move || {
             if !detached.replace(true) {
-                if let Some(resolve) = pending.borrow_mut().take() { let _ = resolve.call1(&JsValue::NULL, &JsValue::FALSE); }
-                let _ = audio.pause(); let _ = audio.remove_attribute("src"); audio.load();
+                if let Some(resolve) = pending.borrow_mut().take() {
+                    let _ = resolve.call1(&JsValue::NULL, &JsValue::FALSE);
+                }
+                let _ = audio.pause();
+                let _ = audio.remove_attribute("src");
+                audio.load();
             }
         });
-        if !super::playback_is_current(sequence).await? || signal.aborted() || self.detached.get() { return Ok(PlaybackCompletion::Cancelled); }
+        if !super::playback_is_current(sequence).await? || signal.aborted() || self.detached.get() {
+            return Ok(PlaybackCompletion::Cancelled);
+        }
         let resolver = self.pending.clone();
         let finished = Promise::new(&mut {
             let resolver = resolver.clone();
@@ -121,7 +133,9 @@ impl PlaybackMedia {
         let _listeners =
             PlaybackListeners::new(&self.audio, signal.clone(), on_end, on_error, on_abort)?;
         let started = JsFuture::from(self.audio.play()?).await;
-        if signal.aborted() || self.detached.get() { return Ok(PlaybackCompletion::Cancelled); }
+        if signal.aborted() || self.detached.get() {
+            return Ok(PlaybackCompletion::Cancelled);
+        }
         started?;
         on_started();
         let completed = JsFuture::from(finished).await?.as_bool() == Some(true);

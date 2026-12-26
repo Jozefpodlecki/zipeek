@@ -58,9 +58,7 @@ pub enum StrokeRecognitionError {
 impl HanziRepository {
     pub async fn stroke_study(&self, character: &str) -> Result<StrokeStudy, StrokeStudyError> {
         let mut characters = character.chars();
-        let hanzi = characters
-            .next()
-            .ok_or(StrokeStudyError::EmptySelection)?;
+        let hanzi = characters.next().ok_or(StrokeStudyError::EmptySelection)?;
         if characters.next().is_some() {
             return Err(StrokeStudyError::MultipleCharacters);
         }
@@ -94,13 +92,20 @@ impl HanziRepository {
         stroke_count: usize,
     ) -> Result<Vec<RecognitionReference>, DbError> {
         let (minimum, maximum) = recognition_reference_range(stroke_count);
-        let rows: Vec<RecognitionStrokeReference> = self.0
+        let rows: Vec<RecognitionStrokeReference> = self
+            .0
             .query(RECOGNITION_REFERENCES, vec![json!(minimum), json!(maximum)])
             .await?;
-        Ok(rows.into_iter().filter_map(|row| {
-            let points = serde_json::from_str::<Vec<Vec<[f64; 2]>>>(&row.medians_json).ok()?;
-            let strokes = recognition_strokes(&points).ok()?;
-            Some(RecognitionReference { label: row.character, strokes })
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .filter_map(|row| {
+                let points = serde_json::from_str::<Vec<Vec<[f64; 2]>>>(&row.medians_json).ok()?;
+                let strokes = recognition_strokes(&points).ok()?;
+                Some(RecognitionReference {
+                    label: row.character,
+                    strokes,
+                })
+            })
+            .collect())
     }
 }

@@ -4,7 +4,10 @@ use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::Blob;
 
-use super::{error::SpeechError, lifecycle::OperationGuard, media::wav_blob, operation::*, prepared::PreparedSpeechAudio};
+use super::{
+    error::SpeechError, lifecycle::OperationGuard, media::wav_blob, operation::*,
+    prepared::PreparedSpeechAudio,
+};
 use crate::audio::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

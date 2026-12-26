@@ -21,7 +21,11 @@ struct Scope {
 impl Scope {
     fn new(generation: u64, now: Instant) -> Self {
         let (stop, _) = watch::channel(None);
-        Self { generation, stop, touched: now }
+        Self {
+            generation,
+            stop,
+            touched: now,
+        }
     }
 
     fn stop(&self, reason: QueryStopReason) {
@@ -67,17 +71,25 @@ impl DictionarySearchScopes {
                 }
             })
         {
-            return Err(DatabaseError::Operation("Invalid dictionary request scope".into()));
+            return Err(DatabaseError::Operation(
+                "Invalid dictionary request scope".into(),
+            ));
         }
-        let mut scopes = self.0.lock().map_err(|_| DatabaseError::WorkerUnavailable)?;
+        let mut scopes = self
+            .0
+            .lock()
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
         let now = Instant::now();
         scopes.retain(|_, scope| {
             scope.stop.receiver_count() > 0 || now.duration_since(scope.touched) < IDLE_RETENTION
         });
         if !scopes.contains_key(&identity.scope) && scopes.len() >= MAX_SCOPES {
-            return Err(DatabaseError::Operation("Too many retained dictionary request scopes".into()));
+            return Err(DatabaseError::Operation(
+                "Too many retained dictionary request scopes".into(),
+            ));
         }
-        let scope = scopes.entry(identity.scope.clone())
+        let scope = scopes
+            .entry(identity.scope.clone())
             .or_insert_with(|| Scope::new(identity.generation, now));
         if identity.generation < scope.generation {
             return Err(DatabaseError::Superseded);
@@ -114,7 +126,10 @@ mod tests {
         assert_eq!(*old.borrow(), Some(QueryStopReason::Superseded));
         assert_eq!(*current.borrow(), None);
         assert_eq!(*unrelated.borrow(), None);
-        assert!(matches!(scopes.subscribe(&identity(1, 1)), Err(DatabaseError::Superseded)));
+        assert!(matches!(
+            scopes.subscribe(&identity(1, 1)),
+            Err(DatabaseError::Superseded)
+        ));
         scopes.cancel(&identity(1, 1)).unwrap();
         assert_eq!(*current.borrow(), None);
     }

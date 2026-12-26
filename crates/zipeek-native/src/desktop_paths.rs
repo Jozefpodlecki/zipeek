@@ -1,4 +1,7 @@
-use std::{ffi::OsString, path::{Component, Path, PathBuf, Prefix}};
+use std::{
+    ffi::OsString,
+    path::{Component, Path, PathBuf, Prefix},
+};
 
 #[cfg(target_os = "windows")]
 pub(crate) fn explorer_path(path: &Path) -> PathBuf {
@@ -25,4 +28,3 @@ pub(crate) fn explorer_path(path: &Path) -> PathBuf {
     }
     ordinary
 }
-

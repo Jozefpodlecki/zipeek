@@ -228,9 +228,11 @@ impl MaintenanceService {
     }
 
     pub async fn reveal_speech_cache(&self) -> Result<(), ServiceError> {
-        self.0.desktop_native()?
+        self.0
+            .desktop_native()?
             .execute::<commands::RevealSpeechCache>(&())
-            .await.map_err(ServiceError::from)
+            .await
+            .map_err(ServiceError::from)
     }
 
     pub async fn reveal_ai_model(&self) -> Result<(), ServiceError> {

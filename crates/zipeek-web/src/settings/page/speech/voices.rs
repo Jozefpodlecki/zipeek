@@ -1,9 +1,9 @@
-use crate::settings::{use_preferences_service, use_preference_value};
+use crate::settings::{use_preference_value, use_preferences_service};
 use std::rc::Rc;
-use yew::prelude::*;
 use wasm_bindgen_futures::spawn_local;
-use zipeek_browser::{audio::AudioService, local_speech};
+use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_browser::{audio::AudioService, local_speech};
 use zipeek_ui::button::*;
 use zipeek_ui::input::{SelectField, SelectOption, TextField};
 
@@ -23,7 +23,11 @@ pub fn local_voice_settings() -> Html {
             let loading = loading.clone();
             let capabilities = capabilities.clone();
             spawn_local(async move {
-                capabilities.set(Some(local_speech::service_capabilities().await.map_err(|e| format!("{e:?}"))));
+                capabilities.set(Some(
+                    local_speech::service_capabilities()
+                        .await
+                        .map_err(|e| format!("{e:?}")),
+                ));
                 loading.set(false);
             });
         })
@@ -33,14 +37,22 @@ pub fn local_voice_settings() -> Html {
         let loading = loading.clone();
         use_effect_with((), move |_| {
             spawn_local(async move {
-                capabilities.set(Some(local_speech::service_capabilities().await.map_err(|e| format!("{e:?}"))));
+                capabilities.set(Some(
+                    local_speech::service_capabilities()
+                        .await
+                        .map_err(|e| format!("{e:?}")),
+                ));
                 loading.set(false);
             });
         });
     }
     let preferences = use_preferences_service();
-    let pronunciation = use_preference_value(|preferences| preferences.pronunciation_voice.clone().unwrap_or_default());
-    let expressive = use_preference_value(|preferences| preferences.expressive_voice.clone().unwrap_or_default());
+    let pronunciation = use_preference_value(|preferences| {
+        preferences.pronunciation_voice.clone().unwrap_or_default()
+    });
+    let expressive = use_preference_value(|preferences| {
+        preferences.expressive_voice.clone().unwrap_or_default()
+    });
     let test = {
         let feedback = feedback.clone();
         let busy = busy.clone();
@@ -55,10 +67,18 @@ pub fn local_voice_settings() -> Html {
             feedback.set("Generating fresh speech…".into());
             spawn_local(async move {
                 let start = js_sys::Date::now();
-                let result = if expressive { local_speech::synthesize_expressive_test(&text).await } else { local_speech::synthesize_test(&text).await };
+                let result = if expressive {
+                    local_speech::synthesize_expressive_test(&text).await
+                } else {
+                    local_speech::synthesize_test(&text).await
+                };
                 match result {
                     Ok(wav) => {
-                        feedback.set(format!("Fresh inference · {:.0} ms · {} bytes", js_sys::Date::now() - start, wav.size()));
+                        feedback.set(format!(
+                            "Fresh inference · {:.0} ms · {} bytes",
+                            js_sys::Date::now() - start,
+                            wav.size()
+                        ));
                         if let Err(error) = player.play(&wav, || {}).await {
                             feedback.set(format!("Playback failed: {error:?}"));
                         }
@@ -70,32 +90,68 @@ pub fn local_voice_settings() -> Html {
         })
     };
     let options = match &*capabilities {
-        Some(Ok(value)) => value.diagnostics.get("tts_supported_speaker_keys").map(|keys| {
-            let mut options = vec![SelectOption::new("", "Service default")];
-            if !keys.is_empty() {
-                if keys.split(',').any(|key| matches!(key, "vivian" | "serena")) {
-                    options.push(SelectOption::new("random", "Random voice (Vivian / Serena)"));
-                }
+        Some(Ok(value)) => value
+            .diagnostics
+            .get("tts_supported_speaker_keys")
+            .map(|keys| {
+                let mut options = vec![SelectOption::new("", "Service default")];
                 if !keys.is_empty() {
-                    options.push(SelectOption::new("random_all", "Random voice (all available)"));
-                }
-                let speakers = ["vivian", "serena", "uncle_fu", "dylan", "eric"];
-                let supported = speakers.iter().enumerate().fold(0_u8, |mask, (index, speaker)| {
-                    if keys.split(',').any(|key| key == *speaker) { mask | (1 << index) } else { mask }
-                });
-                for mask in 1_u8..=31 {
-                    if mask.count_ones() < 2 || mask == 3 || mask == supported || mask & supported != mask {
-                        continue;
+                    if keys
+                        .split(',')
+                        .any(|key| matches!(key, "vivian" | "serena"))
+                    {
+                        options.push(SelectOption::new(
+                            "random",
+                            "Random voice (Vivian / Serena)",
+                        ));
                     }
-                    let names = speakers.iter().enumerate()
-                        .filter(|(index, _)| mask & (1_u8 << *index) != 0)
-                        .map(|(_, name)| *name).collect::<Vec<_>>().join(" / ");
-                    options.push(SelectOption::new(format!("random_{mask}"), format!("Random: {names}")));
+                    if !keys.is_empty() {
+                        options.push(SelectOption::new(
+                            "random_all",
+                            "Random voice (all available)",
+                        ));
+                    }
+                    let speakers = ["vivian", "serena", "uncle_fu", "dylan", "eric"];
+                    let supported =
+                        speakers
+                            .iter()
+                            .enumerate()
+                            .fold(0_u8, |mask, (index, speaker)| {
+                                if keys.split(',').any(|key| key == *speaker) {
+                                    mask | (1 << index)
+                                } else {
+                                    mask
+                                }
+                            });
+                    for mask in 1_u8..=31 {
+                        if mask.count_ones() < 2
+                            || mask == 3
+                            || mask == supported
+                            || mask & supported != mask
+                        {
+                            continue;
+                        }
+                        let names = speakers
+                            .iter()
+                            .enumerate()
+                            .filter(|(index, _)| mask & (1_u8 << *index) != 0)
+                            .map(|(_, name)| *name)
+                            .collect::<Vec<_>>()
+                            .join(" / ");
+                        options.push(SelectOption::new(
+                            format!("random_{mask}"),
+                            format!("Random: {names}"),
+                        ));
+                    }
                 }
-            }
-            options.extend(keys.split(',').filter(|key| !key.is_empty()).map(|key| SelectOption::new(key, key)));
-            options
-        }).unwrap_or_default(),
+                options.extend(
+                    keys.split(',')
+                        .filter(|key| !key.is_empty())
+                        .map(|key| SelectOption::new(key, key)),
+                );
+                options
+            })
+            .unwrap_or_default(),
         _ => {
             let mut options = vec![SelectOption::new("", "Service default")];
             for key in [pronunciation.as_str(), expressive.as_str()] {
@@ -104,21 +160,37 @@ pub fn local_voice_settings() -> Html {
                 }
             }
             options
-        },
+        }
     };
     let change_voice = |expressive: bool, state: UseStateHandle<String>| {
         let feedback = feedback.clone();
         let preferences = preferences.clone();
         Callback::from(move |value: AttrValue| {
-            let feedback = feedback.clone(); let preferences = preferences.clone(); let state = state.clone();
+            let feedback = feedback.clone();
+            let preferences = preferences.clone();
+            let state = state.clone();
             spawn_local(async move {
                 let voice = (!value.is_empty()).then(|| value.to_string());
-                match preferences.update(|preferences| {
-                    if expressive { preferences.expressive_voice = voice; } else { preferences.pronunciation_voice = voice; }
-                }).await {
+                match preferences
+                    .update(|preferences| {
+                        if expressive {
+                            preferences.expressive_voice = voice;
+                        } else {
+                            preferences.pronunciation_voice = voice;
+                        }
+                    })
+                    .await
+                {
                     Ok(()) => {
                         let saved = preferences.read();
-                        state.set(if expressive { saved.expressive_voice } else { saved.pronunciation_voice }.unwrap_or_default());
+                        state.set(
+                            if expressive {
+                                saved.expressive_voice
+                            } else {
+                                saved.pronunciation_voice
+                            }
+                            .unwrap_or_default(),
+                        );
                         feedback.set("Voice preference saved for new requests.".into());
                     }
                     Err(error) => feedback.set(format!("Could not save voice: {error}")),
@@ -127,9 +199,16 @@ pub fn local_voice_settings() -> Html {
         })
     };
     let available = matches!(&*capabilities, Some(Ok(value)) if value.diagnostics.contains_key("tts_supported_speaker_keys"));
-    let pronunciation_valid = options.iter().any(|option| option.value.as_ref() == pronunciation.as_str());
-    let expressive_valid = options.iter().any(|option| option.value.as_ref() == expressive.as_str());
-    let test_pronunciation = { let test = test.clone(); Callback::from(move |_: MouseEvent| test.emit(false)) };
+    let pronunciation_valid = options
+        .iter()
+        .any(|option| option.value.as_ref() == pronunciation.as_str());
+    let expressive_valid = options
+        .iter()
+        .any(|option| option.value.as_ref() == expressive.as_str());
+    let test_pronunciation = {
+        let test = test.clone();
+        Callback::from(move |_: MouseEvent| test.emit(false))
+    };
     let test_expressive = Callback::from(move |_: MouseEvent| test.emit(true));
     html! {
         <div class="flex min-w-0 flex-col gap-3 rounded-xl border border-line p-4">

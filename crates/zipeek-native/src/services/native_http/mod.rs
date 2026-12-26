@@ -6,11 +6,21 @@ use std::{
 };
 
 mod framing;
-#[cfg(any(feature = "ai", feature = "image", feature = "speech", feature = "sidecars"))]
+#[cfg(any(
+    feature = "ai",
+    feature = "image",
+    feature = "speech",
+    feature = "sidecars"
+))]
 mod local;
 
 use framing::read_response;
-#[cfg(any(feature = "ai", feature = "image", feature = "speech", feature = "sidecars"))]
+#[cfg(any(
+    feature = "ai",
+    feature = "image",
+    feature = "speech",
+    feature = "sidecars"
+))]
 pub use local::{Transport, request};
 
 const MAX_HEADERS: usize = 16 * 1024;
@@ -196,7 +206,10 @@ mod tests {
 
     #[test]
     fn invalid_or_expired_requests_do_not_open_a_connection() {
-        for (path, timeout) in [("invalid", Duration::from_secs(1)), ("/health", Duration::ZERO)] {
+        for (path, timeout) in [
+            ("invalid", Duration::from_secs(1)),
+            ("/health", Duration::ZERO),
+        ] {
             let request = HttpRequest {
                 method: Method::Get,
                 path,

@@ -1,10 +1,10 @@
 use super::controller::VOICE_SAMPLE;
 use super::feedback::*;
 use super::voices::LocalVoiceSettings;
-use zipeek_services::speech::SpeechError;
-use zipeek_application::speech::PronunciationSource;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_application::speech::PronunciationSource;
+use zipeek_services::speech::SpeechError;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 use zipeek_ui::typography::Typography;

@@ -12,14 +12,14 @@ use thiserror::Error;
 use zipeek_local_tls::service::*;
 
 use super::ServiceKey;
+#[cfg(any(windows, target_os = "linux"))]
+use crate::services::ownership::RecoveredProcess;
 use crate::services::{
     health::{self, ServiceControlError},
     managed_child::ContainedChild,
     output::OutputTail,
     ownership::{self, ProcessIdentityError},
 };
-#[cfg(any(windows, target_os = "linux"))]
-use crate::services::ownership::RecoveredProcess;
 
 const STOP_BUDGET: Duration = Duration::from_secs(8);
 const FORCE_RESERVE: Duration = Duration::from_secs(2);
@@ -85,7 +85,10 @@ impl ManagedProcess {
     ) -> Self {
         Self {
             child: ManagedChild::Recovered(child),
-            claim: ClaimState::Confirmed { identity, lease: Arc::new(lease) },
+            claim: ClaimState::Confirmed {
+                identity,
+                lease: Arc::new(lease),
+            },
             model_path: None,
             executable: Some(executable),
             output: OutputTail::default(),
@@ -104,11 +107,16 @@ impl ManagedProcess {
     }
 
     pub fn confirm(&mut self, identity: ServiceIdentity) -> Result<(), ClaimMismatch> {
-        let ClaimState::Reserved(lease) = &self.claim else { return Err(ClaimMismatch); };
+        let ClaimState::Reserved(lease) = &self.claim else {
+            return Err(ClaimMismatch);
+        };
         if self.child.id() != identity.process_id {
             return Err(ClaimMismatch);
         }
-        self.claim = ClaimState::Confirmed { identity, lease: lease.clone() };
+        self.claim = ClaimState::Confirmed {
+            identity,
+            lease: lease.clone(),
+        };
         Ok(())
     }
 
@@ -129,7 +137,10 @@ impl ManagedProcess {
             || kind.binary().to_owned(),
             |path| path.display().to_string(),
         );
-        format!("{message}\nExecutable: {executable}\nEndpoint: {}", kind.endpoint())
+        format!(
+            "{message}\nExecutable: {executable}\nEndpoint: {}",
+            kind.endpoint()
+        )
     }
 
     pub fn matches_health(&self, health: &ServiceHealth) -> bool {
@@ -173,17 +184,23 @@ impl ManagedProcess {
                         if acquired {
                             return Err(error.into());
                         }
-                        eprintln!("Graceful shutdown identity check failed for {}: {error}", kind.name());
+                        eprintln!(
+                            "Graceful shutdown identity check failed for {}: {error}",
+                            kind.name()
+                        );
                     }
                 }
             }
             _ if acquired => return Err(ProcessTerminationError::MissingClaim),
-            _ => {},
+            _ => {}
         }
         if self.child.try_wait()?.is_none() {
             #[cfg(any(windows, target_os = "linux"))]
             if let ManagedChild::Recovered(process) = &mut self.child {
-                let path = self.executable.as_ref().ok_or(ProcessTerminationError::MissingClaim)?;
+                let path = self
+                    .executable
+                    .as_ref()
+                    .ok_or(ProcessTerminationError::MissingClaim)?;
                 process.verify_identity(path)?;
             }
             if let Err(error) = self.child.kill() {
@@ -240,7 +257,9 @@ impl ManagedChild {
             #[cfg(windows)]
             Self::Recovered(child) => child.try_wait().map(|exit| exit.map(ProcessExit::Known)),
             #[cfg(target_os = "linux")]
-            Self::Recovered(child) => child.has_exited().map(|exited| exited.then_some(ProcessExit::Unavailable)),
+            Self::Recovered(child) => child
+                .has_exited()
+                .map(|exited| exited.then_some(ProcessExit::Unavailable)),
         }
     }
 
@@ -275,7 +294,10 @@ impl ManagedChild {
             }
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
-                return Err(IoError::new(ErrorKind::TimedOut, "Owned process did not terminate before the deadline"));
+                return Err(IoError::new(
+                    ErrorKind::TimedOut,
+                    "Owned process did not terminate before the deadline",
+                ));
             }
             thread::sleep(remaining.min(WAIT_INTERVAL));
         }

@@ -6,8 +6,8 @@ mod mode;
 mod pronunciation;
 mod state;
 
-use crate::monitoring::with_timeout;
 use crate::dictionary::WordQueryService;
+use crate::monitoring::with_timeout;
 use crate::preferences::PreferencesStore;
 use crate::recorded_audio::*;
 use futures::channel::oneshot;
@@ -22,10 +22,10 @@ use zipeek_application::speech::*;
 use zipeek_browser::speech::{self as browser_stt, BrowserRecognition, RecognitionError};
 use zipeek_browser::{audio::AudioService, local_speech};
 
-use browser::BrowserSpeechService;
-use local::LocalSpeechService;
 pub use acoustic::{AcousticComparison, ReferenceMeasurement};
+use browser::BrowserSpeechService;
 pub use error::SpeechError;
+use local::LocalSpeechService;
 pub use mode::{E2E_SETTINGS_KEY, SpeechMode};
 pub use pronunciation::{PreparedPronunciation, PronunciationDownloadError, PronunciationPlayback};
 pub use state::PlaybackTicket;
@@ -162,7 +162,10 @@ impl SpeechService {
         self.recorded.status().await
     }
 
-    pub async fn check_requirements(&self, requirements: SpeechRequirements) -> Result<(), SpeechError> {
+    pub async fn check_requirements(
+        &self,
+        requirements: SpeechRequirements,
+    ) -> Result<(), SpeechError> {
         if requirements.recording {
             zipeek_browser::microphone::MicrophoneRecorder::validate_environment(&self.window)
                 .map_err(SpeechError::MicrophoneUnavailable)?;
@@ -177,14 +180,19 @@ impl SpeechService {
 
     async fn require_playback(&self) -> Result<(), SpeechError> {
         self.preferences.read_checked()?;
-        if self.mode == SpeechMode::Silent || self.browser.available("zh-CN") || self.local.synthesis_ready().await {
+        if self.mode == SpeechMode::Silent
+            || self.browser.available("zh-CN")
+            || self.local.synthesis_ready().await
+        {
             return Ok(());
         }
         let available = with_timeout(self.recorded.has_recordings())
             .await
             .map_err(SpeechError::RecordedPlayback)?;
         if !available {
-            return Err(SpeechError::NoProvider(NoSpeechProvider(SpeechOperation::Playback)));
+            return Err(SpeechError::NoProvider(NoSpeechProvider(
+                SpeechOperation::Playback,
+            )));
         }
         Ok(())
     }

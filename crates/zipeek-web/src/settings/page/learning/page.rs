@@ -1,7 +1,7 @@
 use crate::settings::use_preferences_service;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_ui::config::CONFIG_NAV_ITEM_CLASS;
 
 use crate::settings::personal_storage::PersonalStoragePanel;

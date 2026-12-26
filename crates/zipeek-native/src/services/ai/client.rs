@@ -15,7 +15,9 @@ pub fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
         return Ok(SocketAddr::from(([127, 0, 0, 1], AI_PORT)));
     }
     let authority = endpoint.trim().strip_prefix("http://").ok_or_else(|| {
-        AiError::InvalidEndpoint("Use the managed HTTPS endpoint or an HTTP private-network LM Studio endpoint".into())
+        AiError::InvalidEndpoint(
+            "Use the managed HTTPS endpoint or an HTTP private-network LM Studio endpoint".into(),
+        )
     })?;
     let (host, path) = authority
         .split_once('/')
@@ -29,7 +31,9 @@ pub fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
         AiError::InvalidEndpoint("Native AI requires an IPv4 address and port".into())
     })?;
     if address.ip().is_loopback() && address.port() == AI_PORT {
-        return Err(AiError::InvalidEndpoint("Zipeek Local AI requires HTTPS".into()));
+        return Err(AiError::InvalidEndpoint(
+            "Zipeek Local AI requires HTTPS".into(),
+        ));
     }
     match address {
         SocketAddr::V4(value)
@@ -78,7 +82,10 @@ pub async fn models(endpoint: String, key: String) -> Result<Vec<String>, AiErro
         let headers = authorization
             .as_ref()
             .map_or_else(Vec::new, |value| vec![("Authorization", value.as_str())]);
-        let HttpResponse { status, body: bytes } = request(
+        let HttpResponse {
+            status,
+            body: bytes,
+        } = request(
             transport,
             address,
             HttpRequest {
@@ -164,7 +171,10 @@ pub async fn complete(
         let headers = authorization
             .as_ref()
             .map_or_else(Vec::new, |value| vec![("Authorization", value.as_str())]);
-        let HttpResponse { status, body: response } = request(
+        let HttpResponse {
+            status,
+            body: response,
+        } = request(
             transport,
             address,
             HttpRequest {

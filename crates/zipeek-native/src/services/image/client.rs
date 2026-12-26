@@ -1,5 +1,5 @@
-use zipeek_local_tls::IMAGE_PORT;
 use zipeek_image_server::protocol::JobStatus;
+use zipeek_local_tls::IMAGE_PORT;
 
 use serde::de::DeserializeOwned;
 use std::{
@@ -58,14 +58,19 @@ impl ImageClient {
         payload: &[u8],
         expected: u16,
     ) -> Result<T, ImageError> {
-        if !matches!((method, path), (Method::Get, "/health") | (Method::Post, "/v1/images"))
-            && !(method == Method::Get && valid_job_path(path))
+        if !matches!(
+            (method, path),
+            (Method::Get, "/health") | (Method::Post, "/v1/images")
+        ) && !(method == Method::Get && valid_job_path(path))
         {
             return Err(ImageError::InvalidResponse(
                 "unsupported image request path".into(),
             ));
         }
-        let HttpResponse { status, body: bytes } = request(
+        let HttpResponse {
+            status,
+            body: bytes,
+        } = request(
             Transport::ManagedTls,
             ADDRESS,
             HttpRequest {

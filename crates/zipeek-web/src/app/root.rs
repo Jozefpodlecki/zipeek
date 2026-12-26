@@ -78,7 +78,10 @@ pub fn app(props: &AppEnvironment) -> Html {
             let voice_preferences = preferences.clone();
             let preference_changes = preferences.subscribe(move || {
                 let voices = voice_preferences.read();
-                zipeek_browser::local_speech::configure_voice_preferences(voices.pronunciation_voice, voices.expressive_voice);
+                zipeek_browser::local_speech::configure_voice_preferences(
+                    voices.pronunciation_voice,
+                    voices.expressive_voice,
+                );
                 notifications.configuration.publish();
                 notifications.navigation.publish();
                 notifications.recording.publish();
@@ -159,7 +162,11 @@ fn entry_boundary(props: &EntryProps) -> Html {
     let route = use_route::<Route>();
     let forced = use_state_eq(|| props.environment.reset_onboarding);
     let entered = use_state_eq(move || {
-        if !props.environment.primary_window || props.environment.preferences.read().onboarding_complete { return true; }
+        if !props.environment.primary_window
+            || props.environment.preferences.read().onboarding_complete
+        {
+            return true;
+        }
         [
             PREFERENCES_KEY,
             "zipeek.user_word_sets.v1",
@@ -196,7 +203,10 @@ fn entry_boundary(props: &EntryProps) -> Html {
             let entered = entered.clone();
             let preferences = preferences.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                match preferences.update(|preferences| preferences.onboarding_complete = true).await {
+                match preferences
+                    .update(|preferences| preferences.onboarding_complete = true)
+                    .await
+                {
                     Ok(()) => entered.set(true),
                     Err(error) => log::error!("Cannot complete onboarding: {error}"),
                 }

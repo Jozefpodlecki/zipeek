@@ -1,8 +1,8 @@
 use crate::settings::use_preferences_service;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::input::SwitchControl;
 use zipeek_ui::typography::Typography;

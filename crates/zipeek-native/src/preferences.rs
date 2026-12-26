@@ -17,7 +17,7 @@ impl NativePreferences {
                 .map_err(|error| format!("Read native preferences: {error}"))?,
             None => Preferences::default(),
         };
-        preferences.validate()?;
+        preferences.validate().map_err(|error| error.to_string())?;
         Ok(Self {
             file,
             snapshot: Mutex::new(PreferenceSnapshot {
@@ -41,10 +41,20 @@ impl NativePreferences {
             .map_err(|_| "Native preference state unavailable")?;
         let preferences = match apply_preference_changes(&snapshot.preferences, changes) {
             Ok(preferences) => preferences,
-            Err(error) => return Ok(PreferenceCommit { snapshot: snapshot.clone(), error: Some(error), changed: false }),
+            Err(error) => {
+                return Ok(PreferenceCommit {
+                    snapshot: snapshot.clone(),
+                    error: Some(error.to_string()),
+                    changed: false,
+                });
+            }
         };
         if preferences == snapshot.preferences {
-            return Ok(PreferenceCommit { snapshot: snapshot.clone(), error: None, changed: false });
+            return Ok(PreferenceCommit {
+                snapshot: snapshot.clone(),
+                error: None,
+                changed: false,
+            });
         }
         let revision = snapshot
             .revision
@@ -52,12 +62,20 @@ impl NativePreferences {
             .ok_or("Preference revision exhausted")?;
         let bytes = serde_json::to_vec_pretty(&preferences).map_err(|error| error.to_string())?;
         if let Err(error) = self.file.replace(&bytes) {
-            return Ok(PreferenceCommit { snapshot: snapshot.clone(), error: Some(error), changed: false });
+            return Ok(PreferenceCommit {
+                snapshot: snapshot.clone(),
+                error: Some(error),
+                changed: false,
+            });
         }
         *snapshot = PreferenceSnapshot {
             revision,
             preferences,
         };
-        Ok(PreferenceCommit { snapshot: snapshot.clone(), error: None, changed: true })
+        Ok(PreferenceCommit {
+            snapshot: snapshot.clone(),
+            error: None,
+            changed: true,
+        })
     }
 }

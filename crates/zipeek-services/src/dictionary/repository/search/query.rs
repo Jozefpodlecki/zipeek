@@ -149,7 +149,11 @@ impl BrowseQuery {
 
     fn search(query: &mut SelectQuery, field: BrowseField, text: &str) {
         match field {
-            BrowseField::All | BrowseField::Meaning { language: MeaningSearchLanguage::English, .. } => {
+            BrowseField::All
+            | BrowseField::Meaning {
+                language: MeaningSearchLanguage::English,
+                ..
+            } => {
                 let include_glosses = field != BrowseField::ENGLISH_FTS;
                 let include_written_forms = field == BrowseField::All;
                 let mut parameters = vec![json!(text), json!(text)];
@@ -165,14 +169,12 @@ impl BrowseQuery {
                     parameters,
                 ));
             }
-            BrowseField::WrittenForm => query.join(SqlFragment::new(
-                sql::written_join(),
-                [json!(text)],
-            )),
-            BrowseField::Transcription(TranscriptionSystem::Pinyin) => query.join(SqlFragment::new(
-                sql::pinyin_join(),
-                Self::pinyin_parameters(text),
-            )),
+            BrowseField::WrittenForm => {
+                query.join(SqlFragment::new(sql::written_join(), [json!(text)]))
+            }
+            BrowseField::Transcription(TranscriptionSystem::Pinyin) => query.join(
+                SqlFragment::new(sql::pinyin_join(), Self::pinyin_parameters(text)),
+            ),
         }
     }
 
@@ -222,11 +224,18 @@ impl BrowseQuery {
     fn order(query: &mut SelectQuery, field: BrowseField, text: &str) {
         if !text.is_empty() {
             match field {
-                BrowseField::Meaning { language: MeaningSearchLanguage::English, mode: MeaningSearchMode::FullText } => {
-                    query.order_by(SqlFragment::new("relevance.score DESC", []))
-                }
-                BrowseField::Meaning { language: MeaningSearchLanguage::English, mode: MeaningSearchMode::GlossesAndFullText } => {
-                    query.order_by(SqlFragment::new("relevance.meaning_rank ASC NULLS LAST", []));
+                BrowseField::Meaning {
+                    language: MeaningSearchLanguage::English,
+                    mode: MeaningSearchMode::FullText,
+                } => query.order_by(SqlFragment::new("relevance.score DESC", [])),
+                BrowseField::Meaning {
+                    language: MeaningSearchLanguage::English,
+                    mode: MeaningSearchMode::GlossesAndFullText,
+                } => {
+                    query.order_by(SqlFragment::new(
+                        "relevance.meaning_rank ASC NULLS LAST",
+                        [],
+                    ));
                     query.order_by(SqlFragment::new("relevance.score DESC NULLS LAST", []));
                 }
                 BrowseField::All => {
@@ -271,20 +280,35 @@ mod tests {
                 limit: 60,
                 offset: 10,
                 ..Default::default()
-            }).unwrap();
+            })
+            .unwrap();
             let count = query.count();
             let page = query.page();
             assert_eq!(count.parameters.len(), expected_count);
             assert_eq!(page.parameters.len(), expected_page);
             assert_eq!(count.sql.matches('?').count(), expected_count);
             assert_eq!(page.sql.matches('?').count(), expected_page);
-            assert_eq!(&page.parameters[..expected_count], count.parameters.as_slice());
-            assert_eq!(&page.parameters[expected_page - 2..], &[json!(60), json!(10)]);
+            assert_eq!(
+                &page.parameters[..expected_count],
+                count.parameters.as_slice()
+            );
+            assert_eq!(
+                &page.parameters[expected_page - 2..],
+                &[json!(60), json!(10)]
+            );
             if field == BrowseField::All {
-                assert_eq!(count.parameters, vec![
-                    json!(text), json!(text), json!(text), json!(text),
-                    json!(""), json!("to[0-5]? speak[0-5]?"), json!("to[0-5]? speak[a-z]+[0-5]?"),
-                ]);
+                assert_eq!(
+                    count.parameters,
+                    vec![
+                        json!(text),
+                        json!(text),
+                        json!(text),
+                        json!(text),
+                        json!(""),
+                        json!("to[0-5]? speak[0-5]?"),
+                        json!("to[0-5]? speak[a-z]+[0-5]?"),
+                    ]
+                );
                 assert!(count.sql.contains("GROUP BY id"));
                 assert!(!count.sql.contains("CROSS JOIN (SELECT"));
             }

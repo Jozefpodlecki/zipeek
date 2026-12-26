@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use zipeek_core::Word;
 use serde::Deserialize;
 use serde_json::json;
+use zipeek_core::Word;
 use zipeek_db::dictionary::assessed_visual_candidates_sql;
 use zipeek_exercises::image_questions::AssessedVisual;
 use zipeek_exercises::{local_quiz::*, practice_draft::DictionaryFilters};
@@ -12,7 +12,7 @@ use crate::dictionary::*;
 
 fn quiz_word(gloss: LexicalGloss, word: &Word) -> QuizWord {
     QuizWord {
-            assessed: None,
+        assessed: None,
         id: word.id.as_i32(),
         hanzi: word.simplified.clone(),
         pinyin: word.pinyin.clone(),
@@ -49,11 +49,20 @@ impl PracticeRepository {
             .lexical_glosses(&ids, categories, parts_of_speech)
             .await?;
         let assessments: Vec<AssessedRow> = if visual && !ids.is_empty() {
-            self.0.query(&assessed_visual_candidates_sql(), vec![json!(json!(ids).to_string())]).await?
-        } else { Vec::new() };
+            self.0
+                .query(
+                    &assessed_visual_candidates_sql(),
+                    vec![json!(json!(ids).to_string())],
+                )
+                .await?
+        } else {
+            Vec::new()
+        };
         let mut by_sense = BTreeMap::new();
         for row in assessments {
-            by_sense.entry((row.entry_id,row.visual.sense_id)).or_insert(row.visual);
+            by_sense
+                .entry((row.entry_id, row.visual.sense_id))
+                .or_insert(row.visual);
         }
         let mut by_word = BTreeMap::<u32, Vec<LexicalGloss>>::new();
         for row in rows {
@@ -66,15 +75,15 @@ impl PracticeRepository {
                     .remove(&(word.id.as_i32() as u32))?
                     .into_iter()
                     .map(|row| {
-                        let key=(row.entry_id,row.sense_id);
-                        let mut candidate=quiz_word(row, word);
-                        candidate.assessed=by_sense.get(&key).cloned();
+                        let key = (row.entry_id, row.sense_id);
+                        let mut candidate = quiz_word(row, word);
+                        candidate.assessed = by_sense.get(&key).cloned();
                         candidate
                     })
                     .filter(|candidate| !visual || candidate.visual_subject().is_some())
                     .collect::<Vec<_>>();
                 if visual {
-                    let mut senses=BTreeSet::new();
+                    let mut senses = BTreeSet::new();
                     candidates.retain(|candidate| senses.insert(candidate.sense_id));
                 }
                 let index = gloss_index(seed, word.id.as_i32(), candidates.len())?;

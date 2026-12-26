@@ -1,9 +1,9 @@
 use crate::platform::ai::*;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::shared::request_lifecycle::use_request_scope;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 
 use super::state::*;
 
@@ -40,14 +40,19 @@ pub fn use_ai_settings_controller() -> AiSettingsController {
     let request_scope = use_request_scope();
     let notifications = use_notification_bus().configuration;
     {
-        let ai = ai_client.clone(); let state = state.clone(); let notifications = notifications.clone();
+        let ai = ai_client.clone();
+        let state = state.clone();
+        let notifications = notifications.clone();
         use_effect_with((), move |_| {
             let current = ai.configuration();
             let previous = std::rc::Rc::new(std::cell::RefCell::new((current.url, current.model)));
             let subscription = notifications.subscribe(move || {
                 let current = ai.configuration();
                 let identity = (current.url.clone(), current.model.clone());
-                if *previous.borrow() != identity { *previous.borrow_mut() = identity; state.dispatch(AiSettingsAction::Saved(current)); }
+                if *previous.borrow() != identity {
+                    *previous.borrow_mut() = identity;
+                    state.dispatch(AiSettingsAction::Saved(current));
+                }
             });
             move || drop(subscription)
         });
@@ -58,55 +63,65 @@ pub fn use_ai_settings_controller() -> AiSettingsController {
         let gate = request_scope.clone();
         let notifications = notifications.clone();
         Callback::from(move |edit: ConfigurationEdit| {
-            let ai_client = ai_client.clone(); let state = state.clone(); let gate = gate.clone(); let notifications = notifications.clone();
+            let ai_client = ai_client.clone();
+            let state = state.clone();
+            let gate = gate.clone();
+            let notifications = notifications.clone();
             spawn_local(async move {
-            let current = ai_client.configuration();
-            let changed_key =
-                matches!(&edit, ConfigurationEdit::Key { value, .. } if !value.trim().is_empty());
-            let result = match edit {
-                ConfigurationEdit::Local if current.url == LOCAL_URL => return,
-                ConfigurationEdit::Local => {
-                    ai_client.save_provider_configuration(LOCAL_URL, "local-gguf", "").await
-                }
-                ConfigurationEdit::External if current.url != LOCAL_URL => return,
-                ConfigurationEdit::External => {
-                    let external = ai_client.external_configuration();
-                    ai_client.save_provider_configuration(&external.url, &external.model, "").await
-                }
-                ConfigurationEdit::Endpoint(url) if current.url != LOCAL_URL => {
-                    ai_client.save_provider_endpoint(&url).await
-                }
-                ConfigurationEdit::Model { endpoint, value } if current.url != LOCAL_URL => {
-                    if endpoint != current.url {
-                        Err("Correct the server URL before changing the model.".to_owned())
-                    } else {
-                        ai_client.save_provider_configuration(&current.url, &value, "").await
+                let current = ai_client.configuration();
+                let changed_key = matches!(&edit, ConfigurationEdit::Key { value, .. } if !value.trim().is_empty());
+                let result = match edit {
+                    ConfigurationEdit::Local if current.url == LOCAL_URL => return,
+                    ConfigurationEdit::Local => {
+                        ai_client
+                            .save_provider_configuration(LOCAL_URL, "local-gguf", "")
+                            .await
                     }
-                }
-                ConfigurationEdit::Key { endpoint, value }
-                    if current.url != LOCAL_URL && !value.trim().is_empty() =>
-                {
-                    if endpoint != current.url {
-                        Err("Correct the server URL before changing credentials.".to_owned())
-                    } else {
-                        ai_client.save_provider_configuration(&current.url, &current.model, &value).await
+                    ConfigurationEdit::External if current.url != LOCAL_URL => return,
+                    ConfigurationEdit::External => {
+                        let external = ai_client.external_configuration();
+                        ai_client
+                            .save_provider_configuration(&external.url, &external.model, "")
+                            .await
                     }
-                }
-                _ => return,
-            };
-            gate.invalidate();
-            match result {
-                Ok(()) => {
-                    let saved = ai_client.configuration();
-                    let changed =
-                        saved.url != current.url || saved.model != current.model || changed_key;
-                    state.dispatch(AiSettingsAction::Saved(saved));
-                    if changed {
-                        notifications.publish();
+                    ConfigurationEdit::Endpoint(url) if current.url != LOCAL_URL => {
+                        ai_client.save_provider_endpoint(&url).await
                     }
+                    ConfigurationEdit::Model { endpoint, value } if current.url != LOCAL_URL => {
+                        if endpoint != current.url {
+                            Err("Correct the server URL before changing the model.".to_owned())
+                        } else {
+                            ai_client
+                                .save_provider_configuration(&current.url, &value, "")
+                                .await
+                        }
+                    }
+                    ConfigurationEdit::Key { endpoint, value }
+                        if current.url != LOCAL_URL && !value.trim().is_empty() =>
+                    {
+                        if endpoint != current.url {
+                            Err("Correct the server URL before changing credentials.".to_owned())
+                        } else {
+                            ai_client
+                                .save_provider_configuration(&current.url, &current.model, &value)
+                                .await
+                        }
+                    }
+                    _ => return,
+                };
+                gate.invalidate();
+                match result {
+                    Ok(()) => {
+                        let saved = ai_client.configuration();
+                        let changed =
+                            saved.url != current.url || saved.model != current.model || changed_key;
+                        state.dispatch(AiSettingsAction::Saved(saved));
+                        if changed {
+                            notifications.publish();
+                        }
+                    }
+                    Err(message) => state.dispatch(AiSettingsAction::SaveFailed(message)),
                 }
-                Err(message) => state.dispatch(AiSettingsAction::SaveFailed(message)),
-            }
             });
         })
     };

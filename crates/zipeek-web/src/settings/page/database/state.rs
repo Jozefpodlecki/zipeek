@@ -88,7 +88,9 @@ impl Reducible for View {
     fn reduce(self: Rc<Self>, action: Action) -> Rc<Self> {
         let next = match action {
             Action::Load => Self::Loading,
-            Action::Loaded(Ok(status)) | Action::Saved(Ok(status)) => Self::Ready(Draft::new(status)),
+            Action::Loaded(Ok(status)) | Action::Saved(Ok(status)) => {
+                Self::Ready(Draft::new(status))
+            }
             Action::Loaded(Err(error)) => Self::Failed(error),
             action => {
                 let Self::Ready(mut draft) = self.as_ref().clone() else {

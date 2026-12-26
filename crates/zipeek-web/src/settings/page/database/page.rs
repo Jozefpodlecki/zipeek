@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::button::*;
 use zipeek_db::resource_settings::SearchPlanMode;
+use zipeek_ui::button::*;
 use zipeek_ui::input::*;
 use zipeek_ui::typography::Typography;
 
@@ -13,7 +13,9 @@ use super::state::*;
 pub fn database_settings() -> Html {
     let configuration = use_configuration();
     let content = match configuration.view() {
-        View::Loading => html! { <p role="status" class="text-sm text-muted">{"Loading database settings…"}</p> },
+        View::Loading => {
+            html! { <p role="status" class="text-sm text-muted">{"Loading database settings…"}</p> }
+        }
         View::Failed(error) => html! {
             <div
                 class="flex flex-wrap items-center gap-2"
@@ -40,7 +42,8 @@ pub fn database_settings() -> Html {
                     plan_mode.emit(mode);
                 }
             });
-            let combined = u64::from(settings.dictionary.memory_mib) + u64::from(settings.personal.memory_mib);
+            let combined =
+                u64::from(settings.dictionary.memory_mib) + u64::from(settings.personal.memory_mib);
             html! {
                 <>
                     <BudgetCard

@@ -27,7 +27,10 @@ pub fn load(
     }
     let (sql, location) = match provider {
         FtsProvider::BuiltIn => ("LOAD fts".to_owned(), "built-in:fts".to_owned()),
-        FtsProvider::SignedExtension { resource, development_fallback } => {
+        FtsProvider::SignedExtension {
+            resource,
+            development_fallback,
+        } => {
             let path = resource.as_ref().filter(|path| path.is_file())
                 .or_else(|| development_fallback.as_ref().filter(|path| path.is_file()))
                 .ok_or_else(|| failure("Packaged FTS extension is missing. Reinstall Zipeek or run cargo make prepare-native-duckdb in development.".into()))?;

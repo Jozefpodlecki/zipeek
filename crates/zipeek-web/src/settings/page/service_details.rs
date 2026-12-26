@@ -1,8 +1,8 @@
-use zipeek_plugin_web::presentation::use_copy_diagnostics;
 use js_sys::Date;
 use wasm_bindgen::JsValue;
 use yew::prelude::*;
 use zipeek_local_tls::service::*;
+use zipeek_plugin_web::presentation::use_copy_diagnostics;
 use zipeek_services::process::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::CopyButton;
@@ -22,7 +22,11 @@ impl ServiceDiagnostics {
             DescriptionItem::new("Last reported phase", Self::phase_label(status.phase)),
             DescriptionItem::new(
                 "Last reported health",
-                if status.healthy { "Healthy" } else { "Not ready" },
+                if status.healthy {
+                    "Healthy"
+                } else {
+                    "Not ready"
+                },
             ),
             DescriptionItem::new("Ownership", Self::ownership_label(status)),
         ];
@@ -77,15 +81,25 @@ impl ServiceDiagnostics {
             identity.push(DescriptionItem::new("Configured model path", path.clone()));
         }
         if let Some(failure) = &status.failure {
-            identity.push(DescriptionItem::new("Reported failure", failure.details.clone()));
+            identity.push(DescriptionItem::new(
+                "Reported failure",
+                failure.details.clone(),
+            ));
         }
         if let Some(error) = &status.acquisition_error {
             identity.push(DescriptionItem::new("Acquisition", error.clone()));
         }
         if !status.message.is_empty() {
-            identity.push(DescriptionItem::new("Registry message", status.message.clone()));
+            identity.push(DescriptionItem::new(
+                "Registry message",
+                status.message.clone(),
+            ));
         }
-        Self { reported, runtime, identity }
+        Self {
+            reported,
+            runtime,
+            identity,
+        }
     }
 
     const fn phase_label(phase: ServicePhase) -> &'static str {
@@ -137,7 +151,10 @@ impl ServiceDiagnostics {
     }
 
     fn copy_text(&self, props: &ServiceDetailsProps) -> String {
-        let mut lines = vec![props.label.to_string(), format!("Status: {}", props.current_status)];
+        let mut lines = vec![
+            props.label.to_string(),
+            format!("Status: {}", props.current_status),
+        ];
         if let Some(error) = &props.operation_error {
             lines.push(error.clone());
         }
@@ -147,9 +164,13 @@ impl ServiceDiagnostics {
         if props.snapshot_pending {
             lines.push("Runtime values are from the last reported status".into());
         }
-        lines.extend(self.reported.iter().chain(&self.runtime).chain(&self.identity).map(|item| {
-            format!("{}: {}", item.label, item.value)
-        }));
+        lines.extend(
+            self.reported
+                .iter()
+                .chain(&self.runtime)
+                .chain(&self.identity)
+                .map(|item| format!("{}: {}", item.label, item.value)),
+        );
         lines.join("\n")
     }
 }
@@ -172,7 +193,11 @@ pub struct ServiceDetailsProps {
 pub fn service_details(props: &ServiceDetailsProps) -> Html {
     let details = ServiceDiagnostics::new(&props.status);
     let on_copy = use_copy_diagnostics(details.copy_text(props));
-    let health = if props.status.healthy { "Healthy" } else { "Not ready" };
+    let health = if props.status.healthy {
+        "Healthy"
+    } else {
+        "Not ready"
+    };
     html! {
         <InfoPopover
             title={props.label.clone()}

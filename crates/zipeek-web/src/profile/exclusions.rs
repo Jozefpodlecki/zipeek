@@ -55,24 +55,45 @@ enum ExclusionMutationError {
     Storage(String),
 }
 
-async fn mutate_saved(storage: Storage, change: Option<(WordId, bool)>) -> Result<BTreeSet<WordId>, String> {
-    use zipeek_browser::storage::{LockManager, BrowserLockService};
+async fn mutate_saved(
+    storage: Storage,
+    change: Option<(WordId, bool)>,
+) -> Result<BTreeSet<WordId>, String> {
+    use zipeek_browser::storage::{BrowserLockService, LockManager};
     let window = web_sys::window().ok_or("Browser window unavailable")?;
-    let locks = LockManager::from_navigator(&window.navigator()).map(BrowserLockService::new).map_err(|error| error.to_string())?;
-    locks.exclusive("zipeek-exclusions", move || async move {
-        if let Some((id, include)) = change {
-            let mut ids = read_saved_checked(&storage).map_err(ExclusionMutationError::Storage)?;
-            if include { ids.insert(id); } else { ids.remove(&id); }
-            write_saved(&storage, &ids).map_err(ExclusionMutationError::Storage)?;
-            Ok::<_, ExclusionMutationError>(ids)
-        } else {
-            storage.remove_item(EXCLUSIONS_KEY).map_err(|error| ExclusionMutationError::Storage(format!("Could not reset exclusions: {error:?}")))?;
-            Ok(BTreeSet::new())
-        }
-    }).await.map_err(|error| error.to_string())
+    let locks = LockManager::from_navigator(&window.navigator())
+        .map(BrowserLockService::new)
+        .map_err(|error| error.to_string())?;
+    locks
+        .exclusive("zipeek-exclusions", move || async move {
+            if let Some((id, include)) = change {
+                let mut ids =
+                    read_saved_checked(&storage).map_err(ExclusionMutationError::Storage)?;
+                if include {
+                    ids.insert(id);
+                } else {
+                    ids.remove(&id);
+                }
+                write_saved(&storage, &ids).map_err(ExclusionMutationError::Storage)?;
+                Ok::<_, ExclusionMutationError>(ids)
+            } else {
+                storage.remove_item(EXCLUSIONS_KEY).map_err(|error| {
+                    ExclusionMutationError::Storage(format!(
+                        "Could not reset exclusions: {error:?}"
+                    ))
+                })?;
+                Ok(BTreeSet::new())
+            }
+        })
+        .await
+        .map_err(|error| error.to_string())
 }
 
-pub async fn change_saved(storage: &Storage, id: WordId, include: bool) -> Result<BTreeSet<WordId>, String> {
+pub async fn change_saved(
+    storage: &Storage,
+    id: WordId,
+    include: bool,
+) -> Result<BTreeSet<WordId>, String> {
     mutate_saved(storage.clone(), Some((id, include))).await
 }
 

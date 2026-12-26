@@ -1,14 +1,14 @@
-use crate::shared::ui::ConfirmationIntent;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::*;
 use crate::practice::use_practice_session_store;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::shared::ui::ConfirmationDialog;
+use crate::shared::ui::ConfirmationIntent;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 use zipeek_ui::typography::Typography;
@@ -77,11 +77,14 @@ pub fn personal_learning_history_panel() -> Html {
             let mounted = mounted.clone();
             spawn_local(async move {
                 let result = match operation {
-                    Operation::Export => {
-                        word_sets.export_database().await
-                            .and_then(|bytes| download_learning_database(&document, &bytes).map_err(|error| error.to_string()))
-                            .map(|()| "Learning database download requested.".to_owned())
-                    }
+                    Operation::Export => word_sets
+                        .export_database()
+                        .await
+                        .and_then(|bytes| {
+                            download_learning_database(&document, &bytes)
+                                .map_err(|error| error.to_string())
+                        })
+                        .map(|()| "Learning database download requested.".to_owned()),
                     Operation::Wipe => {
                         let native = database.runtime().uses_native_database();
                         match storage_session {

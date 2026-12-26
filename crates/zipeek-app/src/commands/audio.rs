@@ -46,9 +46,13 @@ pub async fn audio_resume(audio: State<'_, NativeAudio>) -> Result<(), String> {
 
 #[command]
 pub async fn audio_status(audio: State<'_, NativeAudio>) -> Result<&'static str, String> {
-    audio.execute(|service| service.status().map(|status| match status {
-        PlaybackStatus::Idle => "idle",
-        PlaybackStatus::Playing => "playing",
-        PlaybackStatus::Paused => "paused",
-    })).await
+    audio
+        .execute(|service| {
+            service.status().map(|status| match status {
+                PlaybackStatus::Idle => "idle",
+                PlaybackStatus::Playing => "playing",
+                PlaybackStatus::Paused => "paused",
+            })
+        })
+        .await
 }

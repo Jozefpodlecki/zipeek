@@ -1,9 +1,14 @@
-use std::mem::take;
-use super::{NativeServices, ServiceError, health::{self, HEALTH_TIMEOUT}, managed_child::ContainedChild, output::OutputTail, ownership, registry::*};
+use super::{
+    NativeServices, ServiceError,
+    health::{self, HEALTH_TIMEOUT},
+    managed_child::ContainedChild,
+    output::OutputTail,
+    ownership,
+    registry::*,
+};
 use crate::downloads::catalog::ModelSlot;
-use thiserror::Error;
-use zipeek_local_tls::{CertificateDirectory, service::*};
 use std::collections::HashMap;
+use std::mem::take;
 use std::{
     env,
     net::TcpStream,
@@ -13,6 +18,8 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+use thiserror::Error;
+use zipeek_local_tls::{CertificateDirectory, service::*};
 
 const STARTUP_INTERVAL: Duration = Duration::from_millis(200);
 
@@ -106,12 +113,8 @@ impl NativeServices {
             .service_root
             .as_ref()
             .map(|root| root.join(kind.name()).join(&filename));
-        let candidates = binary_candidates(
-            host_directory,
-            installed,
-            &filename,
-            cfg!(debug_assertions),
-        );
+        let candidates =
+            binary_candidates(host_directory, installed, &filename, cfg!(debug_assertions));
         for path in candidates {
             if path.is_file() {
                 return Ok(path);
@@ -138,8 +141,10 @@ impl NativeServices {
                 kind.address()
             )));
         }
-        let lease = Arc::new(ServiceLease::acquire(kind.kind())
-            .map_err(|error| ServiceError::NotOwned(error.to_string()))?);
+        let lease = Arc::new(
+            ServiceLease::acquire(kind.kind())
+                .map_err(|error| ServiceError::NotOwned(error.to_string()))?,
+        );
         let path = self.binary_path(kind)?;
         if !path.is_file() {
             return Err(ServiceError::ExecutableMissing(format!(
@@ -148,10 +153,14 @@ impl NativeServices {
                 kind.override_variable()
             )));
         }
-        let certificates = CertificateDirectory::services()
-            .map_err(|error| ServiceError::ProcessFailure(format!("Cannot locate service TLS certificates: {error}")))?;
-        certificates.prepare()
-            .map_err(|error| ServiceError::ProcessFailure(format!("Cannot prepare service TLS certificates: {error}")))?;
+        let certificates = CertificateDirectory::services().map_err(|error| {
+            ServiceError::ProcessFailure(format!("Cannot locate service TLS certificates: {error}"))
+        })?;
+        certificates.prepare().map_err(|error| {
+            ServiceError::ProcessFailure(format!(
+                "Cannot prepare service TLS certificates: {error}"
+            ))
+        })?;
         let mut command = Command::new(&path);
         let models = self
             .0
@@ -180,8 +189,13 @@ impl NativeServices {
             }
         }
         let mut registry = self.lock()?;
-        if self.0.closing.load(Ordering::Acquire) || registry.epoch(kind) != epoch || registry.transition(kind) != Some(Transition::Starting) {
-            return Err(ServiceError::StateTransition("Service startup was superseded".into()));
+        if self.0.closing.load(Ordering::Acquire)
+            || registry.epoch(kind) != epoch
+            || registry.transition(kind) != Some(Transition::Starting)
+        {
+            return Err(ServiceError::StateTransition(
+                "Service startup was superseded".into(),
+            ));
         }
         command.stdin(Stdio::null());
         let output = OutputTail::attach(&mut command).map_err(|error| {
@@ -197,7 +211,13 @@ impl NativeServices {
         let pid = child.id();
         registry.processes.insert(
             kind,
-            ManagedProcess::spawned(child, model_path, path.clone(), output.clone(), lease.clone()),
+            ManagedProcess::spawned(
+                child,
+                model_path,
+                path.clone(),
+                output.clone(),
+                lease.clone(),
+            ),
         );
         drop(registry);
 
@@ -206,7 +226,9 @@ impl NativeServices {
             {
                 let mut registry = self.lock()?;
                 if self.0.closing.load(Ordering::Acquire) || registry.epoch(kind) != epoch {
-                    return Err(ServiceError::StateTransition("Service startup was superseded".into()));
+                    return Err(ServiceError::StateTransition(
+                        "Service startup was superseded".into(),
+                    ));
                 }
                 let Some(process) = registry.processes.get_mut(&kind) else {
                     return Err(ServiceError::ProcessFailure(
@@ -235,26 +257,45 @@ impl NativeServices {
             }
             let observed = self.observe_health(kind);
             let detail = match observed {
-                Ok(observed) if observed.is_ready_for(kind.kind()) && observed.identity.process_id == pid => {
+                Ok(observed)
+                    if observed.is_ready_for(kind.kind())
+                        && observed.identity.process_id == pid =>
+                {
                     let claim_error = {
                         let _operation = self.operation_guard(kind)?;
                         {
                             let registry = self.lock()?;
-                            if self.0.closing.load(Ordering::Acquire) || registry.epoch(kind) != epoch {
-                                return Err(ServiceError::StateTransition("Service startup was superseded".into()));
+                            if self.0.closing.load(Ordering::Acquire)
+                                || registry.epoch(kind) != epoch
+                            {
+                                return Err(ServiceError::StateTransition(
+                                    "Service startup was superseded".into(),
+                                ));
                             }
                         }
                         match claim_spawned(kind, &observed.identity, &path, &lease) {
                             Ok(verified) => {
                                 let mut registry = self.lock()?;
-                                let process = registry.processes.get_mut(&kind).ok_or_else(|| {
-                                    ServiceError::ProcessFailure("Managed process disappeared during startup".into())
-                                })?;
-                                if process.id() != pid || process.try_wait()
-                                    .map_err(|error| ServiceError::ProcessFailure(error.to_string()))?.is_some() {
-                                    return Err(ServiceError::ProcessFailure("Managed process exited during acquisition".into()));
+                                let process =
+                                    registry.processes.get_mut(&kind).ok_or_else(|| {
+                                        ServiceError::ProcessFailure(
+                                            "Managed process disappeared during startup".into(),
+                                        )
+                                    })?;
+                                if process.id() != pid
+                                    || process
+                                        .try_wait()
+                                        .map_err(|error| {
+                                            ServiceError::ProcessFailure(error.to_string())
+                                        })?
+                                        .is_some()
+                                {
+                                    return Err(ServiceError::ProcessFailure(
+                                        "Managed process exited during acquisition".into(),
+                                    ));
                                 }
-                                process.confirm(verified.identity)
+                                process
+                                    .confirm(verified.identity)
                                     .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
                                 return Ok(());
                             }
@@ -267,7 +308,10 @@ impl NativeServices {
                     }
                     claim_error.to_string()
                 }
-                Ok(observed) => format!("Health reported PID {} and status {:?}; expected ready PID {pid}", observed.identity.process_id, observed.status),
+                Ok(observed) => format!(
+                    "Health reported PID {} and status {:?}; expected ready PID {pid}",
+                    observed.identity.process_id, observed.status
+                ),
                 Err(error) => error.to_string(),
             };
             if start.elapsed() >= kind.startup_timeout() {
@@ -289,14 +333,18 @@ impl NativeServices {
         let process = {
             let mut registry = self.lock()?;
             if registry.epoch(kind) != epoch {
-                return Err(ServiceError::StateTransition("Service termination was superseded".into()));
+                return Err(ServiceError::StateTransition(
+                    "Service termination was superseded".into(),
+                ));
             }
             registry.processes.remove(&kind)
         };
         if let Some(mut process) = process {
             if let Err(error) = process.terminate(kind) {
                 self.lock()?.processes.insert(kind, process);
-                return Err(ServiceError::ProcessFailure(format!("Unable to terminate owned process: {error}")));
+                return Err(ServiceError::ProcessFailure(format!(
+                    "Unable to terminate owned process: {error}"
+                )));
             }
         }
         Ok(())
@@ -332,7 +380,8 @@ impl NativeServices {
 
     pub fn shutdown(&self) -> Result<(), ServiceError> {
         self.begin_shutdown();
-        let _operations = ServiceKey::ALL.into_iter()
+        let _operations = ServiceKey::ALL
+            .into_iter()
             .map(|kind| self.operation_guard(kind))
             .collect::<Result<Vec<_>, _>>()?;
         let mut processes = {
@@ -342,10 +391,13 @@ impl NativeServices {
         };
         let mut failures = Vec::new();
         let stopped = thread::scope(|scope| {
-            let workers: Vec<_> = processes.iter_mut().map(|(kind, process)| {
-                let kind = *kind;
-                (kind, scope.spawn(move || process.terminate(kind)))
-            }).collect();
+            let workers: Vec<_> = processes
+                .iter_mut()
+                .map(|(kind, process)| {
+                    let kind = *kind;
+                    (kind, scope.spawn(move || process.terminate(kind)))
+                })
+                .collect();
             let mut stopped = Vec::new();
             for (kind, worker) in workers {
                 match worker.join() {

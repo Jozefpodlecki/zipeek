@@ -7,14 +7,14 @@ mod recording_controller;
 mod result_row;
 mod search_controller;
 
-use zipeek_plugin_web::presentation::SearchActions;
-use zipeek_application::speech::RECORDING_PAGE_SIZE;
 use archive::RecordedAssets;
 use result_row::RecordingRow;
 use search_controller::{RecordingSearch, use_recording_search};
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_application::speech::RECORDING_PAGE_SIZE;
+use zipeek_plugin_web::presentation::SearchActions;
 use zipeek_ui::button::*;
 use zipeek_ui::navigation::PageStepper;
 

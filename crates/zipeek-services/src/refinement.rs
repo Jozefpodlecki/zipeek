@@ -162,7 +162,11 @@ impl RefinementService {
             .await?)
     }
     pub async fn stop(&self) -> Result<WorkerStatus, ServiceError> {
-        Ok(self.0.desktop_native()?.invoke("refinement_stop", &()).await?)
+        Ok(self
+            .0
+            .desktop_native()?
+            .invoke("refinement_stop", &())
+            .await?)
     }
     pub async fn worker_status(&self) -> Result<WorkerStatus, ServiceError> {
         Ok(self
@@ -172,7 +176,11 @@ impl RefinementService {
             .await?)
     }
     pub async fn status(&self) -> Result<RefinementStatus, ServiceError> {
-        Ok(self.0.desktop_native()?.invoke("refinement_status", &()).await?)
+        Ok(self
+            .0
+            .desktop_native()?
+            .invoke("refinement_status", &())
+            .await?)
     }
     pub async fn enqueue(&self, entry_id: u32) -> Result<EnqueueResult, ServiceError> {
         Ok(self
@@ -267,13 +275,16 @@ mod tests {
             "truncated":true
         }"#).unwrap();
         assert_eq!(response.origin, EvidenceOrigin::Remote);
+        assert_eq!(response.entries[0].definition.as_deref(), Some("to study"));
         assert_eq!(
-            response.entries[0].definition.as_deref(),
-            Some("to study")
+            response.entries[0].definition_origin,
+            Some(DefinitionOrigin::CcCedictDerived)
         );
-        assert_eq!(response.entries[0].definition_origin, Some(DefinitionOrigin::CcCedictDerived));
         assert_eq!(response.entries[0].traditional.as_deref(), Some("學習"));
-        assert_eq!(response.entries[0].stable_key.as_deref(), Some("lex:v1:fixture"));
+        assert_eq!(
+            response.entries[0].stable_key.as_deref(),
+            Some("lex:v1:fixture")
+        );
         assert_eq!(response.entries[0].curricula[0].levels[0].start, 1);
         assert!(response.truncated);
     }

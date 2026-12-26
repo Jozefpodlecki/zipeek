@@ -5,7 +5,9 @@ use zipeek_native::database::*;
 use super::error::CommandError;
 
 #[command]
-pub async fn database_resource_settings(app: AppHandle) -> Result<DatabaseResourceStatus, CommandError> {
+pub async fn database_resource_settings(
+    app: AppHandle,
+) -> Result<DatabaseResourceStatus, CommandError> {
     let status = spawn_blocking(move || app.state::<ResourceSettingsStore>().status())
         .await
         .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
@@ -14,7 +16,10 @@ pub async fn database_resource_settings(app: AppHandle) -> Result<DatabaseResour
 }
 
 #[command]
-pub async fn save_database_resource_settings(settings: DatabaseResourceSettings, app: AppHandle) -> Result<DatabaseResourceStatus, CommandError> {
+pub async fn save_database_resource_settings(
+    settings: DatabaseResourceSettings,
+    app: AppHandle,
+) -> Result<DatabaseResourceStatus, CommandError> {
     let status = spawn_blocking(move || app.state::<ResourceSettingsStore>().save(settings))
         .await
         .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?

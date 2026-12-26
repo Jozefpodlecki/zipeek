@@ -1,7 +1,7 @@
-use super::{DatabaseError, DictionarySource, FtsProvider, fts, wal};
 use super::profiling;
 use super::query::execute_json;
 use super::resources;
+use super::{DatabaseError, DictionarySource, FtsProvider, fts, wal};
 use serde::Deserialize;
 use std::fs;
 use std::path;
@@ -10,11 +10,11 @@ use std::{
     fs::{create_dir_all, metadata},
     path::{Path, PathBuf},
 };
-use zipeek_db::resource_settings::*;
 use zipeek_db::contracts::*;
 use zipeek_db::learning::schema;
 use zipeek_db::native::learning::NativeLearningRepository;
 use zipeek_db::native::*;
+use zipeek_db::resource_settings::*;
 
 pub fn extract_storage_version(tags: &str) -> Option<&str> {
     let offset = tags.find("storage_version")?;
@@ -91,7 +91,9 @@ impl NativeConnections {
             &[],
         )?;
         let tags: StorageTags = serde_json::from_value(
-            version_rows.pop().ok_or("Dictionary storage tags are missing")?,
+            version_rows
+                .pop()
+                .ok_or("Dictionary storage tags are missing")?,
         )
         .map_err(|error| error.to_string())?;
         let storage_version = extract_storage_version(&tags.tags)
@@ -130,10 +132,16 @@ pub fn personal_connection(connections: Option<&NativeConnections>) -> Result<&C
 
 #[cfg(test)]
 pub fn memory_connection(temporary_directory: Option<&Path>) -> Result<Connection, String> {
-    configured_connection(temporary_directory, DatabaseResourceSettings::defaults(false).dictionary)
+    configured_connection(
+        temporary_directory,
+        DatabaseResourceSettings::defaults(false).dictionary,
+    )
 }
 
-fn configured_connection(temporary_directory: Option<&Path>, budget: ResourceBudget) -> Result<Connection, String> {
+fn configured_connection(
+    temporary_directory: Option<&Path>,
+    budget: ResourceBudget,
+) -> Result<Connection, String> {
     let environment = Environment::new().map_err(|error| error.to_string())?;
     let database = environment
         .open(StorageLocation::InMemory)
@@ -146,7 +154,9 @@ fn configured_connection(temporary_directory: Option<&Path>, budget: ResourceBud
 pub fn validate_dictionary_schema(connection: &Connection) -> Result<(), String> {
     let report = zipeek_db::native::inspect_dictionary_schema(connection)
         .map_err(|error| error.to_string())?;
-    report.validate().map_err(|error| format!("{error}\n{report}"))
+    report
+        .validate()
+        .map_err(|error| format!("{error}\n{report}"))
 }
 
 pub fn open_dictionary_connection(
@@ -194,7 +204,11 @@ pub(super) fn attach_dictionary(
     Ok(connection)
 }
 
-pub fn open_personal_connection(path: &Path, temporary_directory: Option<&Path>, budget: ResourceBudget) -> Result<Connection, String> {
+pub fn open_personal_connection(
+    path: &Path,
+    temporary_directory: Option<&Path>,
+    budget: ResourceBudget,
+) -> Result<Connection, String> {
     if let Some(parent) = path.parent() {
         create_dir_all(parent).map_err(|error| {
             format!(

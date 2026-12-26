@@ -14,33 +14,6 @@ use zipeek_native::services::{
 };
 
 pub(super) fn setup(app: &mut App, data_root: PathBuf) -> Result<(), Box<dyn StdError>> {
-    let new_window = tauri::menu::MenuItemBuilder::with_id("new-window", "New window").accelerator("CmdOrCtrl+N").build(app)?;
-    let quit = tauri::menu::MenuItemBuilder::with_id("quit-application", "Quit").accelerator("CmdOrCtrl+Q").build(app)?;
-    let file = tauri::menu::SubmenuBuilder::new(app, "File").item(&new_window).item(&quit).build()?;
-    let menu = tauri::menu::MenuBuilder::new(app).item(&file).build()?;
-    app.set_menu(menu)?;
-    app.on_menu_event(|app, event| {
-        match event.id().as_ref() {
-            "new-window" => {
-                let origin = app.webview_windows().into_values().find(|window| window.is_focused().unwrap_or(false)).or_else(|| app.get_webview_window("main"));
-                if let Some(origin) = origin {
-                    let app = app.clone();
-                    tauri::async_runtime::spawn(async move {
-                        let windows = app.state::<crate::windows::ApplicationWindows>().inner().clone();
-                        if let Err(error) = windows.open(&origin).await {
-                            use tauri::Emitter;
-                            tracing::error!(event="window_creation_failed", %error);
-                            if let Err(event_error) = app.emit_to(origin.label(), "zipeek-window-error", error) { tracing::error!(event="window_error_notification_failed", %event_error); }
-                        }
-                    });
-                }
-            }
-            "quit-application" => {
-                if let Err(error) = app.state::<crate::windows::ApplicationWindows>().request_close("main") { tracing::error!(event="application_quit_failed", %error); }
-            }
-            _ => {}
-        }
-    });
     let startup_store = ServiceStartupStore::new(&data_root);
     app.manage(NativeDownloads::new(data_root.clone())?);
     app.manage(NativeUpdates::new(app.handle()));

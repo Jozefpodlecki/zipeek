@@ -1,13 +1,13 @@
 use crate::dictionary;
 use crate::dictionary::WordQueryService;
 use crate::shared::request_lifecycle::use_request_scope;
-use zipeek_services::speech::SpeechService;
-use zipeek_application::speech::RecordingSearchPage;
-use zipeek_plugin_web::contexts::speech::use_speech_service;
 use gloo::timers::callback::Timeout;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
+use zipeek_application::speech::RecordingSearchPage;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
+use zipeek_services::speech::SpeechService;
 
 #[derive(Clone, Default, PartialEq, Eq)]
 struct Query {
@@ -79,7 +79,8 @@ pub(super) fn use_recording_search() -> RecordingSearch {
             move |(query, speech, dictionary)| {
                 let ticket = requests.begin();
                 response.set(None);
-                let operation = (!query.text.trim().is_empty()).then(|| search_scope.begin(dictionary));
+                let operation =
+                    (!query.text.trim().is_empty()).then(|| search_scope.begin(dictionary));
                 let timeout = if let Some(operation) = &operation {
                     let query = query.clone();
                     let debounce = query.debounce;

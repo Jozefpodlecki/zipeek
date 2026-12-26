@@ -8,7 +8,10 @@ pub fn plugin() -> TauriPlugin<Wry> {
 
 fn activate(app: &AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
-        warn!(event = "single_instance_window_unavailable", "Main window is not available for activation");
+        warn!(
+            event = "single_instance_window_unavailable",
+            "Main window is not available for activation"
+        );
         return;
     };
 

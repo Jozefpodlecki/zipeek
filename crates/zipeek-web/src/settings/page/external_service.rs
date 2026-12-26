@@ -1,12 +1,12 @@
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_ai;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::shared::request_lifecycle::use_request_scope;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_browser::ai_configuration::ExternalAiEndpoint;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_services::ai::AiHealthReport;
 use zipeek_ui::button::*;
 use zipeek_ui::input::*;
@@ -103,20 +103,24 @@ pub fn external_ai_service_panel(props: &ExternalAiServicePanelProps) -> Html {
                 return;
             }
             request_scope.invalidate();
-            let ai = ai.clone(); let state = state.clone(); let notifications = notifications.clone();
-            let saved = saved.clone(); let draft = draft.clone(); let error = error.clone();
+            let ai = ai.clone();
+            let state = state.clone();
+            let notifications = notifications.clone();
+            let saved = saved.clone();
+            let draft = draft.clone();
+            let error = error.clone();
             spawn_local(async move {
-            match ai.save_external_endpoint(&endpoint).await {
-                Ok(()) => {
-                    let value = endpoint.as_str().to_owned();
-                    saved.set(value.clone());
-                    draft.set(value);
-                    state.set(HealthState::Idle);
-                    error.set(None);
-                    notifications.publish();
+                match ai.save_external_endpoint(&endpoint).await {
+                    Ok(()) => {
+                        let value = endpoint.as_str().to_owned();
+                        saved.set(value.clone());
+                        draft.set(value);
+                        state.set(HealthState::Idle);
+                        error.set(None);
+                        notifications.publish();
+                    }
+                    Err(failure) => error.set(Some(failure)),
                 }
-                Err(failure) => error.set(Some(failure)),
-            }
             });
         })
     };

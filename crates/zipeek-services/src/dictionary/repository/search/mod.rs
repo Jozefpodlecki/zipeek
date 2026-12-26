@@ -1,5 +1,5 @@
-use zipeek_application::dictionary::*;
 use std::collections::BTreeSet;
+use zipeek_application::dictionary::*;
 use zipeek_hanzi_writing::is_hanzi_character;
 mod local;
 pub use local::LoadedWordSearch;

@@ -1,12 +1,10 @@
-use super::{NativeRefinement, RunOptions, schema, observer::InferenceObserver, state::now_ms, tools::*};
+use super::{
+    NativeRefinement, RunOptions, observer::InferenceObserver, schema, state::now_ms, tools::*,
+};
 use crate::database::EntryEvidence;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, from_str, from_value, json};
-use std::{
-    cell::RefCell,
-    rc::Rc,
-    time::Duration,
-};
+use std::{cell::RefCell, rc::Rc, time::Duration};
 use tracing::{info, warn};
 use zipeek_ai_client::*;
 use zipeek_ai_tools::*;
@@ -276,32 +274,50 @@ pub async fn research(
     let mut registry = ToolRegistry::default();
     let tool_observed = observed.clone();
     let tool_worker = worker.clone();
-    register_observed_lookup_tool(&mut registry, sources.clone(), move |request, gap, event| {
-        let provider = provider_name(request.provider);
-        match event {
-            LookupEvent::Dispatch => {
-                tool_worker.control().tool_called();
-                tool_worker.event(
-                    "lookup_lexical_source",
-                    format!("{provider}: {} (gap: {gap})", request.query),
-                );
+    register_observed_lookup_tool(
+        &mut registry,
+        sources.clone(),
+        move |request, gap, event| {
+            let provider = provider_name(request.provider);
+            match event {
+                LookupEvent::Dispatch => {
+                    tool_worker.control().tool_called();
+                    tool_worker.event(
+                        "lookup_lexical_source",
+                        format!("{provider}: {} (gap: {gap})", request.query),
+                    );
+                }
+                LookupEvent::Completed {
+                    result: Ok(evidence),
+                    elapsed_ms,
+                } => {
+                    tool_observed.borrow_mut().push(provenance(evidence));
+                    tool_worker.event(
+                        "source_result",
+                        format!(
+                            "{provider}: {} records; {elapsed_ms}ms; {}",
+                            evidence.entries.len(),
+                            origin_name(evidence.origin)
+                        ),
+                    );
+                }
+                LookupEvent::Completed {
+                    result: Err(error),
+                    elapsed_ms,
+                } => tool_worker.event(
+                    "source_unavailable",
+                    format!(
+                        "{provider}: {}: {error}; {elapsed_ms}ms",
+                        error.diagnostic_kind()
+                    ),
+                ),
+                LookupEvent::CacheHit => {
+                    tool_worker.event("source_cache_hit", format!("{provider}: {}", request.query));
+                }
             }
-            LookupEvent::Completed { result: Ok(evidence), elapsed_ms } => {
-                tool_observed.borrow_mut().push(provenance(evidence));
-                tool_worker.event(
-                    "source_result",
-                    format!("{provider}: {} records; {elapsed_ms}ms; {}", evidence.entries.len(), origin_name(evidence.origin)),
-                );
-            }
-            LookupEvent::Completed { result: Err(error), elapsed_ms } => {
-                tool_worker.event("source_unavailable", format!("{provider}: {}: {error}; {elapsed_ms}ms",error.diagnostic_kind()))
-            }
-            LookupEvent::CacheHit => {
-                tool_worker.event("source_cache_hit", format!("{provider}: {}", request.query));
-            }
-        }
-        tool_worker.control().set_execution_phase("reasoning");
-    })?;
+            tool_worker.control().set_execution_phase("reasoning");
+        },
+    )?;
     register_dictionary_tools(&mut registry, worker, claim)?;
     worker.event(
         "constructing_request",
@@ -355,7 +371,8 @@ pub async fn research(
                 },
                 options: ToolSessionOptions {
                     final_response_format: Some(schema::decision_format(&input)),
-                    final_reasoning: (config.model == "local-gguf").then_some(RealtimeReasoningMode::Disabled),
+                    final_reasoning: (config.model == "local-gguf")
+                        .then_some(RealtimeReasoningMode::Disabled),
                     reasoning: options.reasoning.map(|enabled| {
                         if enabled {
                             RealtimeReasoningMode::Enabled
@@ -483,7 +500,13 @@ mod tests {
         };
         let ResponseFormat::JsonSchema { json_schema } = schema::decision_format(&input);
         zipeek_ai_tools::validate_schema(&json_schema.schema).unwrap();
-        assert!(zipeek_ai_tools::validate_value(&json_schema.schema, &json!({"decision":"change","reason":"missing change set"})).is_err());
+        assert!(
+            zipeek_ai_tools::validate_value(
+                &json_schema.schema,
+                &json!({"decision":"change","reason":"missing change set"})
+            )
+            .is_err()
+        );
         assert!(
             validate_decision(
                 r#"{"decision":"unchanged","rationale":"supported"}"#,

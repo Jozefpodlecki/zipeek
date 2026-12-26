@@ -19,8 +19,10 @@ pub struct DiagnosticsLog {
 impl DiagnosticsLog {
     pub fn open(directory: &Path) -> Result<Self, String> {
         fs::create_dir_all(directory).map_err(|error| error.to_string())?;
-        let timestamp = SystemTime::now().duration_since(UNIX_EPOCH)
-            .map_err(|error| error.to_string())?.as_millis();
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|error| error.to_string())?
+            .as_millis();
         let sequence = NEXT_LOG.fetch_add(1, Ordering::Relaxed);
         let path = directory.join(format!("session-{timestamp}-{}-{sequence}.jsonl", id()));
         let mut options = OpenOptions::new();
@@ -43,7 +45,9 @@ impl DiagnosticsLog {
             return Err("DuckDB diagnostic log reached its 64 MiB session limit; restart to create another log".into());
         }
         self.written += size;
-        self.file.write_all(&bytes).and_then(|_| self.file.sync_data())
+        self.file
+            .write_all(&bytes)
+            .and_then(|_| self.file.sync_data())
             .map_err(|error| format!("Write DuckDB diagnostic log: {error}"))
     }
 }

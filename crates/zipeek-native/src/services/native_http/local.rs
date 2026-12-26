@@ -35,12 +35,13 @@ impl Connection {
         let stream = match transport {
             Transport::ManagedTls => {
                 let tls = ClientTls::local_until(deadline).map_err(HttpError::Io)?;
-                tls.connect_until(address, deadline).map_err(HttpError::Io)?
+                tls.connect_until(address, deadline)
+                    .map_err(HttpError::Io)?
             }
             #[cfg(all(test, feature = "sidecars"))]
-            Transport::ConfiguredTls(tls) => {
-                tls.connect_until(address, deadline).map_err(HttpError::Io)?
-            }
+            Transport::ConfiguredTls(tls) => tls
+                .connect_until(address, deadline)
+                .map_err(HttpError::Io)?,
             #[cfg(feature = "ai")]
             Transport::ExternalHttp => {
                 let remaining = deadline.saturating_duration_since(Instant::now());

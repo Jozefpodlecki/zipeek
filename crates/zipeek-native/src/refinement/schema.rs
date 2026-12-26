@@ -12,20 +12,35 @@ pub fn decision_format(input: &EntryEvidence) -> ResponseFormat {
         json!({"type":"object","additionalProperties":false,"required":["decision","reason"],
             "properties":{"decision":{"type":"string","enum":["defer"]},"reason":text}}),
     ];
-    let sense_ids = input.senses.iter().filter_map(|sense| sense.id).collect::<Vec<_>>();
+    let sense_ids = input
+        .senses
+        .iter()
+        .filter_map(|sense| sense.id)
+        .collect::<Vec<_>>();
     if sense_ids.is_empty() {
-        return ResponseFormat::strict_schema("lexical_refinement", json!({"type":"object","anyOf":alternatives}));
+        return ResponseFormat::strict_schema(
+            "lexical_refinement",
+            json!({"type":"object","anyOf":alternatives}),
+        );
     }
-    let snapshots = input.evidence.iter().map(|record| record.snapshot_id).collect::<Vec<_>>();
-    let records = input.evidence.iter().map(|record| record.record_id).collect::<Vec<_>>();
+    let snapshots = input
+        .evidence
+        .iter()
+        .map(|record| record.snapshot_id)
+        .collect::<Vec<_>>();
+    let records = input
+        .evidence
+        .iter()
+        .map(|record| record.record_id)
+        .collect::<Vec<_>>();
     let sense = json!({"type":"object","additionalProperties":false,
-        "required":["id","glosses","definition","definition_zh","usage_note","parts_of_speech","category_ids","qualifiers","regions"],
-        "properties":{
-            "id":{"type":"integer","enum":sense_ids}, "glosses":strings,
-            "definition":nullable_text,"definition_zh":nullable_text,"usage_note":nullable_text,
-            "parts_of_speech":strings,"category_ids":{"type":"array","items":{"type":"integer","minimum":1},"maxItems":32},
-            "qualifiers":strings,"regions":strings
-        }});
+    "required":["id","glosses","definition","definition_zh","usage_note","parts_of_speech","category_ids","qualifiers","regions"],
+    "properties":{
+        "id":{"type":"integer","enum":sense_ids}, "glosses":strings,
+        "definition":nullable_text,"definition_zh":nullable_text,"usage_note":nullable_text,
+        "parts_of_speech":strings,"category_ids":{"type":"array","items":{"type":"integer","minimum":1},"maxItems":32},
+        "qualifiers":strings,"regions":strings
+    }});
     alternatives.push(json!({"type":"object","additionalProperties":false,"required":["decision","changes"],
         "properties":{
             "decision":{"type":"string","enum":["change"]},
@@ -40,5 +55,8 @@ pub fn decision_format(input: &EntryEvidence) -> ResponseFormat {
                     }},"rationale":text
                 }}
         }}));
-    ResponseFormat::strict_schema("lexical_refinement", json!({"type":"object","anyOf":alternatives}))
+    ResponseFormat::strict_schema(
+        "lexical_refinement",
+        json!({"type":"object","anyOf":alternatives}),
+    )
 }

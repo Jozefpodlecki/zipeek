@@ -1,6 +1,6 @@
+use crate::monitoring::with_timeout;
 use wasm_bindgen::JsValue;
 use zipeek_browser::{audio::AudioClips, local_speech};
-use crate::monitoring::with_timeout;
 
 #[derive(Clone, Default)]
 pub struct LocalSpeechService;

@@ -78,7 +78,9 @@ mod tests {
         readiness.ready();
         readiness.fail("late failure".into());
         assert_eq!(
-            timeout(Duration::from_secs(1), readiness.wait()).await.unwrap(),
+            timeout(Duration::from_secs(1), readiness.wait())
+                .await
+                .unwrap(),
             Ok(())
         );
     }
@@ -89,8 +91,12 @@ mod tests {
         readiness.fail("setup failed".into());
         readiness.ready();
         assert_eq!(
-            timeout(Duration::from_secs(1), readiness.wait()).await.unwrap(),
-            Err(HostReadinessError::HostInitializationFailed("setup failed".into()))
+            timeout(Duration::from_secs(1), readiness.wait())
+                .await
+                .unwrap(),
+            Err(HostReadinessError::HostInitializationFailed(
+                "setup failed".into()
+            ))
         );
     }
 
@@ -125,7 +131,9 @@ mod tests {
         })
         .await
         .unwrap();
-        let expected = Err(HostReadinessError::HostInitializationFailed("setup failed".into()));
+        let expected = Err(HostReadinessError::HostInitializationFailed(
+            "setup failed".into(),
+        ));
         assert_eq!(first, expected);
         assert_eq!(second, expected);
     }

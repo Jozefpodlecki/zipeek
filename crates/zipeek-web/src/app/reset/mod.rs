@@ -47,7 +47,8 @@ pub fn mount_if_requested(window: Window) -> Result<bool, String> {
     let root = document
         .get_element_by_id("root")
         .ok_or("Application root unavailable")?;
-    let native = AppEnvironment::detect_native_storage(&window).map_err(|error| error.to_string())?;
+    let native =
+        AppEnvironment::detect_native_storage(&window).map_err(|error| error.to_string())?;
     if !native
         && document
             .query_selector("meta[name=zipeek-platform][content=desktop]")
@@ -112,7 +113,11 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
 }
 
 pub async fn reset(window: &Window, native: bool) -> Result<(), AppStorageError> {
-    if native { return reset_data(window, true).await.map_err(AppStorageError::Reset); }
+    if native {
+        return reset_data(window, true)
+            .await
+            .map_err(AppStorageError::Reset);
+    }
     let session = AppStorageSession::new(&window.navigator())?;
     let window = window.clone();
     session

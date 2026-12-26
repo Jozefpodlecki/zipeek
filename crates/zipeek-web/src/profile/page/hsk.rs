@@ -9,9 +9,8 @@ use zipeek_application::preferences::HskPreferences;
 pub fn hsk_settings() -> Html {
     let cap_preferences = use_preferences_service();
     let preferences = cap_preferences.clone();
-    let selection = use_preference_value(|preferences| {
-        preferences.hsk_defaults.clone().normalized()
-    });
+    let selection =
+        use_preference_value(|preferences| preferences.hsk_defaults.clone().normalized());
     let error = use_state(|| None::<String>);
     let on_change = {
         let selection = selection.clone();

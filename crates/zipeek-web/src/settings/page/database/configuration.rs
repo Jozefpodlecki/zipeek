@@ -62,7 +62,10 @@ pub fn use_configuration() -> Configuration {
             let view = view.clone();
             let service = service.clone();
             spawn_local(async move {
-                let result = service.resource_settings().await.map_err(|error| error.to_string());
+                let result = service
+                    .resource_settings()
+                    .await
+                    .map_err(|error| error.to_string());
                 if ticket.complete() {
                     view.dispatch(Action::Loaded(result));
                 }
@@ -90,16 +93,15 @@ pub fn use_configuration() -> Configuration {
             let service = service.clone();
             let view = view.clone();
             spawn_local(async move {
-                let result = service.save_resource_settings(settings).await.map_err(|error| error.to_string());
+                let result = service
+                    .save_resource_settings(settings)
+                    .await
+                    .map_err(|error| error.to_string());
                 if ticket.complete() {
                     view.dispatch(Action::Saved(result));
                 }
             });
         })
     };
-    Configuration {
-        view,
-        reload,
-        save,
-    }
+    Configuration { view, reload, save }
 }

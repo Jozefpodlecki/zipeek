@@ -78,4 +78,6 @@ mod tests {
     }
 }
 mod windows;
-pub use windows::{ApplicationWindowStatus, MaintenancePhase, MaintenanceStatus, SessionAdmission, WindowGeometry};
+pub use windows::{
+    ApplicationWindowStatus, MaintenancePhase, MaintenanceStatus, SessionAdmission, WindowGeometry,
+};

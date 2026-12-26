@@ -64,8 +64,9 @@ impl VocabularyImageCache {
     }
 
     pub(crate) fn forget(&mut self, key: &CacheKey, url: &str) {
-        self.0
-            .retain(|(candidate, cached)| candidate.endpoint != key.endpoint || candidate.request != key.request || cached != url);
+        self.0.retain(|(candidate, cached)| {
+            candidate.endpoint != key.endpoint || candidate.request != key.request || cached != url
+        });
     }
 }
 
@@ -82,12 +83,12 @@ pub async fn resolve_vocabulary(
     admission: VocabularyImageAdmission,
     refresh: bool,
 ) -> Result<Option<String>, ImageGenerationError> {
-    let renderer=match super::renderer_identity(image,endpoint).await {
-        Ok(identity)=>identity,
-        Err(_) if admission==VocabularyImageAdmission::Optional=>return Ok(None),
-        Err(error)=>return Err(ImageGenerationError::Unavailable(error)),
+    let renderer = match super::renderer_identity(image, endpoint).await {
+        Ok(identity) => identity,
+        Err(_) if admission == VocabularyImageAdmission::Optional => return Ok(None),
+        Err(error) => return Err(ImageGenerationError::Unavailable(error)),
     };
-    let key = CacheKey::new(image, endpoint, request,renderer,admission)?;
+    let key = CacheKey::new(image, endpoint, request, renderer, admission)?;
     if !refresh {
         if let Some(url) = image.cached_vocabulary_image(&key) {
             return Ok(Some(url));
@@ -113,7 +114,13 @@ pub fn forget_vocabulary_image(
     request: &VocabularyImageRequest,
     url: &str,
 ) {
-    if let Ok(key) = CacheKey::new(image, endpoint, request,String::new(),VocabularyImageAdmission::Essential) {
+    if let Ok(key) = CacheKey::new(
+        image,
+        endpoint,
+        request,
+        String::new(),
+        VocabularyImageAdmission::Essential,
+    ) {
         image.forget_vocabulary_image(&key, url);
     }
 }

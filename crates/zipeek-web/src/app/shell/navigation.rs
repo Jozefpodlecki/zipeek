@@ -1,6 +1,9 @@
 use crate::settings::use_preferences_service;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use std::iter::once;
+use wasm_bindgen_futures::spawn_local;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
+use zipeek_services::{AppServices, window::ApplicationWindowStatus};
+use zipeek_ui::button::Button;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -26,7 +29,10 @@ fn active(current: Option<&Route>, destination: &Route) -> bool {
 #[derive(Clone, PartialEq)]
 pub enum NavigationTarget {
     Core(Route),
-    Plugin { path: &'static str, active_paths: Vec<&'static str> },
+    Plugin {
+        path: &'static str,
+        active_paths: Vec<&'static str>,
+    },
 }
 
 impl NavigationTarget {
@@ -67,40 +73,96 @@ impl NavigationItemConfig {
 
 const CORE_NAVIGATION_ITEMS: &[(&str, Route, &str, IconData)] = &[
     ("core.home", Route::Home, "Home", IconData::LUCIDE_HOME),
-    ("core.profile", Route::Profile, "Profile", IconData::LUCIDE_USER),
-    ("core.stats", Route::Stats, "Stats", IconData::LUCIDE_LAYOUT_GRID),
-    ("core.practice", Route::PracticeSetup, "Practice", IconData::LUCIDE_REFRESH_CW),
-    ("core.courses", Route::Courses, "Courses", IconData::LUCIDE_GRADUATION_CAP),
-    ("core.browse", Route::Browse, "Browse", IconData::LUCIDE_BOOK_OPEN),
-    ("core.sentences", Route::Sentences, "Sentences", IconData::LUCIDE_FILE_TEXT),
-    ("core.games", Route::Games, "Games", IconData::LUCIDE_GAMEPAD),
+    (
+        "core.profile",
+        Route::Profile,
+        "Profile",
+        IconData::LUCIDE_USER,
+    ),
+    (
+        "core.stats",
+        Route::Stats,
+        "Stats",
+        IconData::LUCIDE_LAYOUT_GRID,
+    ),
+    (
+        "core.practice",
+        Route::PracticeSetup,
+        "Practice",
+        IconData::LUCIDE_REFRESH_CW,
+    ),
+    (
+        "core.courses",
+        Route::Courses,
+        "Courses",
+        IconData::LUCIDE_GRADUATION_CAP,
+    ),
+    (
+        "core.browse",
+        Route::Browse,
+        "Browse",
+        IconData::LUCIDE_BOOK_OPEN,
+    ),
+    (
+        "core.sentences",
+        Route::Sentences,
+        "Sentences",
+        IconData::LUCIDE_FILE_TEXT,
+    ),
+    (
+        "core.games",
+        Route::Games,
+        "Games",
+        IconData::LUCIDE_GAMEPAD,
+    ),
     ("core.record", Route::Record, "Record", IconData::LUCIDE_MIC),
-    ("core.discover", Route::Discover, "Discover", IconData::LUCIDE_SHUFFLE),
-    ("core.settings", Route::Settings, "Settings", IconData::LUCIDE_SETTINGS),
+    (
+        "core.discover",
+        Route::Discover,
+        "Discover",
+        IconData::LUCIDE_SHUFFLE,
+    ),
+    (
+        "core.settings",
+        Route::Settings,
+        "Settings",
+        IconData::LUCIDE_SETTINGS,
+    ),
     ("core.docs", Route::Docs, "Docs", IconData::LUCIDE_INFO),
 ];
 
 pub fn ordered_drawer_items(order: &[DrawerDestination]) -> Vec<NavigationItemConfig> {
-    let mut remaining: Vec<_> = CORE_NAVIGATION_ITEMS.iter().map(|(id, route, label, icon)| {
-        NavigationItemConfig {
+    let mut remaining: Vec<_> = CORE_NAVIGATION_ITEMS
+        .iter()
+        .map(|(id, route, label, icon)| NavigationItemConfig {
             destination: DrawerDestination::new(*id),
             target: NavigationTarget::Core(route.clone()),
             label: *label,
             icon: *icon,
             default_visible: true,
-        }
-    }).collect();
+        })
+        .collect();
     with_web_plugins(|registry| {
         for nav in registry.navigation() {
             let contribution = nav.contribution;
-            let route = registry.route(nav.plugin_code, contribution.route_id).expect("validated navigation route");
+            let route = registry
+                .route(nav.plugin_code, contribution.route_id)
+                .expect("validated navigation route");
             let active_paths = once(contribution.route_id)
                 .chain(contribution.additional_active_routes.iter().copied())
-                .map(|id| registry.route(nav.plugin_code, id).expect("validated active route").path)
+                .map(|id| {
+                    registry
+                        .route(nav.plugin_code, id)
+                        .expect("validated active route")
+                        .path
+                })
                 .collect();
             remaining.push(NavigationItemConfig {
                 destination: DrawerDestination::new(nav.destination_id()),
-                target: NavigationTarget::Plugin { path: route.path, active_paths },
+                target: NavigationTarget::Plugin {
+                    path: route.path,
+                    active_paths,
+                },
                 label: contribution.label,
                 icon: contribution.icon,
                 default_visible: contribution.default_visible,
@@ -108,8 +170,15 @@ pub fn ordered_drawer_items(order: &[DrawerDestination]) -> Vec<NavigationItemCo
         }
     });
     let mut items = Vec::with_capacity(remaining.len());
-    for id in order.iter().map(DrawerDestination::as_str).chain(default_drawer_order().iter().copied()) {
-        if let Some(index) = remaining.iter().position(|item| item.destination.as_str() == id) {
+    for id in order
+        .iter()
+        .map(DrawerDestination::as_str)
+        .chain(default_drawer_order().iter().copied())
+    {
+        if let Some(index) = remaining
+            .iter()
+            .position(|item| item.destination.as_str() == id)
+        {
             items.push(remaining.remove(index));
         }
     }
@@ -217,6 +286,23 @@ pub fn navigation(props: &NavigationProps) -> Html {
             move || drop(subscription)
         });
     }
+    let services = use_context::<AppServices>().expect("Application services provider is required");
+    let window_status = use_context::<ApplicationWindowStatus>().unwrap_or_default();
+    let open_error = use_state_eq(|| None::<String>);
+    let on_new_window = {
+        let service = services.window();
+        let error = open_error.clone();
+        Callback::from(move |_: MouseEvent| {
+            let service = service.clone();
+            let error = error.clone();
+            spawn_local(async move {
+                match service.open_application_window().await {
+                    Ok(()) => error.set(None),
+                    Err(failure) => error.set(Some(failure.to_string())),
+                }
+            });
+        })
+    };
     let debug_navigation = if cfg!(debug_assertions) {
         let debug_label = if props.collapsed {
             Html::default()
@@ -261,6 +347,26 @@ pub fn navigation(props: &NavigationProps) -> Html {
                     collapsed={props.collapsed}
                 />
             })}
+            if services.window().supports_additional_windows() {
+                <Button
+                    label="New window"
+                    title={format!("New window ({})", window_status.new_window_shortcut)}
+                    disabled={window_status.closing || window_status.maintenance.is_some()}
+                    on_click={on_new_window}
+                    class="flex min-h-10 items-center gap-3 rounded-lg border-t border-line px-3 py-1.5 text-sm text-muted hover:bg-raised hover:text-ink"
+                >
+                    <Icon
+                        data={IconData::LUCIDE_COPY}
+                        width="19px"
+                        height="19px"
+                    />
+                    if !props.collapsed {
+                        <span>{"New window"}</span>
+                        <kbd class="ml-auto text-xs">{&window_status.new_window_shortcut}</kbd>
+                    }
+                </Button>
+            }
+            if let Some(message) = &*open_error { <p role="alert" class="text-sm text-danger">{message}</p> }
             {debug_navigation}
         </nav>
     }

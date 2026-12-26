@@ -1,9 +1,9 @@
 use std::{io::ErrorKind, net::SocketAddr, time::Duration};
 
 use thiserror::Error;
-use zipeek_local_tls::service::*;
 #[cfg(test)]
 use zipeek_local_tls::ClientTls;
+use zipeek_local_tls::service::*;
 
 use super::{
     native_http::{HttpError, HttpRequest, Method, Transport, request},
@@ -22,7 +22,9 @@ pub enum HealthProbeError {
     HttpStatus(u16),
     #[error("Invalid managed health JSON: {0}")]
     Decode(#[from] serde_json::Error),
-    #[error("Incompatible managed identity: expected {expected:?}, received {actual:?}, version {version}, protocol {protocol}")]
+    #[error(
+        "Incompatible managed identity: expected {expected:?}, received {actual:?}, version {version}, protocol {protocol}"
+    )]
     Incompatible {
         expected: ServiceKind,
         actual: ServiceKind,
@@ -151,10 +153,7 @@ fn matching_health(
     Ok(health)
 }
 
-fn require_owned(
-    health: &ServiceHealth,
-    lease: &ServiceLease,
-) -> Result<(), ServiceControlError> {
+fn require_owned(health: &ServiceHealth, lease: &ServiceLease) -> Result<(), ServiceControlError> {
     if health.is_owned_by(lease.owner_id()) {
         Ok(())
     } else if health.ownership == ServiceOwnership::Unavailable {
@@ -177,7 +176,7 @@ pub fn claim(
         return Ok(before);
     }
     match &before.ownership {
-        ServiceOwnership::Unmanaged => {},
+        ServiceOwnership::Unmanaged => {}
         ServiceOwnership::Unavailable => return Err(ServiceControlError::OwnershipUnavailable),
         ServiceOwnership::Managed { .. } => return Err(ServiceControlError::OwnershipChanged),
     }
@@ -244,13 +243,20 @@ mod tests {
             ServiceControlError::Rejected(403),
             ServiceControlError::Rejected(409),
             ServiceControlError::Health(HealthProbeError::InvalidMetadata),
-            ServiceControlError::Transport(HttpError::Io(Error::new(ErrorKind::InvalidData, "invalid TLS"))),
+            ServiceControlError::Transport(HttpError::Io(Error::new(
+                ErrorKind::InvalidData,
+                "invalid TLS",
+            ))),
         ] {
             assert!(!error.permits_forced_shutdown());
         }
         assert!(ServiceControlError::Transport(HttpError::Timeout).permits_forced_shutdown());
-        assert!(ServiceControlError::Health(HealthProbeError::Transport(HttpError::Io(
-            Error::new(ErrorKind::ConnectionRefused, "unreachable"),
-        ))).permits_forced_shutdown());
+        assert!(
+            ServiceControlError::Health(HealthProbeError::Transport(HttpError::Io(Error::new(
+                ErrorKind::ConnectionRefused,
+                "unreachable"
+            ),)))
+            .permits_forced_shutdown()
+        );
     }
 }

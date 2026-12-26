@@ -1,5 +1,5 @@
-use super::contextual_images;
 use super::super::auto_continue::ContinuationAllowed;
+use super::contextual_images;
 use std::{cell::Cell, rc::Rc};
 use zipeek_application::practice::session::SessionStateError;
 
@@ -12,8 +12,8 @@ use crate::platform::service_hooks::use_database_service;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_ui::session_unavailable::SessionUnavailable;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_plugin_web::contexts::dictionary::use_dictionary;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 
 use super::content::*;
 use super::controls::SessionControls;
@@ -21,18 +21,30 @@ use super::layout::SessionLayout;
 use super::lifecycle::*;
 use super::replay::use_replay;
 use super::transition::ExerciseTransition;
-use super::{LocalPracticeSessionProps, actions, generation_hook, history, progress::{self, CompletionPreview}, state::*};
+use super::{
+    LocalPracticeSessionProps, actions, generation_hook, history,
+    progress::{self, CompletionPreview},
+    state::*,
+};
 
 #[function_component(LocalPracticeSessionPage)]
 pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let database = use_database_service();
-    let catalogue = use_dictionary().database().expect("Ready dictionary required");
+    let catalogue = use_dictionary()
+        .database()
+        .expect("Ready dictionary required");
     let store = use_practice_session_store();
     {
         let store = store.clone();
-        use_effect_with(props.id.clone(), move |_| move || {
-            let release = store.release_session();
-            spawn_local(async move { if let Err(error) = release.await { log::error!("Cannot release suspended practice session: {error}"); } });
+        use_effect_with(props.id.clone(), move |_| {
+            move || {
+                let release = store.release_session();
+                spawn_local(async move {
+                    if let Err(error) = release.await {
+                        log::error!("Cannot release suspended practice session: {error}");
+                    }
+                });
+            }
         });
     }
     let session = use_reducer_eq(SessionState::default);
@@ -79,21 +91,24 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     {
         let session = session.clone();
         let store = store.clone();
-        use_effect_with((props.id.clone(), *restore_retry, catalogue), move |(id, epoch, catalogue)| {
-            let catalogue = catalogue.clone();
-            let id = id.clone();
-            let epoch = *epoch;
-            let active = Rc::new(Cell::new(true));
-            let active_for_result = active.clone();
-            session.dispatch(SessionAction::BeginRestore(epoch));
-            spawn_local(async move {
-                let result = store.restore(&id, &catalogue).await;
-                if active_for_result.get() {
-                    session.dispatch(SessionAction::Restored { epoch, result });
-                }
-            });
-            move || active.set(false)
-        });
+        use_effect_with(
+            (props.id.clone(), *restore_retry, catalogue),
+            move |(id, epoch, catalogue)| {
+                let catalogue = catalogue.clone();
+                let id = id.clone();
+                let epoch = *epoch;
+                let active = Rc::new(Cell::new(true));
+                let active_for_result = active.clone();
+                session.dispatch(SessionAction::BeginRestore(epoch));
+                spawn_local(async move {
+                    let result = store.restore(&id, &catalogue).await;
+                    if active_for_result.get() {
+                        session.dispatch(SessionAction::Restored { epoch, result });
+                    }
+                });
+                move || active.set(false)
+            },
+        );
     }
 
     let history_result = history::use_history_finalization(

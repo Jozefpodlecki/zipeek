@@ -11,7 +11,9 @@ use web_sys::{BinaryType, Event, MediaStream, MediaStreamConstraints, MessageEve
 use zipeek_tts_stt_client::live_protocol::LiveClientFrame;
 
 use super::super::{allowed, error::SpeechError, speech_environment};
-use super::{LiveEvent, capture::CaptureAudioGraph, packetizer::Packetizer, protocol::message, transport::*};
+use super::{
+    LiveEvent, capture::CaptureAudioGraph, packetizer::Packetizer, protocol::message, transport::*,
+};
 use crate::microphone::stop_tracks;
 
 pub struct LiveConnection {

@@ -1,7 +1,7 @@
-use std::collections::HashSet;
-use std::process::id as process_id;
 use super::*;
+use std::collections::HashSet;
 use std::env;
+use std::process::id as process_id;
 use std::sync::atomic::AtomicU64;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -28,11 +28,7 @@ fn bundled_packs_are_pinned_complete_and_distinct() {
     let packs = catalog::bundled().unwrap();
     assert_eq!(packs.len(), 4);
     assert_eq!(
-        packs
-            .iter()
-            .map(|p| p.slot)
-            .collect::<HashSet<_>>()
-            .len(),
+        packs.iter().map(|p| p.slot).collect::<HashSet<_>>().len(),
         4
     );
     let stt = packs.iter().find(|p| p.slot == ModelSlot::Stt).unwrap();

@@ -1,5 +1,8 @@
 mod ownership;
-pub use ownership::{PlaybackOwnership, PlaybackRegistration, configure_playback_ownership, reserve_playback, playback_is_current, register_playback, stop_before, playback_cancelled, playback_was_cancelled};
+pub use ownership::{
+    PlaybackOwnership, PlaybackRegistration, configure_playback_ownership, playback_cancelled,
+    playback_is_current, playback_was_cancelled, register_playback, reserve_playback, stop_before,
+};
 mod listeners;
 pub use listeners::PlaybackListeners;
 mod decoder;

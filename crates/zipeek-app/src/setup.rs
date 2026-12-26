@@ -33,7 +33,9 @@ fn initialize(app: &mut App) -> Result<(), Box<dyn StdError>> {
         zipeek_native::preferences::NativePreferences::open(&data_root).map_err(IoError::other)?,
     );
     #[cfg(desktop)]
-    app.manage(crate::windows::ApplicationWindows::new(app.handle().clone()).map_err(IoError::other)?);
+    app.manage(
+        crate::windows::ApplicationWindows::new(app.handle().clone()).map_err(IoError::other)?,
+    );
     #[cfg(desktop)]
     info!(event = "desktop_started", "Native diagnostics initialized");
     #[cfg(not(desktop))]

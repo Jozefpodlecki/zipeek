@@ -1,7 +1,9 @@
 use super::DatabaseError;
-use std::path;
 #[cfg(target_os = "windows")]
 use crate::desktop_paths::explorer_path;
+use std::path;
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+use std::process::Command;
 use std::{
     fs::{Metadata, metadata},
     io::ErrorKind,
@@ -9,8 +11,6 @@ use std::{
     time::UNIX_EPOCH,
 };
 use zipeek_db::contracts::DatabaseStorageInfo;
-#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-use std::process::Command;
 
 fn file_metadata(path: &Path) -> Result<Option<Metadata>, DatabaseError> {
     match metadata(path) {
@@ -84,7 +84,6 @@ pub(super) fn reveal(path: &Path) -> Result<(), DatabaseError> {
         .map_err(|error| DatabaseError::Operation(error.to_string()))
 }
 
-
 #[cfg(test)]
 mod tests {
     use std::env;
@@ -135,5 +134,7 @@ mod tests {
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 pub(super) fn reveal(_path: &Path) -> Result<(), DatabaseError> {
-    Err(DatabaseError::Operation("Reveal is unavailable on this platform".into()))
+    Err(DatabaseError::Operation(
+        "Reveal is unavailable on this platform".into(),
+    ))
 }

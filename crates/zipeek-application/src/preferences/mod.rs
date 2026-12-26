@@ -2,11 +2,14 @@ mod learning;
 pub use learning::{EvidenceSubmission, HskPreferences, ReviewFocus};
 mod appearance;
 mod discovery;
+mod error;
+pub use error::PreferenceError;
 mod model;
 mod mutation;
 pub use discovery::{DiscoveryMode, DiscoveryPreferences};
 pub use mutation::{
-    PreferenceChange, PreferenceCommit, PreferenceSnapshot, apply_preference_changes, preference_changes,
+    PreferenceChange, PreferenceCommit, PreferenceSnapshot, apply_preference_changes,
+    preference_changes,
 };
 mod discovery_scene;
 pub use discovery_scene::DiscoveryScene;

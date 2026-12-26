@@ -1,10 +1,12 @@
+use super::registry::*;
+use super::{
+    NativeServices, ServiceError, health::*, managed_child::ContainedChild, output::OutputTail,
+    registry::*,
+};
+use std::collections::HashMap;
+use std::path::PathBuf;
 use std::time::Duration;
 use std::time::Instant;
-use super::registry::*;
-use super::{NativeServices, ServiceError, health::*, managed_child::ContainedChild, output::OutputTail, registry::*};
-use std::collections::HashMap;
-use zipeek_local_tls::{TlsFixture, service::*};
-use std::path::PathBuf;
 use std::{
     io::{Read, Write},
     net::{TcpListener, TcpStream},
@@ -12,6 +14,7 @@ use std::{
     sync::Arc,
     thread,
 };
+use zipeek_local_tls::{TlsFixture, service::*};
 
 #[test]
 fn service_error_serialization_keeps_category() {
@@ -72,7 +75,10 @@ fn clones_share_one_registry_owner() {
     let services = NativeServices::default();
     let clone = services.clone();
     assert!(Arc::ptr_eq(&services.0, &clone.0));
-    assert_eq!(clone.status_blocking("speech").unwrap().service, ServiceKind::Speech);
+    assert_eq!(
+        clone.status_blocking("speech").unwrap().service,
+        ServiceKind::Speech
+    );
 }
 
 #[test]
@@ -120,7 +126,8 @@ fn non_health_http_response_is_not_readiness() {
     });
     assert!(!health_ready_with_tls(
         ServiceKey::parse("image").unwrap(),
-        address, fixture.client.clone()
+        address,
+        fixture.client.clone()
     ));
     worker.join().expect("join worker");
 }
@@ -145,7 +152,8 @@ fn speech_tls_health_identity_is_accepted() {
     });
     assert!(health_ready_with_tls(
         ServiceKey::parse("speech").unwrap(),
-        address, fixture.client.clone()
+        address,
+        fixture.client.clone()
     ));
     worker.join().expect("join worker");
 }
@@ -214,7 +222,8 @@ fn valid_health_response_is_readiness() {
     });
     assert!(health_ready_with_tls(
         ServiceKey::parse("image").unwrap(),
-        address, fixture.client.clone()
+        address,
+        fixture.client.clone()
     ));
     worker.join().expect("join worker");
 }
@@ -273,7 +282,9 @@ fn contained_child_captures_both_output_streams() {
     let mut child =
         ManagedChild::Spawned(ContainedChild::spawn(command).expect("spawn contained child"));
     let deadline = Instant::now() + Duration::from_secs(5);
-    assert!(matches!(child.wait_until(deadline).expect("wait for child"), ProcessExit::Known(status) if status.code() == Some(7)));
+    assert!(
+        matches!(child.wait_until(deadline).expect("wait for child"), ProcessExit::Known(status) if status.code() == Some(7))
+    );
     let details = output.describe_exit("fixture failure".into());
     assert!(details.contains("output-marker"), "{details}");
     assert!(details.contains("error-marker"), "{details}");
@@ -304,8 +315,16 @@ fn write_health(stream: &mut impl Write, kind: ServiceKind) {
 
 #[test]
 fn legacy_and_wrong_service_health_are_rejected() {
-    for body in [b"ok".to_vec(), br#"{"status":"ok"}"#.to_vec(),
-        serde_json::to_vec(&ServiceControl::new(ServiceKind::Ai, "fixture").unwrap().health()).unwrap()] {
+    for body in [
+        b"ok".to_vec(),
+        br#"{"status":"ok"}"#.to_vec(),
+        serde_json::to_vec(
+            &ServiceControl::new(ServiceKind::Ai, "fixture")
+                .unwrap()
+                .health(),
+        )
+        .unwrap(),
+    ] {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
         let fixture = TlsFixture::new().unwrap();
@@ -317,13 +336,22 @@ fn legacy_and_wrong_service_health_are_rejected() {
             let mut stream = tls.wrap(socket).unwrap();
             let mut request = [0; 512];
             let _ = stream.read(&mut request);
-            write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            )
+            .unwrap();
             stream.write_all(&body).unwrap();
             stream.flush().unwrap();
             stream.conn.send_close_notify();
             stream.flush().unwrap();
         });
-        assert!(!health_ready_with_tls(ServiceKey::Image, address, fixture.client.clone()));
+        assert!(!health_ready_with_tls(
+            ServiceKey::Image,
+            address,
+            fixture.client.clone()
+        ));
         worker.join().unwrap();
     }
 }

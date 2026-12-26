@@ -30,11 +30,15 @@ impl PreparedPronunciation {
     async fn download(&self, service: &SpeechService) -> Result<(), PronunciationDownloadError> {
         let audio = match &self.payload {
             PronunciationPayload::Audio(audio) => audio,
-            PronunciationPayload::Native => return Err(PronunciationDownloadError::BrowserSynthesis),
+            PronunciationPayload::Native => {
+                return Err(PronunciationDownloadError::BrowserSynthesis);
+            }
             PronunciationPayload::Silent => return Err(PronunciationDownloadError::Unavailable),
         };
         let mut clips = audio.clips.iter();
-        let clip = clips.next().ok_or(PronunciationDownloadError::Unavailable)?;
+        let clip = clips
+            .next()
+            .ok_or(PronunciationDownloadError::Unavailable)?;
         if clips.next().is_some() {
             return Err(PronunciationDownloadError::SeparateRecordings);
         }

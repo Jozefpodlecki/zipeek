@@ -1,9 +1,9 @@
 #[cfg(feature = "image-generation")]
 use crate::image_generation::CacheKey;
 use web_sys::Url;
-use zipeek_local_tls::IMAGE_URL;
 #[cfg(feature = "image-generation")]
 use zipeek_application::operations::RequestTicket;
+use zipeek_local_tls::IMAGE_URL;
 
 use crate::{AppServices, ServiceError, tauri::commands};
 
@@ -39,7 +39,9 @@ impl ImageService {
         Ok(self.health_profile().await?.backend)
     }
 
-    pub async fn health_profile(&self) -> Result<zipeek_local_tls::service::ServiceHealth, ServiceError> {
+    pub async fn health_profile(
+        &self,
+    ) -> Result<zipeek_local_tls::service::ServiceHealth, ServiceError> {
         Ok(self
             .0
             .desktop_native()?

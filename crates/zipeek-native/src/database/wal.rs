@@ -49,7 +49,11 @@ impl RecoveryCandidate {
         let database = stamp(path)?;
         let wal = stamp(&wal_path(path))?;
         let canonical = fs::canonicalize(path).map_err(|error| error.to_string())?;
-        if personal.and_then(|path| fs::canonicalize(path).ok()).as_ref() == Some(&canonical) {
+        if personal
+            .and_then(|path| fs::canonicalize(path).ok())
+            .as_ref()
+            == Some(&canonical)
+        {
             return Err("WAL recovery cannot target personal data".into());
         }
         Ok(Self {
@@ -67,7 +71,10 @@ impl RecoveryCandidate {
             || stamp(current)? != self.database
             || stamp(&source)? != self.wal
         {
-            return Err("Dictionary or WAL changed since the failed open; retry initialization first".into());
+            return Err(
+                "Dictionary or WAL changed since the failed open; retry initialization first"
+                    .into(),
+            );
         }
         fs::remove_file(&source)
             .map_err(|error| format!("Remove dictionary WAL {}: {error}", source.display()))?;
@@ -82,14 +89,23 @@ mod tests {
 
     #[test]
     fn classifies_only_dictionary_attach_mismatch() {
-        assert!(is_mismatch("Attach dictionary hanzi.duckdb: IO Error: Failure while replaying WAL file: WAL does not match database file. (code 1004)"));
-        assert!(!is_mismatch("Open personal database: Failure while replaying WAL file: WAL does not match database file."));
-        assert!(!is_mismatch("Attach dictionary hanzi.duckdb: Failure while replaying WAL file: checksum failed"));
+        assert!(is_mismatch(
+            "Attach dictionary hanzi.duckdb: IO Error: Failure while replaying WAL file: WAL does not match database file. (code 1004)"
+        ));
+        assert!(!is_mismatch(
+            "Open personal database: Failure while replaying WAL file: WAL does not match database file."
+        ));
+        assert!(!is_mismatch(
+            "Attach dictionary hanzi.duckdb: Failure while replaying WAL file: checksum failed"
+        ));
     }
 
     #[test]
     fn remove_only_dictionary_wal_and_reject_changed_candidate() {
-        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         let root = std::env::temp_dir().join(format!("zipeek-wal-{}-{nonce}", process::id()));
         fs::create_dir(&root).unwrap();
         let path = root.join("hanzi.duckdb");

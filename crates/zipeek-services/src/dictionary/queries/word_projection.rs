@@ -6,7 +6,11 @@ use zipeek_db::dictionary::*;
 use super::{Database, DbError, row::WordRow};
 
 impl Database {
-    pub async fn ranked_words(&self, sql: &str, parameters: Vec<Value>) -> Result<Vec<Word>, DbError> {
+    pub async fn ranked_words(
+        &self,
+        sql: &str,
+        parameters: Vec<Value>,
+    ) -> Result<Vec<Word>, DbError> {
         #[derive(Deserialize)]
         struct Candidate {
             id: u32,
@@ -17,17 +21,25 @@ impl Database {
             return Ok(Vec::new());
         }
         if candidates.len() > 100 {
-            return Err(DbError::Decode("Dictionary candidate page exceeds its limit".to_owned()));
+            return Err(DbError::Decode(
+                "Dictionary candidate page exceeds its limit".to_owned(),
+            ));
         }
         let hydration = WordProjection::ranked(candidates.len());
-        let parameters = candidates.iter().map(|candidate| json!(candidate.id)).collect();
+        let parameters = candidates
+            .iter()
+            .map(|candidate| json!(candidate.id))
+            .collect();
         let words = self.projected_words(&hydration, parameters).await?;
         if words.len() != candidates.len()
-            || words.iter().zip(&candidates).any(|(word, candidate)| {
-                i64::from(word.id.as_i32()) != i64::from(candidate.id)
-            })
+            || words
+                .iter()
+                .zip(&candidates)
+                .any(|(word, candidate)| i64::from(word.id.as_i32()) != i64::from(candidate.id))
         {
-            return Err(DbError::Decode("Dictionary candidate hydration mismatch".to_owned()));
+            return Err(DbError::Decode(
+                "Dictionary candidate hydration mismatch".to_owned(),
+            ));
         }
         Ok(words)
     }
@@ -47,7 +59,11 @@ impl Database {
         self.projected_words(&projection, parameters).await
     }
 
-    async fn projected_words(&self, projection: &str, parameters: Vec<Value>) -> Result<Vec<Word>, DbError> {
+    async fn projected_words(
+        &self,
+        projection: &str,
+        parameters: Vec<Value>,
+    ) -> Result<Vec<Word>, DbError> {
         self.query::<Vec<WordRow>>(projection, parameters)
             .await?
             .into_iter()

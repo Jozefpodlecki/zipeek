@@ -1,14 +1,22 @@
-use zipeek_application::practice::session::*;
 use crate::app::unavailable_session_exercise;
-use zipeek_services::dictionary::Database;
+use zipeek_application::practice::session::*;
 use zipeek_browser::storage::BrowserLockError;
+use zipeek_services::dictionary::Database;
 
 use super::super::PracticeSessionError;
 use super::{PracticeSessionStore, transaction::GENERATION_LOCK_NAME};
 
 impl PracticeSessionStore {
-    pub async fn restore(&self, id: &str, database: &Database) -> Result<PracticeSession, PracticeSessionError> {
-        let lease = if !self.load(id)?.is_completed() { self.acquire_session(id).await? } else { None };
+    pub async fn restore(
+        &self,
+        id: &str,
+        database: &Database,
+    ) -> Result<PracticeSession, PracticeSessionError> {
+        let lease = if !self.load(id)?.is_completed() {
+            self.acquire_session(id).await?
+        } else {
+            None
+        };
         let store = self.clone();
         let owned_id = id.to_owned();
         let catalogue = database.clone();
@@ -24,7 +32,9 @@ impl PracticeSessionStore {
             }
             result => result,
         };
-        if result.is_err() { self.release_lease(lease).await?; }
+        if result.is_err() {
+            self.release_lease(lease).await?;
+        }
         result
     }
 
@@ -44,11 +54,17 @@ impl PracticeSessionStore {
                         return Err(PracticeSessionError::UnregisteredExercise(code.to_owned()));
                     }
                     saved.validate_catalogue_configurations(database.exercise_definitions())?;
-                    zipeek_application::practice::session::SessionRequirements::for_saved_session(saved, database.exercise_definitions())
-                        .map_err(|error| PracticeSessionError::CatalogueRequirements(error.to_string()))?;
+                    zipeek_application::practice::session::SessionRequirements::for_saved_session(
+                        saved,
+                        database.exercise_definitions(),
+                    )
+                    .map_err(|error| {
+                        PracticeSessionError::CatalogueRequirements(error.to_string())
+                    })?;
                 }
                 Ok(())
             })
-        }).await
+        })
+        .await
     }
 }

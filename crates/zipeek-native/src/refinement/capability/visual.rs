@@ -6,9 +6,7 @@ use zipeek_ai_protocol::prompts::visual_representation as prompt;
 use zipeek_ai_tools::*;
 use zipeek_db::refinement::*;
 
-use super::super::{
-    NativeRefinement, RunOptions, observer::InferenceObserver, state::now_ms,
-};
+use super::super::{NativeRefinement, RunOptions, observer::InferenceObserver, state::now_ms};
 use super::Settlement;
 
 #[derive(Deserialize)]
@@ -137,15 +135,9 @@ pub async fn research(
 
     let result = tokio::time::timeout(
         Duration::from_secs(u64::from(config.deadline_seconds)),
-        client.complete_with_options(
-            messages,
-            &config.key,
-            Some(&format),
-            completion,
-            |update| {
-                (observer.observer)(ToolSessionEvent::Update(update));
-            },
-        ),
+        client.complete_with_options(messages, &config.key, Some(&format), completion, |update| {
+            (observer.observer)(ToolSessionEvent::Update(update));
+        }),
     )
     .await
     .unwrap_or(Err(AiClientError::Deadline));
@@ -166,8 +158,7 @@ pub async fn research(
 
     validate_value(&schema, &value).map_err(AiClientError::Contract)?;
 
-    let response: Response =
-        serde_json::from_value(value).map_err(AiClientError::Json)?;
+    let response: Response = serde_json::from_value(value).map_err(AiClientError::Json)?;
 
     let Some(mut draft) = response.assessment else {
         return Ok(Proposal::Deferred(
@@ -254,13 +245,7 @@ pub async fn settle(
             match worker
                 .0
                 .database
-                .commit_visual_refinement(
-                    claim,
-                    input_sha256,
-                    draft,
-                    attribution,
-                    latency_ms,
-                )
+                .commit_visual_refinement(claim, input_sha256, draft, attribution, latency_ms)
                 .await
             {
                 Ok(()) => {

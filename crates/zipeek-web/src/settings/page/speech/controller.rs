@@ -3,9 +3,9 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use super::state::*;
-use zipeek_services::speech::SpeechService;
-use zipeek_plugin_web::contexts::speech::use_speech_service;
 use zipeek_application::speech::SpeechOperation;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
+use zipeek_services::speech::SpeechService;
 
 pub const VOICE_SAMPLE: &str = "今天天气晴朗。";
 

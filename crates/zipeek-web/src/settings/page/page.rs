@@ -10,7 +10,12 @@ use zipeek_services::maintenance::ModelSlot;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::*;
 
-use super::{ai::AiTranslationSettings, appearance::AppearanceSettings, characters::CharacterSettings, database::DatabaseSettings, exercises::ExerciseSettings, image_server::ImageServerSettings, learning::LearningSettings, navigation::*, presentation::PresentationSettings, reset::ResetSettings, services::ServicesSettings, speech::SpeechSettings};
+use super::{
+    ai::AiTranslationSettings, appearance::AppearanceSettings, characters::CharacterSettings,
+    database::DatabaseSettings, exercises::ExerciseSettings, image_server::ImageServerSettings,
+    learning::LearningSettings, navigation::*, presentation::PresentationSettings,
+    reset::ResetSettings, services::ServicesSettings, speech::SpeechSettings,
+};
 
 #[function_component(SettingsPage)]
 pub fn settings_page() -> Html {

@@ -1,7 +1,7 @@
-use crate::shared::ui::ConfirmationIntent;
 use crate::app::request_app_reset;
 use crate::platform::browser::use_browser_window;
 use crate::shared::ui::ConfirmationDialog;
+use crate::shared::ui::ConfirmationIntent;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;

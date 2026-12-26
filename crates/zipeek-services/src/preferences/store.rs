@@ -1,4 +1,8 @@
-use std::{cell::{Cell, RefCell}, fmt, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    fmt,
+    rc::Rc,
+};
 use wasm_bindgen_futures::spawn_local;
 
 use serde::Serialize;
@@ -52,7 +56,9 @@ impl PartialEq for PreferencesStore {
 
 impl NativePreferenceClient {
     fn accept(&self, snapshot: PreferenceSnapshot) {
-        if snapshot.revision < self.observed.get() { return; }
+        if snapshot.revision < self.observed.get() {
+            return;
+        }
         let mut current = self.snapshot.borrow_mut();
         if current
             .as_ref()
@@ -84,7 +90,9 @@ impl NativePreferenceClient {
                 Ok(())
             }
             Err(error) => {
-                if self.requests.get() != request { return Ok(()); }
+                if self.requests.get() != request {
+                    return Ok(());
+                }
                 *self.failure.borrow_mut() = Some(error.to_string());
                 self.changed.publish();
                 Err(error.into())
@@ -95,7 +103,14 @@ impl NativePreferenceClient {
     async fn synchronize(&self) -> Result<(), PreferencesError> {
         loop {
             self.refresh().await?;
-            if self.snapshot.borrow().as_ref().is_some_and(|snapshot| snapshot.revision >= self.observed.get()) { return Ok(()); }
+            if self
+                .snapshot
+                .borrow()
+                .as_ref()
+                .is_some_and(|snapshot| snapshot.revision >= self.observed.get())
+            {
+                return Ok(());
+            }
         }
     }
 }
@@ -242,7 +257,12 @@ impl PreferencesStore {
                 }
             };
             native.accept(commit.snapshot);
-            if native.snapshot.borrow().as_ref().is_none_or(|snapshot| snapshot.revision < native.observed.get()) {
+            if native
+                .snapshot
+                .borrow()
+                .as_ref()
+                .is_none_or(|snapshot| snapshot.revision < native.observed.get())
+            {
                 native.synchronize().await?;
             }
             if let Some(error) = commit.error {
@@ -266,7 +286,7 @@ impl PreferencesStore {
             .exclusive("zipeek-preferences", move || async move {
                 let current = store.read_checked()?;
                 let updated = apply_preference_changes(&current, &changes)
-                    .map_err(PreferencesError::Unavailable)?;
+                    .map_err(PreferencesError::Policy)?;
                 store.write(&updated)
             })
             .await?;

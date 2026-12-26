@@ -52,6 +52,15 @@ pub fn schedule(
     count: usize,
     seed: u64,
 ) -> Result<Vec<ScheduledExercise>, ScheduleError> {
+    schedule_cycle(selected, count, seed, false)
+}
+
+fn schedule_cycle(
+    selected: &BTreeSet<String>,
+    count: usize,
+    seed: u64,
+    spread_weighted: bool,
+) -> Result<Vec<ScheduledExercise>, ScheduleError> {
     if selected.is_empty() {
         return Err(ScheduleError::NoExercises);
     }
@@ -92,13 +101,25 @@ pub fn schedule(
             .enumerate()
             .any(|(i, left)| *left > 0 && Some(i) != previous);
         let next = (0..ids.len())
-            .filter(|&i| allocations[i] > 0 && (!available_alternatives || Some(i) != previous))
+            .filter(|&i| {
+                allocations[i] > 0
+                    && (spread_weighted || !available_alternatives || Some(i) != previous)
+            })
             .max_by_key(|&i| {
-                (
-                    allocations[i] * count / original[i],
-                    allocations[i],
-                    Reverse(i),
-                )
+                if spread_weighted {
+                    (
+                        (original[i] * (ordinal + 1)) as i64
+                            - ((original[i] - allocations[i]) * count) as i64,
+                        0,
+                        Reverse(i),
+                    )
+                } else {
+                    (
+                        (allocations[i] * count / original[i]) as i64,
+                        allocations[i],
+                        Reverse(i),
+                    )
+                }
             })
             .expect("validated allocations must cover every slot");
         allocations[next] -= 1;
@@ -125,7 +146,7 @@ pub fn endless_step(
     const CYCLE_LEN: usize = 32;
     let cycle = ordinal / CYCLE_LEN;
     let cycle_seed = mix_seed(seed, cycle);
-    let cycle_steps = schedule(selected, CYCLE_LEN, cycle_seed)?;
+    let cycle_steps = schedule_cycle(selected, CYCLE_LEN, cycle_seed, true)?;
     let mut step = cycle_steps[ordinal % CYCLE_LEN].clone();
     step.ordinal = ordinal;
     Ok(step)

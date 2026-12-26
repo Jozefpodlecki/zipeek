@@ -48,25 +48,29 @@ pub async fn wipe_progress(
     let sessions = sessions.clone();
     let notifications = notifications.clone();
     let operation = move || async move {
-            let inventory = sessions
-                .recoverable_sessions()
-                .map_err(ProgressResetError::Session)?;
-            if inventory.blocks_new_session() {
-                return Err(ProgressResetError::SavedSessions);
-            }
-            repository.erase_progress().await?;
-            let observations = erase_observations(&storage);
-            let courses = storage
-                .remove_item("zipeek.courses.progress.v1")
-                .map_err(|_| "Could not remove obsolete Courses progress".to_owned());
-            notifications.publish();
-            match (observations, courses) {
-                (Ok(()), Ok(())) => Ok(()),
-                (observations, courses) => Err(ProgressResetError::LocalCleanup {
-                    observations: observations.err().unwrap_or_default(),
-                    courses: courses.err().unwrap_or_default(),
-                }),
-            }
-        };
-    if native { operation().await } else { session.with_single_window(operation).await }
+        let inventory = sessions
+            .recoverable_sessions()
+            .map_err(ProgressResetError::Session)?;
+        if inventory.blocks_new_session() {
+            return Err(ProgressResetError::SavedSessions);
+        }
+        repository.erase_progress().await?;
+        let observations = erase_observations(&storage);
+        let courses = storage
+            .remove_item("zipeek.courses.progress.v1")
+            .map_err(|_| "Could not remove obsolete Courses progress".to_owned());
+        notifications.publish();
+        match (observations, courses) {
+            (Ok(()), Ok(())) => Ok(()),
+            (observations, courses) => Err(ProgressResetError::LocalCleanup {
+                observations: observations.err().unwrap_or_default(),
+                courses: courses.err().unwrap_or_default(),
+            }),
+        }
+    };
+    if native {
+        operation().await
+    } else {
+        session.with_single_window(operation).await
+    }
 }

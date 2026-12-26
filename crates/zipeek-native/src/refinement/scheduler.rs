@@ -83,7 +83,12 @@ pub async fn run(
         control.status.phase = WorkerPhase::Running;
         control.event("running", "Initialization complete".into());
     }
-    let mut runs: Vec<_> = config.enabled_capabilities.iter().copied().map(CapabilityRun::new).collect();
+    let mut runs: Vec<_> = config
+        .enabled_capabilities
+        .iter()
+        .copied()
+        .map(CapabilityRun::new)
+        .collect();
     let mut next_capability = 0;
     let mut processed = 0_u32;
     loop {
@@ -93,7 +98,9 @@ pub async fn run(
         if *cancel.borrow() {
             return Ok(());
         }
-        worker.control().set_execution_phase("waiting_for_inference");
+        worker
+            .control()
+            .set_execution_phase("waiting_for_inference");
         let gate_started = Instant::now();
         let permit = tokio::select! {
             biased;
@@ -208,7 +215,10 @@ pub async fn run(
                         match error.class() {
                             AiFailureClass::TransportTimeout => format!(
                                 "AI transport timeout (request budget {}s; session budget {}s; elapsed {}ms; attempt {}): {error}",
-                                HTTP_COMPLETION_DEADLINE.as_secs(), config.deadline_seconds, elapsed_ms(started), claim.attempt
+                                HTTP_COMPLETION_DEADLINE.as_secs(),
+                                config.deadline_seconds,
+                                elapsed_ms(started),
+                                claim.attempt
                             ),
                             AiFailureClass::Deadline => format!(
                                 "AI deadline exceeded (session budget {}s; elapsed {}ms; attempt {}): {error}",
@@ -280,17 +290,22 @@ pub async fn run(
                 .await?;
         }
         info!(target_id = %claim.target, attempt = claim.attempt, outcome = state.code(), elapsed_ms = elapsed_ms(started), event = "job_settled");
-        let global_rejection = matches!(failure_class,
-            Some(AiFailureClass::AuthenticationRequired | AiFailureClass::RequestRejected));
+        let global_rejection = matches!(
+            failure_class,
+            Some(AiFailureClass::AuthenticationRequired | AiFailureClass::RequestRejected)
+        );
         let pause_reason = {
             let run = &mut runs[run_index];
             run.settle(state);
             if !global_rejection && run.consecutive_failures >= FAILURE_LIMIT {
                 let reason = format!(
                     "{} paused after {FAILURE_LIMIT} consecutive failures. Last target: {} (attempt {}, class {}, same-class streak {}). {}",
-                    run.status.capability.label(), claim.target, claim.attempt,
+                    run.status.capability.label(),
+                    claim.target,
+                    claim.attempt,
                     run.last_failure_class.as_deref().unwrap_or("unknown"),
-                    run.same_class_failures, error.as_deref().unwrap_or_default(),
+                    run.same_class_failures,
+                    error.as_deref().unwrap_or_default(),
                 );
                 run.status.paused_reason = Some(reason.clone());
                 Some(reason)

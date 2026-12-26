@@ -2,13 +2,16 @@ use std::ptr::null;
 use std::{
     fs, io,
     net::IpAddr,
-    os::{fd::{AsRawFd, FromRawFd, OwnedFd}, unix::fs::MetadataExt},
+    os::{
+        fd::{AsRawFd, FromRawFd, OwnedFd},
+        unix::fs::MetadataExt,
+    },
     path::{Path, PathBuf},
 };
 
 use super::ProcessIdentityError;
-use zipeek_local_tls::service::ServiceIdentity;
 use crate::services::registry::ServiceKey;
+use zipeek_local_tls::service::ServiceIdentity;
 
 pub struct RecoveredProcess {
     handle: OwnedFd,
@@ -26,14 +29,22 @@ impl RecoveredProcess {
         let handle = unsafe { OwnedFd::from_raw_fd(descriptor as i32) };
         let pid = pid as u32;
         let start_ticks = start_ticks(&process_directory(pid))?;
-        Ok(Self { handle, pid, start_ticks })
+        Ok(Self {
+            handle,
+            pid,
+            start_ticks,
+        })
     }
 
     pub fn id(&self) -> u32 {
         self.pid
     }
 
-    pub fn verify(&mut self, kind: ServiceKey, expected: &Path) -> Result<(), ProcessIdentityError> {
+    pub fn verify(
+        &mut self,
+        kind: ServiceKey,
+        expected: &Path,
+    ) -> Result<(), ProcessIdentityError> {
         self.verify_identity(expected)?;
         let root = process_directory(self.pid);
         if !owns_listener(kind, &root)? {
@@ -73,7 +84,15 @@ impl RecoveredProcess {
     }
 
     pub fn kill(&mut self) -> io::Result<()> {
-        let result = unsafe { libc::syscall(libc::SYS_pidfd_send_signal, self.handle.as_raw_fd(), libc::SIGKILL, null::<libc::siginfo_t>(), 0u32) };
+        let result = unsafe {
+            libc::syscall(
+                libc::SYS_pidfd_send_signal,
+                self.handle.as_raw_fd(),
+                libc::SIGKILL,
+                null::<libc::siginfo_t>(),
+                0u32,
+            )
+        };
         if result < 0 {
             return Err(io::Error::last_os_error());
         }
@@ -81,7 +100,11 @@ impl RecoveredProcess {
     }
 }
 
-pub fn verify_spawned(kind: ServiceKey, identity: &ServiceIdentity, expected: &Path) -> Result<(), ProcessIdentityError> {
+pub fn verify_spawned(
+    kind: ServiceKey,
+    identity: &ServiceIdentity,
+    expected: &Path,
+) -> Result<(), ProcessIdentityError> {
     let root = process_directory(identity.process_id);
     let start = start_ticks(&root)?;
     verify_listener(kind, &root, expected)?;
@@ -91,7 +114,11 @@ pub fn verify_spawned(kind: ServiceKey, identity: &ServiceIdentity, expected: &P
     Ok(())
 }
 
-fn verify_listener(kind: ServiceKey, root: &Path, expected: &Path) -> Result<(), ProcessIdentityError> {
+fn verify_listener(
+    kind: ServiceKey,
+    root: &Path,
+    expected: &Path,
+) -> Result<(), ProcessIdentityError> {
     verify_executable(root, expected)?;
     if !owns_listener(kind, root)? {
         return Err(ProcessIdentityError::Mismatch("loopback listening socket"));
@@ -115,30 +142,47 @@ fn process_directory(pid: u32) -> PathBuf {
 
 fn start_ticks(root: &Path) -> io::Result<u64> {
     let stat = fs::read_to_string(root.join("stat"))?;
-    stat.rsplit_once(')').and_then(|(_, fields)| fields.split_whitespace().nth(19))
+    stat.rsplit_once(')')
+        .and_then(|(_, fields)| fields.split_whitespace().nth(19))
         .and_then(|ticks| ticks.parse().ok())
         .ok_or_else(|| io::Error::other("Invalid Linux process start time"))
 }
 
 fn owns_listener(kind: ServiceKey, process: &Path) -> io::Result<bool> {
     let address = kind.address();
-    let IpAddr::V4(ip) = address.ip() else { return Ok(false); };
-    let local = format!("{:08X}:{:04X}", u32::from_ne_bytes(ip.octets()), address.port());
+    let IpAddr::V4(ip) = address.ip() else {
+        return Ok(false);
+    };
+    let local = format!(
+        "{:08X}:{:04X}",
+        u32::from_ne_bytes(ip.octets()),
+        address.port()
+    );
     let table = fs::read_to_string(process.join("net/tcp"))?;
-    let sockets = table.lines().skip(1).filter_map(|line| {
-        let fields: Vec<_> = line.split_whitespace().collect();
-        if fields.get(1) == Some(&local.as_str()) && fields.get(3) == Some(&"0A") {
-            fields.get(9).map(|inode| format!("socket:[{inode}]"))
-        } else {
-            None
-        }
-    }).collect::<Vec<_>>();
+    let sockets = table
+        .lines()
+        .skip(1)
+        .filter_map(|line| {
+            let fields: Vec<_> = line.split_whitespace().collect();
+            if fields.get(1) == Some(&local.as_str()) && fields.get(3) == Some(&"0A") {
+                fields.get(9).map(|inode| format!("socket:[{inode}]"))
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
     for descriptor in fs::read_dir(process.join("fd"))? {
         let descriptor = descriptor?;
         match fs::read_link(descriptor.path()) {
-            Ok(target) if sockets.iter().any(|socket| target.as_os_str() == socket.as_str()) => return Ok(true),
-            Ok(_) => {},
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {},
+            Ok(target)
+                if sockets
+                    .iter()
+                    .any(|socket| target.as_os_str() == socket.as_str()) =>
+            {
+                return Ok(true);
+            }
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => return Err(error),
         }
     }

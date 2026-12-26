@@ -176,21 +176,40 @@ pub fn handle_event(app: &AppHandle, event: RunEvent) {
             ..
         } => {
             api.prevent_close();
-            if let Err(error) = app.state::<crate::windows::ApplicationWindows>().request_close(&label) {
+            if let Err(error) = app
+                .state::<crate::windows::ApplicationWindows>()
+                .request_close(&label)
+            {
                 tracing::error!(event="window_close_failed", %label, %error);
             }
         }
-        RunEvent::WindowEvent { label, event: WindowEvent::Destroyed, .. } => {
-            app.state::<crate::windows::ApplicationWindows>().closed(&label);
+        RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::Destroyed,
+            ..
+        } => {
+            app.state::<crate::windows::ApplicationWindows>()
+                .closed(&label);
         }
-        RunEvent::WindowEvent { label, event: WindowEvent::Moved(_) | WindowEvent::Resized(_), .. } => {
+        RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::Moved(_) | WindowEvent::Resized(_),
+            ..
+        } => {
             if let Some(window) = app.get_webview_window(&label)
-                && let Err(error) = app.state::<crate::windows::ApplicationWindows>().capture_geometry(&window)
-            { tracing::error!(event="window_geometry_failed", %label, %error); }
+                && let Err(error) = app
+                    .state::<crate::windows::ApplicationWindows>()
+                    .capture_geometry(&window)
+            {
+                tracing::error!(event="window_geometry_failed", %label, %error);
+            }
         }
         RunEvent::ExitRequested { api, .. } => {
             api.prevent_exit();
-            if let Err(error) = app.state::<crate::windows::ApplicationWindows>().request_close("main") {
+            if let Err(error) = app
+                .state::<crate::windows::ApplicationWindows>()
+                .request_close("main")
+            {
                 tracing::error!(event="application_close_failed", %error);
             }
         }
@@ -222,7 +241,9 @@ mod tests {
     #[test]
     fn cleanup_reports_worker_failures_and_success() {
         let (sender, receiver) = mpsc::sync_channel(1);
-        sender.send(Err("Service registry lock failed".into())).unwrap();
+        sender
+            .send(Err("Service registry lock failed".into()))
+            .unwrap();
         assert!(
             wait_for_cleanup(receiver, Duration::ZERO)
                 .unwrap_err()

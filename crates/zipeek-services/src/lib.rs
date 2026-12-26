@@ -6,9 +6,9 @@ use image_generation::VocabularyImageCache;
 use std::cell::RefCell;
 use std::{fmt, rc::Rc};
 use web_sys::Window;
-use zipeek_db::sentence_bank::SentenceBankError;
 #[cfg(feature = "image-generation")]
 use zipeek_application::operations::RequestScope;
+use zipeek_db::sentence_bank::SentenceBankError;
 #[cfg(target_arch = "wasm32")]
 use zipeek_db::wasm::DbError;
 
@@ -101,7 +101,9 @@ impl ServiceFactory {
             None => RuntimeKind::Browser,
         };
         if runtime == RuntimeKind::Unknown {
-            return Err(TauriError::ApiUnavailable("unsupported native host platform"));
+            return Err(TauriError::ApiUnavailable(
+                "unsupported native host platform",
+            ));
         }
         Ok((runtime, native))
     }
@@ -116,10 +118,8 @@ impl ServiceFactory {
             client.load().await?;
         }
         #[cfg(target_arch = "wasm32")]
-        let personal_database = database::PersonalDatabaseAvailability::new(
-            window,
-            runtime.uses_native_database(),
-        );
+        let personal_database =
+            database::PersonalDatabaseAvailability::new(window, runtime.uses_native_database());
         Ok(AppServices {
             #[cfg(target_arch = "wasm32")]
             personal_database,
@@ -255,10 +255,6 @@ mod tests {
 pub mod dictionary;
 #[cfg(feature = "documents")]
 pub mod documents;
-#[cfg(feature = "preferences")]
-pub mod preferences;
-#[cfg(all(feature = "word-sets", target_arch = "wasm32"))]
-pub mod word_sets;
 #[cfg(all(feature = "hanzi", target_arch = "wasm32"))]
 pub mod hanzi;
 #[cfg(feature = "image-generation")]
@@ -269,12 +265,16 @@ pub mod materials;
 pub mod monitoring;
 #[cfg(all(feature = "practice", target_arch = "wasm32"))]
 pub mod practice;
+#[cfg(feature = "preferences")]
+pub mod preferences;
 #[cfg(feature = "recorded-audio")]
 pub mod recorded_audio;
-#[cfg(all(feature = "speech", target_arch = "wasm32"))]
-pub mod speech;
 #[cfg(all(feature = "simulation", target_arch = "wasm32"))]
 pub mod simulation;
+#[cfg(all(feature = "speech", target_arch = "wasm32"))]
+pub mod speech;
+#[cfg(all(feature = "word-sets", target_arch = "wasm32"))]
+pub mod word_sets;
 
 #[cfg(all(feature = "learning", target_arch = "wasm32"))]
 pub mod learning;

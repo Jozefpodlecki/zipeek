@@ -6,7 +6,6 @@ use zipeek_db::native::*;
 use zipeek_db::query_export::*;
 use zipeek_db::resource_settings::SearchPlanMode;
 
-
 fn semicolons_are_literal(sql: &str) -> bool {
     if !sql.contains(';') {
         return true;
@@ -65,7 +64,14 @@ pub fn execute_json(
     sql: &str,
     parameters: &[Value],
 ) -> Result<Vec<Value>, String> {
-    execute_json_timed(connection, sql, parameters, None, None, &mut QueryDiagnostics::default())
+    execute_json_timed(
+        connection,
+        sql,
+        parameters,
+        None,
+        None,
+        &mut QueryDiagnostics::default(),
+    )
 }
 
 pub fn execute_queued_json(
@@ -75,7 +81,14 @@ pub fn execute_queued_json(
     queued_at: Instant,
     diagnostics: &mut QueryDiagnostics,
 ) -> Result<Vec<Value>, String> {
-    execute_json_timed(connection, sql, parameters, Some(queued_at), None, diagnostics)
+    execute_json_timed(
+        connection,
+        sql,
+        parameters,
+        Some(queued_at),
+        None,
+        diagnostics,
+    )
 }
 
 pub fn execute_interactive_json(
@@ -85,7 +98,14 @@ pub fn execute_interactive_json(
     control: &QueryControl,
     diagnostics: &mut QueryDiagnostics,
 ) -> Result<Vec<Value>, String> {
-    execute_json_timed(connection, sql, parameters, Some(control.queued_at()), Some(control), diagnostics)
+    execute_json_timed(
+        connection,
+        sql,
+        parameters,
+        Some(control.queued_at()),
+        Some(control),
+        diagnostics,
+    )
 }
 
 fn check_control(control: Option<&QueryControl>) -> Result<(), String> {
@@ -120,12 +140,7 @@ fn execute_json_timed(
     } else {
         "native.query"
     };
-    let mut timer = QueryTimer::with_queue_wait(
-        operation,
-        sql,
-        queue_wait,
-        capture,
-    );
+    let mut timer = QueryTimer::with_queue_wait(operation, sql, queue_wait, capture);
     let mut phases = QueryPhases::default();
     let mut execution_skipped = mode != SearchPlanMode::Normal;
     let mut explain_only_complete = false;
@@ -161,7 +176,8 @@ fn execute_json_timed(
         check_control(control)?;
         if mode != SearchPlanMode::Normal {
             let planning_started = Instant::now();
-            let explained = explain_and_record(diagnostics, connection, &timer, &query, bindings, mode);
+            let explained =
+                explain_and_record(diagnostics, connection, &timer, &query, bindings, mode);
             phases.plan = planning_started.elapsed();
             check_control(control)?;
             if mode == SearchPlanMode::ExplainOnly {
@@ -172,8 +188,10 @@ fn execute_json_timed(
             if let Err(error) = explained {
                 eprintln!("WARN DuckDB estimated plan unavailable: {error}");
             }
-            diagnostics.record_best_effort(&json!({"event": "execution_started", "query_id": timer.id(),
-                "fingerprint": format!("{:016x}", timer.fingerprint())}));
+            diagnostics.record_best_effort(
+                &json!({"event": "execution_started", "query_id": timer.id(),
+                "fingerprint": format!("{:016x}", timer.fingerprint())}),
+            );
             execution_skipped = false;
         }
 
@@ -244,7 +262,10 @@ fn execute_json_timed(
         }
         _ if explain_only_complete => timer.skip(),
         Ok(rows) => timer.complete(rows.len()),
-        Err(error) if capture => eprintln!("WARN DuckDB query failure query_id={} error={error}", timer.id()),
+        Err(error) if capture => eprintln!(
+            "WARN DuckDB query failure query_id={} error={error}",
+            timer.id()
+        ),
         Err(_) => {}
     }
     outcome

@@ -10,11 +10,17 @@ pub struct ApplicationWindowStatus {
     pub maintenance: Option<MaintenanceStatus>,
     pub closing: bool,
     pub new_window_shortcut: String,
+    pub command_key: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum MaintenancePhase { Preparing, Running, Refreshing, Recovery }
+pub enum MaintenancePhase {
+    Preparing,
+    Running,
+    Refreshing,
+    Recovery,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MaintenanceStatus {

@@ -158,7 +158,9 @@ async fn native_speech_response(
     method: &str,
     data: Option<&JsValue>,
 ) -> Result<Response, JsValue> {
-    let (path, query) = path.split_once('?').map_or((path, None), |(path, query)| (path, Some(query)));
+    let (path, query) = path
+        .split_once('?')
+        .map_or((path, None), |(path, query)| (path, Some(query)));
     let operation = match (method, path) {
         ("GET", "/v1/capabilities") => "capabilities",
         ("POST", "/v1/tts") => "tts",
@@ -186,12 +188,19 @@ async fn native_speech_response(
                 result
             }
         }
-        ("stt" | "analyze" | "tts-cache" | "tts-cache-audio" | "tts-cache-page", Some(value)) => Array::from(&Uint8Array::new(value)),
+        ("stt" | "analyze" | "tts-cache" | "tts-cache-audio" | "tts-cache-page", Some(value)) => {
+            Array::from(&Uint8Array::new(value))
+        }
         _ => return Err(JsValue::from_str("Speech body missing")),
     };
     let args = Object::new();
     let wire_operation = match query {
-        Some(query) => format!("{operation}:{}", query.strip_prefix("speaker=").ok_or_else(|| JsValue::from_str("Invalid speech query"))?),
+        Some(query) => format!(
+            "{operation}:{}",
+            query
+                .strip_prefix("speaker=")
+                .ok_or_else(|| JsValue::from_str("Invalid speech query"))?
+        ),
         None => operation.to_owned(),
     };
     assign(&args, "operation", &JsValue::from_str(&wire_operation))?;
@@ -212,13 +221,18 @@ async fn native_speech_response(
         .ok_or_else(|| JsValue::from(SpeechError::TransportFailed))?;
     headers.set("Content-Type", &content_type)?;
     let options = ResponseInit::new();
-    options.set_status(if matches!(operation, "tts-cache" | "tts-cache-audio" | "tts-cache-page") {
-        property(&reply, "status")?
-            .as_f64()
-            .ok_or_else(|| JsValue::from(SpeechError::TransportFailed))? as u16
-    } else {
-        200
-    });
+    options.set_status(
+        if matches!(
+            operation,
+            "tts-cache" | "tts-cache-audio" | "tts-cache-page"
+        ) {
+            property(&reply, "status")?
+                .as_f64()
+                .ok_or_else(|| JsValue::from(SpeechError::TransportFailed))? as u16
+        } else {
+            200
+        },
+    );
     options.set_headers(headers.as_ref());
     Response::new_with_opt_u8_array_and_init(Some(&mut body), &options)
 }

@@ -3,8 +3,8 @@ use std::process::Command;
 use tauri::{AppHandle, State};
 #[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
-use zipeek_native::services::NativeServices;
 use zipeek_native::downloads::{ModelOverview, NativeDownloads, catalog::ModelSlot, error::*};
+use zipeek_native::services::NativeServices;
 
 #[tauri::command]
 pub async fn model_overview(downloads: State<'_, NativeDownloads>) -> Result<ModelOverview> {
@@ -91,11 +91,12 @@ pub async fn reveal_ai_model(downloads: State<'_, NativeDownloads>) -> Result<()
             #[cfg(target_os = "macos")]
             let result = Command::new("open").arg("-R").arg(path).spawn();
             #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-            let result = Command::new("xdg-open")
-                .arg(path.parent().ok_or_else(|| {
-                    DownloadError::Invalid("Model directory unavailable".into())
-                })?)
-                .spawn();
+            let result =
+                Command::new("xdg-open")
+                    .arg(path.parent().ok_or_else(|| {
+                        DownloadError::Invalid("Model directory unavailable".into())
+                    })?)
+                    .spawn();
             result
                 .map(|_| ())
                 .map_err(|error| DownloadError::Io(error.to_string()))
@@ -130,16 +131,27 @@ pub async fn apply_speech_models(
         if status.can_stop() {
             let stopped = services.stop_blocking(service).map_err(failure)?;
             if !stopped.can_start() {
-                return Err(DownloadError::Invalid(format!("Speech did not stop: {}", stopped.message)));
+                return Err(DownloadError::Invalid(format!(
+                    "Speech did not stop: {}",
+                    stopped.message
+                )));
             }
         } else if !status.can_start() {
-            return Err(DownloadError::Invalid(format!("Cannot apply speech models: {}", status.message)));
+            return Err(DownloadError::Invalid(format!(
+                "Cannot apply speech models: {}",
+                status.message
+            )));
         }
         services.configure_models(service, paths).map_err(failure)?;
         let started = services.start_blocking(service).map_err(failure)?;
         if !started.owned || !started.healthy {
-            return Err(DownloadError::Invalid(format!("Speech did not become healthy and owned: {}", started.message)));
+            return Err(DownloadError::Invalid(format!(
+                "Speech did not become healthy and owned: {}",
+                started.message
+            )));
         }
         Ok(())
-    }).await.map_err(|error| DownloadError::Io(error.to_string()))?
+    })
+    .await
+    .map_err(|error| DownloadError::Io(error.to_string()))?
 }

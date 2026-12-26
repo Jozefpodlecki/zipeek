@@ -5,8 +5,8 @@ use web_sys::Document;
 use zipeek_db::{contracts::DictionaryRequestIdentity, dictionary::*, wasm::*, word_sets::*};
 
 use super::DbError;
-use zipeek_db::practice::ExerciseDefinitionRecord;
 use super::ExerciseCatalogueRepository;
+use zipeek_db::practice::ExerciseDefinitionRecord;
 
 pub use zipeek_db::contracts::DatabaseInfo;
 
@@ -168,7 +168,10 @@ impl Database {
         database
     }
 
-    pub async fn cancel_dictionary_query(&self, scope: DictionaryRequestIdentity) -> Result<(), DbError> {
+    pub async fn cancel_dictionary_query(
+        &self,
+        scope: DictionaryRequestIdentity,
+    ) -> Result<(), DbError> {
         if let DatabaseHandle::Native(native) = &self.handle {
             native.cancel_dictionary_query(scope).await?;
         }
@@ -184,9 +187,10 @@ impl Database {
             DatabaseHandle::Browser(handle) => {
                 handle.query(sql, parameters).await.map_err(DbError::from)
             }
-            DatabaseHandle::Native(native) => {
-                native.query_with_scope(sql, parameters, self.scope.clone()).await.map_err(DbError::from)
-            }
+            DatabaseHandle::Native(native) => native
+                .query_with_scope(sql, parameters, self.scope.clone())
+                .await
+                .map_err(DbError::from),
         }
     }
 }

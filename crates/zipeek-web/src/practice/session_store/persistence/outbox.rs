@@ -44,13 +44,14 @@ impl PracticeSessionStore {
         notifications: &Notifications,
     ) -> Result<CompletionDisposition, PracticeSessionError> {
         let lease = self.lease.get();
-        let result = self.with_submission(expected.id.as_str(), database, notifications, {
-            let expected = expected.clone();
-            move |saved, port| {
-                async move { finalize_history(saved, &expected, port).await }.boxed_local()
-            }
-        })
-        .await?;
+        let result = self
+            .with_submission(expected.id.as_str(), database, notifications, {
+                let expected = expected.clone();
+                move |saved, port| {
+                    async move { finalize_history(saved, &expected, port).await }.boxed_local()
+                }
+            })
+            .await?;
         self.release_lease(lease).await?;
         Ok(result)
     }

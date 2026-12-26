@@ -1,10 +1,10 @@
 use super::feedback::*;
 use super::state::SpeechTestPhase;
-use zipeek_services::speech::*;
-use yew::prelude::*;
 use wasm_bindgen_futures::spawn_local;
-use zipeek_browser::local_speech;
+use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_browser::local_speech;
+use zipeek_services::speech::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
@@ -122,7 +122,11 @@ fn runtime_diagnostics() -> Html {
         Callback::from(move |_: MouseEvent| {
             let capabilities = capabilities.clone();
             spawn_local(async move {
-                capabilities.set(Some(local_speech::service_capabilities().await.map_err(|e| format!("{e:?}"))));
+                capabilities.set(Some(
+                    local_speech::service_capabilities()
+                        .await
+                        .map_err(|e| format!("{e:?}")),
+                ));
             });
         })
     };
@@ -130,7 +134,11 @@ fn runtime_diagnostics() -> Html {
         let capabilities = capabilities.clone();
         use_effect_with((), move |_| {
             spawn_local(async move {
-                capabilities.set(Some(local_speech::service_capabilities().await.map_err(|e| format!("{e:?}"))));
+                capabilities.set(Some(
+                    local_speech::service_capabilities()
+                        .await
+                        .map_err(|e| format!("{e:?}")),
+                ));
             });
         });
     }

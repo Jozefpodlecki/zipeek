@@ -1,7 +1,7 @@
 use serde::Deserialize;
-use std::collections::BTreeSet;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use std::collections::BTreeSet;
 use thiserror::Error;
 #[cfg(target_arch = "wasm32")]
 use zipeek_browser::storage::*;
@@ -28,7 +28,9 @@ use crate::{
 pub use zipeek_db::contracts::DatabaseStorageInfo;
 
 #[derive(Deserialize)]
-struct ReferenceCheck { valid: bool }
+struct ReferenceCheck {
+    valid: bool,
+}
 
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum PersonalDatabaseUnavailable {
@@ -352,17 +354,25 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
-    pub async fn resolve_sentence_occurrences(&self, analysis: &mut SentenceAnalysis) -> Result<(), ServiceError> {
-        if analysis.vocabulary.is_empty() { return Ok(()); }
+    pub async fn resolve_sentence_occurrences(
+        &self,
+        analysis: &mut SentenceAnalysis,
+    ) -> Result<(), ServiceError> {
+        if analysis.vocabulary.is_empty() {
+            return Ok(());
+        }
         let plan = occurrence_references(analysis);
         let rows: Vec<ResolvedOccurrenceReference> = self.query(&plan.sql, plan.parameters).await?;
         let mut positions = BTreeSet::new();
         let mut resolved = analysis.clone();
         for row in rows {
             if !positions.insert(row.position) {
-                return Err(ServiceError::InvalidResponse("ambiguous lexical occurrence identity"));
+                return Err(ServiceError::InvalidResponse(
+                    "ambiguous lexical occurrence identity",
+                ));
             }
-            row.apply(&mut resolved).map_err(|_| ServiceError::InvalidResponse("lexical occurrence resolution"))?;
+            row.apply(&mut resolved)
+                .map_err(|_| ServiceError::InvalidResponse("lexical occurrence resolution"))?;
         }
         *analysis = resolved;
         Ok(())
@@ -411,10 +421,19 @@ impl DatabaseService {
             let profile = self.dictionary_writing_profile().await?;
             change.validate_registry(&profile)?;
             if let Some(assessment) = assessment {
-                let references = assessment.analysis.vocabulary.iter().filter_map(|item| item.lexical_reference.as_ref()).collect::<Vec<_>>();
+                let references = assessment
+                    .analysis
+                    .vocabulary
+                    .iter()
+                    .filter_map(|item| item.lexical_reference.as_ref())
+                    .collect::<Vec<_>>();
                 let plan = lexical_reference_check(&references);
                 let rows: Vec<ReferenceCheck> = self.query(&plan.sql, plan.parameters).await?;
-                if !matches!(rows.as_slice(), [row] if row.valid) { return Err(ServiceError::InvalidResponse("canonical lexical reference ownership")); }
+                if !matches!(rows.as_slice(), [row] if row.valid) {
+                    return Err(ServiceError::InvalidResponse(
+                        "canonical lexical reference ownership",
+                    ));
+                }
             }
         }
         #[cfg(target_arch = "wasm32")]

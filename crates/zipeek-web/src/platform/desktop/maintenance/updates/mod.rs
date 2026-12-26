@@ -10,8 +10,8 @@ use yew_icons::{Icon, IconData};
 use zipeek_services::maintenance::*;
 use zipeek_ui::feedback::*;
 
-use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use wasm_bindgen_futures::spawn_local;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 
 use super::{BUTTON, progress::TransferProgress, use_maintenance};
 

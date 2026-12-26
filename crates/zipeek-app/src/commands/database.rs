@@ -23,7 +23,11 @@ pub async fn database_open(
     state: State<'_, NativeDatabase>,
 ) -> Result<DatabaseInfo, CommandError> {
     #[cfg(desktop)]
-    let _access = _app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = _app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     #[cfg(target_os = "android")]
     crate::android::prepare_dictionary(_app).await?;
@@ -37,22 +41,34 @@ pub async fn dictionary_wal_remove(
     confirmed: bool,
     state: State<'_, NativeDatabase>,
 ) -> Result<String, CommandError> {
-    #[cfg(desktop)]
-    let maintenance = app.state::<crate::windows::ApplicationWindows>().maintain("dictionary wal remove").await.map_err(DatabaseError::Operation)?;
-    let result: Result<String, CommandError> = async {
-
     if !confirmed {
         return Err(
             DatabaseError::Operation("WAL recovery must be explicitly confirmed".into()).into(),
         );
     }
-    let removed = state.remove_dictionary_wal().await?;
-    tracing::warn!(path = %removed, "Removed mismatched dictionary WAL");
-    Ok(removed)
-    }.await;
+    #[cfg(desktop)]
+    let maintenance = app
+        .state::<crate::windows::ApplicationWindows>()
+        .maintain("dictionary wal remove")
+        .await
+        .map_err(DatabaseError::Operation)?;
+    let result: Result<String, CommandError> = async {
+        let removed = state.remove_dictionary_wal().await?;
+        tracing::warn!(path = %removed, "Removed mismatched dictionary WAL");
+        Ok(removed)
+    }
+    .await;
     match result {
-        Ok(value) => { #[cfg(desktop)] maintenance.finish(); Ok(value) }
-        Err(error) => { #[cfg(desktop)] maintenance.fail(&error.to_string()); Err(error) }
+        Ok(value) => {
+            #[cfg(desktop)]
+            maintenance.finish();
+            Ok(value)
+        }
+        Err(error) => {
+            #[cfg(desktop)]
+            maintenance.fail(&error.to_string());
+            Err(error)
+        }
     }
 }
 
@@ -65,7 +81,11 @@ pub async fn database_query(
     state: State<'_, NativeDatabase>,
 ) -> Result<Vec<Value>, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     Ok(match scope {
         Some(identity) => state.interactive_query(sql, parameters, identity).await?,
@@ -89,11 +109,16 @@ pub async fn import_simulation_batch(
     state: State<'_, NativeDatabase>,
 ) -> Result<(), CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     let result = state.import_simulation_batch(rows).await?;
     #[cfg(desktop)]
-    app.state::<crate::windows::ApplicationWindows>().invalidate("learning");
+    app.state::<crate::windows::ApplicationWindows>()
+        .invalidate("learning");
     Ok(result)
 }
 
@@ -105,11 +130,16 @@ pub async fn history_commit(
     state: State<'_, NativeDatabase>,
 ) -> Result<(), CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     let result = state.commit_history(session_id, evidence).await?;
     #[cfg(desktop)]
-    app.state::<crate::windows::ApplicationWindows>().invalidate("learning");
+    app.state::<crate::windows::ApplicationWindows>()
+        .invalidate("learning");
     Ok(result)
 }
 
@@ -119,40 +149,72 @@ pub async fn history_rows(
     state: State<'_, NativeDatabase>,
 ) -> Result<Vec<HistoryRow>, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     Ok(state.history_rows().await?)
 }
 
 #[command]
 pub async fn history_erase(
-    app: AppHandle,state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+    app: AppHandle,
+    state: State<'_, NativeDatabase>,
+) -> Result<(), CommandError> {
     #[cfg(desktop)]
-    let maintenance = app.state::<crate::windows::ApplicationWindows>().maintain("history erase").await.map_err(DatabaseError::Operation)?;
+    let maintenance = app
+        .state::<crate::windows::ApplicationWindows>()
+        .maintain("history erase")
+        .await
+        .map_err(DatabaseError::Operation)?;
     let result: Result<(), CommandError> = async {
-
-    state.erase_history().await?;
-    Ok(())
-    }.await;
+        state.erase_history().await?;
+        Ok(())
+    }
+    .await;
     match result {
-        Ok(value) => { #[cfg(desktop)] maintenance.finish(); Ok(value) }
-        Err(error) => { #[cfg(desktop)] maintenance.fail(&error.to_string()); Err(error) }
+        Ok(value) => {
+            #[cfg(desktop)]
+            maintenance.finish();
+            Ok(value)
+        }
+        Err(error) => {
+            #[cfg(desktop)]
+            maintenance.fail(&error.to_string());
+            Err(error)
+        }
     }
 }
 
 #[command]
 pub async fn learning_progress_erase(
-    app: AppHandle,state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+    app: AppHandle,
+    state: State<'_, NativeDatabase>,
+) -> Result<(), CommandError> {
     #[cfg(desktop)]
-    let maintenance = app.state::<crate::windows::ApplicationWindows>().maintain("learning progress erase").await.map_err(DatabaseError::Operation)?;
+    let maintenance = app
+        .state::<crate::windows::ApplicationWindows>()
+        .maintain("learning progress erase")
+        .await
+        .map_err(DatabaseError::Operation)?;
     let result: Result<(), CommandError> = async {
-
-    state.erase_learning_progress().await?;
-    Ok(())
-    }.await;
+        state.erase_learning_progress().await?;
+        Ok(())
+    }
+    .await;
     match result {
-        Ok(value) => { #[cfg(desktop)] maintenance.finish(); Ok(value) }
-        Err(error) => { #[cfg(desktop)] maintenance.fail(&error.to_string()); Err(error) }
+        Ok(value) => {
+            #[cfg(desktop)]
+            maintenance.finish();
+            Ok(value)
+        }
+        Err(error) => {
+            #[cfg(desktop)]
+            maintenance.fail(&error.to_string());
+            Err(error)
+        }
     }
 }
 
@@ -162,7 +224,11 @@ pub async fn learning_database_export(
     state: State<'_, NativeDatabase>,
 ) -> Result<Vec<u8>, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     Ok(state.export_learning_database().await?)
 }
@@ -173,47 +239,69 @@ pub async fn personal_data_reset(
     state: State<'_, NativeDatabase>,
     _app: AppHandle,
 ) -> Result<(), CommandError> {
-    #[cfg(desktop)]
-    let maintenance = _app.state::<crate::windows::ApplicationWindows>().maintain("personal data reset").await.map_err(DatabaseError::Operation)?;
-    let result: Result<(), CommandError> = async {
-
     if !confirmed {
         return Err(DatabaseError::Operation("Reset must be explicitly confirmed".into()).into());
     }
     #[cfg(desktop)]
-    {
-        let downloads = _app.state::<NativeDownloads>().inner().clone();
-        let _operation =
-            tauri::async_runtime::spawn_blocking(move || downloads.reset_preferences())
-                .await
-                .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
-                .map_err(|error| DatabaseError::Operation(error.to_string()))?;
-    }
-    state.reset_personal_data().await?;
-    let preference_app = _app.clone();
-    spawn_blocking(move || {
-        let preferences = preference_app.state::<zipeek_native::preferences::NativePreferences>();
-        let before = preferences.read()?;
-        let mut defaults = zipeek_application::preferences::Preferences::default();
-        defaults.primary_geometry = before.preferences.primary_geometry.clone();
-        let changes = zipeek_application::preferences::preference_changes(&before.preferences, &defaults).map_err(|error| error.to_string())?;
-        let commit = preferences.update(&changes)?;
-        if let Some(error) = commit.error { return Err(error); }
-        if commit.changed {
-            use tauri::Emitter;
-            preference_app.emit("zipeek-preferences-changed", commit.snapshot.revision).map_err(|error| error.to_string())?;
+    let maintenance = _app
+        .state::<crate::windows::ApplicationWindows>()
+        .maintain("personal data reset")
+        .await
+        .map_err(DatabaseError::Operation)?;
+    let result: Result<(), CommandError> = async {
+        #[cfg(desktop)]
+        {
+            let downloads = _app.state::<NativeDownloads>().inner().clone();
+            let _operation =
+                tauri::async_runtime::spawn_blocking(move || downloads.reset_preferences())
+                    .await
+                    .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+                    .map_err(|error| DatabaseError::Operation(error.to_string()))?;
         }
-        Ok::<(), String>(())
-    }).await.map_err(|error| DatabaseError::TaskFailure(error.to_string()))?.map_err(DatabaseError::Operation)?;
-    spawn_blocking(move || _app.state::<ResourceSettingsStore>().restore_defaults())
+        state.reset_personal_data().await?;
+        let preference_app = _app.clone();
+        spawn_blocking(move || {
+            let preferences =
+                preference_app.state::<zipeek_native::preferences::NativePreferences>();
+            let before = preferences.read()?;
+            let mut defaults = zipeek_application::preferences::Preferences::default();
+            defaults.primary_geometry = before.preferences.primary_geometry.clone();
+            let changes =
+                zipeek_application::preferences::preference_changes(&before.preferences, &defaults)
+                    .map_err(|error| error.to_string())?;
+            let commit = preferences.update(&changes)?;
+            if let Some(error) = commit.error {
+                return Err(error);
+            }
+            if commit.changed {
+                use tauri::Emitter;
+                preference_app
+                    .emit("zipeek-preferences-changed", commit.snapshot.revision)
+                    .map_err(|error| error.to_string())?;
+            }
+            Ok::<(), String>(())
+        })
         .await
         .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
-        .map_err(DatabaseError::from)?;
-    Ok(())
-    }.await;
+        .map_err(DatabaseError::Operation)?;
+        spawn_blocking(move || _app.state::<ResourceSettingsStore>().restore_defaults())
+            .await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(DatabaseError::from)?;
+        Ok(())
+    }
+    .await;
     match result {
-        Ok(value) => { #[cfg(desktop)] maintenance.finish(); Ok(value) }
-        Err(error) => { #[cfg(desktop)] maintenance.fail(&error.to_string()); Err(error) }
+        Ok(value) => {
+            #[cfg(desktop)]
+            maintenance.finish();
+            Ok(value)
+        }
+        Err(error) => {
+            #[cfg(desktop)]
+            maintenance.fail(&error.to_string());
+            Err(error)
+        }
     }
 }
 
@@ -235,7 +323,11 @@ pub async fn dictionary_storage_info(
     state: State<'_, NativeDatabase>,
 ) -> Result<DatabaseStorageInfo, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     Ok(state.dictionary_storage_info().await?)
 }
@@ -247,7 +339,11 @@ pub async fn dictionary_storage_reveal(
     state: State<'_, NativeDatabase>,
 ) -> Result<(), CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     Ok(state.reveal_dictionary_storage().await?)
 }
@@ -259,7 +355,11 @@ pub async fn learning_query(
     state: State<'_, NativeDatabase>,
 ) -> Result<Vec<Value>, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     Ok(state.learning_query(query).await?)
 }
@@ -271,11 +371,16 @@ pub async fn refresh_material_progress(
     state: State<'_, NativeDatabase>,
 ) -> Result<bool, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     let result = state.refresh_material_progress(refresh).await?;
     #[cfg(desktop)]
-    app.state::<crate::windows::ApplicationWindows>().invalidate("learning");
+    app.state::<crate::windows::ApplicationWindows>()
+        .invalidate("learning");
     Ok(result)
 }
 
@@ -286,11 +391,16 @@ pub async fn save_analysis_checkpoints(
     state: State<'_, NativeDatabase>,
 ) -> Result<(), CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     let result = state.save_analysis_checkpoints(checkpoints).await?;
     #[cfg(desktop)]
-    app.state::<crate::windows::ApplicationWindows>().invalidate("learning");
+    app.state::<crate::windows::ApplicationWindows>()
+        .invalidate("learning");
     Ok(result)
 }
 
@@ -300,7 +410,11 @@ pub async fn read_word_sets(
     state: State<'_, NativeDatabase>,
 ) -> Result<Option<Vec<UserWordSet>>, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     Ok(state.read_word_sets().await?)
 }
@@ -312,11 +426,16 @@ pub async fn replace_word_sets(
     state: State<'_, NativeDatabase>,
 ) -> Result<(), CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     let result = state.replace_word_sets(change).await?;
     #[cfg(desktop)]
-    app.state::<crate::windows::ApplicationWindows>().invalidate("word_sets");
+    app.state::<crate::windows::ApplicationWindows>()
+        .invalidate("word_sets");
     Ok(result)
 }
 
@@ -327,7 +446,11 @@ pub async fn sentence_bank_query(
     state: State<'_, NativeDatabase>,
 ) -> Result<SentenceBankResponse, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     Ok(state.sentence_bank_query(query).await?)
 }
@@ -339,28 +462,47 @@ pub async fn sentence_bank_mutate(
     state: State<'_, NativeDatabase>,
 ) -> Result<SentenceBankResponse, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     let result = state.sentence_bank_mutate(change).await?;
     #[cfg(desktop)]
-    app.state::<crate::windows::ApplicationWindows>().invalidate("sentence_bank");
+    app.state::<crate::windows::ApplicationWindows>()
+        .invalidate("sentence_bank");
     Ok(result)
 }
 
 #[cfg(all(desktop, debug_assertions))]
 #[command]
 pub async fn database_rebuild_fts(
-    app: AppHandle,state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+    app: AppHandle,
+    state: State<'_, NativeDatabase>,
+) -> Result<(), CommandError> {
     #[cfg(desktop)]
-    let maintenance = app.state::<crate::windows::ApplicationWindows>().maintain("database rebuild fts").await.map_err(DatabaseError::Operation)?;
+    let maintenance = app
+        .state::<crate::windows::ApplicationWindows>()
+        .maintain("database rebuild fts")
+        .await
+        .map_err(DatabaseError::Operation)?;
     let result: Result<(), CommandError> = async {
-
-    state.rebuild_fts().await?;
-    Ok(())
-    }.await;
+        state.rebuild_fts().await?;
+        Ok(())
+    }
+    .await;
     match result {
-        Ok(value) => { #[cfg(desktop)] maintenance.finish(); Ok(value) }
-        Err(error) => { #[cfg(desktop)] maintenance.fail(&error.to_string()); Err(error) }
+        Ok(value) => {
+            #[cfg(desktop)]
+            maintenance.finish();
+            Ok(value)
+        }
+        Err(error) => {
+            #[cfg(desktop)]
+            maintenance.fail(&error.to_string());
+            Err(error)
+        }
     }
 }
 
@@ -371,10 +513,15 @@ pub async fn material_acquisitions(
     state: State<'_, NativeDatabase>,
 ) -> Result<Vec<MaterialAcquisition>, CommandError> {
     #[cfg(desktop)]
-    let _access = app.state::<crate::windows::ApplicationWindows>().operation().await.map_err(DatabaseError::Operation)?;
+    let _access = app
+        .state::<crate::windows::ApplicationWindows>()
+        .operation()
+        .await
+        .map_err(DatabaseError::Operation)?;
 
     let result = state.material_acquisitions(operation).await?;
     #[cfg(desktop)]
-    app.state::<crate::windows::ApplicationWindows>().invalidate("learning");
+    app.state::<crate::windows::ApplicationWindows>()
+        .invalidate("learning");
     Ok(result)
 }

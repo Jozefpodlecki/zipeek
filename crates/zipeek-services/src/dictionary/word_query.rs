@@ -1,11 +1,11 @@
-pub use zipeek_application::dictionary::{RecognitionHit, DictionaryMatch};
-use zipeek_application::dictionary::FilterCatalogue;
 use super::*;
 use futures::{
     FutureExt,
     future::{LocalBoxFuture, Shared},
 };
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
+use zipeek_application::dictionary::FilterCatalogue;
+pub use zipeek_application::dictionary::{DictionaryMatch, RecognitionHit};
 
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 use zipeek_core::*;
@@ -135,7 +135,10 @@ impl WordQueryService {
         }
     }
 
-    pub async fn cancel_dictionary_query(&self, identity: DictionaryRequestIdentity) -> Result<(), DbError> {
+    pub async fn cancel_dictionary_query(
+        &self,
+        identity: DictionaryRequestIdentity,
+    ) -> Result<(), DbError> {
         self.database.cancel_dictionary_query(identity).await
     }
 
@@ -227,11 +230,7 @@ impl WordQueryService {
         Ok(self.repository().words_by_ids(&ids).await?)
     }
 
-    pub async fn write_hanzi_search(
-        &self,
-        query: &str,
-        limit: u32,
-    ) -> Result<Vec<Word>, DbError> {
+    pub async fn write_hanzi_search(&self, query: &str, limit: u32) -> Result<Vec<Word>, DbError> {
         self.repository()
             .write_hanzi_unified_search(query, limit)
             .await

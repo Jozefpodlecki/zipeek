@@ -1,7 +1,7 @@
 use serde::Serialize;
-use tracing::{info, warn};
 use std::time::Instant;
 use tauri::{State, command};
+use tracing::{info, warn};
 use zipeek_lexical_sources::*;
 use zipeek_native::lexical_sources::NativeLexicalSources;
 
@@ -55,13 +55,31 @@ pub async fn lexical_sources_lookup(
     let started = Instant::now();
     match sources.lookup(request).await {
         Ok(evidence) => {
-            info!(?provider, elapsed_ms = started.elapsed().as_millis() as u64, records = evidence.entries.len(), event = "provider_lookup_completed");
+            info!(
+                ?provider,
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                records = evidence.entries.len(),
+                event = "provider_lookup_completed"
+            );
             Ok(evidence)
         }
         Err(error) => {
-            let status = match &error { SourceError::Http(status) => Some(*status), _ => None };
-            let retry_after_seconds = match &error { SourceError::RateLimited(seconds) => Some(*seconds), _ => None };
-            warn!(?provider, elapsed_ms = started.elapsed().as_millis() as u64, failure_class = error.diagnostic_kind(), ?status, ?retry_after_seconds, event = "provider_lookup_failed");
+            let status = match &error {
+                SourceError::Http(status) => Some(*status),
+                _ => None,
+            };
+            let retry_after_seconds = match &error {
+                SourceError::RateLimited(seconds) => Some(*seconds),
+                _ => None,
+            };
+            warn!(
+                ?provider,
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                failure_class = error.diagnostic_kind(),
+                ?status,
+                ?retry_after_seconds,
+                event = "provider_lookup_failed"
+            );
             Err(error.into())
         }
     }

@@ -1,6 +1,6 @@
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::platform::storage::use_local_storage;
 use wasm_bindgen_futures::spawn_local;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 
 use crate::dictionary::use_word_query_service;
 use crate::profile::exclusions;
@@ -43,8 +43,12 @@ pub fn use_saved_exclusions() -> ExclusionControls {
         })
     };
     {
-        let retry = retry.clone(); let notifications = notifications.clone();
-        use_effect_with((), move |_| { let subscription = notifications.subscribe(move || retry.emit(())); move || drop(subscription) });
+        let retry = retry.clone();
+        let notifications = notifications.clone();
+        use_effect_with((), move |_| {
+            let subscription = notifications.subscribe(move || retry.emit(()));
+            move || drop(subscription)
+        });
     }
     let reset = {
         let generation = generation.clone();
@@ -52,20 +56,26 @@ pub fn use_saved_exclusions() -> ExclusionControls {
         let reset_failed = reset_failed.clone();
         let storage = cap_local_storage.clone();
         use_callback((), move |(), _| {
-            let storage = storage.clone(); let generation = generation.clone(); let status = status.clone(); let reset_failed = reset_failed.clone(); let notifications = notifications.clone();
-            spawn_local(async move { match exclusions::reset_saved(&storage).await {
-            Ok(()) => {
-                let next = generation.borrow().wrapping_add(1);
-                *generation.borrow_mut() = next;
-                notifications.publish();
-                reset_failed.set(false);
-                status.set(SavedExclusions::Ready(BTreeSet::new()));
-            }
-            Err(error) => {
-                log::warn!("{error}");
-                reset_failed.set(true);
-            }
-        } });
+            let storage = storage.clone();
+            let generation = generation.clone();
+            let status = status.clone();
+            let reset_failed = reset_failed.clone();
+            let notifications = notifications.clone();
+            spawn_local(async move {
+                match exclusions::reset_saved(&storage).await {
+                    Ok(()) => {
+                        let next = generation.borrow().wrapping_add(1);
+                        *generation.borrow_mut() = next;
+                        notifications.publish();
+                        reset_failed.set(false);
+                        status.set(SavedExclusions::Ready(BTreeSet::new()));
+                    }
+                    Err(error) => {
+                        log::warn!("{error}");
+                        reset_failed.set(true);
+                    }
+                }
+            });
         })
     };
     {

@@ -32,7 +32,9 @@ impl BrowserStorageEvents {
 }
 
 fn publish_storage_change(notifications: &AppNotifications, key: Option<&str>) {
-    if key.is_none() || key == Some("zipeek.excluded_words") { notifications.exclusions.publish(); }
+    if key.is_none() || key == Some("zipeek.excluded_words") {
+        notifications.exclusions.publish();
+    }
     if key.is_none() || key == Some(PREFERENCES_KEY) {
         notifications.configuration.publish();
         notifications.navigation.publish();

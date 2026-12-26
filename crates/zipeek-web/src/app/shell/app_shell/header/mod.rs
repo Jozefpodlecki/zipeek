@@ -1,9 +1,9 @@
-mod progress;
 mod diagnostics;
-use diagnostics::RuntimeDiagnostics;
+mod progress;
 use crate::app::routing::Route;
 use crate::app::shell::theme_toggle::ThemeToggle;
 use crate::platform::desktop::window::*;
+use diagnostics::RuntimeDiagnostics;
 use progress::HeaderProgress;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

@@ -1,18 +1,21 @@
-use zipeek_services::process::ServicePhase;
+use super::cache_entries::CacheEntries;
+use crate::platform::{
+    service_hooks::{use_is_desktop, use_native_maintenance},
+    service_management::*,
+};
 use crate::shared::ui::ConfirmationIntent;
-use crate::platform::{service_hooks::{use_is_desktop, use_native_maintenance}, service_management::*};
 use crate::shared::{request_lifecycle::use_request_scope, ui::ConfirmationDialog};
+use wasm_bindgen_futures::spawn_local;
+use yew::functional::{use_effect_with, use_state};
+use yew::{AttrValue, Callback, Html, function_component, html};
+use yew_icons::{Icon, IconData};
+use zipeek_browser::local_speech::{self, CacheAction, CacheFailure, CacheStatus};
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use zipeek_plugin_web::contexts::speech::use_speech_service;
-use wasm_bindgen_futures::spawn_local;
-use yew::{AttrValue, Callback, Html, function_component, html};
-use yew::functional::{use_effect_with, use_state};
-use super::cache_entries::CacheEntries;
-use yew_icons::{Icon, IconData};
-use zipeek_browser::{
-    local_speech::{self, CacheAction, CacheFailure, CacheStatus},
+use zipeek_services::process::ServicePhase;
+use zipeek_ui::{
+    attributes::DataAttributes, button::*, feedback::LoadingState, typography::Typography,
 };
-use zipeek_ui::{attributes::DataAttributes, button::*, feedback::LoadingState, typography::Typography};
 
 #[derive(Clone, PartialEq, Eq)]
 enum CacheView {
@@ -119,7 +122,11 @@ pub fn speech_cache() -> Html {
         let refresh = service.refresh.clone();
         let run = run.clone();
         Callback::from(move |_| {
-            if available { run.emit(CacheAction::Status); } else { refresh.emit(()); }
+            if available {
+                run.emit(CacheAction::Status);
+            } else {
+                refresh.emit(());
+            }
         })
     };
     let retry = {

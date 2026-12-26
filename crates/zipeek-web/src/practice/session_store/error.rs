@@ -1,7 +1,7 @@
-use std::error::Error as StdError;
 use crate::practice::observations::ObservationFailure;
-use thiserror::Error;
+use std::error::Error as StdError;
 use std::{fmt, rc::Rc};
+use thiserror::Error;
 use zipeek_application::practice::CatalogueConfigurationError;
 use zipeek_application::practice::observations::PracticeObservationError;
 use zipeek_application::practice::session::*;
@@ -10,7 +10,9 @@ use zipeek_browser::storage::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum PracticeSessionError {
-    #[error("A practice session is active in another window. Finish or exit it before starting a new session.")]
+    #[error(
+        "A practice session is active in another window. Finish or exit it before starting a new session."
+    )]
     ActiveInAnotherWindow,
     #[error(transparent)]
     State(#[from] SessionStateError),

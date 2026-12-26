@@ -1,14 +1,18 @@
-use super::Settlement;
 use super::super::{NativeRefinement, session::*, state::cancelled};
+use super::Settlement;
 use tokio::sync::watch;
-use zipeek_lexical_sources::LexicalSources;
 use zipeek_db::refinement::*;
+use zipeek_lexical_sources::LexicalSources;
 
 pub async fn prepare(
     worker: &NativeRefinement,
     cancel: &mut watch::Receiver<bool>,
 ) -> Result<Option<LexicalSources>, RefinementError> {
-    let sources = worker.0.sources.sources().map_err(RefinementError::Invalid)?;
+    let sources = worker
+        .0
+        .sources
+        .sources()
+        .map_err(RefinementError::Invalid)?;
     if *cancel.borrow() {
         return Ok(None);
     }
@@ -48,9 +52,12 @@ pub async fn settle(
                 "persisting_refinement",
                 "Validating and committing revision-checked change set",
             );
-            match worker.0.database.commit_refinement(
-                claim, changes, proposal.attribution, latency_ms,
-            ).await {
+            match worker
+                .0
+                .database
+                .commit_refinement(claim, changes, proposal.attribution, latency_ms)
+                .await
+            {
                 Ok(_) => result.committed = true,
                 Err(RefinementError::Invalid(message)) => {
                     result.outcome = JobOutcome::RetryScheduled;

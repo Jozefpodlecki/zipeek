@@ -22,13 +22,11 @@ impl NativeLexicalSources {
     pub fn new(data_root: Result<PathBuf, String>) -> Self {
         let configured = (|| {
             let data_root = data_root?;
-            let load = |name: &str| {
-                match RemoteEnabled::load(&data_root.join(name)) {
-                    Ok(setting) => setting.enabled(),
-                    Err(error) => {
-                        eprintln!("Cannot read remote provider settings ({name}): {error}");
-                        false
-                    }
+            let load = |name: &str| match RemoteEnabled::load(&data_root.join(name)) {
+                Ok(setting) => setting.enabled(),
+                Err(error) => {
+                    eprintln!("Cannot read remote provider settings ({name}): {error}");
+                    false
                 }
             };
             let cache_dir = match env::var_os("ZIPEEK_LEXICAL_CACHE_DIR").filter(|v| !v.is_empty())

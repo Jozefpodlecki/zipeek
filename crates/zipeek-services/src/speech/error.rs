@@ -66,7 +66,9 @@ impl PartialEq for SpeechError {
             | (Self::PlaybackFailed, Self::PlaybackFailed)
             | (Self::BrowserUnavailable, Self::BrowserUnavailable) => true,
             (Self::RecordedPlayback(left), Self::RecordedPlayback(right)) => left == right,
-            (Self::MicrophoneUnavailable(left), Self::MicrophoneUnavailable(right)) => left == right,
+            (Self::MicrophoneUnavailable(left), Self::MicrophoneUnavailable(right)) => {
+                left == right
+            }
             (Self::AudioPlayback(left), Self::AudioPlayback(right))
             | (Self::Local(left), Self::Local(right))
             | (Self::Browser(left), Self::Browser(right)) => left == right,

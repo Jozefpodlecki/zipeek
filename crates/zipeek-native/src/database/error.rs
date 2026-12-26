@@ -1,9 +1,9 @@
 use serde::Serialize;
-use zipeek_db::contracts::QueryStopReason;
 use std::{
     error::Error as StdError,
     fmt::{Display, Formatter, Result as FmtResult},
 };
+use zipeek_db::contracts::QueryStopReason;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "details", rename_all = "snake_case")]
@@ -27,8 +27,12 @@ impl Display for DatabaseError {
             Self::WorkerUnavailable => formatter.write_str("Native database worker exited"),
             Self::Superseded => formatter.write_str("Dictionary request superseded"),
             Self::Cancelled => formatter.write_str("Dictionary request cancelled"),
-            Self::QueueDeadlineExceeded => formatter.write_str("Dictionary request expired before execution"),
-            Self::ExecutionDeadlineExceeded => formatter.write_str("Dictionary query exceeded its execution deadline"),
+            Self::QueueDeadlineExceeded => {
+                formatter.write_str("Dictionary request expired before execution")
+            }
+            Self::ExecutionDeadlineExceeded => {
+                formatter.write_str("Dictionary query exceeded its execution deadline")
+            }
             Self::TaskFailure(message)
             | Self::Operation(message)
             | Self::ExtensionUnavailable(message)

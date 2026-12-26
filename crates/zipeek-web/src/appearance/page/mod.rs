@@ -4,9 +4,9 @@ mod preset_grid;
 
 use yew::prelude::*;
 
-use zipeek_plugin_web::contexts::appearance::use_appearance;
 use density_selector::DensitySelector;
 use preset_grid::PresetGrid;
+use zipeek_plugin_web::contexts::appearance::use_appearance;
 
 #[function_component(ThemesPage)]
 pub fn themes_page() -> Html {

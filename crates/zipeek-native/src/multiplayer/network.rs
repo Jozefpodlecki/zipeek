@@ -12,7 +12,10 @@ use mdns_sd::{ResolvedService, ServiceDaemon, ServiceEvent, ServiceInfo};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
-use super::{lobby::*, protocol::{self, LobbyMessage}};
+use super::{
+    lobby::*,
+    protocol::{self, LobbyMessage},
+};
 
 const SERVICE_TYPE: &str = "_zipeek-game._udp.local.";
 const ALPN: &[u8] = b"zipeek-lobby/1";

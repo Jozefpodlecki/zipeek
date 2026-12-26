@@ -23,14 +23,22 @@ pub enum ProcessIdentityError {
 }
 
 #[cfg(any(windows, target_os = "linux"))]
-pub fn recover(kind: ServiceKey, identity: &ServiceIdentity, executable: &Path) -> Result<RecoveredProcess, ProcessIdentityError> {
+pub fn recover(
+    kind: ServiceKey,
+    identity: &ServiceIdentity,
+    executable: &Path,
+) -> Result<RecoveredProcess, ProcessIdentityError> {
     let mut process = RecoveredProcess::open(identity.process_id)?;
     process.verify(kind, executable)?;
     Ok(process)
 }
 
 #[cfg(windows)]
-pub fn verify_spawned(kind: ServiceKey, identity: &ServiceIdentity, executable: &Path) -> Result<(), ProcessIdentityError> {
+pub fn verify_spawned(
+    kind: ServiceKey,
+    identity: &ServiceIdentity,
+    executable: &Path,
+) -> Result<(), ProcessIdentityError> {
     recover(kind, identity, executable).map(|_| ())
 }
 
@@ -38,6 +46,10 @@ pub fn verify_spawned(kind: ServiceKey, identity: &ServiceIdentity, executable: 
 pub use linux::verify_spawned;
 
 #[cfg(not(any(windows, target_os = "linux")))]
-pub fn verify_spawned(_: ServiceKey, _: &ServiceIdentity, _: &Path) -> Result<(), ProcessIdentityError> {
+pub fn verify_spawned(
+    _: ServiceKey,
+    _: &ServiceIdentity,
+    _: &Path,
+) -> Result<(), ProcessIdentityError> {
     Ok(())
 }

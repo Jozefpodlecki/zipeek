@@ -19,7 +19,9 @@ pub fn use_preferences_service() -> PreferencesService {
 
 #[hook]
 pub fn use_preference_value<T>(select: fn(&Preferences) -> T) -> UseStateHandle<T>
-where T: Clone + PartialEq + 'static {
+where
+    T: Clone + PartialEq + 'static,
+{
     let preferences = use_preferences_service();
     let initial = select(&preferences.read());
     let state = use_state_eq(move || initial);

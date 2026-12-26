@@ -1,9 +1,9 @@
 use super::service_details::ServiceDetails;
 use crate::platform::service_management::*;
-use zipeek_plugin_web::presentation::TechnicalDetails;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_local_tls::service::ServiceKind;
+use zipeek_plugin_web::presentation::TechnicalDetails;
 use zipeek_services::process::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::*;
@@ -183,9 +183,16 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         "Reported service failure"
     };
     let diagnostic_failure = failure.map(|failure| {
-        format!("{}: {}: {}", failure_label, CardPhase::failure_label(failure.kind), failure.details)
+        format!(
+            "{}: {}: {}",
+            failure_label,
+            CardPhase::failure_label(failure.kind),
+            failure.details
+        )
     });
-    let details = failure.map(|failure| failure.details.as_str()).or(probe_error);
+    let details = failure
+        .map(|failure| failure.details.as_str())
+        .or(probe_error);
     let summary = details.map(|message| {
         let first = message.lines().next().unwrap_or(message);
         first.split(". Searched:").next().unwrap_or(first)

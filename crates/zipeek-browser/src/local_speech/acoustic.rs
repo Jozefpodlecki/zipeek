@@ -4,7 +4,10 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::{AbortController, Blob};
 use zipeek_tts_stt_client::acoustic_protocol::*;
 
-use super::{browser_api::decode_audio, error::SpeechError, lifecycle::OperationGuard, operation::*, recording_pcm};
+use super::{
+    browser_api::decode_audio, error::SpeechError, lifecycle::OperationGuard, operation::*,
+    recording_pcm,
+};
 
 pub async fn analyze_recording(url: &str) -> Result<AcousticMeasurements, JsValue> {
     let (generation, abort) = begin(OperationKind::Recording)?;

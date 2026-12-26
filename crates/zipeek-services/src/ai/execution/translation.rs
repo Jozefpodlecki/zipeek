@@ -3,19 +3,27 @@ use zipeek_ai_client::ResponseFormat;
 
 use zipeek_ai_protocol::failure::*;
 use zipeek_ai_protocol::sentence_analysis::json_schema as sentence_analysis_schema;
-use zipeek_ai_protocol::sentence_analysis::mandarin::{messages, parse, repair_messages, translation_text};
+use zipeek_ai_protocol::sentence_analysis::mandarin::{
+    messages, parse, repair_messages, translation_text,
+};
 
-use super::*;
 use super::log_ai_failure;
+use super::*;
 use zipeek_ai_client::*;
 use zipeek_application::practice::*;
 
 impl AiRuntime {
     pub async fn translate(&self, source: &str, direction: &str) -> Result<String, AiFailure> {
         let configured = self.configuration();
-        let direction = TranslationDirection::try_from(direction).map_err(|error| error.failure())?;
+        let direction =
+            TranslationDirection::try_from(direction).map_err(|error| error.failure())?;
         let source = validate_source(source).map_err(|error| error.failure())?;
-        self.complete(&configured.url, &configured.model, translation_messages(source, direction)).await
+        self.complete(
+            &configured.url,
+            &configured.model,
+            translation_messages(source, direction),
+        )
+        .await
     }
 
     pub async fn plain_translation_with_progress<F>(
@@ -35,27 +43,24 @@ impl AiRuntime {
         let mut chars = 0_usize;
         let mut previous = 0_usize;
         let mut reasoning_report = 0_usize;
-        self.complete_with_updates(
-                &configured.url,
-                &configured.model,
-                messages,
-                |update| match update {
-                    StreamUpdate::Content(delta) => {
-                        chars += delta.chars().count();
-                        if chars.saturating_sub(previous) >= 32 {
-                            previous = chars;
-                            on_progress("Generating plain translation", chars);
-                        }
+        self.complete_with_updates(&configured.url, &configured.model, messages, |update| {
+            match update {
+                StreamUpdate::Content(delta) => {
+                    chars += delta.chars().count();
+                    if chars.saturating_sub(previous) >= 32 {
+                        previous = chars;
+                        on_progress("Generating plain translation", chars);
                     }
-                    StreamUpdate::Reasoning { received_chars } => {
-                        if chars == 0 && received_chars.saturating_sub(reasoning_report) >= 128 {
-                            reasoning_report = received_chars;
-                            on_progress("Model reasoning (preparing response)", received_chars);
-                        }
+                }
+                StreamUpdate::Reasoning { received_chars } => {
+                    if chars == 0 && received_chars.saturating_sub(reasoning_report) >= 128 {
+                        reasoning_report = received_chars;
+                        on_progress("Model reasoning (preparing response)", received_chars);
                     }
-                },
-            )
-            .await
+                }
+            }
+        })
+        .await
     }
 
     pub async fn translate_and_analyze_with_progress<F>(
@@ -93,30 +98,34 @@ impl AiRuntime {
         let mut last_reasoning_report = 0_usize;
         on_progress("Generating translation and analysis", 0);
         let schema = ResponseFormat::strict_schema("sentence_analysis", sentence_analysis_schema());
-        let raw = match self.execute_completion(
-                    &configured.url,
-                    &configured.model,
-                    messages.clone(),
-                    CompletionOptions { key: &self.key_for_endpoint(&configured.url), format: Some(&schema), max_tokens: None },
-                    |update| match update {
-                        StreamUpdate::Content(delta) => {
-                            count += delta.chars().count();
-                            if count.saturating_sub(last_report) >= 128 {
-                                last_report = count;
-                                on_progress("Generating translation and analysis", count);
-                            }
+        let raw = match self
+            .execute_completion(
+                &configured.url,
+                &configured.model,
+                messages.clone(),
+                CompletionOptions {
+                    key: &self.key_for_endpoint(&configured.url),
+                    format: Some(&schema),
+                    max_tokens: None,
+                },
+                |update| match update {
+                    StreamUpdate::Content(delta) => {
+                        count += delta.chars().count();
+                        if count.saturating_sub(last_report) >= 128 {
+                            last_report = count;
+                            on_progress("Generating translation and analysis", count);
                         }
-                        StreamUpdate::Reasoning { received_chars } => {
-                            if count == 0
-                                && received_chars.saturating_sub(last_reasoning_report) >= 128
-                            {
-                                last_reasoning_report = received_chars;
-                                on_progress("Model reasoning (preparing response)", received_chars);
-                            }
+                    }
+                    StreamUpdate::Reasoning { received_chars } => {
+                        if count == 0 && received_chars.saturating_sub(last_reasoning_report) >= 128
+                        {
+                            last_reasoning_report = received_chars;
+                            on_progress("Model reasoning (preparing response)", received_chars);
                         }
-                    },
-                )
-                .await
+                    }
+                },
+            )
+            .await
         {
             Ok(raw) => raw,
             Err(error) if error.structured_request_rejected() => {
@@ -153,7 +162,9 @@ impl AiRuntime {
         on_progress("Validating generated analysis", count);
         match parse(&raw, source, direction) {
             Ok(analysis) => Ok(TranslationOutcome {
-                text: translation_text(&analysis, direction).map_err(|error| AiFailure::new(AiFailureClass::InvalidResponse, error))?.to_owned(),
+                text: translation_text(&analysis, direction)
+                    .map_err(|error| AiFailure::new(AiFailureClass::InvalidResponse, error))?
+                    .to_owned(),
                 analysis: Some(analysis),
                 warning: None,
             }),
@@ -183,7 +194,11 @@ impl AiRuntime {
                     });
                 match repair_result {
                     Ok(analysis) => Ok(TranslationOutcome {
-                        text: translation_text(&analysis, direction).map_err(|error| AiFailure::new(AiFailureClass::InvalidResponse, error))?.to_owned(),
+                        text: translation_text(&analysis, direction)
+                            .map_err(|error| {
+                                AiFailure::new(AiFailureClass::InvalidResponse, error)
+                            })?
+                            .to_owned(),
                         analysis: Some(analysis),
                         warning: None,
                     }),
@@ -281,5 +296,4 @@ impl AiRuntime {
         }
         Ok(sentence.to_owned())
     }
-
 }

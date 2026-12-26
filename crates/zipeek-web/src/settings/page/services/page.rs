@@ -90,7 +90,11 @@ pub struct ServicesSettingsProps {
 pub fn services_settings(props: &ServicesSettingsProps) -> Html {
     let selected = use_state_eq(ServicesTab::default);
     let desktop = props.runtime.supports_managed_services();
-    let active = if desktop { *selected } else { ServicesTab::General };
+    let active = if desktop {
+        *selected
+    } else {
+        ServicesTab::General
+    };
     let panel = use_node_ref();
     let previous = use_mut_ref(|| active);
     let window = use_browser_window();

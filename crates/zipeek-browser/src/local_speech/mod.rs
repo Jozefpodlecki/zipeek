@@ -13,7 +13,11 @@ mod synthesis;
 mod vad;
 
 pub use acoustic::{analyze_recording, analyze_reference_clip};
-pub use cache::{CacheAction, CacheFailure, CachePage, CachePageRequest, CacheStatus, CacheEntry, PersistenceState, CACHE_PAGE_SIZE, cache_page, cached_audio, download_cached_audio, maintain_tts_cache};
+pub use cache::{
+    CACHE_PAGE_SIZE, CacheAction, CacheEntry, CacheFailure, CachePage, CachePageRequest,
+    CacheStatus, PersistenceState, cache_page, cached_audio, download_cached_audio,
+    maintain_tts_cache,
+};
 pub use capture::{
     AutoStopMode, microphone_auto_stop_tick, microphone_level, microphone_processing,
     microphone_recording, microphone_waveform,
@@ -24,7 +28,10 @@ pub use playback::{
     play_recorded_wav,
 };
 pub use prepared::{PreparedSpeechAudio, prepare_matching_audio, prepare_record_reference_audio};
-pub use synthesis::{synthesize_pronunciation, synthesize_test, synthesize_expressive, synthesize_expressive_test, configure_voice_preferences, voice_preference, last_selected_speaker};
+pub use synthesis::{
+    configure_voice_preferences, last_selected_speaker, synthesize_expressive,
+    synthesize_expressive_test, synthesize_pronunciation, synthesize_test, voice_preference,
+};
 pub use zipeek_tts_stt_client::SpeechCapabilities as LocalSpeechCapabilities;
 pub use zipeek_tts_stt_client::acoustic_protocol::{AcousticMeasurements, PitchFrame};
 
@@ -116,11 +123,7 @@ fn download_wav(wav: &[u8], filename: &str) -> Result<(), JsValue> {
         let document = property(&global(), "document")?;
         let anchor = invoke(&document, "createElement", &[JsValue::from_str("a")])?;
         assign(&anchor, "href", &JsValue::from_str(&url))?;
-        assign(
-            &anchor,
-            "download",
-            &JsValue::from_str(filename),
-        )?;
+        assign(&anchor, "download", &JsValue::from_str(filename))?;
         let body = property(&document, "body")?;
         invoke(&body, "appendChild", &[anchor.clone()])?;
         let clicked = invoke(&anchor, "click", &[]);

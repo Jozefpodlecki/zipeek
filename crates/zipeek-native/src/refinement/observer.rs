@@ -28,7 +28,8 @@ impl InferenceObserver {
         let observer_worker = worker.clone();
         let capture = options.capture_directory.clone();
         if let Some(directory) = &capture {
-            fs::create_dir_all(directory).map_err(|error| AiClientError::Message(error.to_string()))?;
+            fs::create_dir_all(directory)
+                .map_err(|error| AiClientError::Message(error.to_string()))?;
         }
         let observer_error = capture_error.clone();
         let target = claim.target.clone();
@@ -113,12 +114,17 @@ impl InferenceObserver {
                 }
             }
         });
-        Ok(Self { observer, capture_error })
+        Ok(Self {
+            observer,
+            capture_error,
+        })
     }
 
     pub fn check_capture(&self) -> Result<(), AiClientError> {
         if let Some(error) = self.capture_error.borrow_mut().take() {
-            return Err(AiClientError::Message(format!("Diagnostic capture failed: {error}")));
+            return Err(AiClientError::Message(format!(
+                "Diagnostic capture failed: {error}"
+            )));
         }
         Ok(())
     }

@@ -1,27 +1,30 @@
 use std::sync::MutexGuard;
 use std::thread;
 
-use super::{ServiceError, health::{self, HealthProbeError}};
 #[cfg(any(windows, target_os = "linux"))]
 use super::ownership;
-use zipeek_local_tls::service::ServiceHealth;
-#[cfg(any(windows, target_os = "linux"))]
-use zipeek_local_tls::service::ServiceLease;
+use super::{
+    ServiceError,
+    health::{self, HealthProbeError},
+};
 use std::{
     collections::HashMap,
-    path::PathBuf,
     net::TcpStream,
+    path::PathBuf,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     time::Duration,
 };
+use zipeek_local_tls::service::ServiceHealth;
+#[cfg(any(windows, target_os = "linux"))]
+use zipeek_local_tls::service::ServiceLease;
 
 #[cfg(test)]
-use zipeek_local_tls::ClientTls;
-#[cfg(test)]
 use super::health::observe_with_tls;
+#[cfg(test)]
+use zipeek_local_tls::ClientTls;
 
 mod definition;
 mod managed;
@@ -30,7 +33,9 @@ pub use managed::ManagedProcess;
 #[cfg(test)]
 pub use managed::{ManagedChild, ProcessExit};
 
-pub use zipeek_local_tls::service::{ServiceFailure, ServiceFailureKind, ServicePhase, ServiceStatus};
+pub use zipeek_local_tls::service::{
+    ServiceFailure, ServiceFailureKind, ServicePhase, ServiceStatus,
+};
 
 #[derive(Default)]
 pub(super) struct Registry {
@@ -118,7 +123,10 @@ impl Default for NativeServices {
 }
 
 impl NativeServices {
-    pub(super) fn observe_health(&self, kind: ServiceKey) -> Result<ServiceHealth, HealthProbeError> {
+    pub(super) fn observe_health(
+        &self,
+        kind: ServiceKey,
+    ) -> Result<ServiceHealth, HealthProbeError> {
         #[cfg(test)]
         if let Some(tls) = self.0.test_tls.lock().ok().and_then(|tls| tls.clone()) {
             return observe_with_tls(kind, kind.address(), tls);
@@ -134,7 +142,9 @@ impl NativeServices {
     }
 
     pub fn operation_guard(&self, kind: ServiceKey) -> Result<MutexGuard<'_, ()>, ServiceError> {
-        self.0.operations[kind.index()].lock().map_err(|_| ServiceError::RegistryUnavailable)
+        self.0.operations[kind.index()]
+            .lock()
+            .map_err(|_| ServiceError::RegistryUnavailable)
     }
 
     pub fn probe_health(&self) {
@@ -274,7 +284,9 @@ impl NativeServices {
         {
             let mut registry = self.lock()?;
             if registry.epoch(kind) != epoch {
-                return Err(ServiceError::StateTransition("Service stop was superseded".into()));
+                return Err(ServiceError::StateTransition(
+                    "Service stop was superseded".into(),
+                ));
             }
             registry.finish_transition(kind);
             if let Err(message) = &result {
@@ -302,28 +314,51 @@ impl NativeServices {
     }
 
     #[cfg(any(windows, target_os = "linux"))]
-    fn acquire_existing(&self, kind: ServiceKey, health: &ServiceHealth) -> Result<(ManagedProcess, ServiceHealth), ServiceError> {
+    fn acquire_existing(
+        &self,
+        kind: ServiceKey,
+        health: &ServiceHealth,
+    ) -> Result<(ManagedProcess, ServiceHealth), ServiceError> {
         let executable = self.binary_path(kind)?;
         let mut process = ownership::recover(kind, &health.identity, &executable)
             .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
         let lease = ServiceLease::acquire(kind.kind())
             .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
-        process.verify(kind, &executable)
+        process
+            .verify(kind, &executable)
             .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
         let verified = health::claim(kind, &health.identity, &lease)
             .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
-        process.verify(kind, &executable)
+        process
+            .verify(kind, &executable)
             .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
-        eprintln!("Acquired verified {} service (PID {})", kind.name(), process.id());
-        Ok((ManagedProcess::recovered(process, executable, verified.identity.clone(), lease), verified))
+        eprintln!(
+            "Acquired verified {} service (PID {})",
+            kind.name(),
+            process.id()
+        );
+        Ok((
+            ManagedProcess::recovered(process, executable, verified.identity.clone(), lease),
+            verified,
+        ))
     }
 
     #[cfg(not(any(windows, target_os = "linux")))]
-    fn acquire_existing(&self, _: ServiceKey, _: &ServiceHealth) -> Result<(ManagedProcess, ServiceHealth), ServiceError> {
-        Err(ServiceError::NotOwned("Automatic service acquisition is unsupported on this platform".into()))
+    fn acquire_existing(
+        &self,
+        _: ServiceKey,
+        _: &ServiceHealth,
+    ) -> Result<(ManagedProcess, ServiceHealth), ServiceError> {
+        Err(ServiceError::NotOwned(
+            "Automatic service acquisition is unsupported on this platform".into(),
+        ))
     }
 
-    fn observe_status(&self, kind: ServiceKey, recover: bool) -> Result<ServiceStatus, ServiceError> {
+    fn observe_status(
+        &self,
+        kind: ServiceKey,
+        recover: bool,
+    ) -> Result<ServiceStatus, ServiceError> {
         let _operation = self.operation_guard(kind)?;
         let (epoch, should_probe, can_acquire) = {
             let registry = self.lock()?;
@@ -338,7 +373,8 @@ impl NativeServices {
             Some(Err(error)) => (None, Some(error)),
             None => (None, None),
         };
-        let occupied_unverified = should_probe && observed.is_none()
+        let occupied_unverified = should_probe
+            && observed.is_none()
             && TcpStream::connect_timeout(&kind.address(), health::HEALTH_TIMEOUT).is_ok();
         let mut acquisition_error = if occupied_unverified {
             probe_error.as_ref().map(ToString::to_string)
@@ -346,7 +382,10 @@ impl NativeServices {
             None
         };
         let candidate = if should_probe && can_acquire {
-            match observed.as_ref().filter(|health| health.is_ready_for(kind.kind())) {
+            match observed
+                .as_ref()
+                .filter(|health| health.is_ready_for(kind.kind()))
+            {
                 Some(health) => match self.acquire_existing(kind, health) {
                     Ok((process, verified)) => {
                         observed = Some(verified);
@@ -364,21 +403,30 @@ impl NativeServices {
         };
         let mut registry = self.lock()?;
         let transitioning = registry.transitioning(kind);
-        let current = should_probe && !transitioning && registry.epoch(kind) == epoch
+        let current = should_probe
+            && !transitioning
+            && registry.epoch(kind) == epoch
             && !self.0.closing.load(Ordering::Acquire);
         if registry.epoch(kind) != epoch && !transitioning {
-            return Err(ServiceError::StateTransition("Service status changed during readiness observation".into()));
+            return Err(ServiceError::StateTransition(
+                "Service status changed during readiness observation".into(),
+            ));
         }
-        if current && !registry.processes.contains_key(&kind)
+        if current
+            && !registry.processes.contains_key(&kind)
             && let Some(process) = candidate
         {
             registry.processes.insert(kind, process);
             registry.failures.remove(&kind);
         }
-        let mut healthy = current && observed.as_ref().is_some_and(|health| {
-            health.is_ready_for(kind.kind()) && registry.processes.get(&kind)
-                .is_none_or(|process| process.matches_health(health))
-        });
+        let mut healthy = current
+            && observed.as_ref().is_some_and(|health| {
+                health.is_ready_for(kind.kind())
+                    && registry
+                        .processes
+                        .get(&kind)
+                        .is_none_or(|process| process.matches_health(health))
+            });
         let mut exit = None;
         let pid = if let Some(process) = registry.processes.get_mut(&kind) {
             if transitioning {
@@ -443,15 +491,23 @@ impl NativeServices {
             }
             ServicePhase::Starting => "Starting; waiting for the health endpoint".into(),
             ServicePhase::Stopping => "Stopping service".into(),
-            ServicePhase::External if !healthy => "An unverified or non-ready listener occupies this endpoint".into(),
-            ServicePhase::External => "A service is responding, but this Zipeek instance does not own it".into(),
-            ServicePhase::Stopped => "Stopped".into(),
-            ServicePhase::Unreachable => {
-                match &probe_error {
-                    Some(error) => format!("Owned process is not responding at {}: {error}", kind.endpoint()),
-                    None => format!("Owned process does not match ready service identity at {}", kind.endpoint()),
-                }
+            ServicePhase::External if !healthy => {
+                "An unverified or non-ready listener occupies this endpoint".into()
             }
+            ServicePhase::External => {
+                "A service is responding, but this Zipeek instance does not own it".into()
+            }
+            ServicePhase::Stopped => "Stopped".into(),
+            ServicePhase::Unreachable => match &probe_error {
+                Some(error) => format!(
+                    "Owned process is not responding at {}: {error}",
+                    kind.endpoint()
+                ),
+                None => format!(
+                    "Owned process does not match ready service identity at {}",
+                    kind.endpoint()
+                ),
+            },
             ServicePhase::Failed => registry
                 .failures
                 .get(&kind)
@@ -476,7 +532,10 @@ impl NativeServices {
             failure: registry.failures.get(&kind).cloned(),
             health: if current { observed } else { None },
             acquisition_error: if current { acquisition_error } else { None },
-            executable: registry.processes.get(&kind).and_then(|process| process.executable.as_ref())
+            executable: registry
+                .processes
+                .get(&kind)
+                .and_then(|process| process.executable.as_ref())
                 .map(|path| path.display().to_string()),
         })
     }

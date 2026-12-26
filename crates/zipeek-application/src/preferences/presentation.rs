@@ -100,15 +100,23 @@ pub struct LexicalPresentationProfile {
 }
 
 impl LexicalPresentationProfile {
-    pub fn resolve(defaults: &[LexicalFieldSetting], preference: Option<&[LexicalFieldSetting]>, layout: PresentationLayout) -> Self {
+    pub fn resolve(
+        defaults: &[LexicalFieldSetting],
+        preference: Option<&[LexicalFieldSetting]>,
+        layout: PresentationLayout,
+    ) -> Self {
         let mut fields = vec![LexicalFieldSetting::new(
             LexicalPresentationField::PrimaryForm,
             true,
         )];
         let requested = preference.unwrap_or_default();
         for setting in requested.iter().chain(defaults) {
-            if defaults.iter().any(|default| default.field == setting.field)
-                && !fields.iter().any(|existing| existing.field == setting.field)
+            if defaults
+                .iter()
+                .any(|default| default.field == setting.field)
+                && !fields
+                    .iter()
+                    .any(|existing| existing.field == setting.field)
             {
                 fields.push(*setting);
             }
@@ -132,7 +140,10 @@ impl LexicalPresentationProfile {
         if field.required() {
             return None;
         }
-        let index = self.fields.iter().position(|setting| setting.field == field)?;
+        let index = self
+            .fields
+            .iter()
+            .position(|setting| setting.field == field)?;
         let target = match direction {
             PresentationDirection::Earlier => index.checked_sub(1)?,
             PresentationDirection::Later => index.checked_add(1)?,
@@ -141,7 +152,11 @@ impl LexicalPresentationProfile {
         (!other.field.required()).then_some((index, target))
     }
 
-    pub fn can_move(&self, field: LexicalPresentationField, direction: PresentationDirection) -> bool {
+    pub fn can_move(
+        &self,
+        field: LexicalPresentationField,
+        direction: PresentationDirection,
+    ) -> bool {
         self.move_indices(field, direction).is_some()
     }
 
@@ -149,7 +164,11 @@ impl LexicalPresentationProfile {
         if field.required() {
             return;
         }
-        if let Some(setting) = self.fields.iter_mut().find(|setting| setting.field == field) {
+        if let Some(setting) = self
+            .fields
+            .iter_mut()
+            .find(|setting| setting.field == field)
+        {
             setting.visible = visible;
         }
     }
@@ -169,7 +188,11 @@ pub struct PresentationPreferences {
 }
 
 impl PresentationPreferences {
-    pub fn lexical_browse(&self, defaults: &[LexicalFieldSetting], default_layout: PresentationLayout) -> LexicalPresentationProfile {
+    pub fn lexical_browse(
+        &self,
+        defaults: &[LexicalFieldSetting],
+        default_layout: PresentationLayout,
+    ) -> LexicalPresentationProfile {
         LexicalPresentationProfile::resolve(
             defaults,
             self.lexical_browse.as_deref(),
@@ -228,13 +251,20 @@ mod tests {
             LexicalFieldSetting::new(Meaning, false),
             LexicalFieldSetting::new(Meaning, true),
         ];
-        let profile = LexicalPresentationProfile::resolve(DEFAULTS, Some(&stored), PresentationLayout::Vertical);
-        assert_eq!(profile.fields(), &[
-            LexicalFieldSetting::new(PrimaryForm, true),
-            LexicalFieldSetting::new(Meaning, false),
-            LexicalFieldSetting::new(Pronunciation, true),
-            LexicalFieldSetting::new(Proficiency, false),
-        ]);
+        let profile = LexicalPresentationProfile::resolve(
+            DEFAULTS,
+            Some(&stored),
+            PresentationLayout::Vertical,
+        );
+        assert_eq!(
+            profile.fields(),
+            &[
+                LexicalFieldSetting::new(PrimaryForm, true),
+                LexicalFieldSetting::new(Meaning, false),
+                LexicalFieldSetting::new(Pronunciation, true),
+                LexicalFieldSetting::new(Proficiency, false),
+            ]
+        );
     }
 
     #[test]
@@ -242,34 +272,63 @@ mod tests {
         let mut preferences = Preferences::default();
         preferences.font = "serif".to_owned();
         preferences.presentation.change_lexical_browse(
-            DEFAULTS, PresentationLayout::Vertical, LexicalPresentationChange::Visibility(Meaning, false),
+            DEFAULTS,
+            PresentationLayout::Vertical,
+            LexicalPresentationChange::Visibility(Meaning, false),
         );
         preferences.presentation.change_lexical_browse(
-            DEFAULTS, PresentationLayout::Vertical, LexicalPresentationChange::Move(Meaning, PresentationDirection::Earlier),
+            DEFAULTS,
+            PresentationLayout::Vertical,
+            LexicalPresentationChange::Move(Meaning, PresentationDirection::Earlier),
         );
         preferences.presentation.change_lexical_browse(
-            DEFAULTS, PresentationLayout::Vertical, LexicalPresentationChange::Visibility(PrimaryForm, false),
+            DEFAULTS,
+            PresentationLayout::Vertical,
+            LexicalPresentationChange::Visibility(PrimaryForm, false),
         );
         preferences.presentation.change_lexical_browse(
-            DEFAULTS, PresentationLayout::Vertical, LexicalPresentationChange::Move(Meaning, PresentationDirection::Earlier),
+            DEFAULTS,
+            PresentationLayout::Vertical,
+            LexicalPresentationChange::Move(Meaning, PresentationDirection::Earlier),
         );
         preferences.presentation.change_lexical_browse(
-            DEFAULTS, PresentationLayout::Vertical, LexicalPresentationChange::Layout(PresentationLayout::Horizontal),
+            DEFAULTS,
+            PresentationLayout::Vertical,
+            LexicalPresentationChange::Layout(PresentationLayout::Horizontal),
         );
         let encoded = serde_json::to_string(&preferences).unwrap();
         let mut restored = Preferences::parse(&encoded).unwrap();
         assert_eq!(restored, preferences);
-        assert_eq!(restored.presentation.lexical_browse(DEFAULTS, PresentationLayout::Vertical).layout(), PresentationLayout::Horizontal);
-        assert_eq!(restored.presentation.lexical_browse(DEFAULTS, PresentationLayout::Vertical).fields(), &[
-            LexicalFieldSetting::new(PrimaryForm, true),
-            LexicalFieldSetting::new(Meaning, false),
-            LexicalFieldSetting::new(Pronunciation, true),
-            LexicalFieldSetting::new(Proficiency, false),
-        ]);
-        assert!(!restored.presentation.lexical_browse(DEFAULTS, PresentationLayout::Vertical).can_move(
-            PrimaryForm, PresentationDirection::Later,
-        ));
-        let reset = restored.presentation.change_lexical_browse(DEFAULTS, PresentationLayout::Vertical, LexicalPresentationChange::Reset);
+        assert_eq!(
+            restored
+                .presentation
+                .lexical_browse(DEFAULTS, PresentationLayout::Vertical)
+                .layout(),
+            PresentationLayout::Horizontal
+        );
+        assert_eq!(
+            restored
+                .presentation
+                .lexical_browse(DEFAULTS, PresentationLayout::Vertical)
+                .fields(),
+            &[
+                LexicalFieldSetting::new(PrimaryForm, true),
+                LexicalFieldSetting::new(Meaning, false),
+                LexicalFieldSetting::new(Pronunciation, true),
+                LexicalFieldSetting::new(Proficiency, false),
+            ]
+        );
+        assert!(
+            !restored
+                .presentation
+                .lexical_browse(DEFAULTS, PresentationLayout::Vertical)
+                .can_move(PrimaryForm, PresentationDirection::Later,)
+        );
+        let reset = restored.presentation.change_lexical_browse(
+            DEFAULTS,
+            PresentationLayout::Vertical,
+            LexicalPresentationChange::Reset,
+        );
         assert_eq!(reset.fields(), DEFAULTS);
         assert_eq!(reset.layout(), PresentationLayout::Vertical);
         assert_eq!(restored.presentation, PresentationPreferences::default());

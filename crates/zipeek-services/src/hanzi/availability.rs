@@ -34,9 +34,9 @@ impl HanziAvailability {
 impl HanziRepository {
     pub async fn availability(&self) -> Result<HanziAvailability, DbError> {
         let rows: Vec<HanziAvailability> = self.0.query(COVERAGE, Vec::new()).await?;
-        let [availability]: [HanziAvailability; 1] = rows.try_into().map_err(|_| {
-            DbError::Decode("Expected one Hanzi availability row".into())
-        })?;
+        let [availability]: [HanziAvailability; 1] = rows
+            .try_into()
+            .map_err(|_| DbError::Decode("Expected one Hanzi availability row".into()))?;
         Ok(availability)
     }
 }

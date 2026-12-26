@@ -1,7 +1,7 @@
 mod client;
+mod directory;
 mod error;
 mod model;
-mod directory;
 
 pub use client::SpeechReply;
 pub use error::SpeechError;
@@ -15,10 +15,14 @@ impl NativeSpeech {
     }
 
     pub async fn reveal_cache_directory(&self) -> Result<(), SpeechError> {
-        let reply = self.request("tts-cache-directory".to_owned(), Vec::new()).await?;
-        let path = String::from_utf8(reply.bytes).map_err(|error| SpeechError::Directory(error.to_string()))?;
+        let reply = self
+            .request("tts-cache-directory".to_owned(), Vec::new())
+            .await?;
+        let path = String::from_utf8(reply.bytes)
+            .map_err(|error| SpeechError::Directory(error.to_string()))?;
         tokio::task::spawn_blocking(move || directory::open(&path))
-            .await.map_err(|_| SpeechError::TaskFailed)?
+            .await
+            .map_err(|_| SpeechError::TaskFailed)?
     }
 
     pub async fn request(

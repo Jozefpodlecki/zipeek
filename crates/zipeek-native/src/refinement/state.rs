@@ -87,10 +87,12 @@ impl Control {
             if let Some((previous, started)) = self.execution_phase_clock.take() {
                 let elapsed_ms = started.elapsed().as_millis().min(u64::MAX as u128) as u64;
                 info!(stage = %previous, elapsed_ms, target_id = ?self.status.target, event = "refinement_execution_phase_timing");
-                self.status.execution_phase_timings.push(ExecutionPhaseTiming {
-                    phase: previous,
-                    elapsed_ms,
-                });
+                self.status
+                    .execution_phase_timings
+                    .push(ExecutionPhaseTiming {
+                        phase: previous,
+                        elapsed_ms,
+                    });
                 if self.status.execution_phase_timings.len() > 128 {
                     self.status.execution_phase_timings.remove(0);
                 }

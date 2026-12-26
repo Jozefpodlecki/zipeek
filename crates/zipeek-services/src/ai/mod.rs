@@ -97,4 +97,7 @@ mod tests {
 #[cfg(feature = "ai-execution")]
 mod execution;
 #[cfg(feature = "ai-execution")]
-pub use execution::{AiRuntime, AiConfiguration, AiConnectionTrace, AiTraceMessage, TranslationOutcome, TranslationTask};
+pub use execution::{
+    AiConfiguration, AiConnectionTrace, AiRuntime, AiTraceMessage, TranslationOutcome,
+    TranslationTask,
+};

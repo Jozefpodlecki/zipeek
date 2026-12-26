@@ -23,13 +23,18 @@ pub fn remote_provider_settings(props: &RemoteProviderSettingsProps) -> Html {
     let configuration = use_provider_configuration(props.runtime);
     let choice = configuration.choice();
     let validation = configuration.validation_error();
-    let choices = configuration.choices().map(|choice| {
-        let mut option = RadioOption::new(choice.key(), choice.label());
-        option.option.icon = Some(choice.icon());
-        option.title = Some(choice.description().into());
-        option.data = option.data.with("data-ai-provider-preference-option", choice.key());
-        option
-    }).collect::<Vec<_>>();
+    let choices = configuration
+        .choices()
+        .map(|choice| {
+            let mut option = RadioOption::new(choice.key(), choice.label());
+            option.option.icon = Some(choice.icon());
+            option.title = Some(choice.description().into());
+            option.data = option
+                .data
+                .with("data-ai-provider-preference-option", choice.key());
+            option
+        })
+        .collect::<Vec<_>>();
     let on_save = configuration.on_submit();
     let feedback = configuration
         .feedback()

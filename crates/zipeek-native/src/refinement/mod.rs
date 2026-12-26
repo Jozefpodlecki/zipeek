@@ -4,14 +4,14 @@ use std::path::PathBuf;
 use std::sync::MutexGuard;
 use tokio::runtime::Builder;
 mod capability;
+#[cfg(test)]
+mod integration_tests;
 mod observer;
 mod scheduler;
 mod schema;
 mod session;
 mod state;
 mod tools;
-#[cfg(test)]
-mod integration_tests;
 
 use std::{
     sync::{Arc, Condvar, Mutex},
@@ -114,7 +114,12 @@ impl NativeRefinement {
         let (cancel, receiver) = watch::channel(false);
         control.status = WorkerStatus {
             phase: WorkerPhase::Starting,
-            capability_runs: config.enabled_capabilities.iter().copied().map(CapabilityRunStatus::new).collect(),
+            capability_runs: config
+                .enabled_capabilities
+                .iter()
+                .copied()
+                .map(CapabilityRunStatus::new)
+                .collect(),
             model: Some(config.model.clone()),
             context_tokens: Some(config.context_tokens),
             deadline_seconds: Some(config.deadline_seconds),

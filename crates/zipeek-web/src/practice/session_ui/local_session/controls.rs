@@ -32,24 +32,39 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
     let services = use_context::<AppServices>().expect("Application services provider is required");
     let close_request = use_context::<SessionWindowClose>();
     {
-        let prompt = prompt.clone(); let pending = props.on_exit_pending.clone();
+        let prompt = prompt.clone();
+        let pending = props.on_exit_pending.clone();
         use_effect_with(close_request, move |request| {
-            if let Some(request) = request && request.requested() { pending.emit(true); prompt.set(ExitPrompt::Choose); request.handled(); }
+            if let Some(request) = request
+                && request.requested()
+            {
+                pending.emit(true);
+                prompt.set(ExitPrompt::Choose);
+                request.handled();
+            }
         });
     }
     let on_exit = {
         let prompt = prompt.clone();
         let pending = props.on_exit_pending.clone();
-        Callback::from(move |_: MouseEvent| { pending.emit(true); prompt.set(ExitPrompt::Choose); })
+        Callback::from(move |_: MouseEvent| {
+            pending.emit(true);
+            prompt.set(ExitPrompt::Choose);
+        })
     };
     let on_cancel = {
         let prompt = prompt.clone();
         let pending = props.on_exit_pending.clone();
         let service = services.window();
         Callback::from(move |()| {
-            prompt.set(ExitPrompt::Hidden); pending.emit(false);
+            prompt.set(ExitPrompt::Hidden);
+            pending.emit(false);
             let service = service.clone();
-            spawn_local(async move { if let Err(error) = service.cancel_close().await { log::error!("Cannot cancel session window closure: {error}"); } });
+            spawn_local(async move {
+                if let Err(error) = service.cancel_close().await {
+                    log::error!("Cannot cancel session window closure: {error}");
+                }
+            });
         })
     };
     let on_choose = {

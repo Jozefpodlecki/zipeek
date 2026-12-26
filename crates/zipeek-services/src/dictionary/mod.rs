@@ -3,14 +3,17 @@ mod queries;
 mod repository;
 mod search_scope;
 
-pub use zipeek_application::dictionary::{BrowseField, BrowseEntryType, BrowseFilterKind, BrowseFilterMetadata, BrowseFilter, LexicalFilter, LexicalCriteria, PronunciationEligibility};
 pub use handle::Dictionary;
 pub use queries::*;
 pub use repository::*;
 pub use search_scope::{DictionarySearchRequest, DictionarySearchScope};
+pub use zipeek_application::dictionary::{
+    BrowseEntryType, BrowseField, BrowseFilter, BrowseFilterKind, BrowseFilterMetadata,
+    LexicalCriteria, LexicalFilter, PronunciationEligibility,
+};
 
 mod word_query;
-pub use word_query::{WordQueryService, WordLookupError, RecognitionHit, DictionaryMatch};
+pub use word_query::{DictionaryMatch, RecognitionHit, WordLookupError, WordQueryService};
 
 mod spotlight;
 pub use spotlight::{WordSpotlightData, WordSpotlightError, WordSpotlightSelection};

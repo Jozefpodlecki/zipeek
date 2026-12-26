@@ -1,13 +1,18 @@
 use crate::shared::request_lifecycle::use_request_scope;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlInputElement, InputEvent, MouseEvent};
-use yew::{Callback, Html, Properties, TargetCast, classes, function_component, html};
 use yew::functional::{use_effect_with, use_mut_ref, use_state};
+use yew::{Callback, Html, Properties, TargetCast, classes, function_component, html};
 use yew_icons::IconData;
 use zipeek_browser::local_speech::*;
 use zipeek_ui::{
-    attributes::DataAttributes, button::*, display::duration_label, feedback::LoadingState, input::SearchField,
-    navigation::{PagePosition, Pagination}, typography::Typography,
+    attributes::DataAttributes,
+    button::*,
+    display::duration_label,
+    feedback::LoadingState,
+    input::SearchField,
+    navigation::{PagePosition, Pagination},
+    typography::Typography,
 };
 
 #[derive(Properties, PartialEq)]
@@ -21,9 +26,15 @@ fn persistence(state: &PersistenceState) -> (&'static str, IconData, &str) {
     match state {
         PersistenceState::Pending => ("Pending", IconData::LUCIDE_CLOCK, "Disk write in progress"),
         PersistenceState::Persisted => ("Saved", IconData::LUCIDE_CHECK, "FLAC saved"),
-        PersistenceState::Failed(reason) => ("Write failed", IconData::LUCIDE_ALERT_TRIANGLE, reason),
+        PersistenceState::Failed(reason) => {
+            ("Write failed", IconData::LUCIDE_ALERT_TRIANGLE, reason)
+        }
         PersistenceState::Disabled(reason) => ("Memory only", IconData::LUCIDE_INFO, reason),
-        PersistenceState::Missing => ("Missing", IconData::LUCIDE_ALERT_TRIANGLE, "Disk copy was removed or evicted"),
+        PersistenceState::Missing => (
+            "Missing",
+            IconData::LUCIDE_ALERT_TRIANGLE,
+            "Disk copy was removed or evicted",
+        ),
         PersistenceState::Recovery(reason) => ("WAV saved", IconData::LUCIDE_HARD_DRIVE, reason),
     }
 }
@@ -44,8 +55,12 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
     let list_requests = use_request_scope();
     {
         let playback = playback.clone();
-        use_effect_with((), move |_| move || {
-            if let Some(current) = playback.borrow_mut().take() { current.stop(); }
+        use_effect_with((), move |_| {
+            move || {
+                if let Some(current) = playback.borrow_mut().take() {
+                    current.stop();
+                }
+            }
         });
     }
     {
@@ -58,7 +73,10 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
             let ticket = requests.begin();
             loading.set(true);
             list_error.set(None);
-            let request = CachePageRequest { page: *index as u32, query: query.chars().take(160).collect() };
+            let request = CachePageRequest {
+                page: *index as u32,
+                query: query.chars().take(160).collect(),
+            };
             spawn_local(async move {
                 let result = cache_page(request).await;
                 if ticket.complete() {
@@ -67,7 +85,11 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
                         Ok(result) => page.set(Some(result)),
                         Err(detail) => {
                             page.set(None);
-                            list_error.set(Some(detail.as_string().unwrap_or_else(|| "Could not load cached recordings".into())));
+                            list_error.set(Some(
+                                detail
+                                    .as_string()
+                                    .unwrap_or_else(|| "Could not load cached recordings".into()),
+                            ));
                         }
                     }
                 }
@@ -80,7 +102,9 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
         let requests = requests.clone();
         Callback::from(move |_: MouseEvent| {
             requests.invalidate();
-            if let Some(handle) = playback.borrow_mut().take() { handle.stop(); }
+            if let Some(handle) = playback.borrow_mut().take() {
+                handle.stop();
+            }
             active.set(None);
         })
     };
@@ -93,11 +117,20 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
         let requests = requests.clone();
         Callback::from(move |event: InputEvent| {
             requests.invalidate();
-            if let Some(handle) = playback.borrow_mut().take() { handle.stop(); }
+            if let Some(handle) = playback.borrow_mut().take() {
+                handle.stop();
+            }
             active.set(None);
             expanded.set(None);
             page_index.set(0);
-            search.set(event.target_unchecked_into::<HtmlInputElement>().value().chars().take(160).collect());
+            search.set(
+                event
+                    .target_unchecked_into::<HtmlInputElement>()
+                    .value()
+                    .chars()
+                    .take(160)
+                    .collect(),
+            );
         })
     };
     let on_action = {
@@ -107,7 +140,9 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
         let requests = requests.clone();
         let revision = revision.clone();
         Callback::from(move |(key, download): (String, bool)| {
-            let Some(ticket) = requests.try_begin() else { return; };
+            let Some(ticket) = requests.try_begin() else {
+                return;
+            };
             active.set(Some(key.clone()));
             error.set(None);
             let active = active.clone();
@@ -117,10 +152,16 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
             spawn_local(async move {
                 let result = match cached_audio(&key).await {
                     Ok(wav) if ticket.is_current() && download => download_cached_audio(&key, &wav),
-                    Ok(wav) if ticket.is_current() => play_recorded_wav(&wav, |handle| {
-                        if ticket.is_current() { *playback.borrow_mut() = Some(handle); }
-                        else { handle.stop(); }
-                    }).await,
+                    Ok(wav) if ticket.is_current() => {
+                        play_recorded_wav(&wav, |handle| {
+                            if ticket.is_current() {
+                                *playback.borrow_mut() = Some(handle);
+                            } else {
+                                handle.stop();
+                            }
+                        })
+                        .await
+                    }
                     Ok(_) => return,
                     Err(error) => Err(error),
                 };
@@ -129,7 +170,9 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
                     active.set(None);
                     revision.set((*revision).wrapping_add(1));
                     if let Err(detail) = result {
-                        error.set(Some(detail.as_string().unwrap_or_else(|| "Could not access cached audio; refresh and retry".into())));
+                        error.set(Some(detail.as_string().unwrap_or_else(|| {
+                            "Could not access cached audio; refresh and retry".into()
+                        })));
                     }
                 }
             });
@@ -143,9 +186,16 @@ pub fn cache_entries(props: &CacheEntriesProps) -> Html {
             page_index.set(index);
         })
     };
-    let retryable = props.recovery_entries > 0 || props.entries.iter().any(|entry| {
-        matches!(&entry.persistence, PersistenceState::Failed(_) | PersistenceState::Missing | PersistenceState::Pending | PersistenceState::Recovery(_))
-    });
+    let retryable = props.recovery_entries > 0
+        || props.entries.iter().any(|entry| {
+            matches!(
+                &entry.persistence,
+                PersistenceState::Failed(_)
+                    | PersistenceState::Missing
+                    | PersistenceState::Pending
+                    | PersistenceState::Recovery(_)
+            )
+        });
     html! {
         <section
             class="space-y-2 border-t border-line pt-2"

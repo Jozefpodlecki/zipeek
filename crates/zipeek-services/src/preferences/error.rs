@@ -6,6 +6,8 @@ use zipeek_browser::storage::StorageGenerationError;
 #[derive(Debug, Error)]
 pub enum PreferencesError {
     #[error(transparent)]
+    Policy(#[from] zipeek_application::preferences::PreferenceError),
+    #[error(transparent)]
     Lock(#[from] zipeek_browser::storage::BrowserLockError),
     #[error(transparent)]
     Native(#[from] crate::TauriError),

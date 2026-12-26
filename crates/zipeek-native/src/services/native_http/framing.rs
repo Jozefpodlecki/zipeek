@@ -60,7 +60,9 @@ impl ResponseHead {
         if !matches!(parts.next(), Some("HTTP/1.0" | "HTTP/1.1")) {
             return Err("Unsupported native HTTP version".into());
         }
-        let status = parts.next().and_then(|part| part.parse::<u16>().ok())
+        let status = parts
+            .next()
+            .and_then(|part| part.parse::<u16>().ok())
             .filter(|code| (200..=599).contains(code))
             .ok_or("Invalid native response status")?;
         let mut length = None;
@@ -72,14 +74,23 @@ impl ResponseHead {
             }
             let text = from_utf8(&line).map_err(|_| "Invalid native response header")?;
             let (name, value) = text.split_once(':').ok_or("Malformed native HTTP header")?;
-            if name.is_empty() || name.bytes().any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control()) {
+            if name.is_empty()
+                || name
+                    .bytes()
+                    .any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control())
+            {
                 return Err("Invalid native HTTP header name".into());
             }
             if name.eq_ignore_ascii_case("content-length") {
                 if length.is_some() {
                     return Err("Duplicate content length".into());
                 }
-                length = Some(value.trim().parse::<usize>().map_err(|_| "Invalid content length")?);
+                length = Some(
+                    value
+                        .trim()
+                        .parse::<usize>()
+                        .map_err(|_| "Invalid content length")?,
+                );
             } else if name.eq_ignore_ascii_case("transfer-encoding") {
                 if chunked || !value.trim().eq_ignore_ascii_case("chunked") {
                     return Err("Unsupported transfer encoding".into());
@@ -103,7 +114,12 @@ impl ResponseHead {
     }
 }
 
-fn append_exact(reader: &mut impl Read, body: &mut Vec<u8>, size: usize, max_body: usize) -> Result<(), HttpError> {
+fn append_exact(
+    reader: &mut impl Read,
+    body: &mut Vec<u8>,
+    size: usize,
+    max_body: usize,
+) -> Result<(), HttpError> {
     if size > max_body.saturating_sub(body.len()) {
         return Err("Native response exceeds size limit".into());
     }
@@ -117,7 +133,8 @@ fn read_chunked(reader: &mut impl BufRead, max_body: usize) -> Result<Vec<u8>, H
     let mut budget = MAX_CHUNK_METADATA;
     loop {
         let line = bounded_line(reader, &mut budget)?;
-        let size = from_utf8(&line).ok()
+        let size = from_utf8(&line)
+            .ok()
             .and_then(|part| usize::from_str_radix(part.split(';').next()?.trim(), 16).ok())
             .ok_or("Malformed chunk length")?;
         if size == 0 {
@@ -151,12 +168,18 @@ pub(super) fn read_response(reader: impl Read, max_body: usize) -> Result<HttpRe
         BodyFraming::Chunked => read_chunked(&mut reader, max_body)?,
         BodyFraming::Close => {
             let mut body = Vec::new();
-            reader.take(max_body.saturating_add(1) as u64).read_to_end(&mut body).map_err(body_error)?;
+            reader
+                .take(max_body.saturating_add(1) as u64)
+                .read_to_end(&mut body)
+                .map_err(body_error)?;
             if body.len() > max_body {
                 return Err("Native response exceeds size limit".into());
             }
             body
         }
     };
-    Ok(HttpResponse { status: head.status, body })
+    Ok(HttpResponse {
+        status: head.status,
+        body,
+    })
 }

@@ -33,6 +33,27 @@ impl<'a> KeyboardShortcut<'a> {
         Some(Self { event })
     }
 
+    pub fn application_new_window(event: &'a KeyboardEvent, command_key: bool) -> Option<Self> {
+        if event.default_prevented()
+            || event.repeat()
+            || event.is_composing()
+            || event.alt_key()
+            || event.shift_key()
+            || !event.key().eq_ignore_ascii_case("n")
+        {
+            return None;
+        }
+        let modifier = if command_key {
+            event.meta_key() && !event.ctrl_key()
+        } else {
+            event.ctrl_key() && !event.meta_key()
+        };
+        if !modifier {
+            return None;
+        }
+        Some(Self { event })
+    }
+
     pub fn key(&self) -> String {
         self.event.key()
     }

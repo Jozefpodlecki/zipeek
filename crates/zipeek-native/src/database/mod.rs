@@ -15,8 +15,8 @@ mod refinement;
 pub use refinement::{EntryEvidence, ResearchQuery};
 mod reset;
 mod resources;
-mod settings;
 mod schema_validation;
+mod settings;
 pub use settings::ResourceSettingsStore;
 mod storage;
 mod wal;
@@ -36,7 +36,10 @@ mod tests;
 
 #[derive(Clone, Debug)]
 pub enum DictionarySource {
-    Desktop { resource: Option<PathBuf>, staged: PathBuf },
+    Desktop {
+        resource: Option<PathBuf>,
+        staged: PathBuf,
+    },
     AppPrivate(PathBuf),
 }
 
@@ -48,7 +51,10 @@ pub enum DictionaryAccess {
 
 #[derive(Clone, Debug)]
 pub enum FtsProvider {
-    SignedExtension { resource: Option<PathBuf>, development_fallback: Option<PathBuf> },
+    SignedExtension {
+        resource: Option<PathBuf>,
+        development_fallback: Option<PathBuf>,
+    },
     BuiltIn,
 }
 

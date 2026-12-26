@@ -231,17 +231,28 @@ impl SpeechService {
     ) -> Result<PreparedPronunciation, SpeechError> {
         let request = Rc::new(target);
         if self.mode == SpeechMode::Silent {
-            return Ok(PreparedPronunciation { request, payload: PronunciationPayload::Silent });
+            return Ok(PreparedPronunciation {
+                request,
+                payload: PronunciationPayload::Silent,
+            });
         }
         self.require_waveform().await?;
-        let clips = self.local.prepare(request.text()).await.map_err(SpeechError::Local)?;
+        let clips = self
+            .local
+            .prepare(request.text())
+            .await
+            .map_err(SpeechError::Local)?;
         let audio = PronunciationAudio::prepare(
             PronunciationSource::Local,
             clips,
             PronunciationRequirement::PreferWaveform,
             Vec::new(),
-        ).await;
-        Ok(PreparedPronunciation { request, payload: PronunciationPayload::Audio(audio) })
+        )
+        .await;
+        Ok(PreparedPronunciation {
+            request,
+            payload: PronunciationPayload::Audio(audio),
+        })
     }
 
     pub async fn prepare_mandarin(
@@ -387,7 +398,9 @@ impl SpeechService {
                         .state
                         .source
                         .set(Some(PronunciationSource::Recorded));
-                    service.notifications.publish(SpeechNotification::PlaybackSourceSelected);
+                    service
+                        .notifications
+                        .publish(SpeechNotification::PlaybackSourceSelected);
                     *service.state.recording_ranges.borrow_mut() = vec![asset.clip()];
                     service
                         .audio_player
@@ -556,7 +569,8 @@ impl SpeechService {
             return Err(SpeechError::Cancelled);
         }
         self.state.source.set(prepared.source());
-        self.notifications.publish(SpeechNotification::PlaybackSourceSelected);
+        self.notifications
+            .publish(SpeechNotification::PlaybackSourceSelected);
         *self.state.recording_ranges.borrow_mut() = match &prepared.payload {
             PronunciationPayload::Audio(audio) => audio.recording_ranges.clone(),
             _ => Vec::new(),
@@ -614,7 +628,13 @@ impl SpeechService {
                                 .audio_player
                                 .play(clip, || started.set(true))
                                 .await
-                                .map_err(|error| if zipeek_browser::audio::playback_was_cancelled(&error) { SpeechError::Cancelled } else { SpeechError::AudioPlayback(error) })?;
+                                .map_err(|error| {
+                                    if zipeek_browser::audio::playback_was_cancelled(&error) {
+                                        SpeechError::Cancelled
+                                    } else {
+                                        SpeechError::AudioPlayback(error)
+                                    }
+                                })?;
                         }
                         Ok(())
                     }
@@ -626,10 +646,14 @@ impl SpeechService {
                         Ok(()) => service.state.complete_playback(ticket, Ok(())),
                         Err(error) => {
                             service.pronunciation_failure(audio.source, &error);
-                            if error != SpeechError::Cancelled && !matches!(&error, SpeechError::AudioPlayback(error) if {
-                                use wasm_bindgen::JsCast;
-                                error.dyn_ref::<js_sys::Error>().is_some_and(|error| error.name() == "PlaybackCoordinationError")
-                            }) && !started.get() && !remaining.is_empty() {
+                            if error != SpeechError::Cancelled
+                                && !matches!(&error, SpeechError::AudioPlayback(error) if {
+                                    use wasm_bindgen::JsCast;
+                                    error.dyn_ref::<js_sys::Error>().is_some_and(|error| error.name() == "PlaybackCoordinationError")
+                                })
+                                && !started.get()
+                                && !remaining.is_empty()
+                            {
                                 if let Err(error) =
                                     service.start_candidates(request, remaining, ticket)
                                 {

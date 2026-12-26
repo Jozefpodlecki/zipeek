@@ -62,7 +62,9 @@ impl LoadedWordSearch {
         if simplified.contains(query) || traditional.contains(query) {
             return Some(MatchRank::WrittenSubsequence);
         }
-        word.english.as_deref().and_then(|meaning| self.meaning_rank(meaning))
+        word.english
+            .as_deref()
+            .and_then(|meaning| self.meaning_rank(meaning))
     }
 
     fn meaning_rank(&self, meaning: &str) -> Option<MatchRank> {

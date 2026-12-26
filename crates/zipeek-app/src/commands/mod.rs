@@ -22,14 +22,14 @@ mod lexical_sources;
 #[cfg(desktop)]
 mod multiplayer;
 mod preferences;
-#[cfg(desktop)]
-mod windows;
 #[cfg(all(desktop, debug_assertions))]
 mod refinement;
 #[cfg(desktop)]
 mod services;
 #[cfg(desktop)]
 mod speech;
+#[cfg(desktop)]
+mod windows;
 
 pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     macro_rules! handlers {

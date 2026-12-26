@@ -1,6 +1,9 @@
 use std::{
     env,
-    sync::{Arc, atomic::{AtomicU64, Ordering}},
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{Duration, Instant},
 };
 use tokio::{sync::watch, time};
@@ -28,13 +31,16 @@ impl QueryDeadlines {
 
 fn deadline(name: &str, default: u64) -> Result<Duration, DatabaseError> {
     let value = match env::var(name) {
-        Ok(value) => value.parse::<u64>()
+        Ok(value) => value
+            .parse::<u64>()
             .map_err(|_| DatabaseError::Operation(format!("Invalid {name}")))?,
         Err(env::VarError::NotPresent) => default,
         Err(error) => return Err(DatabaseError::Operation(format!("Invalid {name}: {error}"))),
     };
     if !(1..=600_000).contains(&value) {
-        return Err(DatabaseError::Operation(format!("{name} must be between 1 and 600000 ms")));
+        return Err(DatabaseError::Operation(format!(
+            "{name} must be between 1 and 600000 ms"
+        )));
     }
     Ok(Duration::from_millis(value))
 }
@@ -91,8 +97,14 @@ impl QueryControl {
 
     fn deadline(&self, state: &State) -> (Instant, QueryStopReason) {
         match state.started {
-            Some(started) => (started + self.deadlines.execution, QueryStopReason::ExecutionDeadlineExceeded),
-            None => (self.queued_at + self.deadlines.queue, QueryStopReason::QueueDeadlineExceeded),
+            Some(started) => (
+                started + self.deadlines.execution,
+                QueryStopReason::ExecutionDeadlineExceeded,
+            ),
+            None => (
+                self.queued_at + self.deadlines.queue,
+                QueryStopReason::QueueDeadlineExceeded,
+            ),
         }
     }
 
@@ -107,12 +119,14 @@ impl QueryControl {
 
     pub fn stop_reason(&self) -> Option<QueryStopReason> {
         let operation_stop = *self.operation.borrow();
-        self.state.send_if_modified(|state| self.refresh_state(state, operation_stop));
+        self.state
+            .send_if_modified(|state| self.refresh_state(state, operation_stop));
         self.state.borrow().stop
     }
 
     pub fn check(&self) -> Result<(), DatabaseError> {
-        self.stop_reason().map_or(Ok(()), |reason| Err(reason.into()))
+        self.stop_reason()
+            .map_or(Ok(()), |reason| Err(reason.into()))
     }
 
     fn stop(&self, reason: QueryStopReason) {
@@ -133,7 +147,9 @@ impl QueryControl {
             if let Some(reason) = state.stop {
                 result = Err(reason.into());
             } else if state.finished || state.started.is_some() {
-                result = Err(DatabaseError::Operation("Invalid dictionary request admission".into()));
+                result = Err(DatabaseError::Operation(
+                    "Invalid dictionary request admission".into(),
+                ));
             } else {
                 state.started = Some(Instant::now());
                 state.interrupt = Some(interrupt);
@@ -183,10 +199,16 @@ impl QueryControl {
         let mut reported_interrupt_error = false;
         loop {
             let operation_stop = *operation.borrow_and_update();
-            self.state.send_if_modified(|state| self.refresh_state(state, operation_stop));
+            self.state
+                .send_if_modified(|state| self.refresh_state(state, operation_stop));
             let (finished, stopped, running, deadline) = {
                 let state = changes.borrow_and_update();
-                (state.finished, state.stop.is_some(), state.interrupt.is_some(), self.deadline(&state).0)
+                (
+                    state.finished,
+                    state.stop.is_some(),
+                    state.interrupt.is_some(),
+                    self.deadline(&state).0,
+                )
             };
             if finished || stopped && !running {
                 return;
@@ -194,7 +216,10 @@ impl QueryControl {
             if stopped {
                 if let Err(error) = self.interrupt() {
                     if !reported_interrupt_error {
-                        eprintln!("WARN DuckDB interruption failed request_id={}: {error}", self.id);
+                        eprintln!(
+                            "WARN DuckDB interruption failed request_id={}: {error}",
+                            self.id
+                        );
                         reported_interrupt_error = true;
                     }
                 }
@@ -251,10 +276,16 @@ mod tests {
     use super::*;
     use zipeek_db::native::*;
 
-    fn control(queue: Duration, execution: Duration) -> (watch::Sender<Option<QueryStopReason>>, Arc<QueryControl>) {
+    fn control(
+        queue: Duration,
+        execution: Duration,
+    ) -> (watch::Sender<Option<QueryStopReason>>, Arc<QueryControl>) {
         let (sender, receiver) = watch::channel(None);
         let control = QueryControl::new(
-            DictionaryRequestIdentity { scope: "00000000-0000-0000-0000-000000000001".into(), generation: 1 },
+            DictionaryRequestIdentity {
+                scope: "00000000-0000-0000-0000-000000000001".into(),
+                generation: 1,
+            },
             receiver,
             QueryDeadlines { queue, execution },
         );
@@ -265,7 +296,9 @@ mod tests {
     async fn supervisor_expires_a_queued_request_without_worker_progress() {
         let (_sender, control) = control(Duration::from_millis(5), Duration::from_secs(1));
         let supervisor = tokio::spawn(control.clone().supervise());
-        let reason = time::timeout(Duration::from_secs(2), control.wait_stopped()).await.unwrap();
+        let reason = time::timeout(Duration::from_secs(2), control.wait_stopped())
+            .await
+            .unwrap();
         assert_eq!(reason, QueryStopReason::QueueDeadlineExceeded);
         supervisor.await.unwrap();
         assert!(control.started_at().is_none());
@@ -284,38 +317,74 @@ mod tests {
     #[test]
     fn expired_queue_never_receives_an_interrupt_lease() {
         let (_sender, control) = control(Duration::ZERO, Duration::from_secs(1));
-        let connection = Environment::new().unwrap().open(StorageLocation::InMemory).unwrap().connect().unwrap();
-        assert_eq!(control.admit(connection.interrupt_handle()), Err(DatabaseError::QueueDeadlineExceeded));
+        let connection = Environment::new()
+            .unwrap()
+            .open(StorageLocation::InMemory)
+            .unwrap()
+            .connect()
+            .unwrap();
+        assert_eq!(
+            control.admit(connection.interrupt_handle()),
+            Err(DatabaseError::QueueDeadlineExceeded)
+        );
         assert!(control.started_at().is_none());
-        assert_eq!(control.finish(Ok(())), Err(DatabaseError::QueueDeadlineExceeded));
+        assert_eq!(
+            control.finish(Ok(())),
+            Err(DatabaseError::QueueDeadlineExceeded)
+        );
     }
 
     #[test]
     fn execution_deadline_and_completion_are_terminal() {
         let (_sender, control) = control(Duration::from_secs(1), Duration::ZERO);
-        let connection = Environment::new().unwrap().open(StorageLocation::InMemory).unwrap().connect().unwrap();
+        let connection = Environment::new()
+            .unwrap()
+            .open(StorageLocation::InMemory)
+            .unwrap()
+            .connect()
+            .unwrap();
         control.admit(connection.interrupt_handle()).unwrap();
-        assert_eq!(control.check(), Err(DatabaseError::ExecutionDeadlineExceeded));
-        assert_eq!(control.finish(Ok(())), Err(DatabaseError::ExecutionDeadlineExceeded));
+        assert_eq!(
+            control.check(),
+            Err(DatabaseError::ExecutionDeadlineExceeded)
+        );
+        assert_eq!(
+            control.finish(Ok(())),
+            Err(DatabaseError::ExecutionDeadlineExceeded)
+        );
         control.stop(QueryStopReason::Cancelled);
-        assert_eq!(control.stop_reason(), Some(QueryStopReason::ExecutionDeadlineExceeded));
+        assert_eq!(
+            control.stop_reason(),
+            Some(QueryStopReason::ExecutionDeadlineExceeded)
+        );
     }
 
     #[test]
     fn interrupt_lease_is_cleared_before_next_query() {
         let (sender, control) = control(Duration::from_secs(5), Duration::from_secs(5));
-        let connection = Environment::new().unwrap().open(StorageLocation::InMemory).unwrap().connect().unwrap();
+        let connection = Environment::new()
+            .unwrap()
+            .open(StorageLocation::InMemory)
+            .unwrap()
+            .connect()
+            .unwrap();
         control.admit(connection.interrupt_handle()).unwrap();
-        let mut query = connection.query("SELECT * FROM range(0, 100000)", Parameters::None).unwrap();
+        let mut query = connection
+            .query("SELECT * FROM range(0, 100000)", Parameters::None)
+            .unwrap();
         assert!(query.next_chunk().unwrap().is_some());
         sender.send_replace(Some(QueryStopReason::Superseded));
         assert_eq!(control.check(), Err(DatabaseError::Superseded));
         let cancellation = control.clone();
-        std::thread::spawn(move || cancellation.interrupt().unwrap()).join().unwrap();
+        std::thread::spawn(move || cancellation.interrupt().unwrap())
+            .join()
+            .unwrap();
         assert!(query.next_chunk().is_err());
         drop(query);
         assert_eq!(control.finish(Ok(())), Err(DatabaseError::Superseded));
-        let mut next = connection.query("SELECT * FROM range(0, 100000)", Parameters::None).unwrap();
+        let mut next = connection
+            .query("SELECT * FROM range(0, 100000)", Parameters::None)
+            .unwrap();
         assert!(next.next_chunk().unwrap().is_some());
         control.interrupt().unwrap();
         assert!(next.next_chunk().unwrap().is_some());

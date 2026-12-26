@@ -1,12 +1,12 @@
 use js_sys::Object;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
+use std::{cell::Cell, rc::Rc};
 use web_sys::Storage;
 use zipeek_application::notifications::Notifications;
 use zipeek_browser::storage::StorageGeneration;
 use zipeek_browser::storage::*;
 use zipeek_services::preferences::PreferencesStore;
 use zipeek_services::window::{SessionAdmission, WindowService};
-use std::{cell::Cell, rc::Rc};
 
 mod inventory;
 mod mutation;
@@ -66,15 +66,31 @@ impl PracticeSessionStore {
         }
     }
 
-    pub async fn acquire_session(&self, id: &str) -> Result<Option<u64>, super::PracticeSessionError> {
-        if !self.windows.supports_additional_windows() { return Ok(None); }
-        match self.windows.acquire_practice(id).await.map_err(|error| super::PracticeSessionError::Storage(error.to_string()))? {
-            SessionAdmission::Acquired { token } => { self.lease.set(Some(self.lease.get().unwrap_or(0).max(token))); Ok(Some(token)) }
+    pub async fn acquire_session(
+        &self,
+        id: &str,
+    ) -> Result<Option<u64>, super::PracticeSessionError> {
+        if !self.windows.supports_additional_windows() {
+            return Ok(None);
+        }
+        match self
+            .windows
+            .acquire_practice(id)
+            .await
+            .map_err(|error| super::PracticeSessionError::Storage(error.to_string()))?
+        {
+            SessionAdmission::Acquired { token } => {
+                self.lease
+                    .set(Some(self.lease.get().unwrap_or(0).max(token)));
+                Ok(Some(token))
+            }
             SessionAdmission::Conflict => Err(super::PracticeSessionError::ActiveInAnotherWindow),
         }
     }
 
-    pub fn release_session(&self) -> impl std::future::Future<Output = Result<(), super::PracticeSessionError>> + 'static {
+    pub fn release_session(
+        &self,
+    ) -> impl std::future::Future<Output = Result<(), super::PracticeSessionError>> + 'static {
         let store = self.clone();
         let lease = self.lease.get();
         async move { store.release_lease(lease).await }
@@ -82,8 +98,13 @@ impl PracticeSessionStore {
 
     async fn release_lease(&self, lease: Option<u64>) -> Result<(), super::PracticeSessionError> {
         if let Some(token) = lease {
-            self.windows.release_practice(token).await.map_err(|error| super::PracticeSessionError::Storage(error.to_string()))?;
-            if self.lease.get() == Some(token) { self.lease.set(None); }
+            self.windows
+                .release_practice(token)
+                .await
+                .map_err(|error| super::PracticeSessionError::Storage(error.to_string()))?;
+            if self.lease.get() == Some(token) {
+                self.lease.set(None);
+            }
         }
         Ok(())
     }

@@ -77,23 +77,54 @@ pub struct LocalSpeechModel {
 fn local_speech_models() -> Vec<LocalSpeechModel> {
     let cwd = std::env::current_dir().ok();
     let exe = std::env::current_exe().ok();
-    let root = cwd.as_deref().into_iter()
+    let root = cwd
+        .as_deref()
+        .into_iter()
         .chain(exe.as_deref().and_then(Path::parent))
         .flat_map(Path::ancestors)
         .map(|parent| parent.join("models/speech"))
         .find(|candidate| candidate.is_dir());
     let Some(root) = root else { return Vec::new() };
     [
-        ("local-qwen-tts-06b", "Qwen3 TTS 0.6B CustomVoice", ModelSlot::Tts, "Qwen3-TTS-12Hz-0.6B-CustomVoice"),
-        ("local-qwen-tts-17b", "Qwen3 TTS 1.7B CustomVoice", ModelSlot::Tts, "Qwen3-TTS-12Hz-1.7B-CustomVoice"),
-        ("local-qwen-asr-06b", "Qwen3 ASR 0.6B", ModelSlot::Stt, "Qwen3-ASR-0.6B"),
-    ].into_iter().filter_map(|(id, name, slot, directory)| {
+        (
+            "local-qwen-tts-06b",
+            "Qwen3 TTS 0.6B CustomVoice",
+            ModelSlot::Tts,
+            "Qwen3-TTS-12Hz-0.6B-CustomVoice",
+        ),
+        (
+            "local-qwen-tts-17b",
+            "Qwen3 TTS 1.7B CustomVoice",
+            ModelSlot::Tts,
+            "Qwen3-TTS-12Hz-1.7B-CustomVoice",
+        ),
+        (
+            "local-qwen-asr-06b",
+            "Qwen3 ASR 0.6B",
+            ModelSlot::Stt,
+            "Qwen3-ASR-0.6B",
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(id, name, slot, directory)| {
         let directory = root.join(directory);
-        if !directory.is_dir() { return None; }
+        if !directory.is_dir() {
+            return None;
+        }
         let path = directory.join("model.safetensors");
-        let error = validate_external(slot, &path).err().map(|error| error.to_string());
-        Some(LocalSpeechModel { id: id.into(), name: name.into(), slot, path, error, selected: false })
-    }).collect()
+        let error = validate_external(slot, &path)
+            .err()
+            .map(|error| error.to_string());
+        Some(LocalSpeechModel {
+            id: id.into(),
+            name: name.into(),
+            slot,
+            path,
+            error,
+            selected: false,
+        })
+    })
+    .collect()
 }
 
 #[derive(Serialize)]
@@ -472,7 +503,10 @@ impl NativeDownloads {
 
     pub fn select(&self, id: &str) -> Result<()> {
         let _lock = storage::lock(&self.0.root)?;
-        if let Some(model) = local_speech_models().into_iter().find(|model| model.id == id) {
+        if let Some(model) = local_speech_models()
+            .into_iter()
+            .find(|model| model.id == id)
+        {
             validate_external(model.slot, &model.path)?;
             return self.save_selection(model.slot, Selection::External { path: model.path });
         }

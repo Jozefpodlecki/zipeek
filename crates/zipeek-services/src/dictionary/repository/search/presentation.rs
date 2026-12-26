@@ -14,7 +14,10 @@ impl DictionaryEntrySummary {
             .english
             .as_deref()
             .and_then(|summary| {
-                summary.split('|').map(str::trim).find(|text| !text.is_empty())
+                summary
+                    .split('|')
+                    .map(str::trim)
+                    .find(|text| !text.is_empty())
             })
             .map(str::to_owned);
         let expression_subtype = self
@@ -54,7 +57,11 @@ impl DictionaryEntrySummary {
             meaning,
             entry_type: (!self.kind.trim().is_empty()).then(|| self.kind.replace('_', " ")),
             expression_subtype,
-            parts_of_speech: word.part_of_speech.iter().map(ToString::to_string).collect(),
+            parts_of_speech: word
+                .part_of_speech
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
             proficiency,
         }
     }
