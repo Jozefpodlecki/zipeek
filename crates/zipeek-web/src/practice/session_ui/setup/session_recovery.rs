@@ -1,7 +1,9 @@
 use crate::shared::ui::ConfirmationIntent;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
+use zipeek_services::{AppServices, window::ApplicationWindowStatus};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 use zipeek_ui::layout::ActionToolbar;
@@ -25,6 +27,26 @@ pub struct PracticeSessionRecoveryProps {
 
 #[function_component(PracticeSessionRecovery)]
 pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
+    let services = use_context::<AppServices>().expect("Application services provider is required");
+    let status = use_context::<ApplicationWindowStatus>().unwrap_or_default();
+    let running = props
+        .session
+        .as_ref()
+        .is_some_and(|session| status.session_id.as_deref() == Some(session.id.as_str()));
+    let error = use_state_eq(|| None::<String>);
+    let focus = {
+        let service = services.window();
+        let error = error.clone();
+        Callback::from(move |_: MouseEvent| {
+            let service = service.clone();
+            let error = error.clone();
+            spawn_local(async move {
+                if let Err(failure) = service.focus_practice().await {
+                    error.set(Some(failure.to_string()));
+                }
+            });
+        })
+    };
     let pending_discard = use_state_eq(|| false);
     let ask_discard = {
         let pending_discard = pending_discard.clone();
@@ -55,7 +77,9 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                 <h1 class={Typography::SectionTitle.class()}>{if props.has_invalid_records && props.session.is_none() { "Practice session expired" } else if props.session.as_ref().is_some_and(PracticeSession::is_completed) { "Recover practice results" } else { "Continue practice" }}</h1>
 
                     <ActionToolbar>
-                        {if let Some(session) = &props.session {
+                        {if running { html! {
+                            <IconButton label="Switch to session" title="Switch to session" on_click={focus} icon={IconData::LUCIDE_PLAY} />
+                        } } else if let Some(session) = &props.session {
                             html! {
                                 <Link<Route>
                                     to={Route::LocalPracticeSession { id: session.id.to_string() }}
@@ -83,7 +107,7 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                                 title="Delete saved session"
                                 on_click={ask_discard}
                                 class="inline-flex size-11 items-center justify-center rounded-xl border border-line text-muted transition hover:bg-raised hover:text-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                                disabled={props.session.is_none()}
+                                disabled={props.session.is_none() || running}
                                 data={DataAttributes::default().with("data-action", "discard-practice-session")}
                                 icon={IconData::LUCIDE_TRASH_2}
                                 width="18"
@@ -120,6 +144,7 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                         } } else { Html::default() }}
                     </ActionToolbar>
             </header>
+            if let Some(message) = &*error { <p role="alert" class="text-danger">{message}</p> }
             if let Some(warning) = &props.warning {
                 <p
                     role="status"

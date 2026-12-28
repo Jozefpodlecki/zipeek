@@ -100,24 +100,19 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
         return Err("Private storage requires a secure context".into());
     }
     let directory = browser::private_directory(window.navigator().storage()).await?;
-    browser::clear_private_data(&directory).await?;
     if let Some(database) = database {
         database
             .reset_personal_data()
             .await
             .map_err(|error| error.to_string())?;
     }
+    browser::clear_private_data(&directory).await?;
     browser::clear_storage(&local)?;
     browser::clear_storage(&session)?;
     Ok(())
 }
 
 pub async fn reset(window: &Window, native: bool) -> Result<(), AppStorageError> {
-    if native {
-        return reset_data(window, true)
-            .await
-            .map_err(AppStorageError::Reset);
-    }
     let session = AppStorageSession::new(&window.navigator())?;
     let window = window.clone();
     session

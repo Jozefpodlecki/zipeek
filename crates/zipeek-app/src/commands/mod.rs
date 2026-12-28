@@ -91,6 +91,7 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
                     windows::application_recover_resources,
                     windows::application_window_open,
                     windows::practice_acquire,
+                    windows::practice_can_mutate,
                     windows::practice_release,
                     windows::practice_focus,
                     windows::application_close_confirmed,

@@ -11,7 +11,6 @@ pub enum BrowseFailure {
     Query(String),
     QueueTimeout(String),
     ExecutionTimeout(String),
-    Blocked(String),
     InvalidRequest(String),
 }
 
@@ -27,9 +26,15 @@ impl From<DbError> for BrowseFailure {
             DbError::NotReady => Self::Unavailable(details),
             DbError::InvalidRequest(_) => Self::InvalidRequest(details),
             DbError::Native(ServiceError::Native(TauriError::Rejected { kind, .. }))
-                if kind == "queue_deadline_exceeded" => Self::QueueTimeout(details),
+                if kind == "queue_deadline_exceeded" =>
+            {
+                Self::QueueTimeout(details)
+            }
             DbError::Native(ServiceError::Native(TauriError::Rejected { kind, .. }))
-                if kind == "execution_deadline_exceeded" => Self::ExecutionTimeout(details),
+                if kind == "execution_deadline_exceeded" =>
+            {
+                Self::ExecutionTimeout(details)
+            }
             _ => Self::Query(details),
         }
     }
@@ -84,13 +89,6 @@ impl BrowseFailure {
                 "Search needs adjustment",
                 "Check your search term and filters, then try again.",
                 "BROWSE_REQUEST",
-                details,
-                ErrorRecovery::None,
-            ),
-            Self::Blocked(details) => (
-                "Search unavailable",
-                "Adjust your search or filters before trying again.",
-                "BROWSE_BLOCKED",
                 details,
                 ErrorRecovery::None,
             ),

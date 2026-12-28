@@ -1,5 +1,5 @@
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use std::rc::Rc;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 
 use yew::prelude::*;
 
@@ -16,7 +16,6 @@ pub fn use_practice_session_store() -> PracticeSessionStore {
 
 pub struct PracticeInventory {
     pub result: Rc<Result<PracticeSessionInventory, PracticeSessionError>>,
-    pub revision: u64,
     pub refresh: Callback<()>,
 }
 
@@ -42,11 +41,7 @@ pub fn use_practice_session_inventory() -> PracticeInventory {
         let revision = revision.clone();
         Callback::from(move |()| revision.dispatch(()))
     };
-    PracticeInventory {
-        result,
-        revision: revision.0,
-        refresh,
-    }
+    PracticeInventory { result, refresh }
 }
 
 use crate::practice::profiles::PracticeProfilesStore;

@@ -1,7 +1,6 @@
 use super::*;
 use std::iter::once;
 use zipeek_core::HskSystem;
-use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FilterChoice {

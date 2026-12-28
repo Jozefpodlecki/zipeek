@@ -62,7 +62,9 @@ impl PersonalRecognitionHistory {
 
 mod queries;
 mod validation;
-use validation::{single_hanzi, valid_attempt_id, validate_batch};
+use validation::validate_batch;
+#[cfg(test)]
+use validation::{single_hanzi, valid_attempt_id};
 
 async fn recognition_rows(connection: &DbConnection) -> Result<Vec<RecognitionRecord>, DbError> {
     let metadata = connection

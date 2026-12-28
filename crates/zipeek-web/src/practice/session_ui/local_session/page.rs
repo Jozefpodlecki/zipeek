@@ -101,9 +101,22 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
                 let active_for_result = active.clone();
                 session.dispatch(SessionAction::BeginRestore(epoch));
                 spawn_local(async move {
-                    let result = store.restore(&id, &catalogue).await;
-                    if active_for_result.get() {
-                        session.dispatch(SessionAction::Restored { epoch, result });
+                    match store.restore(&id, &catalogue).await {
+                        Ok((saved, lease)) if !active_for_result.get() => {
+                            if let Err(error) = store.release_lease(lease).await {
+                                log::error!(
+                                    "Cannot release abandoned practice restoration: {error}"
+                                );
+                            }
+                            drop(saved);
+                        }
+                        result if active_for_result.get() => {
+                            session.dispatch(SessionAction::Restored {
+                                epoch,
+                                result: result.map(|(saved, _)| saved),
+                            });
+                        }
+                        _ => {}
                     }
                 });
                 move || active.set(false)
@@ -184,10 +197,10 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         let exit_error = exit_error.clone();
         Callback::from(move |_: MouseEvent| {
             let navigator = navigator.clone();
-            let store = store.clone();
+            let release = store.release_session();
             let exit_error = exit_error.clone();
             spawn_local(async move {
-                match store.release_session().await {
+                match release.await {
                     Ok(()) => navigator.push(&Route::PracticeSetup),
                     Err(error) => exit_error.set(Some(error)),
                 }

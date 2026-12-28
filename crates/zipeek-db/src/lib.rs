@@ -1,9 +1,9 @@
 pub mod contracts;
-pub mod resource_settings;
 pub mod dictionary;
 mod evidence_summary;
 pub mod query_export;
 pub mod refinement;
+pub mod resource_settings;
 
 pub use evidence_summary::{EvidenceError, PracticeOutcomeSummary};
 
@@ -31,7 +31,7 @@ mod js_bridge {
     }
 
     pub async fn load_module(url: &str) -> Result<JsValue, JsValue> {
-        unsafe { js_load_module(url).await }
+        js_load_module(url).await
     }
 }
 

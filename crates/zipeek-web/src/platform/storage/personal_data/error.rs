@@ -14,18 +14,10 @@ pub enum PersonalDataError {
     Storage(String),
     #[error("Storage mutation failed: {operation}; rollback {rollback}")]
     PartialRollback { operation: String, rollback: String },
-    #[error("Private file operation failed: {0}")]
-    Opfs(String),
     #[error(transparent)]
     StorageOperation(#[from] PrivateStorageError),
     #[error("Private storage is unavailable: {0}")]
     PrivateStorage(#[source] Rc<PrivateStorageError>),
-    #[error("{operation}; cleanup also failed: {cleanup}")]
-    Cleanup {
-        #[source]
-        operation: Box<PersonalDataError>,
-        cleanup: Box<PersonalDataError>,
-    },
     #[error("File selection or download failed: {0}")]
     File(String),
     #[error("Browser API operation failed: {0}")]

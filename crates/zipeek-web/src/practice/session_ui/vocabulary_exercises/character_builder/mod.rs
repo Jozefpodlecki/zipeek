@@ -1,20 +1,18 @@
-use zipeek_plugin_web::practice::review_slot::*;
 use std::rc::Rc;
 use zipeek_ui::typography::Typography;
 
 use zipeek_plugin_web::practice::instruction::InstructionIcon;
 
-use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
+use super::answer_review::VocabularyAnswerReview;
 use yew::prelude::*;
 use zipeek_core::Word;
+use zipeek_plugin_web::practice::feedback::{ContinueExercise, ContinueExerciseKind};
 
-use zipeek_plugin_web::practice::feedback::ExercisePrimaryAction;
-use zipeek_plugin_web::practice::feedback::ExerciseReview;
-use zipeek_plugin_web::practice::feedback::FeedbackVerdict;
-use zipeek_plugin_web::practice::surface::ExerciseSurface;
-use zipeek_plugin_web::speech::ListenButton;
 use zipeek_exercises::character_builder::AudioPreference;
 use zipeek_exercises::character_builder::CharacterBuilderOptions;
+use zipeek_plugin_web::practice::feedback::ExercisePrimaryAction;
+use zipeek_plugin_web::practice::surface::ExerciseSurface;
+use zipeek_plugin_web::speech::ListenButton;
 
 mod character_bank;
 mod character_bank_tile;
@@ -56,7 +54,6 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
         on_check,
         on_drop_tile,
         on_drop_bank,
-        on_drag_over: _,
         on_continue,
         on_add_character,
         on_start_character_drag,
@@ -67,18 +64,9 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
     let reviewed = state.reviewed();
     let auto_error = state.phase == BuilderPhase::RetryDelay;
     let leaving = matches!(state.phase, BuilderPhase::Leaving { .. });
-    let element_classes_1 = classes!(
-        "practice-round",
-        "text-center",
-        if leaving {
-            "practice-round-leaving"
-        } else {
-            ""
-        }
-    );
     html! {
         <div
-            class={element_classes_1}
+            class="practice-round text-center"
             data-exercise="character-builder"
             data-auto-check={props.options.automatic_check.to_string()}
         >
@@ -120,54 +108,20 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
                     </div>
                 }
             } else { Html::default() }}
-            <div
-                class="w-full"
-                data-practice-answer-feedback=""
-            >
-                <ExerciseReviewSlot
-                    phase={ReviewPhase::from_reviewed(reviewed)}
-                    notice={if auto_error {
-                        Some(html! {
-                            <span
-                                role="status"
-                                class="text-sm font-semibold text-ink"
-                            >
-                                {"Not quite, try another arrangement"}
-                            </span>
-                        })
-                    } else if state.retry_notice && !props.options.automatic_check {
-                        Some(html! {
-                            <p
-                                role="status"
-                                data-practice-retry-notice=""
-                            >
-                                {"Try again"}
-                            </p>
-                        })
-                    } else { None }}
-                    actions={if !reviewed && !props.options.automatic_check {
-                        html! {
-                            <ExercisePrimaryAction
-                                label="Check answer"
-                                on_activate={on_check}
-                                disabled={auto_error || state.selection.len() != capacity}
-                                vocabulary=true
-                            >
-                                {"Check answer"}
-                            </ExercisePrimaryAction>
-                        }
-                    } else { Html::default() }}
-                >
-                    if let BuilderPhase::Reviewed { correct } | BuilderPhase::Leaving { correct } = state.phase {
-                        <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} disabled={leaving} kind={ContinueExerciseKind::CharacterBuilder}>
-                            {if correct { Html::default() } else { html! {
-                                <p>
-                                    {format!("Correct answer: {}", props.word.simplified)}
-                                </p>
-                            } }}
-                        </ExerciseReview>
-                    }
-                </ExerciseReviewSlot>
+            <div class="space-y-3" data-practice-answer-feedback="">
+                if auto_error || state.retry_notice && !props.options.automatic_check {
+                    <p role="status" class="text-sm font-semibold text-ink" data-practice-retry-notice="">
+                        {"Try another arrangement"}
+                    </p>
+                }
+                if let BuilderPhase::Reviewed { correct } | BuilderPhase::Leaving { correct } = state.phase {
+                    <VocabularyAnswerReview word={props.word.clone()} {correct} />
+                    <ContinueExercise on_continue={on_continue} disabled={leaving} kind={ContinueExerciseKind::CharacterBuilder} />
+                } else if !props.options.automatic_check {
+                    <div class="flex justify-end">
+                        <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={auto_error || state.selection.len() != capacity} vocabulary=true />
+                    </div>
+                }
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 {for props.children.iter()}

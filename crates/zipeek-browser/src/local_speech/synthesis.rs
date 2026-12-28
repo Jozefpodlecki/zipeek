@@ -154,6 +154,19 @@ async fn synthesize_profile(
         (true, false) => "/v1/tts/expressive",
         (true, true) => "/v1/tts/expressive/test",
     };
+    synthesize_with_voice(text, limit, base, expressive).await
+}
+
+pub async fn regenerate_pronunciation(text: &str) -> Result<Blob, JsValue> {
+    synthesize_with_voice(text, 4096, "/v1/tts/regenerate", false).await
+}
+
+async fn synthesize_with_voice(
+    text: &str,
+    limit: usize,
+    base: &str,
+    expressive: bool,
+) -> Result<Blob, JsValue> {
     let path = match voice_preference(expressive) {
         Some(preference) => {
             let speaker = resolve_speaker(preference, expressive).await?;

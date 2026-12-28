@@ -18,27 +18,23 @@ enum Movement {
 pub fn drawer_preferences() -> Html {
     let notifications = use_notification_bus();
     let preferences = use_preferences_service();
-    let settings = {
-        let preferences = preferences.clone();
-        crate::settings::use_preference_value(|preferences| preferences.clone())
-    };
+    let settings = crate::settings::use_preferences();
     let error = use_state(|| None::<String>);
     let items = ordered_drawer_items(&settings.drawer_order);
     let count = items.len();
     let reset = {
         let preferences = preferences.clone();
-        let settings = settings.clone();
+
         let notifications = notifications.navigation.clone();
         let error = error.clone();
         Callback::from(move |_: MouseEvent| {
             let error = error.clone();
             let notifications = notifications.clone();
             let preferences = preferences.clone();
-            let settings = settings.clone();
+
             spawn_local(async move {
                 match preferences.update(|value| value.drawer_order.clear()).await {
                     Ok(()) => {
-                        settings.set(preferences.read());
                         error.set(None);
                         notifications.publish();
                     }
@@ -61,7 +57,7 @@ pub fn drawer_preferences() -> Html {
                         let onchange = {
                             let preferences = preferences.clone();
                             let notifications = notifications.navigation.clone();
-                            let settings = settings.clone();
+
                             let error = error.clone();
                             let destination = item.destination.clone();
                             Callback::from(move |visible: bool| {
@@ -69,14 +65,14 @@ pub fn drawer_preferences() -> Html {
     let error = error.clone();
     let notifications = notifications.clone();
     let preferences = preferences.clone();
-    let settings = settings.clone();
+
     spawn_local(async move {
 
                                 if required { return; }
                                 match preferences.update(|value| {
                                     value.set_drawer_visibility(&destination, visible);
                                 }).await {
-                                    Ok(()) => { settings.set(preferences.read()); error.set(None); notifications.publish(); }
+                                    Ok(()) => { error.set(None); notifications.publish(); }
                                     Err(message) => error.set(Some(message)),
                                 }
 
@@ -86,7 +82,7 @@ pub fn drawer_preferences() -> Html {
                         let move_button = |movement: Movement| {
                             let preferences = preferences.clone();
                             let notifications = notifications.navigation.clone();
-                            let settings = settings.clone();
+
                             let error = error.clone();
                             let destination = item.destination.clone();
                             let disabled = match movement { Movement::Up => index == 0, Movement::Down => index + 1 == count };
@@ -96,7 +92,7 @@ pub fn drawer_preferences() -> Html {
     let error = error.clone();
     let notifications = notifications.clone();
     let preferences = preferences.clone();
-    let settings = settings.clone();
+
     spawn_local(async move {
 
                                 match preferences.update(|value| {
@@ -106,7 +102,7 @@ pub fn drawer_preferences() -> Html {
                                         if let Some(other) = other { value.swap_drawer_destinations(&order, &destination, &order[other]); }
                                     }
                                 }).await {
-                                    Ok(()) => { settings.set(preferences.read()); error.set(None); notifications.publish(); }
+                                    Ok(()) => { error.set(None); notifications.publish(); }
                                     Err(message) => error.set(Some(message)),
                                 }
 

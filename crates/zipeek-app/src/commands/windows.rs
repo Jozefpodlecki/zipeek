@@ -34,6 +34,17 @@ pub fn practice_acquire(
 }
 
 #[command]
+pub fn practice_can_mutate(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: String,
+    token: Option<u64>,
+) -> Result<bool, String> {
+    app.state::<ApplicationWindows>()
+        .can_mutate_session(window.label(), &id, token)
+}
+
+#[command]
 pub fn practice_release(app: AppHandle, window: WebviewWindow, token: u64) -> Result<(), String> {
     app.state::<ApplicationWindows>()
         .release(window.label(), token)

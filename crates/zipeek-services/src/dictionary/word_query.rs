@@ -11,8 +11,6 @@ use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 use zipeek_core::*;
 use zipeek_db::contracts::DictionaryRequestIdentity;
 
-use super::*;
-
 #[derive(Debug, thiserror::Error)]
 pub enum WordLookupError {
     #[error("Invalid dictionary word ID: {0}")]

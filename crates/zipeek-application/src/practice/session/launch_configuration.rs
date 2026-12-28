@@ -1,4 +1,3 @@
-use super::super::*;
 use super::*;
 use zipeek_exercises::practice_draft::*;
 
@@ -48,9 +47,13 @@ impl ExerciseConfiguration {
     pub fn for_launch(exercise_id: &str, spec: &SessionLaunchRequest) -> Self {
         Self::for_draft(exercise_id, spec.draft(), spec.options(), {
             #[cfg(debug_assertions)]
-            { spec.debug_load_ms() }
+            {
+                spec.debug_load_ms()
+            }
             #[cfg(not(debug_assertions))]
-            { 0 }
+            {
+                0
+            }
         })
     }
 
@@ -64,20 +67,32 @@ impl ExerciseConfiguration {
         configuration.apply_draft_options(draft, options, debug_load_ms);
         match &mut configuration {
             Self::Matching(value) => {
-                value.formats = draft.matching_formats.iter()
-                    .map(|variant| variant.seed_token().to_owned()).collect();
-                value.reverse_matching = draft.matching_column_order == MatchingColumnOrder::Reversed;
+                value.formats = draft
+                    .matching_formats
+                    .iter()
+                    .map(|variant| variant.seed_token().to_owned())
+                    .collect();
+                value.reverse_matching =
+                    draft.matching_column_order == MatchingColumnOrder::Reversed;
             }
             Self::MultipleChoice(value) => {
-                value.formats = draft.multiple_choice_formats.iter()
-                    .map(|variant| variant.seed_token().to_owned()).collect();
+                value.formats = draft
+                    .multiple_choice_formats
+                    .iter()
+                    .map(|variant| variant.seed_token().to_owned())
+                    .collect();
             }
             _ => {}
         }
         configuration
     }
 
-    fn apply_draft_options(&mut self, draft: &PracticeDraft, options: PracticeExerciseOptions, debug_load_ms: u32) {
+    fn apply_draft_options(
+        &mut self,
+        draft: &PracticeDraft,
+        options: PracticeExerciseOptions,
+        debug_load_ms: u32,
+    ) {
         #[cfg(not(debug_assertions))]
         let _ = debug_load_ms;
         match self {
@@ -129,7 +144,7 @@ impl ExerciseConfiguration {
                 value.show_pinyin = options.selection_show_pinyin;
                 value.play_hanzi_audio = options.selection_play_hanzi_audio;
                 value.autoplay_audio = options.selection_autoplay_audio;
-            },
+            }
         }
     }
 }

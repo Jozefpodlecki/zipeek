@@ -1,7 +1,6 @@
 mod fonts;
 mod manager;
 mod motion;
-mod page;
 mod palette_preview;
 mod provider;
 mod theme;

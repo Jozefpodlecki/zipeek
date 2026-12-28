@@ -1,8 +1,12 @@
 # Current state
 
-Native preference dependency review: retained optional Application preference policy dependency for the specialised native repository; isolated path/byte persistence, field-level conflict checks, asynchronous commits and hydrated native adapters implemented. Windows host, WASM and isolated Android preference compilation pass; existing 29 portable tests pass. Full native filesystem storage and multi-window support remain incomplete. See TODO-08 and root handoff for remaining work and verification limits.
+Character Builder now defaults to automatic checking, uses shared vocabulary feedback and icon actions, and delegates outgoing transitions to the resumable session host. Compiler-warning cleanup removes unused standalone pages, obsolete root session providers and unused helper contracts; the active routes and approved native preference architecture remain in place. The shared Listen context menu also provides tracked local-audio regeneration with per-pronunciation cache replacement. Current verification is recorded in the root handoff.
 
-R943 WIP: Rodio 0.23.0 API migration and Android native host command registration; minSdk 28 unchanged. Root lockfile, compilation and runtime acceptance pending. Frontend adapter routing remains pending.
+Full desktop multi-window implementation is in progress with the approved native preference architecture. Shared preferences, host registry and Practice leases, database invalidations/maintenance, audio arbitration and geometry are wired. Selected Windows concurrency and failure checks pass; remaining lifecycle, audio, geometry and browser-held maintenance acceptance remain open in TODO-08. Endless mixed scheduling now spreads weighted quotas; New window uses the existing navigation menu/header/shortcut. Practice retains custom window chrome and active-owner mutation guards. Settings use one reactive snapshot and Application-owned typed preference errors.
+
+Guided handwriting uses an explicit shared Hanzi-domain matching policy with unchanged limits. Synthetic reference perturbations pass; the existing 220 ms post-acceptance input gate and two existing generic hook false-acceptance failures remain relevant to real-device usability/calibration. See the Hanzi writing architecture article.
+
+R943 WIP: Rodio 0.23.0 API migration and Android native host command registration; minSdk 28 unchanged. The resolved root lockfile compiles with the desktop host. Native audio runtime acceptance and frontend adapter routing remain pending.
 
 R942 WIP: desktop Tauri audio commands registered with lazy native service initialization and blocking-worker dispatch. Browser routing remains unchanged. Removed newly introduced audio comments; documented no unsolicited code comments. Cargo.lock remains unresolved; compilation and runtime pending.
 

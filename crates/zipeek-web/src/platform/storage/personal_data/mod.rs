@@ -1,12 +1,9 @@
-
 use std::error::Error as StdError;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
 
 use chrono::{SecondsFormat, Utc};
 use std::fmt::Display;
-use zipeek_db::wasm::PersonalDbProbe;
-use zipeek_services::database::DatabaseService;
 
 use zipeek_application::personal_data::backup;
 mod error;
@@ -16,13 +13,13 @@ mod storage;
 
 use web_sys::{Document, Storage};
 
-use zipeek_db::word_sets::UserWordSet;
-use zipeek_services::word_sets::WordSetRepository;
 pub use backup::Category as PersonalCategory;
 pub use error::PersonalDataError;
 pub use files::download_learning_database;
 pub use opfs::*;
 use storage::PersonalStorage;
+use zipeek_db::word_sets::UserWordSet;
+use zipeek_services::word_sets::WordSetRepository;
 
 #[derive(Clone)]
 pub struct PersonalDataService {
@@ -125,10 +122,6 @@ impl PersonalDataService {
         files::pick(&self.document).await
     }
 
-    pub async fn storage_status(&self) -> Result<String, PersonalDataError> {
-        self.opfs.status().await
-    }
-
     pub async fn save_snapshot(&self) -> Result<String, PersonalDataError> {
         let raw = self.export_backup().await?;
         self.opfs.save(&raw).await
@@ -140,10 +133,6 @@ impl PersonalDataService {
 
     pub async fn delete_snapshot(&self) -> Result<String, PersonalDataError> {
         self.opfs.delete().await
-    }
-
-    pub async fn probe_opfs(&self) -> Result<String, PersonalDataError> {
-        self.opfs.probe().await
     }
 
     pub async fn delete_selected(&self, names: &[String]) -> Result<String, PersonalDeletionError> {
@@ -164,26 +153,6 @@ impl PersonalDataService {
 
 pub fn error_message(error: impl Display) -> String {
     error.to_string()
-}
-
-pub async fn probe_personal_duckdb(
-    database: &DatabaseService,
-    document: &Document,
-) -> Result<String, String> {
-    if database.runtime().uses_native_database() {
-        let rows = database
-            .history_rows()
-            .await
-            .map_err(|error| error.to_string())?;
-        return Ok(format!(
-            "Native DuckDB learning-history access succeeded ({} sessions)",
-            rows.len()
-        ));
-    }
-    PersonalDbProbe::run(document)
-        .await
-        .map(|report| report.message())
-        .map_err(|error| error.to_string())
 }
 
 #[derive(Debug, PartialEq, Eq)]

@@ -1,10 +1,10 @@
-use zipeek_tts_stt_client::SynthesisProfile;
-use crate::candle_tts::qwen::config::Speaker;
-use zipeek_local_tls::SPEECH_PORT;
-use zipeek_local_tls::service::ServiceControl;
 use crate::audio_codec::wav_to_mp3;
 use crate::audio_codec::wav_to_ogg_opus;
+use crate::candle_tts::qwen::config::Speaker;
 use crate::live_stt::upgrade;
+use zipeek_local_tls::SPEECH_PORT;
+use zipeek_local_tls::service::ServiceControl;
+use zipeek_tts_stt_client::SynthesisProfile;
 use zipeek_tts_stt_client::acoustic_protocol::*;
 use zipeek_tts_stt_client::cache_protocol::*;
 
@@ -21,7 +21,7 @@ use std::{
 use axum::{
     Router,
     body::{Body, Bytes},
-    extract::{DefaultBodyLimit, State, RawQuery},
+    extract::{DefaultBodyLimit, RawQuery, State},
     http::{HeaderMap, HeaderValue, Method, Request, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -35,8 +35,18 @@ pub fn router(speech: Speech, control: &ServiceControl, allow_control: bool) -> 
         .route("/v1/capabilities", get(capabilities))
         .route("/v1/tts", post(synthesize).options(preflight))
         .route("/v1/tts/test", post(synthesize_test).options(preflight))
-        .route("/v1/tts/expressive/test", post(synthesize_expressive_test).options(preflight))
-        .route("/v1/tts/expressive", post(synthesize_expressive).options(preflight))
+        .route(
+            "/v1/tts/regenerate",
+            post(regenerate_pronunciation).options(preflight),
+        )
+        .route(
+            "/v1/tts/expressive/test",
+            post(synthesize_expressive_test).options(preflight),
+        )
+        .route(
+            "/v1/tts/expressive",
+            post(synthesize_expressive).options(preflight),
+        )
         .route("/v1/stt", post(transcribe).options(preflight))
         .route(ANALYSIS_PATH, post(analyze).options(preflight))
         .route(CACHE_PATH, post(maintain_tts_cache).options(preflight))
@@ -77,10 +87,20 @@ async fn capabilities(State(speech): State<Arc<Speech>>, headers: HeaderMap) -> 
         speech.neural_stt_failure()
     );
     details.push_str(concat!("service_version=", env!("CARGO_PKG_VERSION"), "\n"));
-    details.push_str(&format!("tts_pronunciation_speaker={}\ntts_expressive_speaker={}\ntts_supported_speaker_keys={}\n",
-        speech.default_speaker(SynthesisProfile::Pronunciation).key(),
+    details.push_str(&format!(
+        "tts_pronunciation_speaker={}\ntts_expressive_speaker={}\ntts_supported_speaker_keys={}\n",
+        speech
+            .default_speaker(SynthesisProfile::Pronunciation)
+            .key(),
         speech.default_speaker(SynthesisProfile::Expressive).key(),
-        speech.available_speakers().iter().copied().map(Speaker::key).collect::<Vec<_>>().join(",")));
+        speech
+            .available_speakers()
+            .iter()
+            .copied()
+            .map(Speaker::key)
+            .collect::<Vec<_>>()
+            .join(",")
+    ));
 
     details.push_str(&format!("tts_backend={}\n", speech.synthesis_backend()));
     details.push_str(&speech.model_diagnostics());
@@ -101,9 +121,10 @@ fn error_response(error: SpeechError) -> Response {
         SpeechError::Busy => StatusCode::TOO_MANY_REQUESTS,
         SpeechError::Timeout(_) => StatusCode::GATEWAY_TIMEOUT,
         SpeechError::Cancelled => StatusCode::REQUEST_TIMEOUT,
-        SpeechError::AcousticLoop | SpeechError::Inference(_) | SpeechError::Codec(_) | SpeechError::Io(_) => {
-            StatusCode::INTERNAL_SERVER_ERROR
-        }
+        SpeechError::AcousticLoop
+        | SpeechError::Inference(_)
+        | SpeechError::Codec(_)
+        | SpeechError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
     };
     let public_message = match &error {
         SpeechError::Invalid(_)
@@ -112,7 +133,9 @@ fn error_response(error: SpeechError) -> Response {
         | SpeechError::Timeout(_)
         | SpeechError::Cancelled => error.to_string(),
         SpeechError::ModelLoad(_) => "speech model unavailable".to_owned(),
-        SpeechError::AcousticLoop | SpeechError::Inference(_) => "speech inference failed".to_owned(),
+        SpeechError::AcousticLoop | SpeechError::Inference(_) => {
+            "speech inference failed".to_owned()
+        }
         SpeechError::Codec(_) => "speech audio conversion failed".to_owned(),
         SpeechError::Io(_) => "speech service failed".to_owned(),
     };
@@ -185,7 +208,15 @@ async fn browser_bridge(request: Request<Body>, next: Next) -> Response {
     if request.method() == Method::OPTIONS {
         if !matches!(
             request.uri().path(),
-            "/v1/tts" | "/v1/tts/expressive/test" | "/v1/tts/test" | "/v1/tts/expressive" | "/v1/stt" | ANALYSIS_PATH | CACHE_PATH | CACHE_AUDIO_PATH | CACHE_PAGE_PATH
+            "/v1/tts"
+                | "/v1/tts/expressive/test"
+                | "/v1/tts/test"
+                | "/v1/tts/expressive"
+                | "/v1/stt"
+                | ANALYSIS_PATH
+                | CACHE_PATH
+                | CACHE_AUDIO_PATH
+                | CACHE_PAGE_PATH
         ) {
             return StatusCode::METHOD_NOT_ALLOWED.into_response();
         }
@@ -322,14 +353,22 @@ fn choose_audio_format(accept: Option<&str>) -> Option<&'static str> {
     best.map(|(format, _, _)| format)
 }
 
-
 async fn synthesize(
     State(speech): State<Arc<Speech>>,
     RawQuery(query): RawQuery,
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    synthesize_profile(speech, headers, body, SynthesisProfile::Pronunciation, query, false).await
+    synthesize_profile(
+        speech,
+        headers,
+        body,
+        SynthesisProfile::Pronunciation,
+        query,
+        false,
+        false,
+    )
+    .await
 }
 
 async fn synthesize_expressive(
@@ -338,19 +377,80 @@ async fn synthesize_expressive(
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    synthesize_profile(speech, headers, body, SynthesisProfile::Expressive, query, false).await
+    synthesize_profile(
+        speech,
+        headers,
+        body,
+        SynthesisProfile::Expressive,
+        query,
+        false,
+        false,
+    )
+    .await
 }
 
-async fn synthesize_test(State(speech): State<Arc<Speech>>, RawQuery(query): RawQuery, headers: HeaderMap, body: Bytes) -> Response {
-    synthesize_profile(speech, headers, body, SynthesisProfile::Pronunciation, query, true).await
+async fn synthesize_test(
+    State(speech): State<Arc<Speech>>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    synthesize_profile(
+        speech,
+        headers,
+        body,
+        SynthesisProfile::Pronunciation,
+        query,
+        true,
+        false,
+    )
+    .await
 }
 
-async fn synthesize_expressive_test(State(speech): State<Arc<Speech>>, RawQuery(query): RawQuery, headers: HeaderMap, body: Bytes) -> Response {
-    synthesize_profile(speech, headers, body, SynthesisProfile::Expressive, query, true).await
+async fn synthesize_expressive_test(
+    State(speech): State<Arc<Speech>>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    synthesize_profile(
+        speech,
+        headers,
+        body,
+        SynthesisProfile::Expressive,
+        query,
+        true,
+        false,
+    )
+    .await
+}
+
+async fn regenerate_pronunciation(
+    State(speech): State<Arc<Speech>>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    synthesize_profile(
+        speech,
+        headers,
+        body,
+        SynthesisProfile::Pronunciation,
+        query,
+        false,
+        true,
+    )
+    .await
 }
 
 async fn synthesize_profile(
-    speech: Arc<Speech>, headers: HeaderMap, body: Bytes, profile: SynthesisProfile, query: Option<String>, bypass_cache: bool,
+    speech: Arc<Speech>,
+    headers: HeaderMap,
+    body: Bytes,
+    profile: SynthesisProfile,
+    query: Option<String>,
+    bypass_cache: bool,
+    regenerate: bool,
 ) -> Response {
     if let Err(error) = validate_request(&headers) {
         return error_response(error);
@@ -383,7 +483,14 @@ async fn synthesize_profile(
             None => return error_response(SpeechError::Invalid("invalid speaker query")),
         },
     };
-    match speech.synthesize_request(text, profile, speaker, bypass_cache).await {
+    let synthesis = if regenerate {
+        speech.regenerate_pronunciation(text, speaker).await
+    } else {
+        speech
+            .synthesize_request(text, profile, speaker, bypass_cache)
+            .await
+    };
+    match synthesis {
         Ok(wav) => match requested_format {
             "opus" => {
                 let encoded = tokio::task::spawn_blocking(move || wav_to_ogg_opus(&wav)).await;
@@ -462,24 +569,59 @@ async fn transcribe(
     }
 }
 
-async fn cached_tts_audio(State(speech): State<Arc<Speech>>, headers: HeaderMap, body: Bytes) -> Response {
-    if let Err(error) = validate_request(&headers) { return error_response(error); }
-    if headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) != Some(CACHE_CONTENT_TYPE) || !valid_cache_digest(&body) {
-        return error_response(SpeechError::Invalid("expected a lowercase SHA-256 cache identity"));
+async fn cached_tts_audio(
+    State(speech): State<Arc<Speech>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if let Err(error) = validate_request(&headers) {
+        return error_response(error);
     }
-    let Ok(digest) = from_utf8(&body) else { return StatusCode::BAD_REQUEST.into_response(); };
+    if headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        != Some(CACHE_CONTENT_TYPE)
+        || !valid_cache_digest(&body)
+    {
+        return error_response(SpeechError::Invalid(
+            "expected a lowercase SHA-256 cache identity",
+        ));
+    }
+    let Ok(digest) = from_utf8(&body) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
     match speech.cached_tts_audio(digest).await {
         Ok(Some(wav)) if wav.len() >= 44 && wav.len() <= MAX_CACHE_AUDIO_BYTES => (
-            [(header::CONTENT_TYPE, "audio/wav"), (header::CACHE_CONTROL, "no-store")], wav
-        ).into_response(),
-        Ok(_) => (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, "no-store")], "Cached recording not found; refresh the cache").into_response(),
+            [
+                (header::CONTENT_TYPE, "audio/wav"),
+                (header::CACHE_CONTROL, "no-store"),
+            ],
+            wav,
+        )
+            .into_response(),
+        Ok(_) => (
+            StatusCode::NOT_FOUND,
+            [(header::CACHE_CONTROL, "no-store")],
+            "Cached recording not found; refresh the cache",
+        )
+            .into_response(),
         Err(error) => error_response(error),
     }
 }
 
-async fn tts_cache_page(State(speech): State<Arc<Speech>>, headers: HeaderMap, body: Bytes) -> Response {
-    if let Err(error) = validate_request(&headers) { return error_response(error); }
-    if headers.get(header::CONTENT_TYPE).and_then(|value| value.to_str().ok()) != Some(CACHE_CONTENT_TYPE) {
+async fn tts_cache_page(
+    State(speech): State<Arc<Speech>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if let Err(error) = validate_request(&headers) {
+        return error_response(error);
+    }
+    if headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        != Some(CACHE_CONTENT_TYPE)
+    {
         return error_response(SpeechError::Invalid("expected a typed cache page request"));
     }
     let Some(request) = CachePageRequest::decode(&body) else {
@@ -488,9 +630,13 @@ async fn tts_cache_page(State(speech): State<Arc<Speech>>, headers: HeaderMap, b
     match speech.tts_cache_page(request).await {
         Ok(page) => match postcard::to_allocvec(&page) {
             Ok(bytes) if bytes.len() <= MAX_CACHE_STATUS_BYTES => (
-                [(header::CONTENT_TYPE, CACHE_CONTENT_TYPE), (header::CACHE_CONTROL, "no-store")],
+                [
+                    (header::CONTENT_TYPE, CACHE_CONTENT_TYPE),
+                    (header::CACHE_CONTROL, "no-store"),
+                ],
                 bytes,
-            ).into_response(),
+            )
+                .into_response(),
             _ => error_response(SpeechError::Inference("cache page encoding failed".into())),
         },
         Err(error) => error_response(error),
@@ -498,9 +644,18 @@ async fn tts_cache_page(State(speech): State<Arc<Speech>>, headers: HeaderMap, b
 }
 
 async fn tts_cache_directory(State(speech): State<Arc<Speech>>, headers: HeaderMap) -> Response {
-    if let Err(error) = validate_request(&headers) { return error_response(error); }
+    if let Err(error) = validate_request(&headers) {
+        return error_response(error);
+    }
     match speech.tts_cache_directory() {
-        Some(directory) => ([(header::CONTENT_TYPE, "text/plain"), (header::CACHE_CONTROL, "no-store")], directory).into_response(),
+        Some(directory) => (
+            [
+                (header::CONTENT_TYPE, "text/plain"),
+                (header::CACHE_CONTROL, "no-store"),
+            ],
+            directory,
+        )
+            .into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }
@@ -667,9 +822,14 @@ mod tests {
         );
         headers.insert(header::ORIGIN, "https://example.org".parse().unwrap());
         assert_eq!(
-            synthesize(State(speech.clone()), RawQuery(None), headers, Bytes::from_static(b"hello"))
-                .await
-                .status(),
+            synthesize(
+                State(speech.clone()),
+                RawQuery(None),
+                headers,
+                Bytes::from_static(b"hello")
+            )
+            .await
+            .status(),
             StatusCode::BAD_REQUEST
         );
         let mut audio_headers = HeaderMap::new();
@@ -752,16 +912,34 @@ mod tests {
         let mut headers = HeaderMap::new();
         headers.insert(header::HOST, "127.0.0.1:8799".parse().unwrap());
         headers.insert(header::CONTENT_TYPE, CACHE_CONTENT_TYPE.parse().unwrap());
-        let request = CachePageRequest { page: 99, query: String::new() };
+        let request = CachePageRequest {
+            page: 99,
+            query: String::new(),
+        };
         let body = Bytes::from(postcard::to_allocvec(&request).unwrap());
         let response = tts_cache_page(State(speech.clone()), headers.clone(), body.clone()).await;
         assert_eq!(response.status(), StatusCode::OK);
-        let bytes = axum::body::to_bytes(response.into_body(), MAX_CACHE_STATUS_BYTES).await.unwrap();
+        let bytes = axum::body::to_bytes(response.into_body(), MAX_CACHE_STATUS_BYTES)
+            .await
+            .unwrap();
         assert_eq!(CachePage::decode(&bytes).unwrap().total, 0);
-        assert_eq!(tts_cache_directory(State(speech.clone()), headers.clone()).await.status(), StatusCode::NOT_FOUND);
+        assert_eq!(
+            tts_cache_directory(State(speech.clone()), headers.clone())
+                .await
+                .status(),
+            StatusCode::NOT_FOUND
+        );
         headers.insert(header::ORIGIN, "https://example.org".parse().unwrap());
-        assert_eq!(tts_cache_page(State(speech.clone()), headers.clone(), body).await.status(), StatusCode::BAD_REQUEST);
-        assert_eq!(tts_cache_directory(State(speech), headers).await.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            tts_cache_page(State(speech.clone()), headers.clone(), body)
+                .await
+                .status(),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            tts_cache_directory(State(speech), headers).await.status(),
+            StatusCode::BAD_REQUEST
+        );
     }
 
     #[tokio::test]

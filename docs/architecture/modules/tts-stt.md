@@ -14,6 +14,7 @@ Production TTS and STT default to CUDA. Set `ZIPEEK_TTS_DEVICE=cpu` or `ZIPEEK_S
 | --- | --- | --- |
 | `/v1/capabilities` | GET | Runtime capability and engine status |
 | `/v1/tts` | POST | Pronunciation profile; text, maximum 4096 bytes; negotiated audio |
+| `/v1/tts/regenerate` | POST | Fresh pronunciation synthesis for the selected voice policy; replaces its cache entry after success |
 | `/v1/tts/expressive` | POST | Explicit expressive neural profile; same text and audio contract |
 | `/v1/stt` | POST | Bounded audio; transcript |
 | `/v1/acoustic-analysis` | POST | Descriptive acoustic measurements |

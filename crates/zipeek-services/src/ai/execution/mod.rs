@@ -34,8 +34,6 @@ fn log_ai_failure(error: &AiFailure) {
 use serde::Serialize;
 use zipeek_ai_client::*;
 
-use zipeek_ai_protocol::failure::*;
-
 struct CompletionOptions<'a> {
     key: &'a str,
     format: Option<&'a ResponseFormat>,

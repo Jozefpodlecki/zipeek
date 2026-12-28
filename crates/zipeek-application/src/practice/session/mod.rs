@@ -10,15 +10,14 @@ mod error;
 mod evidence;
 mod generation;
 mod generation_request;
-pub use generation_request::{GenerationIdentity, SessionGenerationRequest};
 pub use evidence::PendingEvidenceBatch;
+pub use generation_request::{GenerationIdentity, SessionGenerationRequest};
 mod identity;
 pub use identity::{PracticeRoundId, PracticeSessionId};
 mod model;
 mod persistence;
 mod transitions;
 mod validation;
-use super::*;
 
 pub const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";
 pub const MAX_STORED_SESSION_BYTES: usize = 4 * 1024 * 1024;
@@ -154,7 +153,8 @@ impl PracticeSession {
             return Err(SessionStateError::InvalidStoredSession);
         }
         for step in &mut self.steps {
-            if step.exercise_id == "sentence-builder" && self.material.builder_sentences.generated() {
+            if step.exercise_id == "sentence-builder" && self.material.builder_sentences.generated()
+            {
                 step.readiness = ExerciseReadiness::NeedsGeneration;
             }
             let configuration = self
@@ -277,7 +277,9 @@ pub use launch::SessionLaunchRequest;
 pub use learning_preferences::LearningPreferences;
 pub use preparation_error::SessionPreparationError;
 pub use replay::SessionReplayRequest;
-pub use requirements::{CatalogueRequirementsError, GraphicMaterialCapability, SessionRequirements};
+pub use requirements::{
+    CatalogueRequirementsError, GraphicMaterialCapability, SessionRequirements,
+};
 
 mod launch_material;
 pub use launch_material::prepare_launch_sentences;

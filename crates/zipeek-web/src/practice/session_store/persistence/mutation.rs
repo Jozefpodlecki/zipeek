@@ -43,7 +43,10 @@ impl PracticeSessionStore {
         let store = self.clone();
         let id = id.to_owned();
         let saved = self
-            .locked(move || async move { mutate_session(&store, &id, kind, operation) })
+            .locked(move || async move {
+                store.ensure_session_access(&id).await?;
+                mutate_session(&store, &id, kind, operation)
+            })
             .await?;
         Ok(saved)
     }

@@ -1,5 +1,4 @@
-use crate::settings::use_preference_value;
-use crate::settings::use_preferences_service;
+use crate::settings::{use_preferences, use_preferences_service};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
@@ -13,16 +12,17 @@ use zipeek_application::preferences::ReviewFocus;
 pub fn review_settings() -> Html {
     let cap_notifications = use_notification_bus();
     let cap_preferences = use_preferences_service();
-    let focus = use_preference_value(|preferences| preferences.review_focus);
+    let snapshot = use_preferences();
+    let focus = snapshot.review_focus;
     let error = use_state(|| None::<String>);
     let choose = {
         let preferences = cap_preferences.clone();
         let notifications = cap_notifications.configuration.clone();
-        let focus = focus.clone();
+
         let error = error.clone();
         Callback::from(move |value: ReviewFocus| {
             let error = error.clone();
-            let focus = focus.clone();
+
             let notifications = notifications.clone();
             let preferences = preferences.clone();
             spawn_local(async move {
@@ -31,7 +31,6 @@ pub fn review_settings() -> Html {
                     .await
                 {
                     Ok(()) => {
-                        focus.set(value);
                         error.set(None);
                         notifications.publish();
                     }
@@ -53,7 +52,7 @@ pub fn review_settings() -> Html {
                         html! {
                             <Button
                                 on_click={onclick}
-                                pressed={(*focus == value).to_string()}
+                                pressed={(focus == value).to_string()}
                                 class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}
                             >
                                 <>

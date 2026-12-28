@@ -1,13 +1,13 @@
 use crate::courses::MaterialAcquisitionError;
 use crate::practice::recall_review::RecallReviewError;
 use crate::practice::session_store::PracticeSessionError;
-use zipeek_services::speech::SpeechError;
 use thiserror::Error;
 use zipeek_application::practice::session::*;
 use zipeek_application::practice::*;
 use zipeek_core::WordIdError;
 use zipeek_services::ServiceError;
 use zipeek_services::dictionary::DbError;
+use zipeek_services::speech::SpeechError;
 
 #[derive(Debug, Error)]
 pub enum SessionLaunchError {
@@ -32,7 +32,9 @@ pub enum SessionLaunchError {
     #[error("Exercise configuration is not admitted by the dictionary: {0}")]
     CatalogueConfiguration(#[from] zipeek_application::practice::CatalogueConfigurationError),
     #[error(transparent)]
-    CatalogueRequirements(#[from] zipeek_application::practice::session::CatalogueRequirementsError),
+    CatalogueRequirements(
+        #[from] zipeek_application::practice::session::CatalogueRequirementsError,
+    ),
     #[error("Choose valid exercise settings")]
     InvalidExerciseSettings,
     #[error("Select supported exercises and a valid Practice session mode")]
@@ -43,8 +45,6 @@ pub enum SessionLaunchError {
     InvalidLength,
     #[error("Word Sets unavailable: {0}")]
     WordSetsUnavailable(String),
-    #[error("{0}")]
-    InvalidWordSet(String),
     #[error(transparent)]
     RecallReview(#[from] RecallReviewError),
     #[error("Sentence material unavailable: {0}")]

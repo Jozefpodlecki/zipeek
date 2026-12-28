@@ -63,24 +63,4 @@ impl PracticeOutcomeSummary {
         result.utc_completion_dates = dates.len() as u64;
         Ok(result)
     }
-
-    pub(crate) fn from_transport_counts(
-        sessions: u64,
-        scored_steps: u64,
-        completed_steps: u64,
-        skipped_steps: u64,
-        earned_points: u64,
-        possible_points: u64,
-        utc_completion_dates: u64,
-    ) -> Self {
-        Self {
-            sessions,
-            scored_steps,
-            completed_steps,
-            skipped_steps,
-            earned_points,
-            possible_points,
-            utc_completion_dates,
-        }
-    }
 }

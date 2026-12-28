@@ -88,6 +88,19 @@ impl PracticeSessionStore {
         }
     }
 
+    async fn ensure_session_access(&self, id: &str) -> Result<(), super::PracticeSessionError> {
+        if self.windows.supports_additional_windows()
+            && !self
+                .windows
+                .can_mutate_practice(id, self.lease.get())
+                .await
+                .map_err(|error| super::PracticeSessionError::Storage(error.to_string()))?
+        {
+            return Err(super::PracticeSessionError::ActiveInAnotherWindow);
+        }
+        Ok(())
+    }
+
     pub fn release_session(
         &self,
     ) -> impl std::future::Future<Output = Result<(), super::PracticeSessionError>> + 'static {
@@ -96,7 +109,10 @@ impl PracticeSessionStore {
         async move { store.release_lease(lease).await }
     }
 
-    async fn release_lease(&self, lease: Option<u64>) -> Result<(), super::PracticeSessionError> {
+    pub(crate) async fn release_lease(
+        &self,
+        lease: Option<u64>,
+    ) -> Result<(), super::PracticeSessionError> {
         if let Some(token) = lease {
             self.windows
                 .release_practice(token)

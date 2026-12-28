@@ -18,7 +18,7 @@ use web_sys::{Document, Navigator, Storage, Window};
 use yew::prelude::*;
 use yew_router::{HashRouter, Switch, prelude::use_route};
 use zipeek_application::notifications::AppNotifications;
-use zipeek_application::preferences::KEY as PREFERENCES_KEY;
+use zipeek_application::preferences::{KEY as PREFERENCES_KEY, Preferences};
 use zipeek_browser::document::BrowserDocument;
 use zipeek_browser::static_assets::StaticAssetClient;
 use zipeek_browser::storage::StorageGeneration;
@@ -46,6 +46,7 @@ use zipeek_browser::events::BrowserErrorMonitor;
 
 #[function_component(App)]
 pub fn app(props: &AppEnvironment) -> Html {
+    let preference_snapshot = use_state_eq(|| props.preferences.read());
     let lifecycle = use_storage_lifecycle(
         props.window.clone(),
         props.document.clone(),
@@ -66,6 +67,7 @@ pub fn app(props: &AppEnvironment) -> Html {
         let storage = props.local_storage.clone();
         let notifications = props.notifications.clone();
         let preferences = props.preferences.store().clone();
+        let preference_snapshot = preference_snapshot.clone();
         use_effect_with((), move |_| {
             let error_monitor = BrowserErrorMonitor::new(&window);
             let learning_events = LearningEvents::new(&window, notifications.learning.clone());
@@ -76,8 +78,10 @@ pub fn app(props: &AppEnvironment) -> Html {
                 preferences.clone(),
             );
             let voice_preferences = preferences.clone();
+            let next_snapshot = preference_snapshot.clone();
             let preference_changes = preferences.subscribe(move || {
                 let voices = voice_preferences.read();
+                next_snapshot.set(voices.clone());
                 zipeek_browser::local_speech::configure_voice_preferences(
                     voices.pronunciation_voice,
                     voices.expressive_voice,
@@ -87,6 +91,7 @@ pub fn app(props: &AppEnvironment) -> Html {
                 notifications.recording.publish();
                 notifications.word_sets.publish();
             });
+            preference_snapshot.set(preferences.read());
             move || {
                 drop((
                     error_monitor,
@@ -138,12 +143,14 @@ pub fn app(props: &AppEnvironment) -> Html {
 
     html! {
         <EntryProviders environment={props.clone()}>
+            <ContextProvider<Preferences> context={(*preference_snapshot).clone()}>
             <ThemeProvider
                 manager={props.theme_manager.clone()}
                 appearance_manager={props.appearance_manager.clone()}
             >
                 {application}
             </ThemeProvider>
+            </ContextProvider<Preferences>>
         </EntryProviders>
     }
 }
@@ -236,8 +243,6 @@ fn operational_application(props: &EntryProps) -> Html {
         <NotificationProvider>
             <DatabaseBoundary>
                 <OperationalProviders environment={props.environment.clone()}>
-                    <QuizSessionProvider>
-                        <PlannedSessionProvider>
                             <SimulatorTaskProvider>
                                 <PedagogyAnalysisProvider>
                                     <MaintenanceProvider>
@@ -247,8 +252,6 @@ fn operational_application(props: &EntryProps) -> Html {
                                     </MaintenanceProvider>
                                 </PedagogyAnalysisProvider>
                             </SimulatorTaskProvider>
-                        </PlannedSessionProvider>
-                    </QuizSessionProvider>
                 </OperationalProviders>
             </DatabaseBoundary>
         </NotificationProvider>

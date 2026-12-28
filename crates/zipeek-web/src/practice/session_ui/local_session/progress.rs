@@ -18,14 +18,6 @@ pub fn preview_progress(
         }))
 }
 
-pub fn completion_percentage(completed: usize, total: usize) -> usize {
-    if total == 0 {
-        0
-    } else {
-        (completed.saturating_mul(100) / total).min(100)
-    }
-}
-
 #[derive(Clone, PartialEq)]
 pub struct SessionProgress {
     pub completed: usize,

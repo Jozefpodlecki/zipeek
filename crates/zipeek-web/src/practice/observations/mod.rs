@@ -74,16 +74,6 @@ pub fn reconcile_progress(
     )
 }
 
-pub fn read_inbox(
-    storage: &Storage,
-    preferences: &PreferencesStore,
-) -> Result<Vec<PracticeObservation>, String> {
-    if !recording_enabled(preferences)? {
-        return Ok(Vec::new());
-    }
-    storage::read_inbox(storage).map_err(|error| error.to_string())
-}
-
 pub fn erase(storage: &Storage) -> Result<(), String> {
     storage::erase(storage).map_err(|error| error.to_string())
 }

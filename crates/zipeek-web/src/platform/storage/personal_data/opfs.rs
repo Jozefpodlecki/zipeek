@@ -4,7 +4,6 @@ use std::rc::Rc;
 use zipeek_browser::storage::*;
 
 use super::error::PersonalDataError;
-use zipeek_services::word_sets::WordSetRepository;
 use zipeek_application::personal_data::backup::{MAX_IMPORT_BYTES, parse};
 
 pub use zipeek_browser::storage::{PrivateEntry as OpfsEntry, PrivateEntryKind as OpfsEntryKind};
@@ -58,21 +57,6 @@ impl OpfsStore {
         })
     }
 
-    pub async fn status(&self) -> Result<String, PersonalDataError> {
-        let estimate = self.storage()?.estimate().await?;
-        let size = |value: Option<f64>| {
-            value
-                .filter(|value| value.is_finite() && *value >= 0.0)
-                .map(|value| format!("{:.0} MiB", value / 1_048_576.0))
-                .unwrap_or_else(|| "unknown".to_owned())
-        };
-        Ok(format!(
-            "Private storage: available ? Estimated origin usage: {} ? Estimated quota: {}",
-            size(estimate.get_usage()),
-            size(estimate.get_quota())
-        ))
-    }
-
     pub async fn save(&self, contents: &str) -> Result<String, PersonalDataError> {
         parse(contents)?;
         self.storage()?
@@ -97,42 +81,5 @@ impl OpfsStore {
             .remove(SNAPSHOT_FILE, false)
             .await?;
         Ok("Private browser snapshot deleted".to_owned())
-    }
-
-    pub async fn probe(&self) -> Result<String, PersonalDataError> {
-        let root = self.storage()?.root().await?;
-        let token = WordSetRepository::generate_id().map_err(PersonalDataError::Opfs)?.to_string();
-        let filename = format!("zipeek-opfs-probe-{token}.tmp");
-        let contents = format!("zipeek-opfs-roundtrip:{token}");
-        let result = async {
-            root.write_text(&filename, &contents).await?;
-            let found = root
-                .open_file(&filename)
-                .await?
-                .read_text(MAX_IMPORT_BYTES as u64)
-                .await?;
-            if found != contents {
-                return Err(PersonalDataError::Opfs(
-                    "Private storage readback mismatch".into(),
-                ));
-            }
-            Ok(
-                "Private storage write, close, reopen, and read verified for this session"
-                    .to_owned(),
-            )
-        }
-        .await;
-        let cleanup = root
-            .remove(&filename, false)
-            .await
-            .map_err(PersonalDataError::from);
-        match (result, cleanup) {
-            (Ok(message), Ok(())) => Ok(message),
-            (Err(error), Ok(())) | (Ok(_), Err(error)) => Err(error),
-            (Err(operation), Err(cleanup)) => Err(PersonalDataError::Cleanup {
-                operation: Box::new(operation),
-                cleanup: Box::new(cleanup),
-            }),
-        }
     }
 }

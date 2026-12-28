@@ -7,8 +7,6 @@ mod market_page;
 mod navigator;
 mod navigator_page;
 mod radical_page;
-mod sentence;
-mod sentence_page;
 mod setup;
 mod shell;
 mod summary;

@@ -1,4 +1,4 @@
-use crate::settings::{use_preference_value, use_preferences_service};
+use crate::settings::{use_preferences, use_preferences_service};
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -47,12 +47,9 @@ pub fn local_voice_settings() -> Html {
         });
     }
     let preferences = use_preferences_service();
-    let pronunciation = use_preference_value(|preferences| {
-        preferences.pronunciation_voice.clone().unwrap_or_default()
-    });
-    let expressive = use_preference_value(|preferences| {
-        preferences.expressive_voice.clone().unwrap_or_default()
-    });
+    let snapshot = use_preferences();
+    let pronunciation = snapshot.pronunciation_voice.unwrap_or_default();
+    let expressive = snapshot.expressive_voice.unwrap_or_default();
     let test = {
         let feedback = feedback.clone();
         let busy = busy.clone();
@@ -162,13 +159,12 @@ pub fn local_voice_settings() -> Html {
             options
         }
     };
-    let change_voice = |expressive: bool, state: UseStateHandle<String>| {
+    let change_voice = |expressive: bool| {
         let feedback = feedback.clone();
         let preferences = preferences.clone();
         Callback::from(move |value: AttrValue| {
             let feedback = feedback.clone();
             let preferences = preferences.clone();
-            let state = state.clone();
             spawn_local(async move {
                 let voice = (!value.is_empty()).then(|| value.to_string());
                 match preferences
@@ -182,15 +178,6 @@ pub fn local_voice_settings() -> Html {
                     .await
                 {
                     Ok(()) => {
-                        let saved = preferences.read();
-                        state.set(
-                            if expressive {
-                                saved.expressive_voice
-                            } else {
-                                saved.pronunciation_voice
-                            }
-                            .unwrap_or_default(),
-                        );
                         feedback.set("Voice preference saved for new requests.".into());
                     }
                     Err(error) => feedback.set(format!("Could not save voice: {error}")),
@@ -230,8 +217,8 @@ pub fn local_voice_settings() -> Html {
             <SelectField
                 label="Pronunciation voice"
                 options={options.clone()}
-                value={AttrValue::from((*pronunciation).clone())}
-                on_change={change_voice(false, pronunciation.clone())}
+                value={AttrValue::from(pronunciation.clone())}
+                on_change={change_voice(false)}
                 disabled={*loading || *busy || !available}
                 invalid={available && !pronunciation_valid}
             />
@@ -239,8 +226,8 @@ pub fn local_voice_settings() -> Html {
             <SelectField
                 label="Expressive voice"
                 options={options.clone()}
-                value={AttrValue::from((*expressive).clone())}
-                on_change={change_voice(true, expressive.clone())}
+                value={AttrValue::from(expressive.clone())}
+                on_change={change_voice(true)}
                 disabled={*loading || *busy || !available}
                 invalid={available && !expressive_valid}
             />

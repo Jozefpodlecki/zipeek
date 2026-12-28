@@ -1,4 +1,5 @@
 mod download;
+mod regeneration;
 
 pub use download::PronunciationDownloadError;
 
@@ -13,10 +14,8 @@ use zipeek_browser::audio::*;
 use zipeek_browser::local_speech::{self, AcousticMeasurements};
 
 use zipeek_application::notifications::SpeechNotification;
-use zipeek_application::speech::*;
 
 use super::*;
-use zipeek_application::speech::*;
 
 #[derive(Clone, Debug, PartialEq)]
 struct PronunciationAudio {

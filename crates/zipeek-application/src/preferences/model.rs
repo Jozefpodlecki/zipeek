@@ -1,21 +1,20 @@
-use super::DiscoveryPreferences;
-use super::DrawerDestination;
 use super::*;
-use crate::runtime::RuntimeKind;
+use crate::runtime::{RuntimeKind, WindowGeometry};
 use crate::service_providers::AiProvider;
 use crate::speech::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Error as SerdeJsonError;
+use std::collections::BTreeMap;
 use zipeek_pedagogy::RecognitionPolicy;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
-    pub practice_profiles: std::collections::BTreeMap<String, String>,
+    pub practice_profiles: BTreeMap<String, String>,
     pub pronunciation_voice: Option<String>,
     pub expressive_voice: Option<String>,
     pub onboarding_complete: bool,
-    pub primary_geometry: Option<crate::runtime::WindowGeometry>,
+    pub primary_geometry: Option<WindowGeometry>,
     pub tts_provider: TtsProvider,
     pub stt_provider: SttProvider,
     pub preset: String,

@@ -18,9 +18,6 @@ pub enum SavedExclusions {
 
 pub struct ExclusionControls {
     pub status: SavedExclusions,
-    pub retry: Callback<()>,
-    pub reset: Callback<()>,
-    pub reset_failed: bool,
 }
 
 #[hook]
@@ -31,7 +28,6 @@ pub fn use_saved_exclusions() -> ExclusionControls {
     let status = use_state_eq(|| SavedExclusions::Loading);
     let attempt = use_state(|| 0u64);
     let generation = use_mut_ref(|| 0u64);
-    let reset_failed = use_state(|| false);
     let retry = {
         let generation = generation.clone();
         let status = status.clone();
@@ -50,34 +46,6 @@ pub fn use_saved_exclusions() -> ExclusionControls {
             move || drop(subscription)
         });
     }
-    let reset = {
-        let generation = generation.clone();
-        let status = status.clone();
-        let reset_failed = reset_failed.clone();
-        let storage = cap_local_storage.clone();
-        use_callback((), move |(), _| {
-            let storage = storage.clone();
-            let generation = generation.clone();
-            let status = status.clone();
-            let reset_failed = reset_failed.clone();
-            let notifications = notifications.clone();
-            spawn_local(async move {
-                match exclusions::reset_saved(&storage).await {
-                    Ok(()) => {
-                        let next = generation.borrow().wrapping_add(1);
-                        *generation.borrow_mut() = next;
-                        notifications.publish();
-                        reset_failed.set(false);
-                        status.set(SavedExclusions::Ready(BTreeSet::new()));
-                    }
-                    Err(error) => {
-                        log::warn!("{error}");
-                        reset_failed.set(true);
-                    }
-                }
-            });
-        })
-    };
     {
         let generation = generation.clone();
         let status = status.clone();
@@ -111,8 +79,5 @@ pub fn use_saved_exclusions() -> ExclusionControls {
     }
     ExclusionControls {
         status: (*status).clone(),
-        retry,
-        reset,
-        reset_failed: *reset_failed,
     }
 }

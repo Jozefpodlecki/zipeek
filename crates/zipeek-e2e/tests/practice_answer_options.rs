@@ -16,7 +16,7 @@ mod selectors {
     pub const RETRY_OPTION: &str = "[data-practice-retry-incorrect]";
     pub const AUDIO_OPTION: &str = "[data-practice-show-audio]";
     pub const HINT_OPTION: &str = "[data-practice-pinyin-hint]";
-    pub const AUTO_CHECK_OPTION: &str = "[data-practice-auto-check]";
+    pub const AUTO_CHECK_OPTION: &str = "input[data-exercise-parameter='automatic_check']";
     pub const START: &str = "[data-practice-start]:not([disabled])";
     pub const EXERCISE_PAGE: &str = "[data-component='vocabulary-exercise']";
     pub const AUDIO: &str = "[data-practice-audio] button";
@@ -63,6 +63,7 @@ async fn practice_preferences_and_character_builder(ctx: ScenarioContext) -> Har
         .click()
         .await?;
 
+    config::set_checkbox(driver, selectors::AUTO_CHECK_OPTION, false).await?;
     for selector in [selectors::RETRY_OPTION, selectors::AUDIO_OPTION] {
         let checkbox = driver.query_single(selector).await?;
         zipeek_e2e::e2e_ensure!(
@@ -685,11 +686,7 @@ async fn character_builder_automatic_check(ctx: ScenarioContext) -> HarnessResul
         .await?
         .click()
         .await?;
-    driver
-        .query_single(selectors::AUTO_CHECK_OPTION)
-        .await?
-        .click()
-        .await?;
+    config::set_checkbox(driver, selectors::AUTO_CHECK_OPTION, true).await?;
     advance(driver).await?;
     advance(driver).await?;
     driver.query_single(selectors::START).await?.click().await?;

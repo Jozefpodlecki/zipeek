@@ -16,8 +16,8 @@ pub use readings::{
 
 pub use hooks::*;
 pub use lexical_filter_picker::LexicalFilterPicker;
-pub use zipeek_services::dictionary::{WordQueryService, WordLookupError};
 pub use zipeek_services::dictionary::{LexicalCriteria, PronunciationEligibility};
+pub use zipeek_services::dictionary::{WordLookupError, WordQueryService};
 mod state;
 
 pub use browse::{BrowseDetail, WordSetsBackupPage};
@@ -27,16 +27,17 @@ pub use discover::Discover;
 pub use provider::BrowseProvider;
 
 pub use zipeek_services::dictionary::{
-    BrowseField, BrowsePage,
-    BrowseRelation, BrowseSearch, DictionaryEntryDetail, DictionaryEntrySummary, DictionaryMeaning,
-    DictionaryRelation, DictionaryRepository, RelationDirection, SenseItemKind,
-    TextReadingCandidates, VerifiedVocabulary,
+    BrowseField, BrowsePage, BrowseRelation, BrowseSearch, DictionaryEntryDetail,
+    DictionaryEntrySummary, DictionaryMeaning, DictionaryRelation, RelationDirection,
+    SenseItemKind, TextReadingCandidates, VerifiedVocabulary,
 };
 
 mod spotlight_view;
 pub(crate) use spotlight_view::WordSpotlight;
 
-pub use zipeek_services::dictionary::{WordSpotlightData, WordSpotlightError, WordSpotlightSelection};
+pub use zipeek_services::dictionary::{
+    WordSpotlightData, WordSpotlightError, WordSpotlightSelection,
+};
 
 mod part_of_speech_badge;
 pub use part_of_speech_badge::*;

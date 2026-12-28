@@ -1,9 +1,7 @@
-use crate::settings::use_preference_value;
-use crate::settings::use_preferences_service;
+use crate::settings::{use_preferences, use_preferences_service};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_application::preferences::MAX_GENERATION_RETRIES;
 use zipeek_application::preferences::*;
 use zipeek_plugin_web::practice::typography::ExerciseTypography;
 use zipeek_ui::button::Button;
@@ -14,30 +12,27 @@ use zipeek_ui::typography::Typography;
 #[function_component(ExerciseSettings)]
 pub fn exercise_settings() -> Html {
     let cap_preferences = use_preferences_service();
-    let size = use_preference_value(|preferences| preferences.exercise_hanzi_size);
-    let spacing = use_preference_value(|preferences| preferences.exercise_hanzi_spacing);
-    let ambient = use_preference_value(|preferences| preferences.ambient_practice_vocabulary);
-    let retries = use_preference_value(|preferences| preferences.generation_retries());
-    let illustrations = use_preference_value(|preferences| preferences.illustrations);
+    let snapshot = use_preferences();
+    let size = snapshot.exercise_hanzi_size;
+    let spacing = snapshot.exercise_hanzi_spacing;
+    let ambient = snapshot.ambient_practice_vocabulary;
+    let retries = snapshot.generation_retries();
+    let illustrations = snapshot.illustrations;
     let error = use_state(|| None::<String>);
-    let auto_continue = use_preference_value(|preferences| preferences.auto_continue_exercises);
-    let continuation_delay =
-        use_state(|| cap_preferences.read().auto_continue_delay_seconds.min(2));
+    let auto_continue = snapshot.auto_continue_exercises;
+    let continuation_delay = snapshot.auto_continue_delay_seconds.min(2);
     let toggle_auto_continue = {
         let preferences = cap_preferences.clone();
-        let state = auto_continue.clone();
         let error = error.clone();
         Callback::from(move |value: bool| {
             let error = error.clone();
             let preferences = preferences.clone();
-            let state = state.clone();
             spawn_local(async move {
                 match preferences
                     .update(|settings| settings.auto_continue_exercises = value)
                     .await
                 {
                     Ok(()) => {
-                        state.set(preferences.read().auto_continue_exercises);
                         error.set(None);
                     }
                     Err(message) => error.set(Some(message)),
@@ -47,12 +42,10 @@ pub fn exercise_settings() -> Html {
     };
     let choose_continuation_delay = {
         let preferences = cap_preferences.clone();
-        let state = continuation_delay.clone();
         let error = error.clone();
         Callback::from(move |value: u8| {
             let error = error.clone();
             let preferences = preferences.clone();
-            let state = state.clone();
             spawn_local(async move {
                 let value = value.min(2);
                 match preferences
@@ -60,7 +53,6 @@ pub fn exercise_settings() -> Html {
                     .await
                 {
                     Ok(()) => {
-                        state.set(preferences.read().auto_continue_delay_seconds);
                         error.set(None);
                     }
                     Err(message) => error.set(Some(message)),
@@ -70,19 +62,16 @@ pub fn exercise_settings() -> Html {
     };
     let choose = {
         let preferences = cap_preferences.clone();
-        let size = size.clone();
         let error = error.clone();
         Callback::from(move |value: ExerciseHanziSize| {
             let error = error.clone();
             let preferences = preferences.clone();
-            let size = size.clone();
             spawn_local(async move {
                 match preferences
                     .update(|settings| settings.exercise_hanzi_size = value)
                     .await
                 {
                     Ok(()) => {
-                        size.set(preferences.read().exercise_hanzi_size);
                         error.set(None);
                     }
                     Err(message) => error.set(Some(message)),
@@ -92,19 +81,16 @@ pub fn exercise_settings() -> Html {
     };
     let choose_spacing = {
         let preferences = cap_preferences.clone();
-        let spacing = spacing.clone();
         let error = error.clone();
         Callback::from(move |value: ExerciseHanziSpacing| {
             let error = error.clone();
             let preferences = preferences.clone();
-            let spacing = spacing.clone();
             spawn_local(async move {
                 match preferences
                     .update(|settings| settings.exercise_hanzi_spacing = value)
                     .await
                 {
                     Ok(()) => {
-                        spacing.set(preferences.read().exercise_hanzi_spacing);
                         error.set(None);
                     }
                     Err(message) => error.set(Some(message)),
@@ -114,10 +100,8 @@ pub fn exercise_settings() -> Html {
     };
     let toggle_ambient = {
         let preferences = cap_preferences.clone();
-        let ambient = ambient.clone();
         let error = error.clone();
         Callback::from(move |value: bool| {
-            let ambient = ambient.clone();
             let error = error.clone();
             let preferences = preferences.clone();
             spawn_local(async move {
@@ -126,7 +110,6 @@ pub fn exercise_settings() -> Html {
                     .await
                 {
                     Ok(()) => {
-                        ambient.set(preferences.read().ambient_practice_vocabulary);
                         error.set(None);
                     }
                     Err(message) => {
@@ -138,12 +121,10 @@ pub fn exercise_settings() -> Html {
     };
     let choose_retries = {
         let preferences = cap_preferences.clone();
-        let retries = retries.clone();
         let error = error.clone();
         Callback::from(move |value: u8| {
             let error = error.clone();
             let preferences = preferences.clone();
-            let retries = retries.clone();
             spawn_local(async move {
                 match preferences
                     .update(|settings| {
@@ -152,7 +133,6 @@ pub fn exercise_settings() -> Html {
                     .await
                 {
                     Ok(()) => {
-                        retries.set(preferences.read().generation_retries());
                         error.set(None);
                     }
                     Err(message) => error.set(Some(message)),
@@ -167,11 +147,10 @@ pub fn exercise_settings() -> Html {
     }
     let update_illustrations = {
         let preferences = cap_preferences.clone();
-        let illustrations = illustrations.clone();
         let error = error.clone();
         Callback::from(move |change: IllustrationChange| {
             let error = error.clone();
-            let illustrations = illustrations.clone();
+
             let preferences = preferences.clone();
             spawn_local(async move {
                 match preferences
@@ -189,7 +168,6 @@ pub fn exercise_settings() -> Html {
                     .await
                 {
                     Ok(()) => {
-                        illustrations.set(preferences.read().illustrations);
                         error.set(None);
                     }
                     Err(message) => error.set(Some(message)),
@@ -216,8 +194,8 @@ pub fn exercise_settings() -> Html {
         })
     };
     let typography = ExerciseTypography {
-        size: *size,
-        spacing: *spacing,
+        size: size,
+        spacing: spacing,
     };
     html! {
         <section
@@ -237,9 +215,9 @@ pub fn exercise_settings() -> Html {
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
                         html! {
                             <Button
-                                pressed={(*size == value).to_string()}
+                                pressed={(size == value).to_string()}
                                 on_click={onclick}
-                                class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if *size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}
+                                class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}
                             >
                                 <>
                                     {label}
@@ -259,9 +237,9 @@ pub fn exercise_settings() -> Html {
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
                         html! {
                             <Button
-                                pressed={(*spacing == value).to_string()}
+                                pressed={(spacing == value).to_string()}
                                 on_click={onclick}
-                                class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if *spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}
+                                class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}
                             >
                                 <>
                                     {label}
@@ -290,24 +268,24 @@ pub fn exercise_settings() -> Html {
                     {"Ambient Hanzi during Practice"}
                 </span>
                 <Checkbox
-                    state={CheckState::from(*ambient)}
+                    state={CheckState::from(ambient)}
                     on_change={toggle_ambient}
                 />
             </label>
             <label class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
                 <span>{"Automatically continue completed exercises"}</span>
                 <Checkbox
-                    state={CheckState::from(*auto_continue)}
+                    state={CheckState::from(auto_continue)}
                     on_change={toggle_auto_continue}
                 />
             </label>
-            if *auto_continue {
+            if auto_continue {
                 <NumberPicker
                     label="Continuation delay (seconds)"
                     description="Matching and correct Multiple Choice answers advance automatically. Other exercises retain manual review."
                     min={0}
                     max={2}
-                    selected={*continuation_delay}
+                    selected={continuation_delay}
                     on_change={choose_continuation_delay}
                     marker={Some("data-auto-continue-delay")}
                 />
@@ -317,7 +295,7 @@ pub fn exercise_settings() -> Html {
                 description="Retry invalid generated content before showing an error. Zero disables retries."
                 min={0}
                 max={MAX_GENERATION_RETRIES}
-                selected={*retries}
+                selected={retries}
                 on_change={choose_retries}
                 marker={Some("data-ai-generation-retries")}
             />

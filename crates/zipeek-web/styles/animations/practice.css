@@ -3,15 +3,8 @@
     to { opacity: 1; transform: translateY(0); }
 }
 .practice-round { animation: practice-round-arrive 220ms ease-out both; }
-.practice-round-leaving {
-    opacity: 0;
-    transform: translateY(-8px);
-    transition: opacity 180ms ease-in, transform 180ms ease-in;
-    animation: none;
-}
 @media (prefers-reduced-motion: reduce) {
     .practice-round { animation: none; }
-    .practice-round-leaving { transition: none; transform: none; }
 }
 
 /* The AI review indicator is decorative; its status text remains available. */

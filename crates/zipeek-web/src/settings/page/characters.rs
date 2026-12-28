@@ -2,7 +2,7 @@ use crate::appearance::CHARACTER_SIZES;
 use crate::appearance::HANZI_FONTS;
 use crate::appearance::character_size;
 use crate::appearance::font_name;
-use crate::settings::{use_preference_value, use_preferences_service};
+use crate::settings::{use_preferences, use_preferences_service};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
@@ -13,14 +13,12 @@ use zipeek_ui::typography::Typography;
 #[function_component(CharacterSettings)]
 pub fn character_settings() -> Html {
     let cap_preferences = use_preferences_service();
-    let font = use_preference_value(|preferences| preferences.font.clone());
-    let character_size_value =
-        use_preference_value(|preferences| preferences.character_size.clone());
+    let snapshot = use_preferences();
+    let font = snapshot.font.clone();
+    let character_size_value = snapshot.character_size.clone();
     let on_character_size = {
-        let character_size_value = character_size_value.clone();
         let preferences = cap_preferences.clone();
         Callback::from(move |selected: String| {
-            let character_size_value = character_size_value.clone();
             let preferences = preferences.clone();
             spawn_local(async move {
                 if character_size(&selected) != selected {
@@ -35,15 +33,12 @@ pub fn character_settings() -> Html {
                     log::warn!("Could not save character size: {error}");
                     return;
                 }
-                character_size_value.set(preferences.read().character_size);
             });
         })
     };
     let on_font = {
-        let font = font.clone();
         let preferences = cap_preferences.clone();
         Callback::from(move |selected: String| {
-            let font = font.clone();
             let preferences = preferences.clone();
             spawn_local(async move {
                 if !HANZI_FONTS.iter().any(|option| option.key == selected) {
@@ -58,7 +53,6 @@ pub fn character_settings() -> Html {
                     log::warn!("Chinese font preference was not saved: {error}");
                     return;
                 }
-                font.set(preferences.read().font);
             });
         })
     };

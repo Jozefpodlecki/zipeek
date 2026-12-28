@@ -3,7 +3,6 @@ use wasm_bindgen::JsValue;
 use yew::prelude::*;
 use zipeek_local_tls::service::*;
 use zipeek_plugin_web::presentation::use_copy_diagnostics;
-use zipeek_services::process::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::CopyButton;
 use zipeek_ui::display::*;

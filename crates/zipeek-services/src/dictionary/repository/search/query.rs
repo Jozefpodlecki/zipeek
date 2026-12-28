@@ -3,7 +3,6 @@ use zipeek_ai_protocol::starter_set;
 use zipeek_application::dictionary::*;
 use zipeek_core::*;
 
-use crate::dictionary::*;
 use zipeek_db::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntries};
 
 use crate::dictionary::DbError;

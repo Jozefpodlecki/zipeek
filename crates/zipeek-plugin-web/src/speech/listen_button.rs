@@ -59,9 +59,11 @@ pub fn listen_button(props: &ListenButtonProps) -> Html {
         hanzi: props.hanzi.clone(),
         pinyin: props.pinyin.clone(),
     });
+    let regenerate = use_regenerate_item(props.hanzi.clone(), props.pinyin.clone());
     let items = vec![
         ContextMenuItem::new("Play audio", IconData::LUCIDE_PLAY, play.clone()),
         download,
+        regenerate,
     ];
     html! {
         <>

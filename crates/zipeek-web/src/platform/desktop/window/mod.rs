@@ -101,3 +101,20 @@ pub fn use_custom_window_header() -> bool {
 }
 
 pub use controls::DesktopWindowControls;
+
+#[function_component(DesktopWindowHeader)]
+pub fn desktop_window_header() -> Html {
+    let custom_window = use_custom_window_header();
+    if !custom_window {
+        return Html::default();
+    }
+    html! {
+        <header data-component="desktop-window-header" data-tauri-drag-region="" class="sticky top-0 z-20 flex h-10 items-center justify-between border-b border-line bg-surface pl-3 text-ink">
+            <span class="select-none text-sm font-semibold" data-tauri-drag-region="">{"Zipeek"}</span>
+            <div class="flex h-full items-center gap-1">
+                <super::application_windows::NewWindowButton />
+                <DesktopWindowControls />
+            </div>
+        </header>
+    }
+}

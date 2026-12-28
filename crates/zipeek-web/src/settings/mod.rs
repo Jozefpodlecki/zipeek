@@ -3,9 +3,8 @@ mod hsk_preferences_selector;
 mod page;
 mod personal_storage;
 mod preferences;
-mod widget;
 
-pub use hooks::{use_preference_value, use_preferences_service};
+pub use hooks::{use_preferences, use_preferences_service};
 
 pub use hsk_preferences_selector::HskPreferencesSelector;
 pub use page::SettingsPage;

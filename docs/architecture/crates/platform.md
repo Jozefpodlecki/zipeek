@@ -115,7 +115,7 @@ No explicit feature table (dependency defaults and target declarations still app
 - `multiplayer`: `dep:serde`, `dep:serde_json`, `dep:tokio`, `dep:iroh`, `dep:mdns-sd`, `dep:rand`
 - `downloads`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:reqwest`, `dep:sha2`, `dep:fs2`, `dep:tokio`, `dep:zipeek-ai-server`
 
-The isolated native preference feature enables Application `preferences` and its `speech` feature, with the existing Core, Exercises, Pedagogy, Serde and JSON dependency closure. Application defaults, Practice, simulation, notifications, database and inference capabilities are not selected by this edge. Dependency features can still be unified by the composing executable; inspect the actual target graph separately from the isolated profile. No external package version or pin changes are required.
+The isolated native preference feature enables Application `preferences` and its `speech` feature, with the existing Core, Exercises, Pedagogy, Serde, JSON and the existing `thiserror` dependency closure. Application defaults, Practice, simulation, notifications, database and inference capabilities are not selected by this edge. Dependency features can still be unified by the composing executable; inspect the actual target graph separately from the isolated profile. No external package version or pin changes are required.
 
 ## `zipeek-services` — Runtime-dependent service adapters
 

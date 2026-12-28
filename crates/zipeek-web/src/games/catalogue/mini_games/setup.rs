@@ -11,14 +11,11 @@ use crate::word_sets::UserWordSet;
 pub enum GamePhase {
     Setup,
     Playing,
-    Results,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameFlowAction {
     Start,
-    Finish,
-    PlayAgain,
     ChangeSetup,
 }
 
@@ -40,9 +37,7 @@ impl Reducible for GameFlow {
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let next = match (self.phase, action) {
-            (GamePhase::Setup, GameFlowAction::Start)
-            | (GamePhase::Results, GameFlowAction::PlayAgain) => GamePhase::Playing,
-            (GamePhase::Playing, GameFlowAction::Finish) => GamePhase::Results,
+            (GamePhase::Setup, GameFlowAction::Start) => GamePhase::Playing,
             (_, GameFlowAction::ChangeSetup) => GamePhase::Setup,
             (phase, _) => phase,
         };

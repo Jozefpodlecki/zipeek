@@ -32,7 +32,7 @@ pub fn session_layout(props: &SessionLayoutProps) -> Html {
                 ref={panel}
                 data-component="local-practice-session-page"
                 data-state={props.state.as_str()}
-                class={classes!("relative", "mx-auto", "flex", "min-h-dvh", "w-full", "max-w-4xl", "flex-col", "px-3", "py-4", "sm:px-5", "sm:py-6", props.showing_summary.then_some("justify-center"))}
+                class={classes!("relative", "mx-auto", "flex", "min-h-[calc(100dvh-var(--practice-titlebar-height,0px))]", "w-full", "max-w-4xl", "flex-col", "px-3", "py-4", "sm:px-5", "sm:py-6", props.showing_summary.then_some("justify-center"))}
             >
                 <div
                     class="mb-1 flex min-h-24 w-full shrink-0 items-center justify-center"

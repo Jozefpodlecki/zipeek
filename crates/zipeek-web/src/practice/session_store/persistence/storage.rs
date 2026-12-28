@@ -24,8 +24,11 @@ impl PracticeSessionStore {
     ) -> Result<PracticeSession, PracticeSessionError> {
         let store = self.clone();
         let session = session.clone();
-        self.locked(move || async move { store.save_locked(&session) })
-            .await
+        self.locked(move || async move {
+            store.ensure_session_access(session.id.as_str()).await?;
+            store.save_locked(&session)
+        })
+        .await
     }
 
     pub fn load(&self, id: &str) -> Result<PracticeSession, PracticeSessionError> {

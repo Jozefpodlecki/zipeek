@@ -21,7 +21,6 @@ pub struct BuilderController {
     pub on_check: Callback<MouseEvent>,
     pub on_drop_tile: Callback<DragEvent>,
     pub on_drop_bank: Callback<DragEvent>,
-    pub on_drag_over: Callback<DragEvent>,
     pub on_continue: Callback<MouseEvent>,
     pub on_add_character: Callback<usize>,
     pub on_start_character_drag: Callback<usize>,
@@ -52,27 +51,16 @@ pub fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
     }
     let capacity = props.word.simplified.chars().count();
     let retry = props.options.answer_policy == AnswerPolicy::RetryUntilCorrect;
-    let pending_advance = use_mut_ref(|| None::<Timeout>);
     {
         let state = state.clone();
         let dragged_tile = dragged_tile.clone();
         let pointer_drag = pointer_drag.clone();
-        let pending_advance = pending_advance.clone();
         let suppress_click = suppress_click.clone();
         use_effect_with((props.word.id, props.seed, props.options), move |_| {
             suppress_click.borrow_mut().clear();
-            pending_advance.borrow_mut().take();
             pointer_drag.borrow_mut().take();
             dragged_tile.set(None);
             state.dispatch(BuilderAction::Reset);
-        });
-    }
-    {
-        let pending_advance = pending_advance.clone();
-        use_effect_with((), move |_| {
-            move || {
-                pending_advance.borrow_mut().take();
-            }
         });
     }
     {
@@ -168,25 +156,20 @@ pub fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
             dragged_tile.set(None);
         })
     };
-    let on_drag_over = Callback::from(|event: DragEvent| event.prevent_default());
     let on_continue = {
         let state = state.clone();
         let on_completed = props.on_completed.clone();
-        let pending_advance = pending_advance.clone();
         let target = props.word.simplified.clone();
         let learning_item = LearningItem::Vocabulary(props.word.id.as_i32());
         Callback::from(move |_| {
             if !matches!(state.phase, BuilderPhase::Reviewed { .. }) {
                 return;
             }
-            state.dispatch(BuilderAction::Continue);
-            let on_completed = on_completed.clone();
             let Some(result) = state.round_result(learning_item.clone(), target.clone()) else {
                 return;
             };
-            *pending_advance.borrow_mut() = Some(Timeout::new(180, move || {
-                on_completed.emit(result);
-            }));
+            state.dispatch(BuilderAction::Continue);
+            on_completed.emit(result);
         })
     };
 
@@ -234,7 +217,6 @@ pub fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
         on_check,
         on_drop_tile,
         on_drop_bank,
-        on_drag_over,
         on_continue,
         on_add_character,
         on_start_character_drag,

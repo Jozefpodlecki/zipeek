@@ -77,13 +77,6 @@ pub fn record(
     )
 }
 
-pub fn read_inbox(storage: &Storage) -> StorageResult<Vec<PracticeObservation>> {
-    read_observation_inbox(&BrowserJournal {
-        storage,
-        generation: None,
-    })
-}
-
 pub fn erase(storage: &Storage) -> StorageResult<()> {
     erase_observations(&BrowserJournal {
         storage,

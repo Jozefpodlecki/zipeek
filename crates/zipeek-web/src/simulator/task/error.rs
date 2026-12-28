@@ -30,10 +30,10 @@ pub enum SimulatorTaskError {
     Catalogue(#[from] CatalogueLoadError),
     #[error(transparent)]
     Persistence(#[from] EventPersistenceError),
-    #[error("Simulation exercise {0} is unavailable in this product or dictionary; set its weight to zero before starting")]
+    #[error(
+        "Simulation exercise {0} is unavailable in this product or dictionary; set its weight to zero before starting"
+    )]
     UnregisteredExercise(String),
-    #[error("Unable to determine historical simulation end date")]
-    InvalidHistoricalEnd,
     #[error("Unable to replace saved learning history: {0}")]
     ReplaceHistory(#[source] LearningHistoryError),
     #[error("Cannot encode simulated study sets: {0}")]
@@ -82,7 +82,6 @@ impl SimulatorFailure {
             SimulatorTaskError::Catalogue(_) => "SIMULATOR_CATALOGUE",
             SimulatorTaskError::UnregisteredExercise(_) => "SIMULATOR_EXERCISE_UNAVAILABLE",
             SimulatorTaskError::Persistence(_) => "SIMULATOR_PERSISTENCE",
-            SimulatorTaskError::InvalidHistoricalEnd => "SIMULATOR_DATE",
             SimulatorTaskError::ReplaceHistory(_) => "SIMULATOR_REPLACE_HISTORY",
             SimulatorTaskError::EncodeStudySets(_) => "SIMULATOR_ENCODE_STUDY_SETS",
             SimulatorTaskError::SaveStudySet { .. } => "SIMULATOR_SAVE_STUDY_SET",

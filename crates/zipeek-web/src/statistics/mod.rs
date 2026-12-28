@@ -1,7 +1,6 @@
 mod target;
 pub use target::{LearningTargetContext, LearningTargetProvider, TargetSelector, TargetState};
 mod analysis;
-mod charts;
 mod dashboard;
 mod progress_reset;
 

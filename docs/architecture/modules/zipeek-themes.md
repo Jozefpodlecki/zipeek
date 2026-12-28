@@ -13,9 +13,7 @@ practice round-seed format `zipeek-round-v1`.
 `StaticBackgroundProvider::load` is asynchronous and currently returns the
 existing bundled `backgrounds/lavender.webp` (source: `crates/zipeek-web/static/backgrounds/lavender.webp`) for every theme. No image generation,
 image caching, remote call, privacy transfer, or per-category artwork is claimed.
-`web/components/themed_background.rs` performs the asynchronous request, ignores
-late results after request changes/unmount and renders a fallback asset while
-loading. The image is decorative, beneath content, and never blocks interaction.
+The former standalone themed-background component had no active callers and has been removed. The current Web shell selects its bundled background through the existing appearance manager; it does not consume this domain crate. No topic-driven background behavior is claimed for the current shell.
 
 Future image-generation integration should implement a provider adapter outside
 the pure domain crate, with explicit consent, retention/cache policy, accessibility

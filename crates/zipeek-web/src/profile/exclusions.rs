@@ -96,7 +96,3 @@ pub async fn change_saved(
 ) -> Result<BTreeSet<WordId>, String> {
     mutate_saved(storage.clone(), Some((id, include))).await
 }
-
-pub async fn reset_saved(storage: &Storage) -> Result<(), String> {
-    mutate_saved(storage.clone(), None).await.map(|_| ())
-}

@@ -1,6 +1,6 @@
 use zipeek_handwriting::*;
 
-use super::StrokeStudy;
+use super::{HANZI_STROKE_MATCHING_POLICY, StrokeStudy};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AttemptFeedback {
@@ -184,8 +184,8 @@ impl WritingState {
                 if let (Some(Ok(study)), Some(stroke)) =
                     (&mut state.study, state.ink.strokes().last())
                 {
-                    state.feedback =
-                        Some(match study.session.apply(stroke, MatchConfig::default()) {
+                    state.feedback = Some(
+                        match study.session.apply(stroke, HANZI_STROKE_MATCHING_POLICY) {
                             StrokeOutcome::Accepted { completed, .. } => {
                                 state.rejection_count = 0;
                                 state.replay_counter = state.replay_counter.wrapping_add(1);
@@ -213,7 +213,8 @@ impl WritingState {
                                 }
                             }
                             StrokeOutcome::Complete => AttemptFeedback::Complete,
-                        });
+                        },
+                    );
                 }
                 state.ink.clear();
             }

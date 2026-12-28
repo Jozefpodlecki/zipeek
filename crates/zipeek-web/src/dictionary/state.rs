@@ -1,5 +1,3 @@
-use js_sys::decode_uri_component;
-
 use crate::dictionary::DictionaryEntrySummary;
 use std::rc::Rc;
 use yew::Reducible;
@@ -86,32 +84,15 @@ pub enum SearchMode {
 
 pub enum BrowseAction {
     SubmitSearch(SearchMode),
-    OpenReference(String),
     Input(BrowseInput),
-    Search(BrowseSearch),
     ClearFilters,
     First,
     Last,
     Previous,
     Next,
     SetChanged(Vec<i32>),
-    Invalidate(String),
     Completed(u64, Result<BrowsePage, BrowseFailure>),
     Retry,
-}
-
-pub fn initial_dictionary_query(hash: &str) -> String {
-    let Some((_, encoded)) = hash.split_once("?query=") else {
-        return String::new();
-    };
-    let encoded = encoded.split('&').next().unwrap_or("");
-    decode_uri_component(encoded)
-        .ok()
-        .map(String::from)
-        .unwrap_or_default()
-        .chars()
-        .take(128)
-        .collect()
 }
 
 impl BrowseState {
@@ -124,9 +105,6 @@ impl BrowseState {
         state
     }
 
-    pub fn from_hash(hash: &str) -> Self {
-        Self::from_search_query(&initial_dictionary_query(hash))
-    }
     pub fn search_request(&self, mode: SearchMode) -> BrowseSearch {
         BrowseSearch {
             text: self.query_text.clone(),
@@ -179,31 +157,6 @@ impl Reducible for BrowseState {
             },
             BrowseAction::SubmitSearch(mode) => {
                 let request = self.search_request(mode);
-                next.offset = request.offset;
-                next.request = request;
-                next.blocked = None;
-                next.status = SearchState::Loading;
-                next.generation = next.generation.wrapping_add(1);
-            }
-            BrowseAction::OpenReference(target) => {
-                next.query_text = target.clone();
-                next.filters = BrowseFilters {
-                    field: BrowseField::WrittenForm,
-                    ..Default::default()
-                };
-                next.word_set.clear();
-                next.offset = 0;
-                next.request = BrowseSearch {
-                    text: target,
-                    field: BrowseField::WrittenForm,
-                    limit: PAGE_SIZE,
-                    ..Default::default()
-                };
-                next.blocked = None;
-                next.status = SearchState::Loading;
-                next.generation = next.generation.wrapping_add(1);
-            }
-            BrowseAction::Search(request) => {
                 next.offset = request.offset;
                 next.request = request;
                 next.blocked = None;
@@ -265,17 +218,6 @@ impl Reducible for BrowseState {
                 next.request.offset = 0;
                 next.status = SearchState::Loading;
                 next.blocked = None;
-                next.generation = next.generation.wrapping_add(1);
-            }
-            BrowseAction::Invalidate(message) => {
-                next.offset = 0;
-                next.request.offset = 0;
-                next.visible_words.clear();
-                next.visible_generation = None;
-                next.visible_offset = 0;
-                next.total = 0;
-                next.status = SearchState::Failed(BrowseFailure::Blocked(message.clone()));
-                next.blocked = Some(message);
                 next.generation = next.generation.wrapping_add(1);
             }
             BrowseAction::Retry => {

@@ -19,6 +19,8 @@ mod setup;
 mod shutdown;
 #[cfg(all(desktop, not(debug_assertions)))]
 mod single_instance;
+#[cfg(all(desktop, debug_assertions))]
+use tauri_plugin_single_instance as _;
 #[cfg(desktop)]
 mod updates;
 #[cfg(desktop)]

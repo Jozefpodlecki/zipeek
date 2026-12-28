@@ -1,7 +1,8 @@
 use crate::platform::service_hooks::use_database_service;
 use crate::practice::*;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_application::practice::session::PracticeSession;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
+use zipeek_services::{AppServices, window::ApplicationWindowStatus};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 use zipeek_ui::progress::LinearProgress;
@@ -83,6 +84,12 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
     let notifications = use_notification_bus().learning;
     let inventory_snapshot = use_practice_session_inventory();
     let inventory = reminder_inventory(inventory_snapshot.result.as_ref());
+    let services = use_context::<AppServices>().expect("Application services provider is required");
+    let window_status = use_context::<ApplicationWindowStatus>().unwrap_or_default();
+    let running = inventory
+        .stored
+        .as_ref()
+        .is_some_and(|session| window_status.session_id.as_deref() == Some(session.id.as_str()));
     let dismissed = use_state(|| None::<ReminderIdentity>);
     let error = use_state(|| None::<String>);
 
@@ -95,7 +102,9 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
         let pending = inventory
             .stored
             .as_ref()
-            .filter(|session| !in_session && session.submits_incrementally() && session.current > 0)
+            .filter(|session| {
+                !running && !in_session && session.submits_incrementally() && session.current > 0
+            })
             .map(|session| (session.id.to_string(), session.current));
         let store = store.clone();
         let database = database.clone();
@@ -130,6 +139,19 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
         .stored
         .as_ref()
         .is_some_and(PracticeSession::is_completed);
+    let focus_session = {
+        let service = services.window();
+        let error = error.clone();
+        Callback::from(move |_: MouseEvent| {
+            let service = service.clone();
+            let error = error.clone();
+            spawn_local(async move {
+                if let Err(failure) = service.focus_practice().await {
+                    error.set(Some(failure.to_string()));
+                }
+            });
+        })
+    };
     let resume = inventory
         .stored
         .as_ref()
@@ -228,7 +250,7 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                     class="text-muted"
                 />
                 <h2 class="flex-1 text-sm font-medium text-ink">
-                    {if completed { "Practice complete" } else if inventory.stored.is_some() { "Practice paused" } else { "Practice session expired" }}
+                    {if running { "Practice running" } else if completed { "Practice complete" } else if inventory.stored.is_some() { "Practice paused" } else { "Practice session expired" }}
                 </h2>
                 <IconButton
                     label="Dismiss session reminder"
@@ -288,7 +310,9 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                 } else {
                     Html::default()
                 }}
-                {if let Some(resume) = resume {
+                {if running { html! {
+                    <IconButton label="Switch to session" title="Switch to session" on_click={focus_session} icon={IconData::LUCIDE_PLAY} class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white" />
+                } } else if let Some(resume) = resume {
                     html! {
                         <Link<Route>
                             to={resume}
@@ -305,7 +329,7 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                 } else {
                     Html::default()
                 }}
-                {if inventory.stored.is_some() {
+                {if inventory.stored.is_some() && !running {
                     html! {
                         <IconButton
                             on_click={on_remove_session.clone()}

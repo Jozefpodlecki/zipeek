@@ -4,8 +4,7 @@ use zipeek_ai_protocol::image_scene::{messages as image_scene_messages, validate
 use zipeek_application::practice::*;
 use zipeek_exercises::image_questions::VisualWord;
 use zipeek_exercises::image_questions::{
-    ImageQuestionMode, ImageVocabularyOptions,
-    prepare_assessed as prepare_image_question,
+    ImageQuestionMode, ImageVocabularyOptions, prepare_assessed as prepare_image_question,
 };
 use zipeek_local_tls::IMAGE_URL;
 use zipeek_services::image::ImageService;
@@ -13,8 +12,6 @@ use zipeek_services::image::ImageService;
 use crate::platform::ai::AiRuntime;
 use crate::settings::PreferencesService;
 use zipeek_services::image_generation;
-
-use super::super::*;
 
 pub async fn generate(
     ai: &AiRuntime,
@@ -118,14 +115,14 @@ pub async fn generate(
     let image_url = image_generation::generate(image, &image_server, &prompt)
         .await
         .map_err(|error| error.to_string())?;
-    let image = ImageSource::from_generated_url(image_url, IMAGE_URL)
-        .map_err(|error| error.to_string())?;
+    let image =
+        ImageSource::from_generated_url(image_url, IMAGE_URL).map_err(|error| error.to_string())?;
     Ok(GeneratedInstance::ImageVocabulary {
         choices: question
             .options
             .into_iter()
             .map(|choice| GeneratedImageChoice {
-            assessed: choice.assessed,
+                assessed: choice.assessed,
                 id: choice.id,
                 hanzi: choice.hanzi,
                 english: choice.english,

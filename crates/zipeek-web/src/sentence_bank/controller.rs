@@ -33,8 +33,6 @@ pub enum BankError {
     Service(#[from] ServiceError),
     #[error("Unexpected Sentence Bank query response")]
     UnexpectedResponse,
-    #[error("Invalid Sentence Set: {0}")]
-    InvalidSet(String),
     #[error("Enter valid written forms and optional context ({0})")]
     InvalidDraft(String),
     #[error("Sentence assessment failed: {0}")]
@@ -55,7 +53,10 @@ pub enum Review {
 pub enum SaveContent {
     New(Box<ValidatedSentence>),
     Existing(Box<SentenceRecord>),
-    Replacement { original: Box<SentenceRecord>, content: Box<ValidatedSentence> },
+    Replacement {
+        original: Box<SentenceRecord>,
+        content: Box<ValidatedSentence>,
+    },
 }
 
 impl SaveContent {
@@ -143,7 +144,11 @@ impl BankController {
         }
     }
 
-    pub async fn assess(&self, draft: SentenceDraft, editing: Option<&SentenceRecord>) -> Result<Review, BankError> {
+    pub async fn assess(
+        &self,
+        draft: SentenceDraft,
+        editing: Option<&SentenceRecord>,
+    ) -> Result<Review, BankError> {
         let profile = self.database.dictionary_writing_profile().await?;
         if draft.forms().iter().any(|form| !profile.admits(form)) {
             return Err(BankError::InvalidDraft(
@@ -151,8 +156,12 @@ impl BankController {
             ));
         }
         let revision = match editing {
-            Some(sentence) => sentence.material().map_err(|error| BankError::InvalidDraft(error.to_string()))?
-                .revision().next().ok_or_else(|| BankError::InvalidDraft("Sentence revision is exhausted".into()))?,
+            Some(sentence) => sentence
+                .material()
+                .map_err(|error| BankError::InvalidDraft(error.to_string()))?
+                .revision()
+                .next()
+                .ok_or_else(|| BankError::InvalidDraft("Sentence revision is exhausted".into()))?,
             None => Revision::INITIAL,
         };
         let SentenceBankResponse::Sentences(mut existing) = self
@@ -166,26 +175,47 @@ impl BankController {
         };
         if let Some(sentence) = editing {
             if existing.iter().any(|item| item.id != sentence.id) {
-                return Err(BankError::InvalidDraft("These written forms belong to another saved sentence".into()));
+                return Err(BankError::InvalidDraft(
+                    "These written forms belong to another saved sentence".into(),
+                ));
             }
             existing.clear();
         }
         match existing.len() {
-            0 if matches!(sentence_assessments().for_language(draft.primary_form().language_code()), Err(AssessmentError::UnsupportedLanguage)) => {
+            0 if matches!(
+                sentence_assessments().for_language(draft.primary_form().language_code()),
+                Err(AssessmentError::UnsupportedLanguage)
+            ) =>
+            {
                 let content = ValidatedSentence::new(draft, None)
                     .map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
                 Ok(Review::Unassessed(Box::new(content)))
             }
             0 => {
-                let registration = sentence_assessments().for_language(draft.primary_form().language_code())
-                    .map_err(|error| BankError::Assessment(format!("Invalid assessment capability: {error:?}")))?;
-                let assessed = self.ai.assess_sentence(&draft, &profile, revision, registration).await.map_err(ai_failure_message).map_err(BankError::Assessment)?;
+                let registration = sentence_assessments()
+                    .for_language(draft.primary_form().language_code())
+                    .map_err(|error| {
+                        BankError::Assessment(format!("Invalid assessment capability: {error:?}"))
+                    })?;
+                let assessed = self
+                    .ai
+                    .assess_sentence(&draft, &profile, revision, registration)
+                    .await
+                    .map_err(ai_failure_message)
+                    .map_err(BankError::Assessment)?;
                 match assessed {
                     SentenceAssessment::Accepted(content) => {
                         let (draft, mut assessment) = content.into_parts();
-                        if let Some(assessment) = &mut assessment { self.database.resolve_sentence_occurrences(&mut assessment.analysis).await?; }
-                        let content = ValidatedSentence::new(draft, assessment).map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
-                        Ok(Review::Assessed(SentenceAssessment::Accepted(Box::new(content))))
+                        if let Some(assessment) = &mut assessment {
+                            self.database
+                                .resolve_sentence_occurrences(&mut assessment.analysis)
+                                .await?;
+                        }
+                        let content = ValidatedSentence::new(draft, assessment)
+                            .map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
+                        Ok(Review::Assessed(SentenceAssessment::Accepted(Box::new(
+                            content,
+                        ))))
                     }
                     other => Ok(Review::Assessed(other)),
                 }
@@ -233,8 +263,14 @@ impl BankController {
                 SentenceBankMutation::AttachSentence { sentence, target }
             }
             SaveContent::Replacement { original, content } => {
-                let next = original.material().map_err(|error| BankError::InvalidDraft(error.to_string()))?
-                    .revision().next().ok_or_else(|| BankError::InvalidDraft("Sentence revision is exhausted".into()))?;
+                let next = original
+                    .material()
+                    .map_err(|error| BankError::InvalidDraft(error.to_string()))?
+                    .revision()
+                    .next()
+                    .ok_or_else(|| {
+                        BankError::InvalidDraft("Sentence revision is exhausted".into())
+                    })?;
                 let (draft, assessment) = content.into_parts();
                 SentenceBankMutation::ReplaceSentence {
                     sentence: Box::new(SentenceRecord {

@@ -69,8 +69,4 @@ impl BrowseController {
     pub fn next_page(&self) {
         self.0.dispatch(BrowseAction::Next);
     }
-
-    pub fn open_reference(&self, target: String) {
-        self.0.dispatch(BrowseAction::OpenReference(target));
-    }
 }

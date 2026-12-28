@@ -1,5 +1,4 @@
 use super::super::PracticeExerciseOptions;
-use super::super::*;
 use super::*;
 use zipeek_exercises::material::MaterialPlan;
 use zipeek_exercises::practice_draft::*;
@@ -91,7 +90,10 @@ impl SessionLaunchRequest {
     pub fn debug_load_ms(&self) -> u32 {
         self.debug_load_ms
     }
-    pub fn requirements(&self, catalogue: &[zipeek_db::practice::ExerciseDefinitionRecord]) -> Result<SessionRequirements, super::CatalogueRequirementsError> {
+    pub fn requirements(
+        &self,
+        catalogue: &[zipeek_db::practice::ExerciseDefinitionRecord],
+    ) -> Result<SessionRequirements, super::CatalogueRequirementsError> {
         SessionRequirements::for_launch(&self.draft, &self.plan, catalogue)
     }
 

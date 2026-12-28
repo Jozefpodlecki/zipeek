@@ -52,6 +52,23 @@ impl WindowService {
             .await?)
     }
 
+    pub async fn can_mutate_practice(
+        &self,
+        id: &str,
+        token: Option<u64>,
+    ) -> Result<bool, ServiceError> {
+        #[derive(Serialize)]
+        struct Access<'a> {
+            id: &'a str,
+            token: Option<u64>,
+        }
+        Ok(self
+            .0
+            .desktop_native()?
+            .invoke("practice_can_mutate", &Access { id, token })
+            .await?)
+    }
+
     pub async fn release_practice(&self, token: u64) -> Result<(), ServiceError> {
         #[derive(Serialize)]
         struct Release {

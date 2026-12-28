@@ -7,10 +7,11 @@ mod workspace;
 use self::session_background::SessionBackground;
 use self::workspace::Workspace;
 use crate::platform::browser::use_browser_document;
+use crate::platform::{desktop::window::DesktopWindowHeader, service_hooks::use_is_desktop};
 use crate::settings::use_preferences_service;
-use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use yew::prelude::*;
 use yew_router::prelude::*;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 
 use crate::app::routing::Route;
 
@@ -24,6 +25,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     let cap_document = use_browser_document();
     let cap_notifications = use_notification_bus();
     let cap_preferences = use_preferences_service();
+    let desktop = use_is_desktop();
     let content = use_node_ref();
     let route = use_route::<Route>();
     let recording_enabled = {
@@ -124,9 +126,11 @@ pub fn app_shell(props: &AppShellProps) -> Html {
                 data-shell-mode="practice-session"
                 id="main-content"
                 class="relative isolate min-h-dvh bg-canvas text-ink"
+                style={desktop.then_some("--practice-titlebar-height:2.5rem")}
                 tabindex="-1"
                 ref={content}
             >
+                <DesktopWindowHeader />
                 <SessionBackground />
                 <div class="relative z-10">
                     {props.children.clone()}

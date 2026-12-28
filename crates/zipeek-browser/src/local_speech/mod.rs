@@ -29,8 +29,9 @@ pub use playback::{
 };
 pub use prepared::{PreparedSpeechAudio, prepare_matching_audio, prepare_record_reference_audio};
 pub use synthesis::{
-    configure_voice_preferences, last_selected_speaker, synthesize_expressive,
-    synthesize_expressive_test, synthesize_pronunciation, synthesize_test, voice_preference,
+    configure_voice_preferences, last_selected_speaker, regenerate_pronunciation,
+    synthesize_expressive, synthesize_expressive_test, synthesize_pronunciation, synthesize_test,
+    voice_preference,
 };
 pub use zipeek_tts_stt_client::SpeechCapabilities as LocalSpeechCapabilities;
 pub use zipeek_tts_stt_client::acoustic_protocol::{AcousticMeasurements, PitchFrame};

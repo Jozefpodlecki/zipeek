@@ -416,6 +416,24 @@ impl ApplicationWindows {
         Ok(SessionAdmission::Acquired { token })
     }
 
+    pub fn can_mutate_session(
+        &self,
+        window: &str,
+        id: &str,
+        token: Option<u64>,
+    ) -> Result<bool, String> {
+        let registry = self
+            .registry
+            .lock()
+            .map_err(|_| "Window registry unavailable")?;
+        Ok(!registry.closing
+            && registry.maintenance.is_none()
+            && registry.windows.contains_key(window)
+            && registry.session.as_ref().is_none_or(|owner| {
+                owner.window == window && owner.id == id && Some(owner.token) == token
+            }))
+    }
+
     pub fn release(&self, window: &str, token: u64) -> Result<(), String> {
         let mut registry = self
             .registry

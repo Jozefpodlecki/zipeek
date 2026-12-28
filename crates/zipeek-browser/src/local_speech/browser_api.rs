@@ -165,6 +165,7 @@ async fn native_speech_response(
         ("GET", "/v1/capabilities") => "capabilities",
         ("POST", "/v1/tts") => "tts",
         ("POST", "/v1/tts/test") => "tts-test",
+        ("POST", "/v1/tts/regenerate") => "tts-regenerate",
         ("POST", "/v1/tts/expressive") => "tts-expressive",
         ("POST", "/v1/tts/expressive/test") => "tts-expressive-test",
         ("POST", "/v1/stt") => "stt",
@@ -176,7 +177,10 @@ async fn native_speech_response(
     };
     let bytes = match (operation, data) {
         ("capabilities", _) => Array::new(),
-        ("tts" | "tts-test" | "tts-expressive" | "tts-expressive-test", Some(value)) => {
+        (
+            "tts" | "tts-regenerate" | "tts-test" | "tts-expressive" | "tts-expressive-test",
+            Some(value),
+        ) => {
             let text = value
                 .as_string()
                 .ok_or_else(|| JsValue::from_str("TTS text expected"))?;

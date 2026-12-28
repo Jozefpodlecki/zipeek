@@ -30,6 +30,7 @@ pub async fn request(operation: String, bytes: Vec<u8>) -> Result<SpeechReply, S
         if !matches!(
             operation,
             SpeechOperation::Tts
+                | SpeechOperation::TtsRegenerate
                 | SpeechOperation::TtsTest
                 | SpeechOperation::TtsExpressive
                 | SpeechOperation::TtsExpressiveTest

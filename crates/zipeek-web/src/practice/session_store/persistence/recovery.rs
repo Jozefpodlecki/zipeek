@@ -11,7 +11,8 @@ impl PracticeSessionStore {
         &self,
         id: &str,
         database: &Database,
-    ) -> Result<PracticeSession, PracticeSessionError> {
+    ) -> Result<(PracticeSession, Option<u64>), PracticeSessionError> {
+        let locks = self.lock_service()?;
         let lease = if !self.load(id)?.is_completed() {
             self.acquire_session(id).await?
         } else {
@@ -20,8 +21,7 @@ impl PracticeSessionStore {
         let store = self.clone();
         let owned_id = id.to_owned();
         let catalogue = database.clone();
-        let recovery = self
-            .lock_service()?
+        let recovery = locks
             .try_exclusive(GENERATION_LOCK_NAME, move || async move {
                 store.restore_locked(&owned_id, true, &catalogue).await
             })
@@ -35,7 +35,7 @@ impl PracticeSessionStore {
         if result.is_err() {
             self.release_lease(lease).await?;
         }
-        result
+        result.map(|session| (session, lease))
     }
 
     async fn restore_locked(

@@ -121,10 +121,6 @@ impl CloudWorld {
         self.phase = WavePhase::Running;
     }
 
-    pub fn phase(&self) -> WavePhase {
-        self.phase
-    }
-
     pub fn tick(&mut self, timestamp_ms: f64, paused: bool) {
         let Some(previous) = self.last_timestamp.replace(timestamp_ms) else {
             return;
@@ -164,11 +160,6 @@ impl CloudWorld {
         self.clouds.retain(|id, _| active.contains(id));
     }
 
-    pub fn retain(&mut self, visible: impl IntoIterator<Item = CloudId>) {
-        let visible = visible.into_iter().collect::<BTreeSet<_>>();
-        self.clouds.retain(|id, _| visible.contains(id));
-    }
-
     pub fn ids(&self) -> impl Iterator<Item = CloudId> + '_ {
         self.clouds.keys().copied()
     }
@@ -179,9 +170,5 @@ impl CloudWorld {
 
     pub fn motion(&self, id: CloudId) -> Option<CloudMotion> {
         self.clouds.get(&id).map(|cloud| cloud.motion)
-    }
-
-    pub fn len(&self) -> usize {
-        self.clouds.len()
     }
 }

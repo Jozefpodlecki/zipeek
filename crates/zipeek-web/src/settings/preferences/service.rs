@@ -36,13 +36,6 @@ impl PreferencesService {
         self.0.read_checked().map_err(|error| error.to_string())
     }
 
-    pub async fn ensure_initialized(&self) -> Result<(), String> {
-        self.0
-            .ensure_initialized()
-            .await
-            .map_err(|error| error.to_string())
-    }
-
     pub async fn update(&self, change: impl FnOnce(&mut Preferences)) -> Result<(), String> {
         self.0
             .update(change)
@@ -89,10 +82,6 @@ impl PreferencesService {
         }
         self.update(|settings| settings.matching_mistake_tolerance = tolerance)
             .await
-    }
-
-    pub fn hanzi_animation_speed(&self) -> HanziAnimationSpeed {
-        self.read().hanzi_animation_speed
     }
 
     pub async fn set_hanzi_animation_speed(

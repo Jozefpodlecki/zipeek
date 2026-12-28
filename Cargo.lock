@@ -14129,7 +14129,6 @@ dependencies = [
  "zipeek-plugin-web",
  "zipeek-services",
  "zipeek-simulator",
- "zipeek-themes",
  "zipeek-ui",
 ]
 

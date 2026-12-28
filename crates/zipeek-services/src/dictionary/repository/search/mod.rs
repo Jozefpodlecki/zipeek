@@ -11,8 +11,6 @@ use serde::Deserialize;
 use serde_json::json;
 use zipeek_core::*;
 
-use crate::dictionary::*;
-
 use crate::dictionary::DbError;
 
 use super::DictionaryRepository;

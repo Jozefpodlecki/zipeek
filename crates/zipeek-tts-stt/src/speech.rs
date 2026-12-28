@@ -50,6 +50,13 @@ use tokio::{
     sync::Semaphore,
 };
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SynthesisCache {
+    Reuse,
+    Bypass,
+    Refresh,
+}
+
 pub const MAX_TEXT_BYTES: usize = 4096;
 pub const MAX_AUDIO_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_AUDIO_SAMPLES: usize = 16_000 * 30;
@@ -87,7 +94,9 @@ impl fmt::Display for SpeechError {
             Self::ModelLoad(message) | Self::Inference(message) | Self::Codec(message) => {
                 f.write_str(message)
             }
-            Self::AcousticLoop => f.write_str("Qwen3-TTS acoustic generation entered a repeated-code loop"),
+            Self::AcousticLoop => {
+                f.write_str("Qwen3-TTS acoustic generation entered a repeated-code loop")
+            }
             Self::Cancelled => f.write_str("speech request cancelled"),
             Self::Io(error) => fmt::Display::fmt(error, f),
         }
@@ -464,13 +473,42 @@ impl Speech {
         self.synthesize_request(text, profile, speaker, false).await
     }
 
-    #[tracing::instrument(skip_all, fields(request_id = next_synthesis_request_id(), ?profile, bypass_cache, cache_key = tracing::field::Empty, backend = tracing::field::Empty))]
     pub async fn synthesize_request(
         &self,
         text: &str,
         profile: SynthesisProfile,
         speaker: Option<Speaker>,
         bypass_cache: bool,
+    ) -> Result<Vec<u8>, SpeechError> {
+        let cache = if bypass_cache {
+            SynthesisCache::Bypass
+        } else {
+            SynthesisCache::Reuse
+        };
+        self.synthesize_cached(text, profile, speaker, cache).await
+    }
+
+    pub async fn regenerate_pronunciation(
+        &self,
+        text: &str,
+        speaker: Option<Speaker>,
+    ) -> Result<Vec<u8>, SpeechError> {
+        self.synthesize_cached(
+            text,
+            SynthesisProfile::Pronunciation,
+            speaker,
+            SynthesisCache::Refresh,
+        )
+        .await
+    }
+
+    #[tracing::instrument(skip_all, fields(request_id = next_synthesis_request_id(), ?profile, ?cache, cache_key = tracing::field::Empty, backend = tracing::field::Empty))]
+    async fn synthesize_cached(
+        &self,
+        text: &str,
+        profile: SynthesisProfile,
+        speaker: Option<Speaker>,
+        cache: SynthesisCache,
     ) -> Result<Vec<u8>, SpeechError> {
         validate_text(text)?;
         let mut policy = SynthesisPolicy::for_profile(profile);
@@ -518,7 +556,7 @@ impl Speech {
             "speech synthesis requested"
         );
         let request = self.tts_cache.guard(&cache_key).await?;
-        if !bypass_cache {
+        if cache == SynthesisCache::Reuse {
             if let Some(cached) = self.tts_cache.get(&request, &cache_key).await {
                 if neural {
                     validate_neural_duration(text, &cached)?;
@@ -527,7 +565,7 @@ impl Speech {
                 return Ok(cached);
             }
         }
-        tracing::debug!(bypass_cache, "speech synthesis cache miss or bypass");
+        tracing::debug!(?cache, "speech synthesis cache miss or bypass");
         let permit = self
             .synthesis
             .clone()
@@ -552,7 +590,7 @@ impl Speech {
             if let Ok(ref wav) = result {
                 trace_wav("uncached_response", wav);
                 validate_neural_duration(text, wav)?;
-                if !bypass_cache {
+                if cache != SynthesisCache::Bypass {
                     self.tts_cache.insert(&request, &cache_key, wav).await;
                 }
             }
@@ -603,7 +641,7 @@ impl Speech {
         match result {
             Ok(Ok(output)) => {
                 let output = self.loudness.process_wav(output)?;
-                if !bypass_cache {
+                if cache != SynthesisCache::Bypass {
                     self.tts_cache.insert(&request, &cache_key, &output).await;
                 }
                 Ok(output)

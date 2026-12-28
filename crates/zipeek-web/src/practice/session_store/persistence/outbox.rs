@@ -76,6 +76,7 @@ impl PracticeSessionStore {
         let repository = LearningHistoryRepository::new(database);
         let notifications = notifications.clone();
         self.locked(move || async move {
+            store.ensure_session_access(&id).await?;
             let mut saved = store.load(&id)?;
             let port = SubmissionPort::new(&store, &repository, &notifications);
             operation(&mut saved, &port).await

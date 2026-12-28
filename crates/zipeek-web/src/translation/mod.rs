@@ -1,7 +1,6 @@
 mod components;
 mod instance;
 mod pages;
-mod vocabulary;
 
 pub use components::sentence_word_bank::{
     BoundaryWordHints, SentenceWordBank, WordBankPresentation,

@@ -1,6 +1,6 @@
 # Practice session persistence and lifecycle boundaries
 
-Future [AI Tutor lifecycle](../../learning-practice/ai-tutor/session-lifecycle.md) requires independent Tutor state and shared exclusive admission across all learning activities, including paused sessions. That policy is approved for the future feature, not evidence of a current global admission implementation; existing Practice storage behavior remains unchanged in this documentation checkpoint.
+Future [AI Tutor lifecycle](../../learning-practice/ai-tutor/session-lifecycle.md) requires independent Tutor state and shared exclusive admission across all learning activities, including paused sessions. The native host now admits at most one active Practice owner across desktop windows. Future Tutor admission must join that same authority rather than create another session store; browser tab presence alone still does not provide exclusive admission.
 
 Portable observation validation and serialization, identity and size limits are owned by `zipeek-application::practice::observations`. `zipeek-browser::storage::KeyInventory` provides sorted browser-key enumeration; Practice session recovery rejects incomplete enumeration and the observation journal retains its existing prefix and value rechecks. Application selects and validates completed/latest observations through `ObservationReconciliationPort`; `ObservationJournalPort` owns key identity, size/encoding bounds, idempotent writes, exact read-back, stable-inbox checks and erase enumeration. Web supplies consent lookup, complete key inventories and concrete storage. Incomplete enumeration now fails with the existing inbox-changed error rather than accepting a partial key list. This is a source-level ownership extraction, not journal compaction or a new atomic transaction design.
 
@@ -36,13 +36,19 @@ Run locked native/WASM tests and Chrome E2E for rapid route navigation, stale ge
 
 Historical R602-R606 source-review detail is preserved in release engineering history.
 
+## Character Builder checking and feedback
+
+New Character Builder configurations enable automatic checking when every answer slot is filled. The exercise-domain default and dictionary catalogue default agree; an explicit saved manual-check choice remains valid. Manual checking uses the shared icon action with an accessible label. Reviewed answers use the shared vocabulary feedback with written form, pronunciation, meaning and playback, followed by the compact Continue control.
+
+Continue captures the reviewed result before entering the leaving phase and publishes it immediately to the session host. The child stays visible while the host commits and prepares the next step; only the host owns the outgoing transition. A failed commit is surfaced by the existing session error state rather than leaving an independently faded-out child.
+
 ## reviewed-answer progress preview
 
 Character Builder reports reviewed correctness through an optional typed callback. The local resumable session uses its existing step-identified preview state so the theme creature animates on a correct reviewed answer without marking the persisted step complete. Continue remains the sole completion action. Wrong/retried answers do not grant preview progress. The page hides its Leave control after session completion, and the existing round transition honours reduced-motion CSS.
 
 ## saved-session recovery controls
 
-The setup recovery panel and compact session reminder provide direct one-click deletion of a saved session with no confirmation step. Deleting a valid session can lose results not yet committed to personal history. Recovery or resumption is the non-destructive alternative. Invalid records can be deleted separately; the storage service rechecks each record before removal and must not remove a record that has become decodable. Corrupt session-key suffixes are handled by the invalid-record cleanup path without relaxing the validation of loadable session IDs. This is browser-storage cleanup, not a migration or restoration of data.
+The setup recovery panel confirms discarding a saved session; the compact session reminder retains its direct removal action. Deleting a valid session can lose results not yet committed to personal history. Recovery or resumption is the non-destructive alternative. Invalid records can be deleted separately; the storage service rechecks each record before removal and must not remove a record that has become decodable. Corrupt session-key suffixes are handled by the invalid-record cleanup path without relaxing the validation of loadable session IDs. This is browser-storage cleanup, not a migration or restoration of data.
 
 ## immediate observation recording and Endless setup
 
@@ -155,3 +161,11 @@ The journal itself has no aggregate retention bound, so full-inbox reading and r
 A composed session vocabulary serializes `source` (dictionary filters), `set_ids` (deduplicated explicit word identities) and `combination` (`union` or `filter_collections`). Existing single-source records remain readable. The explicit snapshot is bounded to 1,000 identities; dictionary candidates remain query-backed. Session launch resolves collections to identities, not mutable collection names. Saved Sentence Sets are unioned by sentence identity and validated against the existing snapshot bounds. Existing profile fields remain readable; new profiles may contain `vocabulary_material` and `sentence_sets`. Older application versions are not expected to read composed profiles or sessions.
 
 R889 WIP: generated Builder stores a validated `BuilderChallenge` in the existing generated instance field. The material source determines generation readiness and service requirements; saved Builder retains its independent snapshot. Resume retains the prepared challenge; replay generates new material. Acceptance pending.
+
+## Endless weighted spacing
+
+The portable exercise scheduler builds deterministic 32-step endless cycles. Each cycle retains its weighted quotas and ordinal-derived instance seeds, but selects the next exercise by its largest weighted scheduling deficit. Matching has weight two and Write Hanzi weight one; distributing the quotas avoids consuming all handwriting slots early and leaving a long Matching-only tail. Fixed-length scheduling retains its existing ordering. This changes subsequent endless scheduling; it does not replace already prepared exercise snapshots or relax the existing session length/storage limits.
+
+## Native window ownership
+
+The host owns desktop Practice admission and token validation. The existing browser repository lock still serializes session record changes and their revision checks. Mutations, evidence submission and deletion ask the native authority for access within that lock, preventing a secondary reminder or stale client from mutating the active owner's session. Recovery surfaces show Switch to session while that owner exists and retain the original persisted session format. The immersive Practice shell keeps a compact custom desktop window bar with the existing window controls and New window action.

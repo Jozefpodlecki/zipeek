@@ -116,6 +116,8 @@ Tauri invokes the platform-specific frontend hooks from the repository root usin
 | `desktop-build-with-services` | Windows x64: compile all three services and the production host, then package both installers with services |
 | `desktop-bundle-with-services` | Windows x64: package an existing production host and compiled services without rebuilding either |
 
+Trunk logs `applying new distribution` when it publishes a completed frontend build. This is an expected build event. Repeated messages indicate repeated builds; inspect the preceding build/watch messages and changed paths before attributing a loop to distribution publication. `desktop-dev-with-services` builds services once before starting the normal desktop development task.
+
 | `image-server` | Run the loopback-only image service (placeholder backend by default) |
 | `image-server-sdxl` | Run local CUDA SDXL Base inference using files in ZIPEEK_IMAGE_MODEL_DIR (default workspace models/sdxl) |
 | `image-server-test` | Run image-server unit tests |

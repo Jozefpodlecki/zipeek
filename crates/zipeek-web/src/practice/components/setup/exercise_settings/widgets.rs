@@ -41,45 +41,9 @@ pub fn config_switch(props: &ConfigSwitchProps) -> Html {
         .with(
             "data-writing-animation-enabled",
             (props.marker == SwitchMarker::WritingAnimation).then_some(""),
-        )
-        .with("data-writing-prompt-option", props.marker.writing_id());
+        );
     html! { <Switch label={props.label.clone()} description={props.description.clone()}
     checked={props.checked} on_change={props.on_change.clone()} {data} /> }
-}
-
-#[derive(Clone, PartialEq)]
-pub struct ConfigChoice {
-    pub id: &'static str,
-    pub label: &'static str,
-    pub icon: Option<IconData>,
-    pub description: &'static str,
-    pub selected: bool,
-    pub on_select: Callback<()>,
-}
-
-#[derive(Properties, PartialEq)]
-pub struct ConfigOptionCardsProps {
-    pub label: AttrValue,
-    pub choices: Vec<ConfigChoice>,
-}
-#[function_component(ConfigOptionCards)]
-pub fn config_option_cards(props: &ConfigOptionCardsProps) -> Html {
-    html! { <ConfigSection label={props.label.clone()}>
-        <ConfigOptionGroup layout={ConfigLayout::Cards}>
-            {for props.choices.iter().map(|choice| html! {
-                <ConfigButton
-                    key={choice.id}
-                    id={choice.id}
-                    label={choice.label}
-                    description={choice.description}
-                    icon={choice.icon}
-                    selected={choice.selected}
-                    show_check={false}
-                    on_select={choice.on_select.clone()}
-                />
-            })}
-        </ConfigOptionGroup>
-    </ConfigSection> }
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -90,12 +54,7 @@ pub enum SwitchMarker {
     Audio,
     Hint,
     AutoCheck,
-    BuilderTileAudio,
-    BuilderSentenceAudio,
     WritingAnimation,
-    WritingPinyin,
-    WritingMeaning,
-    WritingAudio,
 }
 
 impl SwitchMarker {
@@ -105,17 +64,7 @@ impl SwitchMarker {
             Self::Audio => Some("audio"),
             Self::Hint => Some("pinyin-hint"),
             Self::AutoCheck => Some("auto-check"),
-            Self::BuilderTileAudio => Some("builder-tile-audio"),
-            Self::BuilderSentenceAudio => Some("builder-sentence-audio"),
-            _ => None,
-        }
-    }
 
-    fn writing_id(self) -> Option<&'static str> {
-        match self {
-            Self::WritingPinyin => Some("pinyin"),
-            Self::WritingMeaning => Some("meaning"),
-            Self::WritingAudio => Some("audio"),
             _ => None,
         }
     }
@@ -128,9 +77,6 @@ pub enum ButtonMarker {
     PairCount,
     MatchingOrder,
     Format,
-    ImageGrid,
-    ImageCorrect,
-    HuntDifficulty,
     TranslationDirection,
 }
 
@@ -141,9 +87,7 @@ impl ButtonMarker {
             Self::PairCount => Some("data-pair-count"),
             Self::MatchingOrder => Some("data-matching-order"),
             Self::Format => Some("data-setup-choice"),
-            Self::ImageGrid => Some("data-image-grid-size"),
-            Self::ImageCorrect => Some("data-image-correct-count"),
-            Self::HuntDifficulty => Some("data-hunt-difficulty"),
+
             Self::TranslationDirection => Some("data-translation-direction"),
         }
     }
@@ -194,12 +138,6 @@ pub fn config_button(props: &ConfigButtonProps) -> Html {
 pub enum RadioMarker {
     #[default]
     None,
-    Listening,
-    WritingGuidance,
-    WritingCharacterPolicy,
-    WritingMode,
-    WritingPrefill,
-    WritingAssistance,
     TypedChoice,
 }
 
@@ -222,30 +160,30 @@ where
 {
     let mut values = Vec::new();
     let mut value = None;
-    let options = choices.into_iter().map(|(id, choice, label, description)| {
-        let mut option = RadioOption::new(id, label);
-        let id = option.option.value.clone();
-        let description: AttrValue = description.into();
-        if !description.is_empty() {
-            option.option.description = Some(description);
-        }
-        let attribute = match marker {
-            RadioMarker::None => None,
-            RadioMarker::Listening => Some("data-listening-visibility"),
-            RadioMarker::WritingGuidance => Some("data-writing-guidance-option"),
-            RadioMarker::WritingCharacterPolicy => Some("data-writing-character-policy"),
-            RadioMarker::WritingMode => Some("data-writing-mode"),
-            RadioMarker::WritingPrefill => Some("data-writing-prefill"),
-            RadioMarker::WritingAssistance => Some("data-writing-assistance-option"),
-            RadioMarker::TypedChoice => Some("data-practice-choice"),
-        };
-        if let Some(attribute) = attribute {
-            option.data = option.data.with(attribute, id.clone());
-        }
-        if selected == choice { value = Some(id.clone()); }
-        values.push((id, choice));
-        option
-    }).collect::<Vec<_>>();
+    let options = choices
+        .into_iter()
+        .map(|(id, choice, label, description)| {
+            let mut option = RadioOption::new(id, label);
+            let id = option.option.value.clone();
+            let description: AttrValue = description.into();
+            if !description.is_empty() {
+                option.option.description = Some(description);
+            }
+            let attribute = match marker {
+                RadioMarker::None => None,
+
+                RadioMarker::TypedChoice => Some("data-practice-choice"),
+            };
+            if let Some(attribute) = attribute {
+                option.data = option.data.with(attribute, id.clone());
+            }
+            if selected == choice {
+                value = Some(id.clone());
+            }
+            values.push((id, choice));
+            option
+        })
+        .collect::<Vec<_>>();
     let on_change = Callback::from(move |id: AttrValue| {
         if let Some((_, choice)) = values.iter().find(|(value, _)| value == &id) {
             on_change.emit(*choice);
@@ -330,7 +268,11 @@ pub struct ConfigNumericInputProps {
 
 #[function_component(ConfigNumericInput)]
 pub fn config_numeric_input(props: &ConfigNumericInputProps) -> Html {
-    let range = IntegerRange::new(u64::from(props.min), u64::from(props.max), u64::from(props.step));
+    let range = IntegerRange::new(
+        u64::from(props.min),
+        u64::from(props.max),
+        u64::from(props.step),
+    );
     let on_change = props.on_change.reform(|value: u64| value as u32);
     html! {
         <FormField label={props.label.clone()}>
@@ -342,32 +284,6 @@ pub fn config_numeric_input(props: &ConfigNumericInputProps) -> Html {
                 class="block w-full"
                 update={NumberUpdate::Commit(on_change)}
                 data={DataAttributes::default().with("data-image-correct-count", (props.marker == NumberFieldMarker::ImageCorrectCount).then_some("")).with("data-test-exercise-duration", (props.marker == NumberFieldMarker::DebugDuration).then_some(""))}
-            />
-        </FormField>
-    }
-}
-
-#[derive(Properties, PartialEq)]
-pub struct ConfigSelectProps {
-    pub label: AttrValue,
-    pub selected: AttrValue,
-    pub options: Vec<SelectOption>,
-    pub on_change: Callback<AttrValue>,
-    #[prop_or_default]
-    pub image_grid: bool,
-}
-
-#[function_component(ConfigSelect)]
-pub fn config_select(props: &ConfigSelectProps) -> Html {
-    html! {
-        <FormField label={props.label.clone()}>
-            <SelectField
-                class={CONFIG_INPUT_CLASS}
-                label={props.label.clone()}
-                value={props.selected.clone()}
-                on_change={props.on_change.clone()}
-                options={props.options.clone()}
-                data={DataAttributes::default().with("data-image-grid-size", props.image_grid.then_some(""))}
             />
         </FormField>
     }
@@ -453,35 +369,6 @@ pub fn config_multi_select(props: &ConfigMultiSelectProps) -> Html {
                         show_check={false}
                         on_select={choice.on_toggle.clone()}
                     />
-                })}
-            </ConfigOptionGroup>
-        </ConfigSection>
-    }
-}
-
-
-pub fn catalogue_integer_choices(
-    configuration: &zipeek_db::practice::ExerciseConfigurationRecord,
-    parameter: &str,
-    label: &str,
-    selected: u8,
-    on_change: Callback<u8>,
-    allowed: impl Fn(u8) -> bool,
-) -> Html {
-    let description = configuration.bindings.iter().find(|binding| binding.code == parameter)
-        .and_then(|binding| binding.description.clone()).unwrap_or_default();
-    html! {
-        <ConfigSection
-            label={label.to_owned()}
-            {description}
-        >
-            <ConfigOptionGroup layout={ConfigLayout::Segments}>
-                {for configuration.options_for(parameter).into_iter().filter_map(|option| {
-                    let value = u8::try_from(option.integer_value?).ok()?;
-                    if !allowed(value) { return None; }
-                    Some(html! { <ConfigButton key={option.option_code.clone()} id={value.to_string()}
-                        label={option.title.clone()} compact={true} selected={selected == value}
-                        on_select={on_change.reform(move |()| value)} /> })
                 })}
             </ConfigOptionGroup>
         </ConfigSection>

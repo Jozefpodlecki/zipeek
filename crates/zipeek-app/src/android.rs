@@ -28,7 +28,10 @@ impl DictionaryManifest {
     fn validate(&self) -> io::Result<()> {
         if self.size_bytes == 0
             || self.sha256.len() != 64
-            || !self.sha256.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            || !self
+                .sha256
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
         {
             return Err(io::Error::other("Invalid packaged dictionary manifest"));
         }
@@ -47,12 +50,14 @@ impl DictionaryManifest {
             }
             count += read as u64;
             if count > self.size_bytes {
-                return Err(io::Error::other("Packaged dictionary exceeds its declared size"));
+                return Err(io::Error::other(
+                    "Packaged dictionary exceeds its declared size",
+                ));
             }
             digest.update(&buffer[..read]);
             output.write_all(&buffer[..read])?;
         }
-    
+
         let checksum: String = digest
             .finalize()
             .iter()
@@ -60,7 +65,9 @@ impl DictionaryManifest {
             .collect();
 
         if count != self.size_bytes || checksum != self.sha256 {
-            return Err(io::Error::other("Packaged dictionary size or checksum mismatch"));
+            return Err(io::Error::other(
+                "Packaged dictionary size or checksum mismatch",
+            ));
         }
         Ok(())
     }
@@ -80,7 +87,10 @@ pub(super) fn setup(app: &mut App, data_root: PathBuf) -> Result<(), Box<dyn Std
         diagnostics_directory: data_root.join("logs").join("duckdb"),
         temporary_directory: Some(app.path().app_cache_dir()?.join("duckdb")),
     })?);
-    app.manage(DictionaryAssets { path: dictionary, prepared: Mutex::new(false) });
+    app.manage(DictionaryAssets {
+        path: dictionary,
+        prepared: Mutex::new(false),
+    });
     Ok(())
 }
 
@@ -92,7 +102,10 @@ pub(super) async fn prepare_dictionary(app: AppHandle) -> Result<(), DatabaseErr
 }
 
 fn asset(app: &AppHandle, name: &str) -> io::Result<File> {
-    let path = app.path().resolve(name, BaseDirectory::Resource).map_err(io::Error::other)?;
+    let path = app
+        .path()
+        .resolve(name, BaseDirectory::Resource)
+        .map_err(io::Error::other)?;
     let mut options = tauri_plugin_fs::OpenOptions::new();
     options.read(true);
     app.fs().open(path, options).map_err(io::Error::other)
@@ -101,7 +114,10 @@ fn asset(app: &AppHandle, name: &str) -> io::Result<File> {
 fn regular_file(path: &Path) -> io::Result<Option<fs::Metadata>> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if metadata.file_type().is_file() => Ok(Some(metadata)),
-        Ok(_) => Err(io::Error::other(format!("Expected a regular file: {}", path.display()))),
+        Ok(_) => Err(io::Error::other(format!(
+            "Expected a regular file: {}",
+            path.display()
+        ))),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error),
     }
@@ -109,21 +125,34 @@ fn regular_file(path: &Path) -> io::Result<Option<fs::Metadata>> {
 
 fn prepare(app: &AppHandle) -> io::Result<()> {
     let assets = app.state::<DictionaryAssets>();
-    let mut prepared = assets.prepared.lock().map_err(|_| io::Error::other("Dictionary preparation lock unavailable"))?;
+    let mut prepared = assets
+        .prepared
+        .lock()
+        .map_err(|_| io::Error::other("Dictionary preparation lock unavailable"))?;
     if *prepared {
         return Ok(());
     }
-    let manifest: DictionaryManifest = serde_json::from_reader(asset(app, "dictionary/manifest.json")?.take(4096))?;
+    let manifest: DictionaryManifest =
+        serde_json::from_reader(asset(app, "dictionary/manifest.json")?.take(4096))?;
     manifest.validate()?;
     let path = &assets.path;
-    let directory = path.parent().ok_or_else(|| io::Error::other("Missing dictionary directory"))?;
+    let directory = path
+        .parent()
+        .ok_or_else(|| io::Error::other("Missing dictionary directory"))?;
     fs::create_dir_all(directory)?;
     let lock_path = directory.join("prepare.lock");
     regular_file(&lock_path)?;
-    let lock = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(lock_path)?;
+    let lock = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(lock_path)?;
     lock.try_lock().map_err(io::Error::other)?;
     if regular_file(&path.with_file_name("hanzi.duckdb.wal"))?.is_some() {
-        return Err(io::Error::other("Unexpected Android dictionary WAL; refusing to replace dictionary"));
+        return Err(io::Error::other(
+            "Unexpected Android dictionary WAL; refusing to replace dictionary",
+        ));
     }
     if let Some(metadata) = regular_file(path)?
         && metadata.len() == manifest.size_bytes
@@ -136,7 +165,10 @@ fn prepare(app: &AppHandle) -> io::Result<()> {
     if regular_file(&staging)?.is_some() {
         fs::remove_file(&staging)?;
     }
-    let mut output = OpenOptions::new().write(true).create_new(true).open(&staging)?;
+    let mut output = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&staging)?;
     let copied = (|| -> io::Result<()> {
         manifest.verify(asset(app, "dictionary/hanzi.duckdb")?, &mut output)?;
         output.sync_all()?;
