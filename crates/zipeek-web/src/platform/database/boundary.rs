@@ -1,19 +1,19 @@
+use super::DictionaryPreparation;
 use crate::app::*;
 use crate::dictionary::WordQueryService;
 use crate::platform::browser::use_document_root;
-use crate::platform::database::failure::DatabaseFailure;
-use crate::platform::service_hooks::use_database_service;
 use crate::platform::database::context::DatabaseStatus;
+use crate::platform::database::failure::DatabaseFailure;
 use crate::platform::database::hooks::*;
 use crate::platform::diagnostics::DatabaseDebugService;
+use crate::platform::service_hooks::use_database_service;
 use crate::settings::use_preferences_service;
-use crate::shared::ui::Loader;
-use zipeek_plugin_web::presentation::TechnicalDetails;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_browser::document::BrowserDocumentError;
+use zipeek_plugin_web::presentation::TechnicalDetails;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::*;
 
@@ -124,7 +124,7 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
         })
     };
     match status {
-        DatabaseStatus::Loading => html! { <Loader /> },
+        DatabaseStatus::Loading => html! { <DictionaryPreparation /> },
         DatabaseStatus::Ready(_) => {
             let database = dictionary
                 .database()

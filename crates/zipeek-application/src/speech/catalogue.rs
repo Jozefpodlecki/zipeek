@@ -282,6 +282,13 @@ impl AudioIndex {
         Ok(())
     }
 
+    pub fn syllable_clips(&self, reading: &str) -> Option<Vec<(String, Clip)>> {
+        syllable_keys(reading)?
+            .into_iter()
+            .map(|key| self.syllables.get(&key).copied().map(|clip| (key, clip)))
+            .collect()
+    }
+
     pub fn clips(&self, hanzi: &str, reading: Option<&str>) -> Option<Vec<Clip>> {
         let word = self.words.get(hanzi).copied();
         let Some(reading) = reading.filter(|reading| !reading.trim().is_empty()) else {

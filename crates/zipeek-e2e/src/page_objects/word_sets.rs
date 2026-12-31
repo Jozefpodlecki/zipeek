@@ -1,4 +1,3 @@
-use crate::e2e_ensure;
 use crate::page_objects::browser::saved_word_sets;
 
 use crate::HarnessResult;
@@ -11,22 +10,46 @@ const SELECTED: &str = "[data-word-set-option][data-selected=true]";
 
 pub async fn create(driver: &WebDriver, name: &str) -> HarnessResult<()> {
     driver
-        .query_named("[data-open-create-word-set]", "Open creation")
+        .query(By::Css(
+            "[data-open-create-word-set]:not(:disabled):not([inert] *)",
+        ))
+        .and_displayed()
+        .single()
         .await?
         .click()
         .await?;
-    let input = driver.query_named(NAME, "Word Sets - create").await?;
+    let input = driver.query(By::Css(NAME)).and_displayed().single().await?;
     input.clear().await?;
     input.send_keys(name).await?;
-    driver.find_css(CREATE).await?.click().await?;
-    driver.query_with_text(SELECTED, name).await?;
-    e2e_ensure!(
-        persisted_set_names(driver)
-            .await?
-            .iter()
-            .any(|saved| saved == name),
-        "New Word Set {name:?} did not persist"
-    );
+    driver
+        .query(By::Css(&format!("{CREATE}:not(:disabled)")))
+        .and_displayed()
+        .single()
+        .await?
+        .click()
+        .await?;
+    let selected = driver
+        .query(By::Css(SELECTED))
+        .with_text(thirtyfour::stringmatch::StringMatch::new(name).partial())
+        .single()
+        .await?;
+    let id = selected
+        .attr("data-word-set-option")
+        .await?
+        .ok_or("Created Word Set has no identity")?;
+    driver.refresh().await?;
+    let persisted = driver
+        .query(By::Css(&format!("[data-word-set-option='{id}']")))
+        .with_text(thirtyfour::stringmatch::StringMatch::new(name).partial())
+        .single()
+        .await?;
+    persisted.click().await?;
+    driver
+        .query(By::Css(&format!(
+            "[data-word-set-option='{id}'][data-selected='true']"
+        )))
+        .single()
+        .await?;
     Ok(())
 }
 

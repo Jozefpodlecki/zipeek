@@ -10,6 +10,15 @@ pub use error::SpeechError;
 pub struct NativeSpeech;
 
 impl NativeSpeech {
+    #[cfg(feature = "paired-speech")]
+    pub async fn request_paired(
+        &self,
+        profile: &crate::pairing::PairingBundle,
+        operation: String,
+        bytes: Vec<u8>,
+    ) -> Result<SpeechReply, SpeechError> {
+        client::request_paired(profile, operation, bytes).await
+    }
     pub fn new() -> Self {
         Self
     }

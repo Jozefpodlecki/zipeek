@@ -8,9 +8,9 @@ pub struct HuntTileProps {
     pub index: usize,
     pub tile: Tile,
     pub difficulty: Difficulty,
-    pub selected: bool,
+    pub selection_order: Option<usize>,
     pub incorrect: bool,
-    pub hinted: bool,
+    pub hint_order: Option<usize>,
     pub finished: bool,
     pub on_tap: Callback<MouseEvent>,
 }
@@ -18,9 +18,10 @@ pub struct HuntTileProps {
 #[function_component(HuntTile)]
 pub fn hunt_tile(props: &HuntTileProps) -> Html {
     let tile = &props.tile;
-    let selected = props.selected;
+    let selected = props.selection_order.is_some();
     let incorrect = props.incorrect;
-    let hinted = props.hinted;
+    let hinted = props.hint_order.is_some();
+    let order = props.hint_order.or(props.selection_order);
     let font_class = match props.difficulty {
         Difficulty::Easy => "text-4xl sm:text-6xl",
         Difficulty::Medium => "text-3xl sm:text-5xl",
@@ -41,6 +42,12 @@ pub fn hunt_tile(props: &HuntTileProps) -> Html {
         None => format!("Hanzi {}, {state_label}", tile.character),
     };
 
+    let label = match (props.hint_order, props.selection_order) {
+        (Some(order), _) => format!("{label}, hint step {order}"),
+        (_, Some(order)) => format!("{label}, selected position {order}"),
+        _ => label,
+    };
+
     let tile_pronunciation = {
         if let Some(reading) = &tile.pinyin {
             html! {
@@ -57,6 +64,7 @@ pub fn hunt_tile(props: &HuntTileProps) -> Html {
     };
 
     let element_classes_1 = classes!(
+        "relative",
         "aspect-square",
         "flex",
         "min-w-0",
@@ -91,7 +99,7 @@ pub fn hunt_tile(props: &HuntTileProps) -> Html {
             disabled={tile.completed || tile.filler || props.finished}
             on_click={props.on_tap.clone()}
             class={element_classes_1}
-            data={DataAttributes::default().with("data-hunt-tile", props.index.to_string()).with("data-completed", tile.completed.to_string()).with("data-hunt-hinted", hinted.to_string()).with("data-hunt-incorrect", incorrect.to_string())}
+            data={DataAttributes::default().with("data-hunt-tile", props.index.to_string()).with("data-completed", tile.completed.to_string()).with("data-hunt-hinted", hinted.to_string()).with("data-hunt-incorrect", incorrect.to_string()).with("data-hunt-hint-order", props.hint_order.map(|order| order.to_string())).with("data-hunt-selection-order", props.selection_order.map(|order| order.to_string()))}
         >
             <span
                 class={font_class}
@@ -100,6 +108,11 @@ pub fn hunt_tile(props: &HuntTileProps) -> Html {
                 {tile.character}
             </span>
             {tile_pronunciation}
+            if let Some(order) = order {
+                <span class="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-brand-action text-xs font-semibold text-white ring-2 ring-surface" aria-hidden="true" data-hunt-order="">
+                    {order}
+                </span>
+            }
         </Button>
     }
 }

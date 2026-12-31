@@ -14,6 +14,7 @@ pub fn polygon_tile(props: &PolygonTileProps) -> Html {
         <div
             class="polygon-tile min-w-0 grid"
             style={props.geometry.style()}
+            data-polygon-content-height={props.geometry.content_height_fraction().to_string()}
         >
             {for props.children.iter()}
         </div>

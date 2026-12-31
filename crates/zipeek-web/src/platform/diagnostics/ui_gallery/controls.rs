@@ -49,6 +49,7 @@ pub fn control_examples() -> Html {
         let enabled = enabled.clone();
         Callback::from(move |checked: bool| enabled.set(checked))
     };
+    let on_query_keydown = Callback::from(|_: KeyboardEvent| ());
     let on_notes = {
         let notes = notes.clone();
         Callback::from(move |event: InputEvent| {
@@ -123,7 +124,19 @@ pub fn control_examples() -> Html {
                 <Switch label="Disabled switch" checked=false disabled=true on_change={reject_toggle}
                     data={DataAttributes::default().with("data-gallery-switch", "disabled")} />
             </div>
-            <FormField label="Example notes">
+            <FormField label="Wrapping query editor">
+                  <Combobox
+                      multiline=true
+                      value={(*notes).clone()}
+                      on_input={on_notes.clone()}
+                      on_keydown={on_query_keydown}
+                      expanded=false
+                      label="Gallery wrapping query"
+                      class="w-full rounded-lg border border-line bg-raised px-3 py-2"
+                      placeholder="contains:water history:mistakes exercise:matching since:7d"
+                  />
+              </FormField>
+              <FormField label="Example notes">
                 <TextArea
                     value={(*notes).clone()}
                     on_input={on_notes}

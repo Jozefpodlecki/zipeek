@@ -3,6 +3,13 @@ use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt, net::Ipv4Addr, num::NonZeroU16};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairedServiceIdentity {
+    pub host: RemoteHost,
+    pub device: String,
+    pub certificate_fingerprint: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum AiProvider {
     Disabled,

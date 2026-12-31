@@ -5,6 +5,8 @@ use zipeek_ui::navigation::*;
 pub struct PaginationProps {
     pub page: usize,
     pub page_count: usize,
+    pub has_more: bool,
+    pub loading: bool,
     pub on_change: Callback<usize>,
 }
 
@@ -21,7 +23,9 @@ pub fn pagination_controls(props: &PaginationProps) -> Html {
             label="Word results pages"
             class="flex shrink-0 items-center justify-center gap-2 border-t border-line pt-2"
             button_class="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-35"
-            mode={PaginationMode::FirstLast}
+            mode={if props.has_more { PaginationMode::PreviousNext } else { PaginationMode::FirstLast }}
+            has_more={props.has_more}
+            disabled={props.loading}
             action_markers={true}
         />
     }

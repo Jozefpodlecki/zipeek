@@ -32,6 +32,11 @@ fn use_native_services() -> AppServices {
 }
 
 #[hook]
+pub fn use_remote_speech_service() -> zipeek_services::remote_speech::RemoteSpeechService {
+    use_native_services().remote_speech()
+}
+
+#[hook]
 pub fn use_runtime_kind() -> RuntimeKind {
     use_native_services().runtime()
 }

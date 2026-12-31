@@ -23,3 +23,22 @@ The current application configuration types are reused through the application p
 Do not move a complete feature workspace into this crate merely to extract a plugin. Keep feature orchestration in the product's feature implementation and share only the concrete presentation dependencies. A generic frontend handwriting crate is not yet warranted by a cross-script consumer. See [frontend ownership](frontend-ownership.md) and [handwriting domain](../modules/hanzi-writing.md).
 
 Source extraction is WIP. Locked WASM compilation, styling build, browser pointer/resize, animation, preview and hosted exercise acceptance remain outstanding.
+
+## Studio search boundary
+
+The concrete Hanzi plugin owns query input, completion selection, cancellable requests and result pagination. Application's `dictionary::VocabularySearchQuery` owns portable parsing and registered exercise completion under `practice`; it does not access storage or browser APIs. Services' `VocabularySearchService` composes the existing word queries, learning repository and preference consent. Its private cursor freezes the query/time window and keyset boundary. DB owns parameterized `MistakeVocabulary` SQL over the existing authoritative learning tables. Browser's `time` capability supplies the UTC clock.
+
+The Hanzi plugin enables Services `learning` alongside its existing `practice` and `hanzi` capabilities; Services `learning` enables Browser `time`. No dependency versions, new crates, parallel protocol or additional authoritative store are required. Search reads learner vocabulary observations reporting mistakes, including partially correct attempts, and does not infer diagnostic categories. Existing fixed-session completion and Endless incremental commit policies remain authoritative. See [Studio search behavior](../../learning-practice/hanzi/write-hanzi-activity.md#search-editor-and-saved-mistakes).
+
+## Studio query interaction
+
+The plugin's `write_page/query_editor.rs` owns transient caret, composition draft and completion-request state. It uses shared UI `Combobox` multiline presentation and `use_dropdown`/`DropdownPopup` lifecycle rather than maintaining an independent focus/position/listener system. Shared dropdown internals stay private; the host supplies query changes and vocabulary keyboard commands. `source_controls.rs` composes source selection and this editor. The page reducer retains authoritative submitted queries, requests, cursor guards and vocabulary selection; it no longer owns filter-highlight state. Word results remain persistent presentation independent of the completion overlay.
+
+Application's portable parser owns quote-aware terms, field validation and byte-boundary completion replacement; the frontend translates textarea UTF-16 selection offsets at its boundary. `contains:` maps to the existing text-search semantics. No persistence or service policy is duplicated in the editor. Shared `SearchActions` focuses the native element generically, retaining its clipboard capability and stale-read guards. Shared multiline combobox sizing is CSS-owned and represented in the UI gallery. Studio-only CSS owns integrated navigation rails, without changing handwriting-domain policy or hosted Practice geometry.
+
+
+## Search refresh and continuation ownership
+
+Application owns `MistakeSearchOrder` and the validated `sort:newest`/`sort:oldest` clauses. DB chooses a fixed SQL direction and corresponding keyset comparison; values remain parameters. Services carries the complete parsed query, direction and frozen time window in its private cursor. The plugin listens to the existing learning and recording notification bus; the browser BroadcastChannel/focus bridge and native application invalidations already feed that bus. There is no second event protocol or subscription authority.
+
+The reducer separates displayed results, in-flight loading/error state and staged candidate chunks. Refresh retains keyed rows and page position; fresh results publish together when the requested page is filled or history is exhausted. Next retrieves more candidates through the existing service when its page is incomplete. An empty filtered chunk continues cancellably; no stale frontend snapshot is written. Request generation, query/cursor matching and effect disposal fence old responses. Recording consent invalidates retained history immediately. Shared UI Pagination supports an unknown remainder without manufacturing an exact total. Studio owns the reduced-motion-aware entry animation for newly mounted rows.

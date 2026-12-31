@@ -8,7 +8,7 @@ const [distArg, portArg, prefix = '', repoArg, keyArg, certArg, pinArg] = proces
 const officialOrigin = Boolean(keyArg && certArg && pinArg);
 const dist = path.resolve(distArg);
 const repo = path.resolve(repoArg);
-const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.webp': 'image/webp', '.json': 'application/json'};
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json'};
 
 const handleRequest = (request, response) => {
     try {

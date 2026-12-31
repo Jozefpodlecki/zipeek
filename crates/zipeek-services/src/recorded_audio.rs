@@ -139,6 +139,28 @@ impl RecordedSpeechService {
         slice(&archive, asset.clip())
     }
 
+    pub async fn prepare_syllables(
+        &self,
+        reading: &str,
+    ) -> Result<Option<(AudioClips, Vec<String>)>, String> {
+        let index = self.load_index().await?;
+        let Some(references) = index.syllable_clips(reading) else {
+            return Ok(None);
+        };
+        if !(1..=8).contains(&references.len()) {
+            return Ok(None);
+        }
+        let archive = self.load_archive(&index).await?;
+        let blobs = references
+            .iter()
+            .map(|(_, clip)| slice(&archive, *clip))
+            .collect::<Result<Vec<_>, _>>()?;
+        let labels = references.into_iter().map(|(reading, _)| reading).collect();
+        AudioClips::new(blobs)
+            .map(|clips| Some((clips, labels)))
+            .map_err(|error| format!("Invalid reference audio: {error:?}"))
+    }
+
     pub async fn prepare(
         &self,
         text: &str,

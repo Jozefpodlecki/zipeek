@@ -20,12 +20,15 @@ impl SynthesisProfile {
 pub mod acoustic_protocol;
 pub mod cache_protocol;
 pub mod live_protocol;
+pub mod pronunciation_protocol;
 
 use acoustic_protocol::{
     ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH, AcousticMeasurements, MAX_ANALYSIS_BYTES,
 };
 use cache_protocol::{
-    CACHE_CONTENT_TYPE, CACHE_PATH, CACHE_PAGE_PATH, CACHE_AUDIO_PATH, CacheAction, CachePage, CachePageRequest, CacheStatus, MAX_CACHE_STATUS_BYTES, MAX_CACHE_AUDIO_BYTES, MAX_CACHE_PAGE_REQUEST_BYTES, valid_cache_digest,
+    CACHE_AUDIO_PATH, CACHE_CONTENT_TYPE, CACHE_PAGE_PATH, CACHE_PATH, CacheAction, CachePage,
+    CachePageRequest, CacheStatus, MAX_CACHE_AUDIO_BYTES, MAX_CACHE_PAGE_REQUEST_BYTES,
+    MAX_CACHE_STATUS_BYTES, valid_cache_digest,
 };
 
 use std::error::Error as StdError;
@@ -40,10 +43,10 @@ use std::{
     time::Duration,
 };
 
-pub use zipeek_local_tls::SPEECH_PORT as DEFAULT_PORT;
+use std::time::Instant;
 #[cfg(not(target_arch = "wasm32"))]
 use zipeek_local_tls::ClientTls;
-use std::time::Instant;
+pub use zipeek_local_tls::SPEECH_PORT as DEFAULT_PORT;
 pub const MAX_TEXT_BYTES: usize = 4096;
 pub const MAX_AUDIO_BYTES: usize = 960_044;
 const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
@@ -220,13 +223,25 @@ impl SpeechClient {
         CacheStatus::decode(&body).ok_or(SpeechClientError::Protocol("invalid TTS cache status"))
     }
 
-    pub fn tts_cache_page(&self, request: &CachePageRequest) -> Result<CachePage, SpeechClientError> {
+    pub fn tts_cache_page(
+        &self,
+        request: &CachePageRequest,
+    ) -> Result<CachePage, SpeechClientError> {
         let bytes = postcard::to_allocvec(request)
             .map_err(|_| SpeechClientError::InvalidInput("invalid cache page request"))?;
         if bytes.len() > MAX_CACHE_PAGE_REQUEST_BYTES || request.query.chars().count() > 160 {
-            return Err(SpeechClientError::InvalidInput("cache page request too large"));
+            return Err(SpeechClientError::InvalidInput(
+                "cache page request too large",
+            ));
         }
-        let body = self.request("POST", CACHE_PAGE_PATH, Some(CACHE_CONTENT_TYPE), &bytes, MAX_CACHE_STATUS_BYTES, CACHE_CONTENT_TYPE)?;
+        let body = self.request(
+            "POST",
+            CACHE_PAGE_PATH,
+            Some(CACHE_CONTENT_TYPE),
+            &bytes,
+            MAX_CACHE_STATUS_BYTES,
+            CACHE_CONTENT_TYPE,
+        )?;
         CachePage::decode(&body).ok_or(SpeechClientError::Protocol("invalid TTS cache page"))
     }
 
@@ -234,7 +249,14 @@ impl SpeechClient {
         if !valid_cache_digest(digest.as_bytes()) {
             return Err(SpeechClientError::InvalidInput("invalid cache identity"));
         }
-        self.request("POST", CACHE_AUDIO_PATH, Some(CACHE_CONTENT_TYPE), digest.as_bytes(), MAX_CACHE_AUDIO_BYTES, "audio/wav")
+        self.request(
+            "POST",
+            CACHE_AUDIO_PATH,
+            Some(CACHE_CONTENT_TYPE),
+            digest.as_bytes(),
+            MAX_CACHE_AUDIO_BYTES,
+            "audio/wav",
+        )
     }
 
     fn request(
@@ -246,7 +268,15 @@ impl SpeechClient {
         max_body: usize,
         expected_type: &str,
     ) -> Result<Vec<u8>, SpeechClientError> {
-        self.request_with_tls(None, method, path, content_type, body, max_body, expected_type)
+        self.request_with_tls(
+            None,
+            method,
+            path,
+            content_type,
+            body,
+            max_body,
+            expected_type,
+        )
     }
 
     fn request_with_tls(
@@ -260,7 +290,8 @@ impl SpeechClient {
         expected_type: &str,
     ) -> Result<Vec<u8>, SpeechClientError> {
         let addr = SocketAddrV4::new(Ipv4Addr::LOCALHOST, self.port);
-        let deadline = Instant::now().checked_add(self.timeout)
+        let deadline = Instant::now()
+            .checked_add(self.timeout)
             .ok_or_else(|| IoError::new(ErrorKind::TimedOut, "Invalid speech request deadline"))?;
         let owned_tls;
         let tls = match tls {
@@ -294,13 +325,17 @@ impl SpeechClient {
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
-                return Err(IoError::new(ErrorKind::TimedOut, "Local speech response timed out").into());
+                return Err(
+                    IoError::new(ErrorKind::TimedOut, "Local speech response timed out").into(),
+                );
             }
             let count = stream.read(&mut chunk)?;
             if count == 0 {
                 break;
             }
-            if response.len().saturating_add(count) > max_body.saturating_add(MAX_HEADER_BYTES + 65536) {
+            if response.len().saturating_add(count)
+                > max_body.saturating_add(MAX_HEADER_BYTES + 65536)
+            {
                 return Err(SpeechClientError::Protocol(
                     "speech response exceeds allowed size",
                 ));
@@ -309,10 +344,15 @@ impl SpeechClient {
             if let Some(split) = response.windows(4).position(|part| part == b"\r\n\r\n") {
                 if let Ok(headers) = from_utf8(&response[..split]) {
                     let payload = &response[split + 4..];
-                    let framed = headers.lines().any(|line| line.split_once(':').is_some_and(|(name, value)| {
-                        (name.eq_ignore_ascii_case("content-length") && value.trim().parse::<usize>().ok() == Some(payload.len()))
-                        || (name.eq_ignore_ascii_case("transfer-encoding") && value.trim().eq_ignore_ascii_case("chunked") && payload.ends_with(b"0\r\n\r\n"))
-                    }));
+                    let framed = headers.lines().any(|line| {
+                        line.split_once(':').is_some_and(|(name, value)| {
+                            (name.eq_ignore_ascii_case("content-length")
+                                && value.trim().parse::<usize>().ok() == Some(payload.len()))
+                                || (name.eq_ignore_ascii_case("transfer-encoding")
+                                    && value.trim().eq_ignore_ascii_case("chunked")
+                                    && payload.ends_with(b"0\r\n\r\n"))
+                        })
+                    });
                     if framed {
                         match parse_http_response(&response, max_body, expected_type) {
                             Ok(body) => return Ok(body),
@@ -368,7 +408,10 @@ fn parse_capabilities(body: &str) -> Result<SpeechCapabilities, SpeechClientErro
         synthesis: boolean("synthesis")?,
         recognition: boolean("recognition")?,
         acoustic_analysis: boolean("acoustic_analysis")?,
-        diagnostics: fields.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect(),
+        diagnostics: fields
+            .iter()
+            .map(|(key, value)| (key.to_string(), value.to_string()))
+            .collect(),
     })
 }
 
@@ -642,7 +685,12 @@ mod tests {
             let request = from_utf8(&bytes[..size]).unwrap();
             assert!(request.starts_with("GET /health HTTP/1.1\r\n"));
             assert!(request.contains(&format!("Host: localhost:{port}")));
-            let health = zipeek_local_tls::service::ServiceControl::new(zipeek_local_tls::service::ServiceKind::Speech, "fixture").unwrap().health();
+            let health = zipeek_local_tls::service::ServiceControl::new(
+                zipeek_local_tls::service::ServiceKind::Speech,
+                "fixture",
+            )
+            .unwrap()
+            .health();
             let body = serde_json::to_vec(&health).unwrap();
             write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n", body.len()).unwrap();
             stream.write_all(&body).unwrap();
@@ -650,8 +698,20 @@ mod tests {
             stream.conn.send_close_notify();
             stream.flush().unwrap();
         });
-        let body = SpeechClient::new(port).unwrap().request_with_tls(Some(&fixture.client), "GET", "/health", None, &[], 16 * 1024, "application/json").unwrap();
-        let health: zipeek_local_tls::service::ServiceHealth = serde_json::from_slice(&body).unwrap();
+        let body = SpeechClient::new(port)
+            .unwrap()
+            .request_with_tls(
+                Some(&fixture.client),
+                "GET",
+                "/health",
+                None,
+                &[],
+                16 * 1024,
+                "application/json",
+            )
+            .unwrap();
+        let health: zipeek_local_tls::service::ServiceHealth =
+            serde_json::from_slice(&body).unwrap();
         assert!(health.is_ready_for(zipeek_local_tls::service::ServiceKind::Speech));
         server.join().unwrap();
     }

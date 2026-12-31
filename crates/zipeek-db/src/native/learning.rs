@@ -1,12 +1,22 @@
 use crate::contracts::HistoryRow;
+use crate::learning::retention::*;
 use crate::learning::simulation::SimulationBatch;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use std::fmt::Display;
+use serde_json::json;
+use std::{collections::BTreeSet, fmt::Display};
 use thiserror::Error;
-use zipeek_pedagogy::learning::{LearningEvent, RecordingError, analysis::ANALYSIS_BATCH_ITEMS};
+use zipeek_pedagogy::learning::{
+    LearningEvent, LearningItem, RecordingError, analysis::ANALYSIS_BATCH_ITEMS,
+};
 
-use crate::learning::{analysis::*, material_progress::{self, MaterialProgressRefresh}, projection, queries::LearningQuery, recording_plan, schema};
+use crate::learning::{
+    analysis::*,
+    material_progress::{self, MaterialProgressRefresh},
+    projection,
+    queries::LearningQuery,
+    recording_plan, schema,
+};
 use crate::word_sets::*;
 
 use super::*;
@@ -74,7 +84,11 @@ impl<'a> NativeLearningRepository<'a> {
         let mut timer = QueryTimer::new(operation, sql);
         let owned = owned_parameters(values).map_err(|_| LearningStorageError::InvalidParameter)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
-        let rows = DatabaseSession::new(connection).read_rows(sql, QueryParameters::new(&borrowed), None)?;
+        let rows = DatabaseSession::new(connection).read_rows(
+            sql,
+            QueryParameters::new(&borrowed),
+            None,
+        )?;
         timer.complete(rows.len());
         Ok(rows)
     }
@@ -183,31 +197,39 @@ impl<'a> NativeLearningRepository<'a> {
             let items = projection::affected_items(&event)
                 .into_iter()
                 .collect::<Vec<_>>();
-            for item in &items {
-                let rows = self.read(
-                    schema::ITEM_RECOGNITION_EVIDENCE,
-                    &[
-                        Value::String(item.domain().into()),
-                        Value::String(item.key()),
-                    ],
-                )?;
-                let values =
-                    projection::project_rows(item, decode(rows)?, event.completed_at.utc_ms)
-                        .map_err(LearningStorageError::Projection)?;
-                self.execute(schema::SAVE_RECOGNITION, &values)?;
-            }
-            for statement in material_progress::dirty_plan(&items) {
-                self.execute(&statement.sql, &statement.parameters)?;
-            }
-            for batch in items.chunks(ANALYSIS_BATCH_ITEMS) {
-                let source = source_revision_plan(batch).map_err(invalid_data)?;
-                self.execute(&source.sql, &source.parameters)?;
-            }
+            self.reproject_items(&items, event.completed_at.utc_ms)?;
             Ok(())
         })?;
         let rows = self.read(schema::READ_EVENT, &[Value::String(id.into())])?;
         if rows.len() != 1 || rows[0]["evidence"] != evidence {
             return Err(LearningStorageError::ReadBack("Learning event"));
+        }
+        Ok(())
+    }
+
+    fn reproject_items(
+        &self,
+        items: &[LearningItem],
+        as_of_ms: i64,
+    ) -> Result<(), LearningStorageError> {
+        for item in items {
+            let rows = self.read(
+                schema::ITEM_RECOGNITION_EVIDENCE,
+                &[
+                    Value::String(item.domain().into()),
+                    Value::String(item.key()),
+                ],
+            )?;
+            let values = projection::project_rows(item, decode(rows)?, as_of_ms)
+                .map_err(LearningStorageError::Projection)?;
+            self.execute(schema::SAVE_RECOGNITION, &values)?;
+        }
+        for statement in material_progress::dirty_plan(items) {
+            self.execute(&statement.sql, &statement.parameters)?;
+        }
+        for batch in items.chunks(ANALYSIS_BATCH_ITEMS) {
+            let source = source_revision_plan(batch).map_err(invalid_data)?;
+            self.execute(&source.sql, &source.parameters)?;
         }
         Ok(())
     }
@@ -284,4 +306,46 @@ fn decode<T: DeserializeOwned>(rows: Vec<Value>) -> Result<Vec<T>, LearningStora
     rows.into_iter()
         .map(|row| serde_json::from_value(row).map_err(Into::into))
         .collect()
+}
+
+impl NativeLearningRepository<'_> {
+    pub fn prune_history(
+        &self,
+        request: HistoryPruneRequest,
+    ) -> Result<usize, LearningStorageError> {
+        request.validate().map_err(invalid_data)?;
+        let mut removed = 0;
+        self.transaction(|| {
+            if !request
+                .due(&self.read(LAST_RUN, &[])?)
+                .map_err(invalid_data)?
+            {
+                return Ok(());
+            }
+            let plan = request.candidates().map_err(invalid_data)?;
+            let rows = self.read(&plan.sql, &plan.parameters)?;
+            let mut affected = BTreeSet::new();
+            for row in &rows {
+                let id = row["event_id"]
+                    .as_str()
+                    .ok_or_else(|| invalid_data("Missing cleanup event identity"))?;
+                let evidence = row["evidence"]
+                    .as_str()
+                    .ok_or_else(|| invalid_data("Missing cleanup evidence"))?;
+                let event = LearningEvent::decode(evidence)?;
+                if event.id.0 != id {
+                    return Err(invalid_data("Cleanup event identity mismatch"));
+                }
+                affected.extend(projection::affected_items(&event));
+                for statement in delete_event(id) {
+                    self.execute(statement.sql, &statement.parameters)?;
+                }
+            }
+            self.reproject_items(&affected.into_iter().collect::<Vec<_>>(), request.now_ms)?;
+            self.execute(SAVE_RUN, &[json!(request.now_ms)])?;
+            removed = rows.len();
+            Ok(())
+        })?;
+        Ok(removed)
+    }
 }

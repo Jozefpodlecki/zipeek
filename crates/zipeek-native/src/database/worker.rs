@@ -15,6 +15,7 @@ use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
 use zipeek_db::contracts::*;
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
+use zipeek_db::learning::retention::HistoryPruneRequest;
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::native::Parameters;
 use zipeek_db::native::acquisition::NativeMaterialAcquisitions;
@@ -63,6 +64,7 @@ pub enum Request {
         oneshot::Sender<Result<bool, String>>,
     ),
     SaveAnalysisCheckpoints(Vec<AnalysisCheckpoint>, oneshot::Sender<Result<(), String>>),
+    PruneHistory(HistoryPruneRequest, oneshot::Sender<Result<usize, String>>),
     EraseHistory(oneshot::Sender<Result<(), String>>),
     EraseLearningProgress(oneshot::Sender<Result<(), String>>),
     ExportLearningDatabase(oneshot::Sender<Result<Vec<u8>, String>>),
@@ -470,6 +472,14 @@ pub fn worker(
                 if connections.is_none() {
                     active_dictionary_path = None;
                 }
+                let _ = reply.send(result);
+            }
+            Request::PruneHistory(request, reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeLearningRepository::new(connection)
+                        .prune_history(request)
+                        .map_err(|error| error.to_string())
+                });
                 let _ = reply.send(result);
             }
             Request::EraseHistory(reply) => {

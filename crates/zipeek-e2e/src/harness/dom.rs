@@ -1,9 +1,6 @@
 use super::HarnessResult;
-use appium_client::{
-    AndroidClient,
-    find::{AppiumFind, By as AppiumBy},
-};
-use serde_json::Value;
+use appium_client::{AndroidClient, commands::AppiumCommand, find::By as AppiumBy};
+use serde_json::{Value, json};
 use std::future::Future;
 use thirtyfour::prelude::ElementQueryable;
 use thirtyfour::{By, Key, WebDriver};
@@ -42,12 +39,8 @@ impl DomSession for WebDriver {
 
 impl DomSession for AndroidClient {
     async fn click_css(&self, selector: &str) -> HarnessResult<()> {
-        self.find_by(AppiumBy::custom_kind("css selector", selector))
-            .await
-            .map_err(|error| format!("Appium locate {selector}: {error}"))?
-            .click()
-            .await
-            .map_err(|error| format!("Appium click {selector}: {error}").into())
+        let id = android_element(self, selector).await?;
+        android_element_command(self, &id, "click", json!({})).await
     }
     async fn script(&self, source: &str, arguments: Vec<Value>) -> HarnessResult<Value> {
         self.execute(source, arguments)
@@ -56,18 +49,52 @@ impl DomSession for AndroidClient {
     }
 
     async fn fill(&self, selector: &str, value: &str) -> HarnessResult<()> {
-        let element = self
-            .find_by(AppiumBy::custom_kind("css selector", selector))
-            .await
-            .map_err(|error| format!("Appium input {selector}: {error}"))?;
-        element
-            .clear()
-            .await
-            .map_err(|error| format!("Appium clear {selector}: {error}"))?;
-        element
-            .send_keys(value)
-            .await
-            .map_err(|error| format!("Appium type {selector}: {error}"))?;
+        let id = android_element(self, selector).await?;
+        let clear = (Key::Control + "a" + Key::Null + Key::Backspace).to_string();
+        android_element_command(self, &id, "value", json!({"text":clear})).await?;
+        android_element_command(self, &id, "value", json!({"text":value})).await?;
+        let actual = self
+            .script(
+                "return document.querySelector(arguments[0])?.value;",
+                vec![selector.into()],
+            )
+            .await?;
+        if actual.as_str() != Some(value) {
+            return Err(format!("Android input replacement failed for {selector}").into());
+        }
         Ok(())
     }
+}
+
+async fn android_element(client: &AndroidClient, selector: &str) -> HarnessResult<String> {
+    let value = client
+        .issue_cmd(AppiumCommand::FindElement(AppiumBy::custom_kind(
+            "css selector",
+            selector,
+        )))
+        .await
+        .map_err(|error| format!("Appium locate {selector}: {error}"))?;
+    value["element-6066-11e4-a52e-4f735466cecf"]
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| {
+            format!("Appium returned an invalid W3C element for {selector}: {value}").into()
+        })
+}
+
+async fn android_element_command(
+    client: &AndroidClient,
+    id: &str,
+    operation: &str,
+    payload: Value,
+) -> HarnessResult<()> {
+    client
+        .issue_cmd(AppiumCommand::Custom(
+            "POST".parse().expect("fixed HTTP method"),
+            format!("element/{id}/{operation}"),
+            Some(payload),
+        ))
+        .await
+        .map(|_: Value| ())
+        .map_err(|error| format!("Appium element {operation}: {error}").into())
 }

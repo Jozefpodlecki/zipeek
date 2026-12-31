@@ -34,3 +34,8 @@ required-features = ["native-service-contracts"]
 
 [dev-dependencies]
 zipeek-local-tls = { path = "../zipeek-local-tls", features = ["fixtures"] }
+
+[[test]]
+name = "pronunciation_assessment"
+path = "tests/pronunciation_assessment.rs"
+required-features = ["native-service-contracts"]

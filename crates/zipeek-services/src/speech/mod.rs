@@ -1,4 +1,6 @@
 mod acoustic;
+mod assessment;
+pub use assessment::PronunciationAssessment;
 mod browser;
 mod error;
 mod local;
@@ -170,7 +172,13 @@ impl SpeechService {
             zipeek_browser::microphone::MicrophoneRecorder::validate_environment(&self.window)
                 .map_err(SpeechError::MicrophoneUnavailable)?;
         }
-        if requirements.waveform {
+        if requirements.assessment {
+            self.require_assessment().await?;
+            self.recorded
+                .status()
+                .await
+                .map_err(SpeechError::RecordedPlayback)?;
+        } else if requirements.waveform {
             self.require_waveform().await?;
         } else if requirements.playback {
             self.require_playback().await?;

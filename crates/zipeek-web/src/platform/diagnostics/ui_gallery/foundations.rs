@@ -139,6 +139,13 @@ pub fn foundation_examples() -> Html {
                     on_change={on_range}
                     slider_id="gallery-range"
                 />
+                <ConfigRangeField
+                    label="Disabled range"
+                    icon={IconData::LUCIDE_PLUS}
+                    min={0usize} max={100usize} step={10usize}
+                    value={40usize} disabled={true}
+                    on_change={Callback::noop()} slider_id="gallery-disabled-range"
+                />
                 <FormField label="Example number (commit)">
                     <NumberField
                         style={FieldStyle::RaisedSmall}

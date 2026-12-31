@@ -1,8 +1,7 @@
 use std::{path::Path, sync::Mutex};
 use zipeek_application::preferences::*;
 
-mod file;
-use file::AtomicFile;
+use crate::atomic_file::AtomicFile;
 
 pub struct NativePreferences {
     file: AtomicFile,

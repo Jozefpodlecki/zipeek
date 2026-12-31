@@ -5,6 +5,7 @@ use zipeek_ui::button::IconButton;
 use zipeek_ui::typography::Typography;
 
 use super::technical_details::TechnicalDetails;
+use crate::platform::database::DictionaryPreparation;
 use crate::platform::database::{context::DatabaseStatus, hooks::use_database_commands};
 
 #[derive(Properties, PartialEq)]
@@ -19,12 +20,11 @@ pub fn welcome_database_status(props: &Props) -> Html {
 
     match &props.status {
         DatabaseStatus::Loading => html! {
-            <p
-                role="status"
+            <div
                 data-welcome-database-state="loading"
             >
-                {"Preparing dictionary…"}
-            </p>
+                <DictionaryPreparation embedded=true />
+            </div>
         },
         DatabaseStatus::Ready(_) => html! {
             <span data-welcome-database-state="ready" hidden=true />

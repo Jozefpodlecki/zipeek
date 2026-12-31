@@ -56,7 +56,7 @@ pub fn result_row(props: &ResultRowProps) -> Html {
     });
 
     html! {
-        <li class="list-none">
+        <li class="list-none studio-result-entry">
             <ListOption
                 id={format!("write-hanzi-suggestion-{}", word.id.as_i32())}
                 data={DataAttributes::default().with("data-word-id", word.id.as_i32().to_string())}

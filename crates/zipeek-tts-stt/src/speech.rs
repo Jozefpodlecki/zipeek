@@ -7,11 +7,13 @@ use crate::candle_tts::qwen::{
     config::{CustomVoiceConfig, Speaker},
     sampling::SynthesisPolicy,
 };
+use crate::pronunciation_assessment;
 use std::error::Error as StdError;
 use zipeek_tts_stt_client::SynthesisProfile;
 use zipeek_tts_stt_client::acoustic_protocol::AcousticMeasurements;
 use zipeek_tts_stt_client::cache_protocol::CacheAction;
 use zipeek_tts_stt_client::cache_protocol::{CachePage, CachePageRequest, CacheStatus};
+use zipeek_tts_stt_client::pronunciation_protocol::{AssessmentRequest, AssessmentResult};
 
 use std::env::current_exe;
 use std::env::var;
@@ -685,6 +687,23 @@ impl Speech {
         action: CacheAction,
     ) -> Result<CacheStatus, SpeechError> {
         self.tts_cache.maintain(action).await
+    }
+
+    pub async fn assess_pronunciation(
+        &self,
+        request: AssessmentRequest,
+    ) -> Result<AssessmentResult, SpeechError> {
+        let permit = self
+            .acoustic_analysis
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| SpeechError::Busy)?;
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            pronunciation_assessment::assess(request)
+        })
+        .await
+        .map_err(|error| SpeechError::Codec(format!("assessment worker failed: {error}")))?
     }
 
     pub async fn analyze_audio(&self, audio: Vec<u8>) -> Result<AcousticMeasurements, SpeechError> {

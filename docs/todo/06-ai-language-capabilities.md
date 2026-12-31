@@ -2,6 +2,8 @@
 
 Status: partial source implementation; acceptance pending.
 
+The optional speech gateway and Android native pairing path are implemented using the existing crates and pinned dependencies. This slice retains loopback inference, independent gateway identity, revocable persisted grants, bounded routing, encrypted client credentials and semantic speech IPC. Other remote AI/image/STT capabilities, discovery and the broader acceptance matrix remain open. See [remote providers](../architecture/modules/remote-ai-providers.md); exact gateway/device evidence belongs in the root handoff.
+
 Closure review: persistent diagnostics and the optional desktop service-startup setting do not complete this package. Independent language-plugin registration, configurable source/explanation/translation language dispatch and the acceptance matrix below remain open. Keep this task active until those requirements and the remaining packaged/model runtime checks pass; remove and replenish it only after full acceptance.
 
 Generic assessment validation and registration types exist; `sentence_assessment/registration.rs` exports the Mandarin/English implementation registration selected by the executable product. Generic evidence is now represented and persisted as described in 03–05. Independent plugin registration and non-Mandarin provider capabilities are not complete.

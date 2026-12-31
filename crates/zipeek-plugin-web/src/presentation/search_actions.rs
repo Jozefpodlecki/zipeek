@@ -2,7 +2,7 @@ use crate::contexts::browser::use_clipboard;
 use crate::contexts::notifications::use_notification_service;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlInputElement;
+use web_sys::HtmlElement;
 use yew::prelude::*;
 use zipeek_ui::input::SearchActionControls;
 
@@ -33,7 +33,7 @@ pub fn search_actions(props: &SearchActionsProps) -> Html {
         Callback::from(move |_| {
             generation.set(generation.get().wrapping_add(1));
             change.emit(String::new());
-            if let Some(input) = input.cast::<HtmlInputElement>() {
+            if let Some(input) = input.cast::<HtmlElement>() {
                 let _ = input.focus();
             }
         })
@@ -58,7 +58,7 @@ pub fn search_actions(props: &SearchActionsProps) -> Html {
                 match result {
                     Ok(text) if !text.trim().is_empty() => {
                         change.emit(text.trim().chars().take(max_length).collect());
-                        if let Some(input) = input.cast::<HtmlInputElement>() {
+                        if let Some(input) = input.cast::<HtmlElement>() {
                             let _ = input.focus();
                         }
                     }

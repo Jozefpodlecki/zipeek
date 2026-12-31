@@ -8,7 +8,7 @@ use crate::settings::personal_storage::PersonalStoragePanel;
 
 use super::{
     diagnostics::LearningDiagnostics, progress::ProgressionSettings, recording::RecordingControl,
-    review::ReviewSettings,
+    retention::HistoryRetentionSettings, review::ReviewSettings,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -131,6 +131,7 @@ pub fn learning_settings() -> Html {
                     LearningTab::Review => html! { <ReviewSettings /> },
                     LearningTab::Data => html! {
                         <div class="space-y-4">
+                            <HistoryRetentionSettings />
                             <PersonalStoragePanel />
                             <LearningDiagnostics />
                         </div>

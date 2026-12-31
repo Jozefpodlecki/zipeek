@@ -38,6 +38,7 @@ tauri-plugin-updater = "=2.14.1"
 tauri-plugin-single-instance = "=2.5.5"
 
 [target.'cfg(target_os = "android")'.dependencies]
+zipeek-native = { path = "../zipeek-native", default-features = false, features = ["paired-speech"] }
 zipeek-audio = { path = "../zipeek-audio" }
 tauri-plugin-fs = "2.8.0"
 sha2.workspace = true

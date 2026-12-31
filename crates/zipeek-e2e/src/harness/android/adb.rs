@@ -58,10 +58,17 @@ impl Adb {
     pub async fn select(&self, requested: Option<&str>) -> HarnessResult<AndroidDevice> {
         let listing = self.devices().await?;
         let serial = select_serial(&listing, requested)?;
-        let device = AndroidDevice {
+        let mut device = AndroidDevice {
             adb: self.clone(),
             serial,
+            user: 0,
         };
+        device.user = device
+            .text(&["shell", "am", "get-current-user"])
+            .await?
+            .trim()
+            .parse()
+            .map_err(|error| format!("Invalid foreground Android user: {error}"))?;
         let api = device
             .text(&["shell", "getprop", "ro.build.version.sdk"])
             .await?;
@@ -114,6 +121,7 @@ fn select_serial(listing: &str, requested: Option<&str>) -> HarnessResult<String
 pub struct AndroidDevice {
     adb: Adb,
     serial: String,
+    user: u32,
 }
 
 impl AndroidDevice {
@@ -130,7 +138,15 @@ impl AndroidDevice {
     }
     pub async fn installed(&self) -> HarnessResult<bool> {
         let packages = self
-            .text(&["shell", "pm", "list", "packages", APP_ID])
+            .text(&[
+                "shell",
+                "pm",
+                "list",
+                "packages",
+                "--user",
+                &self.user.to_string(),
+                APP_ID,
+            ])
             .await?;
         Ok(packages
             .lines()
@@ -138,7 +154,17 @@ impl AndroidDevice {
     }
     pub async fn launch(&self) -> HarnessResult<()> {
         self.ensure_unlocked().await?;
-        let output = self.text(&["shell", "am", "start", "-n", ACTIVITY]).await?;
+        let output = self
+            .text(&[
+                "shell",
+                "am",
+                "start",
+                "--user",
+                &self.user.to_string(),
+                "-n",
+                ACTIVITY,
+            ])
+            .await?;
         if output.contains("Error:") || output.contains("Exception") {
             return Err(format!("Android launch failed: {output}").into());
         }
@@ -165,6 +191,7 @@ impl AndroidDevice {
         let windows = self.text(&["shell", "dumpsys", "window"]).await?;
         if windows.contains("mDreamingLockscreen=true")
             || windows.contains("isStatusBarKeyguard=true")
+            || windows.contains("isKeyguardShowing=true")
         {
             return Err(format!(
                 "Android {} is locked; unlock it manually before running Zipeek E2E",
@@ -175,9 +202,16 @@ impl AndroidDevice {
         Ok(())
     }
     pub async fn force_stop(&self) -> HarnessResult<()> {
-        self.text(&["shell", "am", "force-stop", APP_ID])
-            .await
-            .map(|_| ())
+        self.text(&[
+            "shell",
+            "am",
+            "force-stop",
+            "--user",
+            &self.user.to_string(),
+            APP_ID,
+        ])
+        .await
+        .map(|_| ())
     }
     pub async fn restart(&self) -> HarnessResult<()> {
         self.force_stop().await?;
@@ -190,7 +224,16 @@ impl AndroidDevice {
     }
     pub async fn clear_data(&self) -> HarnessResult<()> {
         self.force_stop().await?;
-        let result = self.text(&["shell", "pm", "clear", APP_ID]).await?;
+        let result = self
+            .text(&[
+                "shell",
+                "pm",
+                "clear",
+                "--user",
+                &self.user.to_string(),
+                APP_ID,
+            ])
+            .await?;
         if result.trim() != "Success" {
             return Err(format!("Zipeek data reset failed: {result}").into());
         }

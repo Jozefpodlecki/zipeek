@@ -23,6 +23,7 @@ struct PronunciationAudio {
     clips: AudioClips,
     waveform: Option<WaveformPeaks>,
     recording_ranges: Vec<Clip>,
+    reference_readings: Vec<String>,
 }
 
 impl PronunciationAudio {
@@ -48,6 +49,7 @@ impl PronunciationAudio {
             clips,
             waveform,
             recording_ranges,
+            reference_readings: Vec::new(),
         }
     }
 }
@@ -99,6 +101,25 @@ impl PreparedPronunciation {
             .await
             .map(Some)
             .map_err(SpeechError::Local)
+    }
+
+    pub(super) fn assessment_references(&self) -> Option<Vec<(String, Blob)>> {
+        let PronunciationPayload::Audio(audio) = &self.payload else {
+            return None;
+        };
+        if audio.reference_readings.is_empty()
+            || audio.reference_readings.len() != audio.clips.iter().count()
+        {
+            return None;
+        }
+        Some(
+            audio
+                .reference_readings
+                .iter()
+                .cloned()
+                .zip(audio.clips.iter().cloned())
+                .collect(),
+        )
     }
 
     pub fn waveform(&self) -> Option<&WaveformPeaks> {
@@ -222,36 +243,36 @@ impl SpeechService {
         Err(failure)
     }
 
-    /// Prepare the reference used by speaking exercises, whose catalogue
-    /// requires local synthesis. Unlike ordinary playback this never falls back.
-    pub async fn prepare_local_reference(
+    pub async fn prepare_assessment_reference(
         &self,
         target: PronunciationRequest,
     ) -> Result<PreparedPronunciation, SpeechError> {
-        let request = Rc::new(target);
-        if self.mode == SpeechMode::Silent {
-            return Ok(PreparedPronunciation {
-                request,
-                payload: PronunciationPayload::Silent,
-            });
+        if self.mode != SpeechMode::Silent {
+            if let Some(reading) = target.reading() {
+                if let Some((clips, readings)) = self
+                    .recorded
+                    .prepare_syllables(reading)
+                    .await
+                    .map_err(SpeechError::RecordedPlayback)?
+                {
+                    if readings.len() == target.text().chars().count() {
+                        let mut audio = PronunciationAudio::prepare(
+                            PronunciationSource::Recorded,
+                            clips,
+                            PronunciationRequirement::PreferWaveform,
+                            Vec::new(),
+                        )
+                        .await;
+                        audio.reference_readings = readings;
+                        return Ok(PreparedPronunciation {
+                            request: Rc::new(target),
+                            payload: PronunciationPayload::Audio(audio),
+                        });
+                    }
+                }
+            }
         }
-        self.require_waveform().await?;
-        let clips = self
-            .local
-            .prepare(request.text())
-            .await
-            .map_err(SpeechError::Local)?;
-        let audio = PronunciationAudio::prepare(
-            PronunciationSource::Local,
-            clips,
-            PronunciationRequirement::PreferWaveform,
-            Vec::new(),
-        )
-        .await;
-        Ok(PreparedPronunciation {
-            request,
-            payload: PronunciationPayload::Audio(audio),
-        })
+        self.prepare_mandarin(target.text(), target.reading()).await
     }
 
     pub async fn prepare_mandarin(

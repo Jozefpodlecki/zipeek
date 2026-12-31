@@ -43,11 +43,12 @@ pub struct SpeechRequirements {
     pub playback: bool,
     pub waveform: bool,
     pub recording: bool,
+    pub assessment: bool,
 }
 
 impl SpeechRequirements {
     pub const fn required(self) -> bool {
-        self.playback || self.waveform || self.recording
+        self.playback || self.waveform || self.recording || self.assessment
     }
 }
 

@@ -25,6 +25,7 @@ struct Registry {
     audio_owner: Option<String>,
     audio_notify: Arc<tokio::sync::Notify>,
     confirming_close: bool,
+    history_cleanup: bool,
     geometry_jobs: Arc<Mutex<()>>,
 }
 
@@ -197,6 +198,25 @@ impl ApplicationWindows {
             return Err("Application maintenance or shutdown is in progress".into());
         }
         Ok(guard)
+    }
+
+    pub async fn history_cleanup_access(&self) -> Result<Option<HistoryCleanupAccess>, String> {
+        let access = self.operation().await?;
+        let mut registry = self
+            .registry
+            .lock()
+            .map_err(|_| "Window registry unavailable")?;
+        if registry.session.is_some()
+            || registry.history_cleanup
+            || registry.pending_close.is_some()
+        {
+            return Ok(None);
+        }
+        registry.history_cleanup = true;
+        Ok(Some(HistoryCleanupAccess {
+            windows: self.clone(),
+            _access: access,
+        }))
     }
 
     pub async fn maintain(&self, operation: &str) -> Result<MaintenanceOperation, String> {
@@ -386,6 +406,7 @@ impl ApplicationWindows {
             .lock()
             .map_err(|_| "Window registry unavailable")?;
         if !registry.windows.contains_key(window)
+            || registry.history_cleanup
             || registry.closing
             || registry.pending_close.is_some()
             || registry.maintenance.is_some()
@@ -736,6 +757,19 @@ impl Drop for MaintenanceOperation {
                 });
             }
             self.windows.publish();
+        }
+    }
+}
+
+pub struct HistoryCleanupAccess {
+    windows: ApplicationWindows,
+    _access: tokio::sync::OwnedRwLockReadGuard<()>,
+}
+
+impl Drop for HistoryCleanupAccess {
+    fn drop(&mut self) {
+        if let Ok(mut registry) = self.windows.registry.lock() {
+            registry.history_cleanup = false;
         }
     }
 }

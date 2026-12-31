@@ -1,23 +1,34 @@
 use super::*;
 
 impl CharacterHunt {
+    pub fn target_words(&self) -> Vec<FoundWord> {
+        self.answers
+            .iter()
+            .map(|answer| self.present_answer(answer))
+            .collect()
+    }
+
     pub fn completed_words(&self) -> Vec<FoundWord> {
         self.found
             .iter()
             .filter_map(|word| {
                 let answer = self.answers.iter().find(|answer| &answer.word == word)?;
-                let syllables = answer
-                    .indices
-                    .iter()
-                    .map(|index| self.tiles[*index].pinyin.as_deref())
-                    .collect::<Option<Vec<_>>>();
-                Some(FoundWord {
-                    hanzi: answer.word.clone(),
-                    pinyin: syllables.map(|parts| parts.join(" ")),
-                    meaning: answer.meaning.clone(),
-                })
+                Some(self.present_answer(answer))
             })
             .collect()
+    }
+
+    fn present_answer(&self, answer: &Answer) -> FoundWord {
+        let syllables = answer
+            .indices
+            .iter()
+            .map(|index| self.tiles[*index].pinyin.as_deref())
+            .collect::<Option<Vec<_>>>();
+        FoundWord {
+            hanzi: answer.word.clone(),
+            pinyin: syllables.map(|parts| parts.join(" ")),
+            meaning: answer.meaning.clone(),
+        }
     }
 
     pub fn total_words(&self) -> usize {

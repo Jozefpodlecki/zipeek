@@ -146,7 +146,7 @@ fn stage_build(root: &Path, tools: &Toolchain, source: &Path, build: &Path) -> R
             }
         }
         verify_dependencies(tools, &stage)?;
-        let provenance = format!("engine={ENGINE_REVISION};fts={FTS_REVISION};ndk={NDK};cmake={CMAKE};api={API};target={TARGET};release=-O3,-g0;static=core_functions,fts;strip=unneeded");
+        let provenance = format!("engine={ENGINE_REVISION};fts={FTS_REVISION};ndk={NDK};cmake={CMAKE};api={API};target={TARGET};release=-O3,-g0;static=core_functions,fts,json;strip=unneeded");
         libraries::install(root, &stage, &provenance)
     })();
     if let Err(error) = fs::remove_dir_all(&stage) {

@@ -83,6 +83,7 @@ pub enum SearchMode {
 }
 
 pub enum BrowseAction {
+    RouteSearch(String),
     SubmitSearch(SearchMode),
     Input(BrowseInput),
     ClearFilters,
@@ -149,6 +150,18 @@ impl Reducible for BrowseState {
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
         match action {
+            BrowseAction::RouteSearch(query) => {
+                let mut routed = Self::from_search_query(&query);
+                if self.request == routed.request
+                    && self.query_text == routed.query_text
+                    && self.filters == routed.filters
+                    && self.word_set.is_empty()
+                {
+                    return self;
+                }
+                routed.generation = self.generation.wrapping_add(1);
+                return Rc::new(routed);
+            }
             BrowseAction::Input(input) => match input {
                 BrowseInput::QueryText(value) => next.query_text = value,
                 BrowseInput::AddFilter(value) => next.filters.add(value),

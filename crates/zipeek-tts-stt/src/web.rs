@@ -7,6 +7,7 @@ use zipeek_local_tls::service::ServiceControl;
 use zipeek_tts_stt_client::SynthesisProfile;
 use zipeek_tts_stt_client::acoustic_protocol::*;
 use zipeek_tts_stt_client::cache_protocol::*;
+use zipeek_tts_stt_client::pronunciation_protocol::*;
 
 use std::env::var;
 use std::str::from_utf8;
@@ -33,6 +34,7 @@ use crate::speech::*;
 pub fn router(speech: Speech, control: &ServiceControl, allow_control: bool) -> Router {
     Router::new()
         .route("/v1/capabilities", get(capabilities))
+        .route(ASSESSMENT_PATH, post(assess_pronunciation))
         .route("/v1/tts", post(synthesize).options(preflight))
         .route("/v1/tts/test", post(synthesize_test).options(preflight))
         .route(
@@ -76,7 +78,7 @@ async fn capabilities(State(speech): State<Arc<Speech>>, headers: HeaderMap) -> 
         return error_response(error);
     }
     let mut details = format!(
-        "provider=local\nlanguage=zh-CN\nsynthesis={}\nrecognition={}\nacoustic_analysis=true\nneural_tts_loaded={}\nneural_stt_loaded={}\nneural_tts_status={}\nneural_stt_status={}\nneural_tts_failure={}\nneural_stt_failure={}\n",
+        "provider=local\nlanguage=zh-CN\nsynthesis={}\nrecognition={}\nacoustic_analysis=true\npronunciation_assessment=true\nneural_tts_loaded={}\nneural_stt_loaded={}\nneural_tts_status={}\nneural_stt_status={}\nneural_tts_failure={}\nneural_stt_failure={}\n",
         speech.synthesis_available(),
         speech.recognition_available(),
         speech.neural_tts_engine_loaded(),
@@ -694,6 +696,46 @@ async fn maintain_tts_cache(
                 .into_response(),
             _ => error_response(SpeechError::Inference(
                 "TTS cache status encoding failed".into(),
+            )),
+        },
+        Err(error) => error_response(error),
+    }
+}
+
+async fn assess_pronunciation(
+    State(speech): State<Arc<Speech>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if let Err(error) = validate_request(&headers) {
+        return error_response(error);
+    }
+    if headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        != Some(ASSESSMENT_CONTENT_TYPE)
+    {
+        return error_response(SpeechError::Invalid(
+            "expected binary pronunciation request",
+        ));
+    }
+    let Some(request) = AssessmentRequest::decode(&body) else {
+        return error_response(SpeechError::Invalid(
+            "invalid or oversized pronunciation request",
+        ));
+    };
+    match speech.assess_pronunciation(request).await {
+        Ok(result) => match postcard::to_allocvec(&result) {
+            Ok(bytes) if bytes.len() <= MAX_RESULT_BYTES => (
+                [
+                    (header::CONTENT_TYPE, ASSESSMENT_CONTENT_TYPE),
+                    (header::CACHE_CONTROL, "no-store"),
+                ],
+                bytes,
+            )
+                .into_response(),
+            _ => error_response(SpeechError::Codec(
+                "pronunciation response encoding failed".into(),
             )),
         },
         Err(error) => error_response(error),

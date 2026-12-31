@@ -1,4 +1,4 @@
-use crate::settings::use_preferences_service;
+use crate::settings::{use_preferences, use_preferences_service};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -66,23 +66,20 @@ fn provider_card(
 #[function_component(SpeechProvider)]
 pub fn speech_provider() -> Html {
     let preferences = use_preferences_service();
-    let snapshot = use_state(|| preferences.read());
+    let snapshot = use_preferences();
     let failure = use_state(|| None::<String>);
     let select_tts = {
         let preferences = preferences.clone();
-        let snapshot = snapshot.clone();
         let failure = failure.clone();
         Callback::from(move |provider: TtsProvider| {
             let failure = failure.clone();
             let preferences = preferences.clone();
-            let snapshot = snapshot.clone();
             spawn_local(async move {
                 match preferences
                     .update(|settings| settings.tts_provider = provider)
                     .await
                 {
                     Ok(()) => {
-                        snapshot.set(preferences.read());
                         failure.set(None);
                     }
                     Err(error) => failure.set(Some(error)),
@@ -92,19 +89,16 @@ pub fn speech_provider() -> Html {
     };
     let select_stt = {
         let preferences = preferences.clone();
-        let snapshot = snapshot.clone();
         let failure = failure.clone();
         Callback::from(move |provider: SttProvider| {
             let failure = failure.clone();
             let preferences = preferences.clone();
-            let snapshot = snapshot.clone();
             spawn_local(async move {
                 match preferences
                     .update(|settings| settings.stt_provider = provider)
                     .await
                 {
                     Ok(()) => {
-                        snapshot.set(preferences.read());
                         failure.set(None);
                     }
                     Err(error) => failure.set(Some(error)),
@@ -123,7 +117,7 @@ pub fn speech_provider() -> Html {
                     {for [
                         (TtsProvider::Automatic, "automatic", "Automatic", IconData::LUCIDE_WAND_2),
                         (TtsProvider::Browser, "browser", "Browser synthesis", IconData::LUCIDE_GLOBE),
-                        (TtsProvider::Local, "local", "Local speech engine", IconData::LUCIDE_CPU),
+                        (TtsProvider::Local, "local", "Speech service", IconData::LUCIDE_CPU),
                         (TtsProvider::Recorded, "recorded", "Recorded Mandarin audio", IconData::LUCIDE_FILE_AUDIO),
                     ].into_iter().map(|(value, key, label, icon)| {
                         let select = select_tts.clone();

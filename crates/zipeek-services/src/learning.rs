@@ -193,3 +193,29 @@ impl LearningHistoryRepository {
         Ok(())
     }
 }
+
+impl LearningHistoryRepository {
+    pub async fn mistake_vocabulary_page(
+        &self,
+        newest_first: bool,
+        exercise: Option<String>,
+        start_ms: i64,
+        end_ms: i64,
+        after: Option<(i64, String)>,
+    ) -> Result<Vec<MistakeVocabularyRow>, LearningHistoryError> {
+        self.query_rows(LearningQuery::MistakeVocabulary {
+            newest_first,
+            exercise,
+            start_ms,
+            end_ms,
+            after,
+        })
+        .await
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct MistakeVocabularyRow {
+    pub word_id: String,
+    pub last_mistake_ms: String,
+}

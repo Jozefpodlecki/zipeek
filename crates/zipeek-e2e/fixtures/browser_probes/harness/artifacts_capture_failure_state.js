@@ -10,5 +10,7 @@ return JSON.stringify({
         const node = root?.querySelector('img[alt="AI-generated visual vocabulary scene"]');
         return node ? {loaded: node.complete, width: node.naturalWidth} : null;
     })(),
-    alerts: [...document.querySelectorAll('[role="alert"]')].map(node => node.innerText.slice(0, 500)),
+    alerts: [...document.querySelectorAll('[role="alert"]')]
+        .filter(node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden')
+        .map(node => node.innerText.slice(0, 500)),
 });

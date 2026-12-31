@@ -27,6 +27,10 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    Gateway {
+        #[command(subcommand)]
+        command: crate::gateway::GatewayCommand,
+    },
     Android {
         #[command(subcommand)]
         command: AndroidCommand,
@@ -159,6 +163,8 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
     let workspace = Workspace::locate().map_err(CliError::Workspace)?;
     let root = workspace.root();
     match args.command {
+        Command::Gateway { command } => crate::gateway::run(command).await
+            .map_err(|error| CliError::command("gateway", error)),
         Command::Android { command } => android::run(root, command)
             .map_err(|error| CliError::command("android", error)),
         Command::Audio { command } => resources::audio::run(root, command),

@@ -26,8 +26,10 @@ mod preferences;
 mod refinement;
 #[cfg(desktop)]
 mod services;
-#[cfg(desktop)]
+#[cfg(any(desktop, target_os = "android"))]
 mod speech;
+#[cfg(target_os = "android")]
+mod remote_speech;
 #[cfg(desktop)]
 mod windows;
 
@@ -147,6 +149,10 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
     }
     #[cfg(target_os = "android")]
     return handlers![
+        speech::speech_request,
+        remote_speech::remote_speech_pairing,
+        remote_speech::remote_speech_import,
+        remote_speech::remote_speech_disconnect,
         audio::audio_play,
         audio::audio_stop,
         audio::audio_pause,

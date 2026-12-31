@@ -3,9 +3,9 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 use zipeek_ui::layout::FlowStyle;
 
-use zipeek_plugin_web::practice::feedback::ContinueExercise;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_plugin_web::practice::feedback::ContinueExercise;
 
 use super::{context::use_hunt_session, exit::HuntExit};
 
@@ -99,12 +99,12 @@ pub fn hunt_controls() -> Html {
             >
                 <IconButton
                     label="Hint"
-                    title="Hint"
+                    title="Show the order of an unfinished word"
                     on_click={on_hint}
                     disabled={completed || has_selection}
                     class="grid size-11 place-items-center rounded-lg border border-line hover:border-accent disabled:opacity-40"
                     data={DataAttributes::default().with("data-hunt-hint", "")}
-                    icon={IconData::LUCIDE_HELP_CIRCLE}
+                    icon={IconData::LUCIDE_LIGHTBULB}
                     width="20px"
                     height="20px"
                 />

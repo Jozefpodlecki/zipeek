@@ -13886,6 +13886,7 @@ dependencies = [
 name = "zipeek-native"
 version = "0.1.0"
 dependencies = [
+ "axum",
  "fs2",
  "iroh",
  "libc",

@@ -12,6 +12,15 @@ use super::{error::SpeechError, model::SpeechOperation};
 
 const SPEECH: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, SPEECH_PORT));
 
+enum SpeechEndpoint {
+    Managed,
+    #[cfg(feature = "paired-speech")]
+    Paired {
+        client: crate::services::remote::RemoteHttpClient,
+        authorization: String,
+    },
+}
+
 #[derive(Serialize)]
 pub struct SpeechReply {
     pub status: u16,
@@ -20,6 +29,46 @@ pub struct SpeechReply {
 }
 
 pub async fn request(operation: String, bytes: Vec<u8>) -> Result<SpeechReply, SpeechError> {
+    request_using(operation, bytes, SpeechEndpoint::Managed).await
+}
+
+#[cfg(feature = "paired-speech")]
+pub(super) async fn request_paired(
+    profile: &crate::pairing::PairingBundle,
+    operation: String,
+    bytes: Vec<u8>,
+) -> Result<SpeechReply, SpeechError> {
+    let name = operation
+        .split_once(':')
+        .map_or(operation.as_str(), |(name, _)| name);
+    if !matches!(
+        name,
+        "capabilities"
+            | "tts"
+            | "tts-test"
+            | "tts-regenerate"
+            | "tts-expressive"
+            | "tts-expressive-test"
+    ) {
+        return Err(SpeechError::UnsupportedOperation);
+    }
+    let client = profile.client().map_err(SpeechError::Transport)?;
+    request_using(
+        operation,
+        bytes,
+        SpeechEndpoint::Paired {
+            client,
+            authorization: profile.authorization(),
+        },
+    )
+    .await
+}
+
+async fn request_using(
+    operation: String,
+    bytes: Vec<u8>,
+    endpoint: SpeechEndpoint,
+) -> Result<SpeechReply, SpeechError> {
     let (name, speaker) = operation
         .split_once(':')
         .map_or((operation.as_str(), None), |(name, speaker)| {
@@ -53,21 +102,50 @@ pub async fn request(operation: String, bytes: Vec<u8>) -> Result<SpeechReply, S
         let HttpResponse {
             status,
             body: response,
-        } = http_request(
-            Transport::ManagedTls,
-            SPEECH,
-            HttpRequest {
+        } = match endpoint {
+            SpeechEndpoint::Managed => http_request(
+                Transport::ManagedTls,
+                SPEECH,
+                HttpRequest {
+                    method: operation.method(),
+                    path: &path,
+                    content_type: operation.request_content_type(),
+                    payload: &bytes,
+                    extra_headers: &[],
+                    max_body: operation
+                        .max_input_bytes()
+                        .max(operation.max_response_bytes()),
+                    timeout: Duration::from_secs(
+                        if matches!(operation, SpeechOperation::Capabilities) {
+                            5
+                        } else {
+                            120
+                        },
+                    ),
+                },
+            ),
+            #[cfg(feature = "paired-speech")]
+            SpeechEndpoint::Paired {
+                client,
+                authorization,
+            } => client.request(HttpRequest {
                 method: operation.method(),
                 path: &path,
                 content_type: operation.request_content_type(),
                 payload: &bytes,
-                extra_headers: &[],
+                extra_headers: &[("Authorization", &authorization)],
                 max_body: operation
                     .max_input_bytes()
                     .max(operation.max_response_bytes()),
-                timeout: Duration::from_secs(120),
-            },
-        )
+                timeout: Duration::from_secs(
+                    if matches!(operation, SpeechOperation::Capabilities) {
+                        10
+                    } else {
+                        120
+                    },
+                ),
+            }),
+        }
         .map_err(|error| SpeechError::Transport(error.to_string()))?;
         if status != 200
             && !matches!(

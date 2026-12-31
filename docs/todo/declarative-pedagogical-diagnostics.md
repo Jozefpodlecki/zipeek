@@ -1,5 +1,13 @@
 # Declarative pedagogical diagnostics, confusion modelling and adaptive remediation
 
+## Inspected implementation status
+
+The classified-mistake taxonomy remains a target design, not an implemented end-to-end feature. `zipeek-pedagogy/src/learning/assessment.rs` records capability, correctness/partial correctness, attempt and mistake counts, hints and assistance. `knowledge/evidence.rs::DiagnosticObservation` records target, outcome, modality, independence, cue status and optional reading, but has no diagnostic type, response span or observed-to-intended confusion link. No diagnostic-type registry, durable classified-observation table or remediation binding was found in the inspected Rust, SQL and configuration sources.
+
+Some domain-specific feedback already exists. `zipeek-handwriting/src/matching.rs::StrokeRejection` distinguishes short strokes, start/end position, direction, order, shape and invalid geometry; `zipeek-hanzi-writing/src/practice/state.rs` presents those reasons during writing. This does not establish a shared persistent diagnostic history. Typed vocabulary grading currently compares accepted answers; generic incorrect evidence does not explain whether a mismatch was a tone, spelling or semantic mistake. Sentence assessment supplies verdicts, explanations and possible revisions rather than this proposed diagnostic taxonomy. Provisional acoustic comparisons likewise do not establish a classified tone error.
+
+Remaining work is the proposed registry and applicability rules, validated attempt-linked observations and spans, authority/provenance and uncertainty, durable read-back, confusion projections, feedback/statistics and remediation. The design gates below still apply. This source/status review does not approve physical DDL, cognitive-cause inference, calibration, retention policy or a new mastery engine. This document remains a proposal outside the ten active task entries.
+
 ## Objective
 
 Extend Zipeek's pedagogical engine from outcome-based acquisition and retention tracking to evidence-based diagnosis of learner mistakes, contextual knowledge, recurring confusion and targeted remediation. The engine must remain language-agnostic: database configuration defines linguistic classifications and relationships; registered capabilities implement diagnosis; pedagogy owns evidence validation and deterministic projections.

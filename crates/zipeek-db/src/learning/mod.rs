@@ -4,9 +4,11 @@ pub mod arrow;
 mod history_query;
 pub mod history_summary;
 pub mod material_progress;
+mod mistake_vocabulary;
 pub mod payload;
 pub mod projection;
 pub mod queries;
+pub mod retention;
 pub mod schema;
 pub mod simulation;
 

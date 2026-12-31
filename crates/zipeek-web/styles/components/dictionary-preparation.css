@@ -1,0 +1,57 @@
+.dictionary-preparation {
+    display: grid;
+    justify-items: center;
+    gap: 1.5rem;
+    width: min(100%, 24rem);
+    padding: 2rem;
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    background: var(--surface);
+    color: var(--text);
+    text-align: center;
+    box-shadow: 0 12px 40px #0000000d;
+}
+.dictionary-preparation[data-embedded="true"] {
+    gap: 1rem;
+    width: min(100%, 19rem);
+    padding: 1rem 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    box-shadow: none;
+}
+.dictionary-preparation-glyph {
+    width: 7.5rem;
+    padding: .65rem;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, currentColor 5%, transparent);
+    color: var(--accent);
+}
+.dictionary-preparation[data-embedded="true"] .dictionary-preparation-glyph { color: inherit; }
+.dictionary-preparation-glyph svg { display: block; width: 100%; overflow: visible; }
+.dictionary-preparation-grid { stroke: currentColor; stroke-width: .6; stroke-dasharray: 3 4; opacity: .2; }
+.dictionary-preparation-guide, .dictionary-preparation-ink {
+    stroke: currentColor;
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.dictionary-preparation-guide { opacity: .12; }
+.dictionary-preparation-ink path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: dictionary-ink-write 4.8s ease-in-out infinite both;
+    animation-delay: var(--ink-delay);
+}
+.dictionary-preparation-copy { display: grid; gap: .35rem; }
+.dictionary-preparation-title { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.5; }
+.dictionary-preparation-detail { margin: 0; font-size: .875rem; line-height: 1.6; opacity: .75; }
+@keyframes dictionary-ink-write {
+    0% { stroke-dashoffset: 1; opacity: .45; }
+    18%, 70% { stroke-dashoffset: 0; opacity: 1; }
+    88%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dictionary-preparation-ink path { animation: none; stroke-dashoffset: 0; opacity: 1; }
+}

@@ -4,7 +4,6 @@ use zipeek_exercises::vocabulary_round::concise_prompt_meaning;
 
 use crate::settings::use_preferences_service;
 use crate::speech::SpeakingRecorder;
-use super::auto_continue::use_auto_continue;
 
 mod preparation;
 pub use preparation::{PreparedSpeaking, SpeakingRequest};
@@ -18,12 +17,7 @@ pub struct SpeakingRoundProps {
 #[function_component(SpeakingRound)]
 pub fn speaking_round(props: &SpeakingRoundProps) -> Html {
     let typography = use_preferences_service().exercise_typography();
-    let matched = use_state_eq(|| false);
     let submitted = use_mut_ref(|| false);
-    let on_match = {
-        let matched = matched.clone();
-        Callback::from(move |value| matched.set(value))
-    };
     let complete = {
         let submitted = submitted.clone();
         let on_completed = props.on_completed.clone();
@@ -34,7 +28,6 @@ pub fn speaking_round(props: &SpeakingRoundProps) -> Html {
             }
         })
     };
-    use_auto_continue(*matched, complete.clone());
     let exercise = props.exercise.as_ref();
     html! {
         <section
@@ -64,7 +57,6 @@ pub fn speaking_round(props: &SpeakingRoundProps) -> Html {
                 target={Some(exercise.target.clone())}
                 reference={Some(exercise.reference.clone())}
                 on_continue={Some(complete)}
-                {on_match}
             />
         </section>
     }

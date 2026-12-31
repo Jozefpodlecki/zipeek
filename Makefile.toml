@@ -649,6 +649,11 @@ description = "Run Rust Appium scenarios against the selected existing Zipeek de
 command = "cargo"
 args = ["test", "--locked", "-p", "zipeek-e2e", "--test", "android", "android_application", "--", "--ignored", "--test-threads=1", "--nocapture"]
 
+[tasks.e2e-android-studio]
+description = "Run Hanzi Studio and Matching touch journeys on the selected Android development installation"
+command = "cargo"
+args = ["test", "--locked", "-p", "zipeek-e2e", "--test", "android_studio_matching", "--", "--ignored", "--test-threads=1", "--nocapture"]
+
 [tasks.e2e-android-reset]
 description = "Destructively clear selected Zipeek Android app data and verify fresh dictionary extraction"
 command = "cargo"

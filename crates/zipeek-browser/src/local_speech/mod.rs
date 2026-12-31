@@ -1,4 +1,6 @@
 mod acoustic;
+mod assessment;
+pub use assessment::{AssessmentResult, SyllableComparison, UnavailableReason, assess_recording};
 mod browser_api;
 mod cache;
 mod capture;

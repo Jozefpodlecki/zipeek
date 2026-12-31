@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use thirtyfour::prelude::*;
 use zipeek_e2e::page_objects;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::*;
@@ -17,12 +18,17 @@ async fn prepare_browser(ctx: &ScenarioContext) -> HarnessResult<()> {
 async fn assert_route(ctx: &ScenarioContext, case: &RouteCase) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route(&case.navigation_path()).await?;
-    let element = driver.query_single(case.marker).await.map_err(|error| {
-        format!(
-            "Route {} failed to render {}: {error}",
-            case.path, case.marker
-        )
-    })?;
+    let element = driver
+        .query(By::Css(case.marker))
+        .and_displayed()
+        .single()
+        .await
+        .map_err(|error| {
+            format!(
+                "Route {} failed to render {}: {error}",
+                case.path, case.marker
+            )
+        })?;
     zipeek_e2e::e2e_ensure!(
         element.is_displayed().await?,
         "Route {} rendered a hidden marker",
@@ -54,10 +60,14 @@ async fn assert_route(ctx: &ScenarioContext, case: &RouteCase) -> HarnessResult<
     );
     if case.declared_path() == "/*path" {
         zipeek_e2e::e2e_ensure!(title == "Hanzi Studio · Zipeek");
-        let main = driver.query_single("[data-component='main-content']").await?;
+        let main = driver
+            .query_single("[data-component='main-content']")
+            .await?;
         let classes = main.attr("class").await?.unwrap_or_default();
         zipeek_e2e::e2e_ensure!(classes.split_whitespace().any(|class| class == "px-2"));
-        driver.query_single("[data-navigation-link][href='#/hanzi-studio'][aria-current='page']").await?;
+        driver
+            .query_single("[data-navigation-link][href='#/hanzi-studio'][aria-current='page']")
+            .await?;
     }
     Ok(())
 }
@@ -78,7 +88,9 @@ async fn assert_special_routes(ctx: &ScenarioContext) -> HarnessResult<()> {
     ctx.open_route("/hanzi-studio/missing").await?;
     driver.query_single("[data-route-placeholder]").await?;
     zipeek_e2e::e2e_ensure!(driver.title().await?.starts_with("Page not found"));
-    let main = driver.query_single("[data-component='main-content']").await?;
+    let main = driver
+        .query_single("[data-component='main-content']")
+        .await?;
     let classes = main.attr("class").await?.unwrap_or_default();
     zipeek_e2e::e2e_ensure!(classes.split_whitespace().any(|class| class == "px-5"));
     driver.goto(ctx.url("/#/404")).await?;
@@ -139,15 +151,28 @@ async fn practice_routes(ctx: ScenarioContext) -> HarnessResult<()> {
 async fn plugin_route_history(ctx: &ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/hanzi-studio").await?;
-    ctx.navigate_in_app(AppRoute::new("/recognize-hanzi")?).await?;
-    driver.query_single("[data-studio-mode='recognize']").await?;
+    ctx.navigate_in_app(AppRoute::new("/recognize-hanzi")?)
+        .await?;
+    driver
+        .query_single("[data-studio-mode='recognize']")
+        .await?;
     driver.back().await?;
     driver.query_single("[data-studio-mode='write']").await?;
     driver.forward().await?;
-    driver.query_single("[data-studio-mode='recognize']").await?;
+    driver
+        .query_single("[data-studio-mode='recognize']")
+        .await?;
     driver.refresh().await?;
-    driver.query_single("[data-studio-mode='recognize']").await?;
-    zipeek_e2e::e2e_ensure!(driver.current_url().await?.as_str().ends_with("#/recognize-hanzi"));
+    driver
+        .query_single("[data-studio-mode='recognize']")
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .current_url()
+            .await?
+            .as_str()
+            .ends_with("#/recognize-hanzi")
+    );
     Ok(())
 }
 
@@ -248,6 +273,16 @@ async fn cedict_browse_search(ctx: ScenarioContext) -> HarnessResult<()> {
     page_objects::browse::assert_word_visible(driver, "摇滚乐").await?;
     ctx.checkpoint_visible("cedict-browse-result", page_objects::browse::RESULTS)
         .await?;
+    ctx.navigate_in_app(AppRoute::new("/browse")?.with_query("query", "学习")?)
+        .await?;
+    page_objects::browse::assert_word_visible(driver, "学习").await?;
+    driver.back().await?;
+    page_objects::browse::assert_word_visible(driver, "摇滚乐").await?;
+    driver.forward().await?;
+    page_objects::browse::assert_word_visible(driver, "学习").await?;
+    driver.refresh().await?;
+    page_objects::browse::assert_word_visible(driver, "学习").await?;
+    ctx.checkpoint("browse-query-history-and-reload").await?;
     Ok(())
 }
 

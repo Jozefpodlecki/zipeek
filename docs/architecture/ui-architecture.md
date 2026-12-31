@@ -267,3 +267,28 @@ Debug desktop refinement mounts one task provider above routed operational page 
 ## Shared text clipboard capability
 
 Text clipboard operations use `zipeek-browser::clipboard::BrowserClipboard`, acquired through `zipeek-plugin-web::contexts::browser::use_clipboard` (also re-exported by the web platform browser module). The capability owns navigator access, availability checks, promise conversion and typed errors. Use `write_text` when empty text is valid, `write_nonempty_text` when it is not, and `read_text` for explicit paste actions. Feature components retain their own feedback, request fencing and lifecycle guards; the hook does not create a second reactive status owner. Image paste events remain in their existing browser recognition workspace. Invoke operations from user actions, not render or automatic effects.
+
+## Content-aware irregular matching tiles
+
+`zipeek-ui::layout::PolygonMesh` owns deterministic presentation geometry independently of exercise random draws. Every edge has a deterministic intermediate vertex: adjacent tiles share both corners and the bend on each internal edge, and outer edge bends point inward to stay within the board. Each tile has an eight-vertex outline; native buttons retain keyboard, focus, selected and disabled semantics beneath the polygon clipping.
+
+Each geometry supplies a conservative interior rectangle bounded by the most restrictive vertices across all four bent edge chains. Hanzi, optional pinyin, badges and wrapped meanings form one centred content group inside this rectangle. Shape expansion and inverse content scaling preserve nominal text size; percentage grid tracks no longer participate in intrinsic row sizing.
+
+The Matching-owned `use_matching_layout` hook observes the board and actual content elements through Browser's scoped `ElementResizeObserver`. It measures rendered content height at its actual available width and computes the shared row minimum from each geometry's safe height fraction plus 32 CSS pixels of vertical clearance. CSS gives the content two rem of horizontal clearance. Both column subgrids use the same rows. The tallest content requirement determines row height; the page can scroll rather than compress text into the clipping boundary. No canvas approximation, duplicate hidden text or feature state is added to UI.
+
+Resize observation handles viewport width, wrapping, loaded fonts and typography changes. Content identity changes replace the observation scope; cleanup disconnects it. Writing the row-size property only when its rounded value changes prevents resize feedback. Geometry never depends on measured height, keeping sizing one-way and deterministic. Runtime acceptance must include pinyin on/off, large typography, long meanings, narrow widths and seeded seam variations; a compile or pure geometry check alone does not establish visual acceptance.
+
+## Browse route query synchronization
+
+The Browse provider observes the route's `query` value after mounting. A changed route query dispatches one reducer transition that applies the bounded text, starts at the first page with a fresh filter state, and advances the request generation. Existing abortable search ownership and completion-generation checks prevent a superseded query from replacing newer results. Ordinary input editing remains controlled by the Browse controller; reducer renders do not resubmit an unchanged route query. Browser back, forward and reload are covered by the non-HSK Browse route scenario.
+
+## Multiline query controls
+
+`Combobox` supports multiline native textarea presentation alongside its existing input form. Shared CSS owns content sizing, wrapping, bounded vertical growth and scrolling, with native resize available. Selection events allow a feature to observe caret changes. The presentation does not parse filters or own search state. `use_dropdown` and `DropdownPopup` are available for composing specialised editors with the existing top-layer dismissal, focus, viewport placement and active-option scrolling lifecycle; their internal anchor remains private to the shared input module. The UI gallery includes a wrapping-query example. Studio's editor owns its local IME/caret/completion state and delegates portable query semantics to Application.
+
+
+Shared Pagination can represent a known loaded page count with an unknown remainder: Next remains enabled at the loaded boundary and the count uses a plus, while the consumer owns retrieval and loading/error state. Features use PreviousNext until exhaustion instead of presenting a false Last action. ConfigRangeField forwards controlled disabled state to both its numeric field and slider. Both states are represented by local fixtures in the UI gallery; neither shared control owns persistence or history policy.
+
+## Dictionary preparation
+
+The Web database boundary and embedded welcome status share `platform/database/preparation.rs`. Its original SVG character strokes animate sequentially through CSS while the actual database operation is pending; it does not simulate percentage progress or acquire database state. Status text is announced politely, guide artwork is decorative, semantic theme tokens supply colors, and reduced-motion preference renders completed static strokes. The initial pre-WASM bootstrap indicator remains independent.

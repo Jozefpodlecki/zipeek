@@ -1,3 +1,4 @@
+use thirtyfour::prelude::*;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
 };
@@ -53,7 +54,11 @@ async fn browse_and_practice_layout_contract(ctx: ScenarioContext) -> HarnessRes
     driver
         .query_single("[data-component='browse-results-list']")
         .await?;
-    driver.query_single("[data-browse-headword]").await?;
+    driver
+        .query(By::Css("[data-browse-headword]"))
+        .and_displayed()
+        .first()
+        .await?;
     ctx.checkpoint("browse-compact-headword-layout").await?;
     Ok(())
 }

@@ -9,6 +9,7 @@ mod material_progress;
 mod query;
 mod recognition;
 mod reset;
+mod retention;
 mod simulation;
 mod snapshot;
 mod word_sets;

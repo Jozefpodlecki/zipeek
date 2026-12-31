@@ -65,5 +65,6 @@ pub(super) fn setup(app: &mut App, data_root: PathBuf) -> Result<(), Box<dyn Std
     app.manage(NativeImage::new());
     app.manage(NativeSpeech::new());
     service_startup::initialize(app, startup_store);
+    crate::history_retention::initialize(app);
     Ok(())
 }

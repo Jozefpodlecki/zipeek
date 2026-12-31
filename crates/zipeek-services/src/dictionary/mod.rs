@@ -17,3 +17,10 @@ pub use word_query::{DictionaryMatch, RecognitionHit, WordLookupError, WordQuery
 
 mod spotlight;
 pub use spotlight::{WordSpotlightData, WordSpotlightError, WordSpotlightSelection};
+
+#[cfg(all(feature = "practice", feature = "learning"))]
+mod vocabulary_search;
+#[cfg(all(feature = "practice", feature = "learning"))]
+pub use vocabulary_search::{
+    VocabularySearchCursor, VocabularySearchError, VocabularySearchPage, VocabularySearchService,
+};

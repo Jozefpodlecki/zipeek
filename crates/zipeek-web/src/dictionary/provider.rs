@@ -17,7 +17,14 @@ pub struct BrowseProviderProps {
 pub fn browse_provider(props: &BrowseProviderProps) -> Html {
     let params = use_query_params();
     let initial_query = params.get("query").cloned().unwrap_or_default();
+    let query = initial_query.clone();
     let state = use_reducer_eq(move || BrowseState::from_search_query(&initial_query));
+    {
+        let dispatch = state.dispatcher();
+        use_effect_with(query, move |query| {
+            dispatch.dispatch(BrowseAction::RouteSearch(query.clone()));
+        });
+    }
     let words = use_word_query_service();
     let scope = use_dictionary_search_scope();
 

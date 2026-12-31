@@ -11,7 +11,11 @@ mod android;
 mod commands;
 #[cfg(desktop)]
 mod downloads;
+#[cfg(desktop)]
+mod history_retention;
 mod readiness;
+#[cfg(target_os = "android")]
+mod remote_speech;
 #[cfg(desktop)]
 mod service_startup;
 mod setup;
@@ -43,7 +47,7 @@ pub fn run() {
     #[cfg(any(desktop, target_os = "android"))]
     let builder = builder.manage(commands::audio::NativeAudio::default());
     #[cfg(target_os = "android")]
-    let builder = builder.plugin(tauri_plugin_fs::init());
+    let builder = builder.plugin(tauri_plugin_fs::init()).plugin(remote_speech::plugin());
     let app = builder
         .setup(setup::setup)
         .invoke_handler(commands::generate_handlers())

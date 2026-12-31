@@ -10,6 +10,7 @@ use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
 use zipeek_db::contracts::*;
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
+use zipeek_db::learning::retention::HistoryPruneRequest;
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::query_export::QueryFileRequest;
 #[cfg(all(feature = "refinement", debug_assertions))]
@@ -197,6 +198,13 @@ impl NativeDatabase {
 
     pub async fn reset_personal_data(&self) -> Result<(), DatabaseError> {
         self.request(|tx| Request::ResetPersonal(tx)).await
+    }
+
+    pub async fn prune_history(
+        &self,
+        request: HistoryPruneRequest,
+    ) -> Result<usize, DatabaseError> {
+        self.request(|tx| Request::PruneHistory(request, tx)).await
     }
 
     pub async fn erase_history(&self) -> Result<(), DatabaseError> {

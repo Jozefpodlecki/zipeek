@@ -27,7 +27,7 @@ zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing" }
 zipeek-hanzi-writing-web = { path = "../zipeek-hanzi-writing-web" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
 zipeek-plugin-core = { path = "../zipeek-plugin-core" }
-zipeek-services = { path = "../zipeek-services", default-features = false, features = ["hanzi", "practice"] }
+zipeek-services = { path = "../zipeek-services", default-features = false, features = ["hanzi", "practice", "learning"] }
 zipeek-ui = { path = "../zipeek-ui" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies.zipeek-plugin-web]
@@ -45,4 +45,4 @@ features = [
 
 [target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
 workspace = true
-features = ["Element", "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "MouseEvent"]
+features = ["Element", "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "HtmlTextAreaElement", "MouseEvent"]

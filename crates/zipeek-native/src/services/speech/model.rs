@@ -10,6 +10,7 @@ pub(super) enum SpeechOperation {
     TtsExpressiveTest,
     Stt,
     Analyze,
+    AssessPronunciation,
     TtsCache,
     TtsCacheAudio,
     TtsCachePage,
@@ -27,6 +28,7 @@ impl SpeechOperation {
             "tts-expressive-test" => Ok(Self::TtsExpressiveTest),
             "stt" => Ok(Self::Stt),
             "analyze" => Ok(Self::Analyze),
+            "assess-pronunciation" => Ok(Self::AssessPronunciation),
             "tts-cache" => Ok(Self::TtsCache),
             "tts-cache-audio" => Ok(Self::TtsCacheAudio),
             "tts-cache-page" => Ok(Self::TtsCachePage),
@@ -45,6 +47,7 @@ impl SpeechOperation {
             | Self::TtsExpressiveTest
             | Self::Stt
             | Self::Analyze
+            | Self::AssessPronunciation
             | Self::TtsCache
             | Self::TtsCacheAudio
             | Self::TtsCachePage => Method::Post,
@@ -61,6 +64,7 @@ impl SpeechOperation {
             Self::TtsExpressiveTest => "/v1/tts/expressive/test",
             Self::Stt => "/v1/stt",
             Self::Analyze => "/v1/acoustic-analysis",
+            Self::AssessPronunciation => "/v1/pronunciation-assessment",
             Self::TtsCache => "/v1/tts-cache",
             Self::TtsCacheAudio => "/v1/tts-cache/audio",
             Self::TtsCachePage => "/v1/tts-cache/page",
@@ -77,7 +81,10 @@ impl SpeechOperation {
             | Self::TtsExpressive
             | Self::TtsExpressiveTest => "text/plain; charset=utf-8",
             Self::Stt | Self::Analyze => "audio/wav",
-            Self::TtsCache | Self::TtsCacheAudio | Self::TtsCachePage => "application/octet-stream",
+            Self::AssessPronunciation
+            | Self::TtsCache
+            | Self::TtsCacheAudio
+            | Self::TtsCachePage => "application/octet-stream",
         }
     }
 
@@ -90,7 +97,9 @@ impl SpeechOperation {
             | Self::TtsExpressiveTest
             | Self::TtsCacheAudio => "audio/wav",
             Self::Capabilities | Self::Stt | Self::TtsCacheDirectory => "text/plain",
-            Self::Analyze | Self::TtsCache | Self::TtsCachePage => "application/octet-stream",
+            Self::AssessPronunciation | Self::Analyze | Self::TtsCache | Self::TtsCachePage => {
+                "application/octet-stream"
+            }
         }
     }
 
@@ -103,6 +112,7 @@ impl SpeechOperation {
             | Self::TtsExpressive
             | Self::TtsExpressiveTest => 4096,
             Self::Stt | Self::Analyze => 960_044,
+            Self::AssessPronunciation => 2 * 1024 * 1024,
             Self::TtsCache => 32,
             Self::TtsCacheAudio => 64,
             Self::TtsCachePage => 1024,
@@ -118,7 +128,7 @@ impl SpeechOperation {
             | Self::TtsExpressive
             | Self::TtsExpressiveTest
             | Self::TtsCacheAudio => 8 * 1024 * 1024,
-            Self::Analyze => 16_384,
+            Self::Analyze | Self::AssessPronunciation => 16_384,
             Self::TtsCache | Self::TtsCachePage => 65_536,
             Self::TtsCacheDirectory => 8192,
         }

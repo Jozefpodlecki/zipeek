@@ -147,6 +147,16 @@ fn configured_connection(
         .open(StorageLocation::InMemory)
         .map_err(|error| error.to_string())?;
     let connection = database.connect().map_err(|error| error.to_string())?;
+    #[cfg(target_os = "android")]
+    for sql in [
+        "SET autoinstall_known_extensions = false",
+        "SET autoload_known_extensions = false",
+        "LOAD json",
+    ] {
+        connection
+            .execute(sql, Parameters::None)
+            .map_err(|error| format!("Configure built-in Android JSON extension: {error}"))?;
+    }
     resources::configure(&connection, temporary_directory, budget)?;
     Ok(connection)
 }

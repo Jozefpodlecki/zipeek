@@ -36,6 +36,7 @@ pub struct Preferences {
     pub evidence_submission: EvidenceSubmission,
     pub hanzi_animation_speed: HanziAnimationSpeed,
     pub learning_history_enabled: bool,
+    pub history_retention: HistoryRetention,
     pub review_focus: ReviewFocus,
     pub hidden_drawer_items: Vec<DrawerDestination>,
     pub shown_drawer_items: Vec<DrawerDestination>,
@@ -79,6 +80,7 @@ impl Default for Preferences {
             evidence_submission: EvidenceSubmission::default(),
             hanzi_animation_speed: HanziAnimationSpeed::Normal,
             learning_history_enabled: false,
+            history_retention: HistoryRetention::default(),
             review_focus: ReviewFocus::default(),
             hidden_drawer_items: Vec::new(),
             shown_drawer_items: Vec::new(),
@@ -97,6 +99,7 @@ impl Default for Preferences {
 
 impl Preferences {
     pub fn validate(&self) -> Result<(), PreferenceError> {
+        self.history_retention.validate()?;
         for voice in [&self.pronunciation_voice, &self.expressive_voice]
             .into_iter()
             .flatten()

@@ -45,7 +45,7 @@ Rust browser suites for Settings, font persistence, Debug and panel navigation e
 
 ## Future storage work
 
-Add verified portable history export/import, retention policy, schema migrations, user-data deletion integration, concurrency and quota recovery coverage before the personal database is considered fully production-ready. See [learning evidence](learning-evidence.md).
+Add verified portable history export/import, user-data deletion integration, concurrency and quota recovery coverage before the personal database is considered fully production-ready. Automatic event retention is now specified and implemented as described below; obsolete-format migrations remain outside active-development policy. See [learning evidence](learning-evidence.md).
 
 ## Learning Data clarity checkpoint
 
@@ -69,3 +69,8 @@ The `learning_history_enabled` setting is a default-off preference to save compl
 ## R818 WIP submission preference
 
 Learning → Progression uses the shared segmented configuration control for Learning evidence submission: On session completion (default) or After each round. It affects new fixed-length Practice sessions only; Endless always submits incrementally. The separate learning-history recording preference still controls whether evidence may be persisted. Recognition policy and the one-success-per-item-per-session rule are unchanged.
+
+
+## Automatic event cleanup
+
+Learning > Data includes opt-in automatic history cleanup, age options of 5 minutes, 1 day and 7 days, the interval in minutes and events per batch. Defaults are off, 7 days, every 5 minutes and 5 events. Shared controls persist individual preference mutations and display failures; a failed save is not shown as committed. Deleting learner events also removes their contribution to derived progress. Word Sets and simulator evidence remain. See [retention storage and job coordination](../../dictionary-data/schema/personal-data.md#automatic-learning-history-retention) for transactions, scheduling and platform limits.

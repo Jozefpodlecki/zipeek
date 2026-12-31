@@ -2,6 +2,7 @@ mod controller;
 mod data;
 mod page;
 mod pagination;
+mod query_editor;
 mod result_row;
 mod results;
 mod route_query;

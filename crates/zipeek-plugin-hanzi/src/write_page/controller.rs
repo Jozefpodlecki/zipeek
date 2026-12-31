@@ -1,6 +1,6 @@
-use zipeek_db::word_sets::WordSetId;
 use yew::prelude::*;
 use zipeek_core::Word;
+use zipeek_db::word_sets::WordSetId;
 
 use super::data::use_write_hanzi_data;
 use super::results::*;
@@ -92,7 +92,8 @@ pub fn use_writing_vocabulary() -> WritingVocabulary {
             }
             "Escape" => state.dispatch(WriteHanziAction::CloseSuggestions),
             "Enter" => {
-                if !state.suggestions_open {
+                if !state.suggestions_open || state.loading || state.query.trim() != state.submitted
+                {
                     return;
                 }
                 let matches = visible_words(&state.results, state.mode, &state.query);
@@ -104,6 +105,12 @@ pub fn use_writing_vocabulary() -> WritingVocabulary {
                 ) {
                     event.prevent_default();
                     state.dispatch(WriteHanziAction::ChooseWord(word.clone()));
+                } else if state.mode == VocabularyMode::Search {
+                    event.prevent_default();
+                    state.dispatch(WriteHanziAction::SubmitSearch(
+                        state.query.trim().to_owned(),
+                    ));
+                    state.dispatch(WriteHanziAction::RetrySearch);
                 }
             }
             _ => {}
@@ -126,7 +133,7 @@ pub fn use_writing_vocabulary() -> WritingVocabulary {
         Callback::from(move |index| state.dispatch(WriteHanziAction::SelectCharacter(index)))
     };
 
-    let active_word_id = if state.chosen.is_none() && state.suggestions_open {
+    let active_word_id = if state.suggestions_open {
         visible_words(&state.results, state.mode, &state.query)
             .get(
                 state
@@ -146,19 +153,23 @@ pub fn use_writing_vocabulary() -> WritingVocabulary {
     let expanded = state.suggestions_open
         && (state.mode == VocabularyMode::Search
             || available_sets.as_ref().is_some_and(|sets| !sets.is_empty()));
+    let refresh_search = {
+        let state = state.clone();
+        Callback::from(move |_: MouseEvent| state.dispatch(WriteHanziAction::RefreshSearch))
+    };
     let source = VocabularySourceControlsProps {
         mode: state.mode,
         selected_set: state.selected_set.clone(),
         query: state.query.clone(),
         submitted: state.submitted.clone(),
-        loading: state.results.is_none(),
+        loading: state.loading,
         available_sets,
         on_switch_mode: switch_mode,
         on_set_change,
         on_query_input,
         on_keydown: on_search_keydown,
         on_focus: on_search_focus,
-        expanded: state.suggestions_open,
+        on_refresh: refresh_search,
         active_word_id,
     };
     let results = VocabularyResultsProps {
@@ -174,6 +185,11 @@ pub fn use_writing_vocabulary() -> WritingVocabulary {
         on_select: choose_word,
         on_open: on_open_suggestions,
         on_retry: retry_search,
+        has_more: state.next_cursor.is_some(),
+        loading: state.loading
+            || (state.mode == VocabularyMode::Search && state.query.trim() != state.submitted),
+        search_error: state.search_error.clone(),
+        stale: state.mode == VocabularyMode::Search && state.query.trim() != state.results_query,
     };
     WritingVocabulary {
         state,

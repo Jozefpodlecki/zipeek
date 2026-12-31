@@ -152,7 +152,14 @@ impl HuntState {
                                 }
                             }
                         }
-                        Ok(TapResult::Selected) => next.feedback.clear(),
+                        Ok(TapResult::Selected) => {
+                            next.feedback.clear();
+                            if let Some(hint) = self.hint.as_ref().filter(|hint| {
+                                hint.manual && hint.indices.starts_with(&board.selected)
+                            }) {
+                                next.hint = Some(hint.clone());
+                            }
+                        }
                         Ok(TapResult::Ignored) => return None,
                         Err(error) => {
                             next.feedback = format!("Character Hunt interaction failed: {error:?}");

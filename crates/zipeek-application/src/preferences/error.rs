@@ -2,6 +2,10 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum PreferenceError {
+    #[error(
+        "History cleanup requires an interval of 1 to 1440 minutes and a batch of 1 to 100 events"
+    )]
+    InvalidHistoryRetention,
     #[error("Invalid speech voice preference")]
     InvalidVoice,
     #[error("Invalid recognition policy")]

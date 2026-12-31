@@ -33,7 +33,7 @@ speech = [
 browser-export = ["zipeek-browser/files", "web-sys/Blob"]
 image-generation = ["dep:gloo", "dep:futures", "zipeek-application/operations"]
 
-learning = ["dep:zipeek-pedagogy"]
+learning = ["dep:zipeek-pedagogy", "zipeek-browser/time"]
 preferences = ["zipeek-application/preferences", "zipeek-application/notifications", "zipeek-browser/storage-generation", "dep:log"]
 word-sets = ["preferences", "dictionary", "zipeek-application/personal-data", "zipeek-application/notifications", "dep:getrandom"]
 

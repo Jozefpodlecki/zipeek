@@ -7,6 +7,7 @@ mod docs;
 mod error;
 mod evidence;
 mod geo;
+mod gateway;
 mod integrity;
 mod native;
 mod pedagogy;

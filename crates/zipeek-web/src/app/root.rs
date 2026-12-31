@@ -247,6 +247,7 @@ fn operational_application(props: &EntryProps) -> Html {
                                 <PedagogyAnalysisProvider>
                                     <MaintenanceProvider>
                                         <LearningTargetProvider>
+                                            <crate::platform::browser::BrowserHistoryRetention />
                                             {workspace}
                                         </LearningTargetProvider>
                                     </MaintenanceProvider>

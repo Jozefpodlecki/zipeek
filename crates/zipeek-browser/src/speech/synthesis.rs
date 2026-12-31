@@ -118,7 +118,10 @@ fn matching_language(voice: &SpeechSynthesisVoice, language: &str) -> bool {
 impl BrowserSynthesis {
     pub fn new(window: &Window) -> Self {
         Self(Rc::new(SynthesisState {
-            synthesis: window.speech_synthesis().ok(),
+            synthesis: window.speech_synthesis().ok().filter(|synthesis| {
+                let value: &JsValue = synthesis.as_ref();
+                !value.is_null() && !value.is_undefined()
+            }),
             active: RefCell::new(None),
         }))
     }

@@ -1,7 +1,7 @@
-use zipeek_plugin_web::presentation::InlineError;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_plugin_web::presentation::InlineError;
 use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
 
@@ -85,19 +85,16 @@ pub fn write_hanzi_page() -> Html {
                     aria-label="Choose vocabulary for writing"
                     data-component="write-hanzi-vocabulary-source"
                 >
-                    <div class="flex min-w-0 items-center justify-between gap-2">
-                        <h2 class="min-w-0 break-words text-base font-semibold">
-                            <span class="studio-word-heading">{"Words"}</span>
+                    if let Some(word) = &word {
+                        <div class="studio-picker-heading flex min-w-0 items-center justify-end gap-2">
                             if !vocabulary_open {
-                                if let Some(word) = &word {
+                                <h2 class="mr-auto min-w-0 break-words text-base font-semibold">
                                     <span
                                         class="studio-word-summary"
                                         lang="zh-Hans"
                                     >{word.simplified.clone()}</span>
-                                }
+                                </h2>
                             }
-                        </h2>
-                        if word.is_some() {
                             <IconButton
                                 node_ref={picker_toggle}
                                 class="studio-word-toggle"
@@ -109,8 +106,8 @@ pub fn write_hanzi_page() -> Html {
                                 controls="studio-word-picker"
                                 on_click={toggle_vocabulary}
                             />
-                        }
-                    </div>
+                        </div>
+                    }
                     {direct_word_status}
                     <div
                         id="studio-word-picker"
@@ -128,7 +125,7 @@ pub fn write_hanzi_page() -> Html {
                             on_query_input={source.on_query_input}
                             on_keydown={source.on_keydown}
                             on_focus={source.on_focus}
-                            expanded={source.expanded}
+                            on_refresh={source.on_refresh}
                             active_word_id={source.active_word_id}
                         />
                         <VocabularyResults
@@ -144,6 +141,10 @@ pub fn write_hanzi_page() -> Html {
                             on_select={results.on_select}
                             on_open={results.on_open}
                             on_retry={results.on_retry}
+                            has_more={results.has_more}
+                            loading={results.loading}
+                            stale={results.stale}
+                            search_error={results.search_error}
                         />
                     </div>
                 </section>

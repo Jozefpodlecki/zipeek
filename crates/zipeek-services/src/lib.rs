@@ -22,6 +22,7 @@ pub mod lifecycle;
 pub mod maintenance;
 pub mod multiplayer;
 pub mod process;
+pub mod remote_speech;
 #[cfg(debug_assertions)]
 pub mod refinement;
 mod tauri;
@@ -134,6 +135,9 @@ impl ServiceFactory {
 }
 
 impl AppServices {
+    pub fn remote_speech(&self) -> remote_speech::RemoteSpeechService {
+        remote_speech::RemoteSpeechService(self.clone())
+    }
     pub fn maintenance(&self) -> maintenance::MaintenanceService {
         maintenance::MaintenanceService(self.clone())
     }

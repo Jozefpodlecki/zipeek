@@ -1,7 +1,9 @@
 use super::SpeechError;
 #[cfg(target_os = "windows")]
 use crate::desktop_paths::explorer_path;
-use std::{path::Path, process::Command};
+use std::path::Path;
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+use std::process::Command;
 
 pub(super) fn open(path: &str) -> Result<(), SpeechError> {
     let path = Path::new(path);

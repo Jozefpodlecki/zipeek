@@ -62,7 +62,11 @@ fn hunt_session_instance(props: &HuntSessionProps) -> Html {
     {
         let session = session.clone();
         use_effect_with(
-            session.hint.as_ref().map(|hint| hint.revision),
+            session
+                .hint
+                .as_ref()
+                .filter(|hint| !hint.manual)
+                .map(|hint| hint.revision),
             move |revision| {
                 let timeout = (*revision).map(|revision| {
                     Timeout::new(950, move || {

@@ -1,13 +1,13 @@
 use super::super::playback::QuizPlaybackState;
 use super::MatchingProps;
 use crate::dictionary::SenseBadges;
-use zipeek_plugin_web::practice::feedback::*;
 use crate::practice::session_ui::local_quiz_session::tile::*;
 use crate::settings::use_preferences_service;
-use zipeek_plugin_web::contexts::speech::use_speech_service;
 use yew::prelude::*;
 use zipeek_browser::local_speech::PreparedSpeechAudio;
 use zipeek_core::seeded_random::SeededRandom;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
+use zipeek_plugin_web::practice::feedback::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use zipeek_ui::display::PlaybackWaveform;
@@ -61,6 +61,13 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
         answers
     };
     let mesh = PolygonMesh::new(question.words.len(), props.seed);
+    let layout = super::layout::use_matching_layout((
+        question.clone(),
+        props.seed,
+        props.quiz_format.clone(),
+        props.reverse_matching,
+        props.show_pinyin,
+    ));
     let first_label = if reverse { "Answers" } else { "Prompts" };
     let second_label = if reverse { "Prompts" } else { "Answers" };
     html! {
@@ -74,9 +81,10 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                 {if all_matched { "All pairs matched".to_owned() } else if interaction.selected().is_some() { "Choose the matching answer.".to_owned() } else if interaction.selected_right().is_some() { "Choose the matching prompt.".to_owned() } else { "Choose either column to begin".to_owned() }}
             </p>
             <div
+                ref={layout}
                 data-matching-board=""
                 class="polygon-board grid grid-cols-2 gap-0"
-                style={format!("grid-template-rows: repeat({}, minmax(5rem, 1fr));", question.words.len())}
+                style={format!("grid-template-rows: repeat({}, minmax(var(--polygon-row-height, 6rem), 1fr));", question.words.len())}
             >
                 <div
                     role="group"
@@ -135,7 +143,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                 label={if audio_mode { format!("Play audio prompt {} and select it", question.words.iter().position(|item| item.id == id).unwrap_or(0) + 1) } else { (if reverse {question.option_for(word)} else {question.prompt_for(word)}).to_owned() }}
                                 disabled={disabled}
                                 on_click={on_pick}
-                                data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}
+                                data={DataAttributes::default().with("data-matching-word-id", id.to_string()).with("data-matching-side", "prompt").with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}
                             >
                                 <div class="polygon-tile-content">
                                 {matching_tile_indicator(disabled, is_selected, was_wrong)}
@@ -230,7 +238,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                 pressed={is_selected.to_string()}
                                 disabled={disabled}
                                 on_click={on_pick}
-                                data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}
+                                data={DataAttributes::default().with("data-matching-word-id", id.to_string()).with("data-matching-side", "answer").with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}
                             ><div class="polygon-tile-content">{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
                                 {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", false) | ("eng-pinyin", true) | ("audio-meaning", false)) { html! {
                                     <SenseBadges

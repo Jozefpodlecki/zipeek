@@ -4,17 +4,17 @@ use std::{
     path::PathBuf,
 };
 
-pub(super) struct AtomicFile(PathBuf);
+pub(crate) struct AtomicFile(PathBuf);
 
 impl AtomicFile {
-    pub(super) fn new(path: PathBuf) -> Result<Self, String> {
+    pub(crate) fn new(path: PathBuf) -> Result<Self, String> {
         let parent = path.parent().ok_or("Native file has no parent directory")?;
         fs::create_dir_all(parent)
             .map_err(|error| format!("Create native storage directory: {error}"))?;
         Ok(Self(path))
     }
 
-    pub(super) fn read(&self) -> Result<Option<Vec<u8>>, String> {
+    pub(crate) fn read(&self) -> Result<Option<Vec<u8>>, String> {
         match fs::read(&self.0) {
             Ok(bytes) => Ok(Some(bytes)),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
@@ -22,7 +22,7 @@ impl AtomicFile {
         }
     }
 
-    pub(super) fn replace(&self, bytes: &[u8]) -> Result<(), String> {
+    pub(crate) fn replace(&self, bytes: &[u8]) -> Result<(), String> {
         let temporary = self.0.with_added_extension("pending");
         let mut file = OpenOptions::new()
             .create(true)

@@ -1,8 +1,9 @@
-use zipeek_plugin_web::presentation::InlineError;
 use wasm_bindgen::JsCast;
 use web_sys::Element;
 use yew::prelude::*;
+use zipeek_application::dictionary::VocabularySearchQuery;
 use zipeek_core::Word;
+use zipeek_plugin_web::presentation::InlineError;
 use zipeek_services::dictionary::LoadedWordSearch;
 use zipeek_ui::input::OptionList;
 use zipeek_ui::typography::Typography;
@@ -23,6 +24,10 @@ pub struct VocabularyResultsProps {
     pub on_select: Callback<Word>,
     pub on_open: Callback<MouseEvent>,
     pub on_retry: Callback<MouseEvent>,
+    pub has_more: bool,
+    pub loading: bool,
+    pub stale: bool,
+    pub search_error: Option<String>,
 }
 
 pub fn visible_words(
@@ -38,7 +43,11 @@ pub fn visible_words(
         return words.clone();
     }
     let search = LoadedWordSearch::new(query);
-    let mut matches: Vec<Word> = words.iter().filter(|word| search.matches(word)).cloned().collect();
+    let mut matches: Vec<Word> = words
+        .iter()
+        .filter(|word| search.matches(word))
+        .cloned()
+        .collect();
     search.rank(&mut matches);
     matches
 }
@@ -46,9 +55,6 @@ pub fn visible_words(
 #[function_component(VocabularyResults)]
 pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
     if !props.expanded {
-        return Html::default();
-    }
-    if props.mode == VocabularyMode::Search && props.query.trim() != props.submitted.trim() {
         return Html::default();
     }
 
@@ -86,14 +92,19 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
         })
     };
 
+    let refresh_error = props.search_error.as_ref().map(|error| html! {
+        <InlineError message="Search refresh unavailable" description={Some(AttrValue::from(error.clone()))}
+            code="VOCABULARY_SEARCH" details={error.clone()} on_retry={Some(props.on_retry.clone())} />
+    }).unwrap_or_default();
+
     match &props.results {
         None => Html::default(),
 
         Some(Err(error)) => html! {
             <InlineError
-                message="Dictionary search unavailable"
-                description={Some(AttrValue::from("Vocabulary could not be loaded. Try again; your selected writing exercise is unchanged."))}
-                code="DICTIONARY_LOOKUP"
+                message="Search unavailable"
+                description={Some(AttrValue::from(error.clone()))}
+                code="VOCABULARY_SEARCH"
                 details={error.clone()}
                 on_retry={Some(props.on_retry.clone())}
             />
@@ -107,12 +118,22 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
             Html::default()
         }
         Some(Ok(_)) if matches.is_empty() => {
-            let message = if props.mode == VocabularyMode::Sets {
+            let message = if props.loading {
+                "Updating results..."
+            } else if props.search_error.is_some() {
+                "The previous search had no matches."
+            } else if props.mode == VocabularyMode::Sets {
                 if props.query.trim().is_empty() {
                     "This set is empty."
                 } else {
                     "No matches."
                 }
+            } else if props.has_more {
+                "No matches in the loaded history yet. More saved mistakes are available."
+            } else if VocabularySearchQuery::parse(&props.submitted)
+                .is_ok_and(|query| query.mistakes)
+            {
+                "No saved mistakes match these filters."
             } else if props.query.trim().is_empty() {
                 ""
             } else {
@@ -120,12 +141,11 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
             };
 
             html! {
-                <p
-                    class={Typography::BodyMuted.class()}
-                    role="status"
-                >
-                    {message}
-                </p>
+                <div class="space-y-2">
+                    {refresh_error}
+                    <p class={Typography::BodyMuted.class()} role="status">{message}</p>
+
+                </div>
             }
         }
 
@@ -133,8 +153,13 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
             <div
                 class="min-h-0 flex-1 flex flex-col gap-2"
                 aria-label="Available Chinese words"
+                aria-busy={props.loading.to_string()}
             >
 
+                {refresh_error}
+                <span role="status" class="text-xs text-muted min-h-4">
+                    {if props.loading { "Updating results..." } else if props.stale { "Showing previous results." } else { "" }}
+                </span>
                 <OptionList
                     id="write-hanzi-suggestions"
                     label="Vocabulary suggestions"
@@ -157,6 +182,8 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
                 <PaginationControls
                     page={page}
                     {page_count}
+                    has_more={props.has_more}
+                    loading={props.loading}
                     on_change={props.on_page.clone()}
                 />
             </div>

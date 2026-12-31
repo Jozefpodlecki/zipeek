@@ -1,7 +1,7 @@
-use yew::TargetCast;
 use super::*;
 use crate::attributes::DataAttributes;
 use web_sys::HtmlInputElement;
+use yew::TargetCast;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -28,11 +28,15 @@ pub fn slider(props: &SliderProps) -> Html {
     let disabled = props.disabled || range.min() == range.max();
     let fill = if range.max() > range.min() {
         100.0 * (value - range.min()) as f64 / (range.max() - range.min()) as f64
-    } else { 100.0 };
+    } else {
+        100.0
+    };
     let oninput = {
         let on_input = props.on_input.clone();
         Callback::from(move |event: InputEvent| {
-            if disabled { return; }
+            if disabled {
+                return;
+            }
             if let Some(input) = event.target_dyn_into::<HtmlInputElement>() {
                 if let Ok(next) = input.value().parse::<u64>() {
                     on_input.emit(range.normalize(next));
@@ -43,8 +47,12 @@ pub fn slider(props: &SliderProps) -> Html {
     let onchange = {
         let on_change = props.on_change.clone();
         Callback::from(move |event: Event| {
-            if disabled { return; }
-            if let (Some(on_change), Some(input)) = (&on_change, event.target_dyn_into::<HtmlInputElement>()) {
+            if disabled {
+                return;
+            }
+            if let (Some(on_change), Some(input)) =
+                (&on_change, event.target_dyn_into::<HtmlInputElement>())
+            {
                 if let Ok(next) = input.value().parse::<u64>() {
                     on_change.emit(range.normalize(next));
                 }
@@ -89,6 +97,8 @@ pub struct ConfigRangeFieldProps {
     #[prop_or_default]
     pub compact: bool,
     pub slider_id: AttrValue,
+    #[prop_or_default]
+    pub disabled: bool,
 }
 
 #[function_component(ConfigRangeField)]
@@ -113,7 +123,7 @@ pub fn config_range_field(props: &ConfigRangeFieldProps) -> Html {
                     />
                     <span>{&props.label}</span>
                 </label>
-                <NumberField value={Some(value)} {range} normalize=true
+                <NumberField value={Some(value)} {range} normalize=true disabled={props.disabled}
                     update={NumberUpdate::Commit(on_change.clone())}
                     label={format!("{} exact value", props.label)} class="config-range-exact" />
             </div>
@@ -123,6 +133,7 @@ pub fn config_range_field(props: &ConfigRangeFieldProps) -> Html {
                 {range}
                 {value}
                 on_input={on_change}
+                disabled={props.disabled}
             />
         </div>
     }

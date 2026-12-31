@@ -306,8 +306,20 @@ See [Android native DuckDB](android-native-duckdb.md). Windows host, ARM64 targe
 
 ## Android E2E commands
 
-`e2e-android` (`cargo make e2e-android`) runs the ignored Rust Appium device scenarios against the selected existing development installation. `e2e-android-reset` (`cargo make e2e-android-reset`) destructively clears only that device's Zipeek application data and verifies fresh extraction. Configure the device, Appium installation, JDK and matching ChromeDriver using [Android E2E automation](../testing-quality/e2e/android-e2e.md). These tasks do not rebuild the APK or download automation tools.
+`e2e-android` (`cargo make e2e-android`) runs the ignored Rust Appium device scenarios against the selected existing development installation. `e2e-android-studio` (`cargo make e2e-android-studio`) runs the Hanzi Studio and Matching touch journeys, with and without pinyin. `e2e-android-reset` (`cargo make e2e-android-reset`) destructively clears only that device's Zipeek application data and verifies fresh extraction. Configure the device, Appium installation, JDK and matching ChromeDriver using [Android E2E automation](../testing-quality/e2e/android-e2e.md). These tasks do not rebuild the APK or download automation tools.
 
 ## Platform overrides
 
 The Linux executable overrides are nested under their parent tasks, not separate user-facing commands. They select the release CLI without the Windows `.exe` suffix. Overrides exist for `prepare-dictionary-sources`, `prepare-dictionary-sources-required`, `prepare-decompositions`, `web-install`, `prepare-assets`, `prepare-hanzi`, `verify-assets`, `desktop-resources`, `pack`, `unpack`, `pedagogy-worker`. The Android reset acceptance task is destructive and requires explicit approval and a selected test installation.
+
+## Private LAN speech
+
+Start the existing local speech service, then opt into the authenticated gateway:
+
+```powershell
+zipeek-cli gateway serve --address 192.168.1.148:8443 --pair-directory C:\Users\YOUR_USER\AppData\Local\zipeek\lan-gateway\exports
+zipeek-cli gateway devices
+zipeek-cli gateway revoke DEVICE_ID
+```
+
+Use your actual private interface address and a private absolute export directory. The first command remains running; omit `--pair-directory` on ordinary restarts to reuse existing grants. Import the sensitive document on Android through Settings > Services, using a trusted transfer channel. Keep the PC and phone on the same private LAN. Permit only the gateway TCP port, executable and local subnet on a trusted Private network profile. Never open the loopback inference port. Pairing does not enable other remote AI capabilities. See [remote providers](../architecture/modules/remote-ai-providers.md) for credential ownership, limits and remaining acceptance.

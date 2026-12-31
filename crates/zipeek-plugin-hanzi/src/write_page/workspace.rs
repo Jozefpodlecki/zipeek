@@ -1,9 +1,9 @@
-use zipeek_hanzi_writing_web::HanziWriting;
-use zipeek_plugin_web::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_core::Word;
 use zipeek_hanzi_writing::hanzi_characters;
+use zipeek_hanzi_writing_web::HanziWriting;
+use zipeek_plugin_web::speech::ListenButton;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::*;
 use zipeek_ui::layout::FlowStyle;
@@ -83,7 +83,7 @@ pub fn writing_workspace(props: &WritingWorkspaceProps) -> Html {
                                 label="Previous character"
                                 title="Previous character"
                                 disabled={props.character_index == 0}
-                                class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-35"
+                                class="studio-character-step"
                                 on_click={on_previous.clone()}
                                 icon={IconData::LUCIDE_CHEVRON_LEFT}
                                 width="20"
@@ -101,7 +101,7 @@ pub fn writing_workspace(props: &WritingWorkspaceProps) -> Html {
                                 label="Next character"
                                 title="Next character"
                                 disabled={next >= length}
-                                class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-35"
+                                class="studio-character-step"
                                 on_click={on_next.clone()}
                                 icon={IconData::LUCIDE_CHEVRON_RIGHT}
                                 width="20"

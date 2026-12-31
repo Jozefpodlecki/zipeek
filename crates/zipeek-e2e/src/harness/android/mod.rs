@@ -6,6 +6,7 @@ mod recording;
 mod report;
 mod session;
 mod suite;
+mod touch;
 
 pub use adb::{Adb, AndroidDevice};
 pub use config::AndroidConfig;

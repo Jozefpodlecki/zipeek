@@ -45,9 +45,9 @@ pub fn hunt_board() -> Html {
                         index={index}
                         tile={tile.clone()}
                         difficulty={context.difficulty()}
-                        selected={board.selected.contains(&index)}
+                        selection_order={board.selected.iter().position(|tile| *tile == index).map(|position| position + 1)}
                         incorrect={context.incorrect(index)}
-                        hinted={context.hinted(index)}
+                        hint_order={context.hint_order(index)}
                         finished={board.complete()}
                         {on_tap}
                     />

@@ -41,6 +41,10 @@ pub fn remote_provider_settings(props: &RemoteProviderSettingsProps) -> Html {
         .map(render_provider_feedback)
         .unwrap_or_default();
     html! {
+        <>
+        if props.runtime == RuntimeKind::Android {
+            <super::pairing::SpeechPairing />
+        }
         <form
             data-remote-provider-configuration=""
             data-remote-transport="pending"
@@ -76,7 +80,11 @@ pub fn remote_provider_settings(props: &RemoteProviderSettingsProps) -> Html {
                         />
                     </span>
                     <span>
-                        {"Host preference only. Pairing and connection are not available yet."}
+                        {if props.runtime == RuntimeKind::Android {
+                            "Speech requires a trusted pairing document matching this host. Other remote AI services are not connected yet."
+                        } else {
+                            "Host preference only. Remote AI connection is not available yet."
+                        }}
                     </span>
                 </p>
                 <RemoteHostFields
@@ -129,6 +137,7 @@ pub fn remote_provider_settings(props: &RemoteProviderSettingsProps) -> Html {
             </div>
             {feedback}
         </form>
+        </>
     }
 }
 

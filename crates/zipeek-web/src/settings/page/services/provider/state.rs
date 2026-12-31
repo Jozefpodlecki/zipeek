@@ -80,6 +80,7 @@ pub struct ProviderDraft {
 }
 
 pub enum ProviderAction {
+    Synchronize(AiProvider),
     Choose(ProviderChoice),
     Address(String),
     Port(String),
@@ -169,6 +170,13 @@ impl Reducible for ProviderDraft {
             feedback: None,
         };
         match action {
+            ProviderAction::Synchronize(provider) => {
+                if !self.is_dirty() {
+                    draft.set_provider(&provider);
+                }
+                draft.persisted = Some(provider);
+                draft.feedback = None;
+            }
             ProviderAction::Choose(choice) => draft.choice = choice,
             ProviderAction::Address(address) => draft.address = address,
             ProviderAction::Port(port) => draft.port = port,

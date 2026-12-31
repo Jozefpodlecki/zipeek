@@ -4,7 +4,8 @@ pub use catalogue::{
 };
 mod provider;
 pub use provider::{
-    NoSpeechProvider, SpeechAvailability, SpeechOperation, SpeechProvider, SpeechRequirements, SttProvider, TtsProvider,
+    NoSpeechProvider, SpeechAvailability, SpeechOperation, SpeechProvider, SpeechRequirements,
+    SttProvider, TtsProvider,
 };
 
 mod pronunciation;
@@ -16,5 +17,7 @@ pub use pronunciation::{
 mod verification;
 pub use verification::TargetVerification;
 
+mod assessment;
+pub use assessment::{PronunciationFeedback, ReferenceDifference};
 mod acoustic;
 pub use acoustic::{AcousticDescription, RecordingNotice, RelativePitch};

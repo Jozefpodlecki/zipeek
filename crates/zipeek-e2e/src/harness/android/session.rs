@@ -148,6 +148,7 @@ fn capabilities(config: &AndroidConfig, serial: &str, artifacts: &Path) -> Value
         "platformName": "Android", "appium:automationName": "UiAutomator2",
         "appium:udid": serial, "appium:appPackage": APP_ID,
         "appium:appActivity": ".MainActivity", "appium:noReset": true,
+        "appium:forceAppLaunch": true,
         "appium:newCommandTimeout": 180, "appium:ensureWebviewsHavePages": true,
         "appium:skipUnlock": true,
         "appium:enableWebviewDetailsCollection": true,

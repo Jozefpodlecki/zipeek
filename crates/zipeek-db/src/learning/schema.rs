@@ -16,6 +16,11 @@ CREATE TABLE IF NOT EXISTS word_set_members (
     PRIMARY KEY (set_id, word_id)
 );
 
+CREATE TABLE IF NOT EXISTS learning_retention_state (
+    active BOOLEAN PRIMARY KEY CHECK (active),
+    last_run_ms BIGINT NOT NULL CHECK (last_run_ms >= 0)
+);
+
 CREATE TABLE IF NOT EXISTS learning_events (
     event_id VARCHAR PRIMARY KEY,
     kind VARCHAR NOT NULL,
@@ -231,6 +236,7 @@ WHERE event_id = ?
 "#;
 
 pub const ERASE: &str = r#"
+DELETE FROM learning_retention_state;
 DELETE FROM learning_material_progress;
 DELETE FROM learning_material_progress_dirty;
 UPDATE learning_material_progress_state SET revision = revision + 1 WHERE active;

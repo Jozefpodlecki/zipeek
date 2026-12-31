@@ -11,6 +11,8 @@ use zipeek_db::acquisition::MaterialAcquisition;
 use zipeek_db::contracts::*;
 use zipeek_db::dictionary::*;
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
+#[cfg(target_arch = "wasm32")]
+use zipeek_db::learning::retention::HistoryPruneRequest;
 use zipeek_db::learning::{
     analysis::AnalysisCheckpoint, queries::LearningQuery, simulation::SimulationWorkerEvent,
 };
@@ -291,6 +293,14 @@ impl DatabaseService {
             .execute::<commands::HistoryRows>(&())
             .await
             .map_err(ServiceError::from)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub async fn prune_browser_history(
+        &self,
+        request: HistoryPruneRequest,
+    ) -> Result<usize, ServiceError> {
+        Ok(self.personal_history()?.prune_history(request).await?)
     }
 
     pub async fn erase_history(&self) -> Result<(), ServiceError> {

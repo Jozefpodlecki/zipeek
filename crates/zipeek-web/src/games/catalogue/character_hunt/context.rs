@@ -37,11 +37,12 @@ impl HuntSessionContext {
     pub fn hint_visible(&self) -> bool {
         self.session.hint.as_ref().is_some_and(|hint| hint.manual)
     }
-    pub fn hinted(&self, index: usize) -> bool {
+    pub fn hint_order(&self, index: usize) -> Option<usize> {
         self.session
             .hint
             .as_ref()
-            .is_some_and(|hint| hint.indices.contains(&index))
+            .and_then(|hint| hint.indices.iter().position(|tile| *tile == index))
+            .map(|position| position + 1)
     }
     pub fn incorrect(&self, index: usize) -> bool {
         self.session

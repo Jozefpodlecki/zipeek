@@ -5,11 +5,8 @@
     overflow: clip;
 }
 .polygon-tile > button {
-    display: grid;
-    grid-template-columns: var(--polygon-left) minmax(0, 60%) var(--polygon-right);
-    grid-template-rows: var(--polygon-top) minmax(min-content, 60%) var(--polygon-bottom);
-    align-items: center;
-    justify-items: stretch;
+    position: relative;
+    display: block;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -18,10 +15,13 @@
     min-height: 6rem;
 }
 .polygon-tile-content {
-    grid-area: 2 / 2;
+    position: absolute;
+    left: var(--polygon-center-x);
+    top: var(--polygon-center-y);
+    width: calc(var(--polygon-content-width) - 2rem);
     min-width: 0;
     overflow-wrap: anywhere;
-    transform: scale(calc(1 / var(--polygon-scale)));
+    transform: translate(-50%, -50%) scale(calc(1 / var(--polygon-scale)));
 }
 .polygon-tile > button:focus-visible {
     background-color: var(--accent-soft);

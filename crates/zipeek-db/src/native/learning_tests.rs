@@ -3,6 +3,7 @@ use super::*;
 use crate::learning::history_summary::HistorySummary;
 use crate::learning::queries::HistoryPageSize;
 use crate::learning::queries::*;
+use crate::learning::retention::HistoryPruneRequest;
 use crate::word_sets::*;
 use serde_json::json;
 use zipeek_pedagogy::learning::assessment::*;
@@ -697,28 +698,311 @@ fn material_assessments_use_latest_assessment_without_promoting_unassessed_compl
     let repository = NativeLearningRepository::new(&connection);
     repository.initialize().unwrap();
     let mut failed = practice(0, 1);
-    let LearningEventKind::Practice { attempts } = &mut failed.activity else { unreachable!() };
-    let ExerciseOutcome::Assessed(assessment) = &mut attempts[0].outcome else { unreachable!() };
+    let LearningEventKind::Practice { attempts } = &mut failed.activity else {
+        unreachable!()
+    };
+    let ExerciseOutcome::Assessed(assessment) = &mut attempts[0].outcome else {
+        unreachable!()
+    };
     assessment.verdict = ExerciseVerdict::Incorrect;
     assessment.mistakes = 1;
     assessment.item_evidence[0].verdict = ExerciseVerdict::Incorrect;
     assessment.item_evidence[0].mistakes = 1;
-    repository.record(&failed.id.0, &failed.encode().unwrap()).unwrap();
+    repository
+        .record(&failed.id.0, &failed.encode().unwrap())
+        .unwrap();
     let mut unassessed = practice(1, 1);
-    let LearningEventKind::Practice { attempts } = &mut unassessed.activity else { unreachable!() };
+    let LearningEventKind::Practice { attempts } = &mut unassessed.activity else {
+        unreachable!()
+    };
     attempts[0].outcome = ExerciseOutcome::Completed;
-    repository.record(&unassessed.id.0, &unassessed.encode().unwrap()).unwrap();
+    repository
+        .record(&unassessed.id.0, &unassessed.encode().unwrap())
+        .unwrap();
     let query = LearningQuery::MaterialAssessments {
-        items: vec![LearningItem::Hanzi('\u{6c34}')], capability: "hanzi_recognition".into(),
+        items: vec![LearningItem::Hanzi('\u{6c34}')],
+        capability: "hanzi_recognition".into(),
     };
     let rows = repository.query(query.clone()).unwrap();
     assert_eq!(rows.len(), 1);
-    let evidence: AssessmentEvidence = serde_json::from_str(rows[0]["details_json"].as_str().unwrap()).unwrap();
+    let evidence: AssessmentEvidence =
+        serde_json::from_str(rows[0]["details_json"].as_str().unwrap()).unwrap();
     assert_eq!(evidence.verdict, ExerciseVerdict::Incorrect);
     let clean = practice(2, 1);
-    repository.record(&clean.id.0, &clean.encode().unwrap()).unwrap();
+    repository
+        .record(&clean.id.0, &clean.encode().unwrap())
+        .unwrap();
     let rows = repository.query(query).unwrap();
     assert_eq!(rows.len(), 1);
-    let evidence: AssessmentEvidence = serde_json::from_str(rows[0]["details_json"].as_str().unwrap()).unwrap();
+    let evidence: AssessmentEvidence =
+        serde_json::from_str(rows[0]["details_json"].as_str().unwrap()).unwrap();
     assert_eq!(evidence.verdict, ExerciseVerdict::Correct);
+}
+
+fn vocabulary_mistake(day: usize, slot: usize, word: i32, exercise: &str) -> LearningEvent {
+    let mut event = practice(day, slot);
+    event.id = EventId(format!("search-mistake-{day}-{slot}-{word}-{exercise}"));
+    let LearningEventKind::Practice { attempts } = &mut event.activity else {
+        unreachable!()
+    };
+    attempts.truncate(1);
+    attempts[0].id = EventId(format!("{}:0", event.id.0));
+    attempts[0].exercise_id = exercise.to_owned();
+    attempts[0].outcome = ExerciseOutcome::Assessed(ExerciseAssessment {
+        verdict: ExerciseVerdict::PartiallyCorrect,
+        attempts: 2,
+        mistakes: 1,
+        hints: 0,
+        assisted: false,
+        item_evidence: vec![AssessmentEvidence {
+            capability: AssessmentCapability::VocabularyMeaningMatching,
+            target: format!("Word {word}"),
+            item: Some(LearningItem::Vocabulary(word)),
+            recognition_validated: false,
+            verdict: ExerciseVerdict::PartiallyCorrect,
+            attempts: 2,
+            mistakes: 1,
+            hints: 0,
+            assisted: false,
+        }],
+    });
+    event
+}
+
+#[test]
+fn mistake_vocabulary_reads_committed_word_evidence_and_filters_source_exercise_and_time() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+    let first = vocabulary_mistake(0, 1, 7, "matching");
+    let duplicate_word = vocabulary_mistake(1, 1, 7, "matching");
+    let typed = vocabulary_mistake(2, 1, 9, "type");
+    let mut simulator = vocabulary_mistake(2, 1, 10, "matching");
+    simulator.source = RecordingSource::Simulator;
+    let old = vocabulary_mistake(0, 2, 11, "matching");
+    for event in [&first, &duplicate_word, &typed, &simulator, &old] {
+        repository
+            .record(&event.id.0, &event.encode().unwrap())
+            .unwrap();
+    }
+    let rows = repository
+        .query(LearningQuery::MistakeVocabulary {
+            newest_first: true,
+            exercise: Some("matching".into()),
+            start_ms: time(1, 0).utc_ms,
+            end_ms: time(3, 0).utc_ms,
+            after: None,
+        })
+        .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["word_id"], "7");
+    let rows = repository
+        .query(LearningQuery::MistakeVocabulary {
+            newest_first: true,
+            exercise: None,
+            start_ms: time(1, 0).utc_ms,
+            end_ms: time(3, 0).utc_ms,
+            after: None,
+        })
+        .unwrap();
+    assert_eq!(
+        rows.iter()
+            .map(|row| row["word_id"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        vec!["9", "7"]
+    );
+}
+
+#[test]
+fn mistake_vocabulary_uses_stable_bounded_keyset_pages_without_duplicate_words() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+    for word in 1..=105 {
+        let event = vocabulary_mistake((word % 3) as usize, 1, word, "matching");
+        repository
+            .record(&event.id.0, &event.encode().unwrap())
+            .unwrap();
+    }
+    for newest_first in [true, false] {
+        let first = repository
+            .query(LearningQuery::MistakeVocabulary {
+                newest_first,
+                exercise: Some("matching".into()),
+                start_ms: time(0, 0).utc_ms,
+                end_ms: time(4, 0).utc_ms,
+                after: None,
+            })
+            .unwrap();
+        assert_eq!(first.len(), MISTAKE_VOCABULARY_PAGE_SIZE + 1);
+        assert!(first.windows(2).all(|pair| {
+            let a = pair[0]["last_mistake_ms"]
+                .as_str()
+                .unwrap()
+                .parse::<i64>()
+                .unwrap();
+            let b = pair[1]["last_mistake_ms"]
+                .as_str()
+                .unwrap()
+                .parse::<i64>()
+                .unwrap();
+            if a == b {
+                pair[0]["word_id"].as_str() < pair[1]["word_id"].as_str()
+            } else if newest_first {
+                a > b
+            } else {
+                a < b
+            }
+        }));
+        let last = &first[MISTAKE_VOCABULARY_PAGE_SIZE - 1];
+        let cursor = (
+            last["last_mistake_ms"].as_str().unwrap().parse().unwrap(),
+            last["word_id"].as_str().unwrap().to_owned(),
+        );
+        let second = repository
+            .query(LearningQuery::MistakeVocabulary {
+                newest_first,
+                exercise: Some("matching".into()),
+                start_ms: time(0, 0).utc_ms,
+                end_ms: time(4, 0).utc_ms,
+                after: Some(cursor),
+            })
+            .unwrap();
+        assert_eq!(second.len(), 5);
+        assert!(second.iter().all(|row| {
+            !first[..MISTAKE_VOCABULARY_PAGE_SIZE]
+                .iter()
+                .any(|old| old["word_id"] == row["word_id"])
+        }));
+    }
+}
+
+#[test]
+fn history_retention_is_bounded_ordered_and_reprojects_atomically() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+    for day in 0..7 {
+        let event = practice(day, 0);
+        repository
+            .record(&event.id.0, &event.encode().unwrap())
+            .unwrap();
+    }
+    let mut simulator = practice(0, 1);
+    simulator.source = RecordingSource::Simulator;
+    repository
+        .record(&simulator.id.0, &simulator.encode().unwrap())
+        .unwrap();
+    let request = HistoryPruneRequest {
+        now_ms: time(6, 9).utc_ms,
+        minimum_age_ms: DAY_MS,
+        interval_ms: 300_000,
+        batch_size: 2,
+    };
+    assert_eq!(repository.prune_history(request).unwrap(), 2);
+    let ids = repository
+        .query(LearningQuery::Evidence { before: None })
+        .unwrap();
+    assert!(
+        !ids.iter()
+            .any(|row| row["session_id"] == "fixture-0-0" || row["session_id"] == "fixture-1-0")
+    );
+    assert!(ids.iter().any(|row| row["session_id"] == "fixture-0-1"));
+    assert_eq!(repository.prune_history(request).unwrap(), 0);
+    let request = HistoryPruneRequest {
+        now_ms: request.now_ms + 300_000,
+        batch_size: 100,
+        ..request
+    };
+    assert_eq!(repository.prune_history(request).unwrap(), 4);
+    let overview = repository
+        .query(LearningQuery::Overview {
+            period: Default::default(),
+        })
+        .unwrap();
+    assert_eq!(overview[0]["sessions"], 2);
+    assert_eq!(overview[0]["attempts"], 5);
+    let recognition = repository
+        .query(LearningQuery::RecognitionItems {
+            as_of_ms: request.now_ms,
+            domain: "hanzi".into(),
+            offset: 0,
+        })
+        .unwrap();
+    assert_eq!(recognition.len(), 1);
+    assert_eq!(recognition[0]["acquired"], false);
+    let invalid = HistoryPruneRequest {
+        batch_size: 0,
+        now_ms: request.now_ms + 300_000,
+        ..request
+    };
+    assert!(repository.prune_history(invalid).is_err());
+    assert_eq!(
+        repository
+            .prune_history(HistoryPruneRequest {
+                now_ms: invalid.now_ms,
+                minimum_age_ms: 300_000,
+                ..request
+            })
+            .unwrap(),
+        1
+    );
+    let overview = repository
+        .query(LearningQuery::Overview {
+            period: Default::default(),
+        })
+        .unwrap();
+    assert_eq!(overview[0]["sessions"], 1);
+    assert_eq!(overview[0]["attempts"], 1);
+}
+
+#[test]
+fn history_retention_rolls_back_deletions_and_schedule_on_invalid_evidence() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+    let first = practice(0, 0);
+    let second = practice(1, 0);
+    for event in [&first, &second] {
+        repository
+            .record(&event.id.0, &event.encode().unwrap())
+            .unwrap();
+    }
+    connection
+        .execute(
+            "UPDATE learning_events SET evidence_json = '{}' WHERE event_id = 'fixture-1-0'",
+            Parameters::None,
+        )
+        .unwrap();
+    let request = HistoryPruneRequest {
+        now_ms: time(3, 8).utc_ms,
+        minimum_age_ms: DAY_MS,
+        interval_ms: 300_000,
+        batch_size: 5,
+    };
+    assert!(repository.prune_history(request).is_err());
+    assert_eq!(
+        repository
+            .query(LearningQuery::Event {
+                id: first.id.0.clone()
+            })
+            .unwrap()
+            .len(),
+        1
+    );
+    connection
+        .execute(
+            "UPDATE learning_events SET evidence_json = ? WHERE event_id = ?",
+            Parameters::Positional(&[&second.encode().unwrap(), &second.id.0]),
+        )
+        .unwrap();
+    assert_eq!(repository.prune_history(request).unwrap(), 2);
 }

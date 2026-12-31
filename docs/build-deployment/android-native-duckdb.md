@@ -34,6 +34,10 @@ Build and bundle default to release. Release signing remains an explicit Android
 
 ## Runtime policy
 
+The maintained Android activity applies system-bar and display-cutout insets to its native content container. This keeps the WebView and Practice progress inside usable screen bounds while retaining edge-to-edge window setup; frontend layouts do not hardcode Android bar dimensions.
+
+The native library must statically link `core_functions`, `fts` and `json`. Every Android dictionary and personal connection explicitly loads the built-in JSON extension before issuing JSON projections, with automatic extension installation and loading disabled. ELF alignment and hash verification cannot establish SQL capability: imported older libraries without JSON can pass artifact verification and still fail application startup. Replace that native cache with a build of the pinned sources including JSON; rebuilding the dictionary alone cannot supply the missing engine extension.
+
 The Android host registers shared database commands without desktop sidecars, updater, downloads or refinement. The packaged dictionary is extracted into private application storage on first open, validated against size and SHA-256, and always opened read-only. A matching existing copy is reused. Unexpected dictionary WAL blocks extraction; personal storage is separate and retains its existing recovery policy. Built-in FTS is loaded without extension installation. DuckDB temporary storage is in private app cache. First extraction may need additional storage for the resource reader's cache copy and staging file.
 
 Generated JNI libraries, assets, Gradle build outputs and conventional signing files are excluded from source archives. Existing generated Kotlin scaffolding and Tauri properties are retained for this checkpoint.

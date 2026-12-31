@@ -29,6 +29,7 @@ pub(super) struct RecordingChecks {
     active: Rc<RefCell<Option<AbortHandle>>>,
     pub transcript: UseStateHandle<CheckState<String>>,
     pub acoustic: UseStateHandle<CheckState<AcousticComparison>>,
+    pub assessment: UseStateHandle<CheckState<PronunciationAssessment>>,
 }
 
 #[hook]
@@ -37,6 +38,7 @@ pub(super) fn use_recording_checks() -> RecordingChecks {
     let active = use_mut_ref(|| None::<AbortHandle>);
     let transcript = use_state_eq(|| CheckState::Idle);
     let acoustic = use_state_eq(|| CheckState::Idle);
+    let assessment = use_state_eq(|| CheckState::Idle);
     {
         let scope = scope.clone();
         let active = active.clone();
@@ -54,12 +56,13 @@ pub(super) fn use_recording_checks() -> RecordingChecks {
         active,
         transcript,
         acoustic,
+        assessment,
     }
 }
 
 impl RecordingChecks {
     pub(super) fn busy(&self) -> bool {
-        self.transcript.running() || self.acoustic.running()
+        self.transcript.running() || self.acoustic.running() || self.assessment.running()
     }
 
     pub(super) fn reset(&self) {
@@ -69,6 +72,7 @@ impl RecordingChecks {
         }
         self.transcript.set(CheckState::Idle);
         self.acoustic.set(CheckState::Idle);
+        self.assessment.set(CheckState::Idle);
     }
 
     pub(super) fn transcribe(&self, speech: SpeechService, url: String) {
@@ -83,6 +87,24 @@ impl RecordingChecks {
             local_speech::transcribe_recording(&url)
                 .await
                 .map_err(js_error)
+        });
+    }
+
+    pub(super) fn assess(
+        &self,
+        speech: SpeechService,
+        url: String,
+        target: PronunciationRequest,
+        reference: Option<PreparedPronunciation>,
+    ) {
+        if url.is_empty() {
+            return;
+        }
+        self.run(self.assessment.clone(), async move {
+            speech
+                .assess_pronunciation(&url, &target, reference)
+                .await
+                .map_err(|error| error.to_string())
         });
     }
 

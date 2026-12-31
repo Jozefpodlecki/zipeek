@@ -97,6 +97,8 @@ pub struct PaginationProps {
     #[prop_or_default]
     pub disabled: bool,
     #[prop_or_default]
+    pub has_more: bool,
+    #[prop_or_default]
     pub data: DataAttributes,
     #[prop_or_default]
     pub action_markers: bool,
@@ -113,7 +115,7 @@ pub struct PaginationProps {
 #[function_component(Pagination)]
 pub fn pagination(props: &PaginationProps) -> Html {
     let position = props.position;
-    if position.count <= 1 {
+    if position.count <= 1 && !props.has_more {
         return Html::default();
     }
     let render = |action: PageAction| {
@@ -124,9 +126,14 @@ pub fn pagination(props: &PaginationProps) -> Html {
             PageAction::Last => AttrValue::from("Last page"),
         };
         let title = props.titles.then(|| label.clone());
-        let on_click = props
-            .on_change
-            .reform(move |_: MouseEvent| action.target(position));
+        let has_more = props.has_more;
+        let on_click = props.on_change.reform(move |_: MouseEvent| {
+            if has_more && matches!(action, PageAction::Next) {
+                position.next()
+            } else {
+                action.target(position)
+            }
+        });
         let data = DataAttributes::default().with(
             "data-page-action",
             props.action_markers.then(|| action.marker()),
@@ -139,7 +146,7 @@ pub fn pagination(props: &PaginationProps) -> Html {
                 {data}
                 {on_click}
                 class={props.button_class.clone()}
-                disabled={props.disabled || action.disabled(position)}
+                disabled={props.disabled || (action.disabled(position) && !(props.has_more && matches!(action, PageAction::Next)))}
                 width={props.icon_size.clone()}
                 height={props.icon_size.clone()}
             />
@@ -156,7 +163,7 @@ pub fn pagination(props: &PaginationProps) -> Html {
                 class="text-xs tabular-nums text-muted"
                 aria-live="polite"
             >
-                {position.label()}
+                {if props.has_more { format!("{} / {}+", position.index + 1, position.count.max(1)) } else { position.label() }}
             </span>
             {render(PageAction::Next)}
             if props.mode == PaginationMode::FirstLast { {render(PageAction::Last)} }

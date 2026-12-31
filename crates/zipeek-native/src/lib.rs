@@ -1,3 +1,15 @@
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(feature = "preferences", feature = "lan-gateway")
+))]
+mod atomic_file;
+
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(feature = "lan-gateway", feature = "paired-speech")
+))]
+pub mod pairing;
+
 #[cfg(all(feature = "downloads", not(target_arch = "wasm32")))]
 pub mod downloads;
 

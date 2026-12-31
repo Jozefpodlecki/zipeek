@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use zipeek_plugin_web::practice::surface::ExerciseSurface;
-use zipeek_plugin_web::practice::instruction::InstructionIcon;
 use yew::prelude::*;
+use zipeek_plugin_web::practice::instruction::InstructionIcon;
+use zipeek_plugin_web::practice::surface::ExerciseSurface;
 
 use super::{config::HuntConfig, session::HuntSession, vocabulary::*};
 
@@ -46,7 +46,7 @@ pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
         >
             <ExerciseSurface
                 icon={InstructionIcon::Exercise("character-hunt")}
-                instruction="Find all hidden words in the character grid."
+                instruction="Use the meanings to find hidden words. Select characters in order."
             >
             {content}
             </ExerciseSurface>

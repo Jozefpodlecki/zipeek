@@ -1,5 +1,7 @@
 use super::material_progress as progress;
 use super::material_progress::ProgressMember;
+use super::mistake_vocabulary;
+pub use super::mistake_vocabulary::MISTAKE_VOCABULARY_PAGE_SIZE;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -54,6 +56,13 @@ pub use super::history_query::{
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "query", rename_all = "snake_case")]
 pub enum LearningQuery {
+    MistakeVocabulary {
+        newest_first: bool,
+        exercise: Option<String>,
+        start_ms: i64,
+        end_ms: i64,
+        after: Option<(i64, String)>,
+    },
     MaterialAssessments {
         items: Vec<LearningItem>,
         capability: String,
@@ -157,6 +166,9 @@ pub struct QueryPlan {
 impl LearningQuery {
     pub fn plan(&self) -> Result<QueryPlan, String> {
         match self {
+            Self::MistakeVocabulary { newest_first, exercise, start_ms, end_ms, after } => {
+                return mistake_vocabulary::plan(*newest_first, exercise.as_deref(), *start_ms, *end_ms, after.as_ref());
+            }
             Self::MaterialAssessments { items, capability } => {
                 if items.is_empty() || items.len() > 128 || items.iter().any(|item| !item.valid())
                     || capability.is_empty() || capability.len() > 80 || !capability.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'_') {
@@ -267,7 +279,7 @@ WITH reporting_period AS (
 )
 "#;
         let query = match self {
-            Self::MaterialAssessments { .. } | Self::PracticeRoundEvents { .. } => unreachable!("Practice round queries have their own plan"),
+            Self::MistakeVocabulary { .. } | Self::MaterialAssessments { .. } | Self::PracticeRoundEvents { .. } => unreachable!("Practice round queries have their own plan"),
             Self::MaterialProgressState | Self::MaterialProgressRows | Self::MaterialProgressDirty { .. }
             | Self::MaterialProgressLearned { .. } | Self::MaterialProgressCounts { .. } => unreachable!("material progress queries have their own plans"),
             Self::Membership {items} => {

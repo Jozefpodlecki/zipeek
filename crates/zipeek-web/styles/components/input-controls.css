@@ -273,3 +273,13 @@
         [data-ui="slider"] > [data-part="input"] { appearance: auto; }
     }
 }
+
+[data-ui="combobox"][aria-multiline="true"] {
+  field-sizing: content;
+  min-height: 2.75rem;
+  max-height: 10rem;
+  resize: vertical;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

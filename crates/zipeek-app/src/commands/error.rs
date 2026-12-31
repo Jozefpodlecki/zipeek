@@ -4,7 +4,9 @@ use thiserror::Error;
 use crate::readiness::HostReadinessError;
 use zipeek_native::database::DatabaseError;
 #[cfg(desktop)]
-use zipeek_native::services::{ServiceError, ai::AiError, image::ImageError, speech::SpeechError};
+use zipeek_native::services::{ServiceError, ai::AiError, image::ImageError};
+#[cfg(any(desktop, target_os = "android"))]
+use zipeek_native::services::speech::SpeechError;
 
 #[derive(Debug, Error, Serialize)]
 #[serde(untagged)]
@@ -19,7 +21,7 @@ pub enum CommandError {
     #[cfg(desktop)]
     #[error(transparent)]
     Image(#[from] ImageError),
-    #[cfg(desktop)]
+    #[cfg(any(desktop, target_os = "android"))]
     #[error(transparent)]
     Speech(#[from] SpeechError),
     #[cfg(desktop)]

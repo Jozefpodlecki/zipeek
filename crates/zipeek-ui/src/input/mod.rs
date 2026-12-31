@@ -17,8 +17,11 @@ mod text_field;
 
 pub use autocomplete::*;
 pub use checkbox::*;
-pub use dropdown::SelectOption;
 pub use combobox::*;
+pub use dropdown::{
+    Dropdown, DropdownContents, DropdownPopup, SelectOption, first_enabled, last_enabled,
+    next_enabled, use_dropdown,
+};
 pub use form_field::*;
 pub use number_field::*;
 pub use range_field::*;

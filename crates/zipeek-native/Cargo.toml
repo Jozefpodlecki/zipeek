@@ -12,7 +12,8 @@ default = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "dat
 database = ["dep:zipeek-db", "dep:serde", "dep:serde_json", "dep:tokio"]
 preferences = ["dep:zipeek-application", "dep:serde_json"]
 remote-ai = ["dep:zipeek-local-tls"]
-lan-gateway = ["dep:zipeek-local-tls", "dep:rand", "dep:sha2", "dep:thiserror"]
+lan-gateway = ["speech", "dep:axum", "dep:fs2", "dep:rand", "dep:sha2"]
+paired-speech = ["remote-ai", "speech", "dep:sha2"]
 refinement = ["dep:tracing", "database", "ai", "dep:zipeek-ai-client", "dep:zipeek-ai-tools", "dep:zipeek-lexical-sources"]
 sidecars = ["dep:zipeek-local-tls", "downloads", "dep:serde", "dep:serde_json", "dep:tokio", "dep:process-wrap", "dep:libc"]
 ai = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-ai-protocol"]
@@ -24,6 +25,7 @@ downloads = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:reqwest", "dep
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 zipeek-application = { path = "../zipeek-application", default-features = false, features = ["preferences"], optional = true }
 tracing = { workspace = true, optional = true }
+axum = { workspace = true, optional = true }
 zipeek-local-tls = { path = "../zipeek-local-tls", features = ["native"], optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }

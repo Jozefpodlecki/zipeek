@@ -1,13 +1,19 @@
 use std::{cell::Cell, rc::Rc};
+use zipeek_application::dictionary::VocabularySearchQuery;
+use zipeek_plugin_web::contexts::{
+    notifications::use_notification_bus, preferences::use_preferences_store,
+};
+use zipeek_services::dictionary::VocabularySearchPage;
+use zipeek_services::{AppServices, learning::LearningHistoryRepository};
 
 use gloo::timers::callback::Timeout;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
+use zipeek_db::word_sets::UserWordSet;
 use zipeek_plugin_web::contexts::dictionary::*;
 use zipeek_plugin_web::contexts::word_sets::use_word_sets;
-use zipeek_db::word_sets::UserWordSet;
 
 use super::{route_query, search, state::*};
 
@@ -15,6 +21,13 @@ use super::{route_query, search, state::*};
 pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<UserWordSet>>) {
     let location = use_location();
     let word_queries = use_word_query_service();
+    let services = use_context::<AppServices>().expect("Application services provider is required");
+    let history = LearningHistoryRepository::new(services.database());
+    let preferences = use_preferences_store();
+    let recording = preferences
+        .read_checked()
+        .map(|value| value.learning_history_enabled)
+        .map_err(|error| error.to_string());
     let search_scope = use_dictionary_search_scope();
     let sets = use_word_sets();
     let available_sets = sets.available_sets().cloned();
@@ -27,6 +40,21 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
         VocabularyMode::Sets
     };
     let state = use_reducer(move || WriteHanziState::with_mode(initial_mode));
+    let notifications = use_notification_bus();
+    {
+        let state = state.clone();
+        use_effect_with(
+            (notifications.learning, notifications.recording),
+            move |(learning, recording)| {
+                let changed = state.clone();
+                let learning =
+                    learning.subscribe(move || changed.dispatch(WriteHanziAction::HistoryChanged));
+                let recording =
+                    recording.subscribe(move || state.dispatch(WriteHanziAction::HistoryChanged));
+                move || drop((learning, recording))
+            },
+        );
+    }
     let direct_word_id = route_query::selected_word_id(location.as_ref());
     {
         let word_queries = word_queries.clone();
@@ -76,6 +104,19 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
         });
     }
 
+    {
+        let state = state.clone();
+        use_effect_with(recording, move |recording| {
+            if VocabularySearchQuery::parse(&state.submitted).is_ok_and(|query| query.mistakes) {
+                state.dispatch(if recording.as_ref().is_ok_and(|enabled| *enabled) {
+                    WriteHanziAction::RetrySearch
+                } else {
+                    WriteHanziAction::InvalidateSearch
+                });
+            }
+        });
+    }
+
     let ids = if state.mode == VocabularyMode::Sets {
         sets.word_ids_for_id(state.selected_set.as_ref())
     } else {
@@ -104,39 +145,65 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
                 state.submitted.clone(),
                 source_ready,
                 state.retry_generation,
+                state.request_cursor.clone(),
+                services,
             ),
-            move |(word_queries, mode, selected_set, ids, submitted, source_ready, _)| {
-                let operation = (*source_ready && *mode == VocabularyMode::Search && !submitted.is_empty())
-                    .then(|| search_scope.begin(word_queries));
-                let word_queries = operation.as_ref().map_or_else(|| word_queries.clone(), |operation| operation.queries());
+            move |(
+                word_queries,
+                mode,
+                selected_set,
+                ids,
+                submitted,
+                source_ready,
+                generation,
+                cursor,
+                _,
+            )| {
+                let operation =
+                    (*source_ready && *mode == VocabularyMode::Search && !submitted.is_empty())
+                        .then(|| search_scope.begin(word_queries));
+                let word_queries = operation
+                    .as_ref()
+                    .map_or_else(|| word_queries.clone(), |operation| operation.queries());
                 let alive = Rc::new(Cell::new(true));
                 let pending = alive.clone();
                 let source_mode = *mode;
                 let selected_set = selected_set.clone();
                 let ids = ids.clone();
                 let submitted = submitted.clone();
-                if *source_ready
-                    && source_mode == VocabularyMode::Search
-                    && submitted.is_empty()
-                {
+                let cursor = cursor.clone();
+                let generation = *generation;
+                if *source_ready && source_mode == VocabularyMode::Search && submitted.is_empty() {
                     state.dispatch(WriteHanziAction::SearchLoaded {
                         mode: source_mode,
                         selected_set,
                         submitted,
-                        result: Ok(Vec::new()),
+                        cursor: None,
+                        generation,
+                        result: Ok(VocabularySearchPage::from_words(Vec::new())),
                     });
                 } else if *source_ready {
                     state.dispatch(WriteHanziAction::SearchLoading);
                     let state = state.clone();
                     spawn_local(async move {
-                        let response = search::load(&word_queries, source_mode, &ids, &submitted)
-                            .await
-                            .map_err(|error| error.to_string());
+                        let response = search::load(
+                            &word_queries,
+                            source_mode,
+                            &ids,
+                            &submitted,
+                            &history,
+                            &preferences,
+                            cursor.as_ref(),
+                        )
+                        .await
+                        .map_err(|error| error.to_string());
                         if pending.get() {
                             state.dispatch(WriteHanziAction::SearchLoaded {
                                 mode: source_mode,
                                 selected_set,
                                 submitted,
+                                cursor,
+                                generation,
                                 result: response,
                             });
                         }

@@ -1,13 +1,15 @@
 use crate::platform::browser::use_browser_window;
-use zipeek_services::speech::PreparedPronunciation;
+use zipeek_application::speech::PronunciationRequest;
 use zipeek_plugin_web::contexts::speech::use_speech_service;
-use zipeek_application::speech::{PronunciationRequest, TargetVerification};
+use zipeek_plugin_web::practice::feedback::{ContinueExercise, ContinueExerciseKind};
+use zipeek_services::speech::PreparedPronunciation;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{ButtonVariant, IconButton};
-use zipeek_plugin_web::practice::feedback::{ContinueExercise, ContinueExerciseKind};
 use zipeek_ui::typography::Typography;
 
 mod acoustic_view;
+mod assessment_view;
+use assessment_view::AssessmentView;
 mod bindings;
 mod checks;
 mod results;
@@ -20,11 +22,16 @@ use web_sys::HtmlMediaElement;
 use zipeek_browser::local_speech;
 
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
-use self::{bindings::RecorderBindings, checks::{CheckState, use_recording_checks}, results::RecordingResults, state::*};
-use zipeek_plugin_web::speech::*;
+use self::{
+    bindings::RecorderBindings,
+    checks::{CheckState, use_recording_checks},
+    results::RecordingResults,
+    state::*,
+};
 use zipeek_browser::audio::WaveformPeaks;
+use zipeek_plugin_web::speech::*;
 
 #[derive(Properties, PartialEq)]
 struct RecorderControlsProps {
@@ -123,7 +130,9 @@ fn recorder_playback(props: &RecorderPlaybackProps) -> Html {
         let on_change = on_change.clone();
         let failed = failed.clone();
         Callback::from(move |_: MouseEvent| {
-            let Some(element) = audio.cast::<HtmlMediaElement>() else { return; };
+            let Some(element) = audio.cast::<HtmlMediaElement>() else {
+                return;
+            };
             if !element.paused() {
                 let _ = element.pause();
                 return;
@@ -142,7 +151,10 @@ fn recorder_playback(props: &RecorderPlaybackProps) -> Html {
                         }
                     });
                 }
-                Err(_) => { failed.set(true); on_change.emit(false); }
+                Err(_) => {
+                    failed.set(true);
+                    on_change.emit(false);
+                }
             }
         })
     };
@@ -201,8 +213,6 @@ pub struct SpeakingRecorderProps {
     /// A supplied continuation selects the compact Practice interaction.
     #[prop_or_default]
     pub on_continue: Option<Callback<()>>,
-    #[prop_or_default]
-    pub on_match: Callback<bool>,
 }
 
 #[function_component(SpeakingRecorder)]
@@ -217,17 +227,13 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
     let speech = use_speech_service();
     let on_reference_change = {
         let reference_playing = reference_playing.clone();
-        let on_match = props.on_match.clone();
         Callback::from(move |playing| {
-            if playing { on_match.emit(false); }
             reference_playing.set(playing);
         })
     };
     let on_playback_change = {
         let learner_playing = learner_playing.clone();
-        let on_match = props.on_match.clone();
         Callback::from(move |playing| {
-            if playing { on_match.emit(false); }
             learner_playing.set(playing);
         })
     };
@@ -298,10 +304,8 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
         let checks = checks.clone();
         let learner_playing = learner_playing.clone();
         let speech = speech.clone();
-        let on_match = props.on_match.clone();
         Callback::from(move |_: MouseEvent| {
             learner_playing.set(false);
-            on_match.emit(false);
             checks.reset();
             let _ = speech.cancel();
             recorder.dispatch(RecorderAction::StartRequested);
@@ -327,10 +331,8 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
         let bindings = bindings.clone();
         let checks = checks.clone();
         let learner_playing = learner_playing.clone();
-        let on_match = props.on_match.clone();
         Callback::from(move |_: MouseEvent| {
             learner_playing.set(false);
-            on_match.emit(false);
             checks.reset();
             local_speech::cancel();
             if let Some(active) = bindings.borrow().as_ref() {
@@ -343,7 +345,17 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
         let speech = speech.clone();
         let url = recorder.audio_url.clone();
         let checks = checks.clone();
-        Callback::from(move |_: MouseEvent| checks.transcribe(speech.clone(), url.clone()))
+        let target = props.target.clone();
+        let reference = props.reference.clone();
+        Callback::from(move |_: MouseEvent| {
+            if practice {
+                if let Some(target) = target.clone() {
+                    checks.assess(speech.clone(), url.clone(), target, reference.clone());
+                }
+            } else {
+                checks.transcribe(speech.clone(), url.clone());
+            }
+        })
     };
     let on_analyze = {
         let speech = speech.clone();
@@ -364,63 +376,35 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
     let recording = recorder.phase == RecordingPhase::Recording;
     let ready = recorder.phase == RecordingPhase::Ready && !recorder.audio_url.is_empty();
 
-    // Key by completed recording, not waveform updates or transcript state.
-    // Each new URL is checked once, with explicit retry available on failure.
     {
         let speech = speech.clone();
         let checks = checks.clone();
-        use_effect_with((practice, ready, recorder.audio_url.clone()), move |(practice, ready, url)| {
-            if *practice && *ready {
-                checks.transcribe(speech, url.clone());
-            }
-        });
-    }
-    let verdict = match (&*checks.transcript, &props.target) {
-        (CheckState::Finished(Ok(text)), Some(target)) => Some(target.verify_transcript(text)),
-        _ => None,
-    };
-    let matched = practice && ready && !busy && !*learner_playing && !*reference_playing
-        && verdict == Some(TargetVerification::Match);
-    {
-        let on_match = props.on_match.clone();
-        use_effect_with(matched, move |matched| on_match.emit(*matched));
+        let reference = props.reference.clone();
+        use_effect_with(
+            (
+                practice,
+                ready,
+                recorder.audio_url.clone(),
+                props.target.clone(),
+            ),
+            move |(practice, ready, url, target)| {
+                if *practice && *ready {
+                    if let Some(target) = target.clone() {
+                        checks.assess(speech, url.clone(), target, reference);
+                    }
+                }
+            },
+        );
     }
     if let Some(on_continue) = &props.on_continue {
         let locked = recorder.phase.is_busy() || recording || busy;
-        let can_continue = ready && matches!(&*checks.transcript, CheckState::Finished(_))
-            && !locked && !*learner_playing && !*reference_playing;
+        let can_continue = ready
+            && matches!(&*checks.assessment, CheckState::Finished(_))
+            && !locked
+            && !*learner_playing
+            && !*reference_playing;
         let on_continue = on_continue.clone().reform(|_: MouseEvent| ());
-        let is_checking = checks.transcript.running();
-        let feedback = match &*checks.transcript {
-            CheckState::Finished(Ok(text)) => match verdict {
-                Some(TargetVerification::Match) => html! {
-                    <span
-                        class="inline-flex items-center gap-2 text-accent"
-                        title="Recognized text matches; pronunciation and tones are not scored"
-                    >
-                        <Icon
-                            data={IconData::LUCIDE_CHECK}
-                            width="18"
-                            height="18"
-                        />
-                        <span>{"Text matched"}</span>
-                    </span>
-                },
-                Some(TargetVerification::DifferentTranscript) => html! {
-                    <span class="text-muted">{"Heard: "}<span lang="zh-Hans" class="text-ink">{text}</span></span>
-                },
-                Some(TargetVerification::NoRecognizedText) => html! { <span class="text-muted">{"No speech recognized"}</span> },
-                _ => html! { <span class="text-muted">{"Text check unavailable"}</span> },
-            },
-            CheckState::Finished(Err(error)) => html! {
-                <span
-                    role="alert"
-                    class="text-muted"
-                    title={error.clone()}
-                >{"Speech recognition unavailable"}</span>
-            },
-            _ => Html::default(),
-        };
+        let is_checking = checks.assessment.running();
         return html! {
             <section
                 data-component="speaking-recorder"
@@ -446,7 +430,7 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
                     >{&recorder.error}</p>
                 }
                 <div
-                    class="flex items-center justify-center gap-2 text-sm"
+                    class="space-y-3 text-sm"
                     role="status"
                     aria-live="polite"
                     data-component="target-verification"
@@ -456,15 +440,15 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
                             class="loading-spinner"
                             aria-hidden="true"
                         />
-                        <span class="sr-only">{"Checking spoken text"}</span>
+                        <span class="sr-only">{"Comparing pronunciation"}</span>
                     } else {
-                        {feedback}
-                        if matches!(&*checks.transcript, CheckState::Finished(Err(_))) {
+                        <AssessmentView state={(*checks.assessment).clone()} />
+                        if matches!(&*checks.assessment, CheckState::Finished(_)) {
                             <IconButton
                                 variant={ButtonVariant::CompactIconOutline}
                                 icon={IconData::LUCIDE_REFRESH_CW}
-                                title="Retry speech recognition"
-                                label="Retry speech recognition"
+                                title="Compare pronunciation again"
+                                label="Compare pronunciation again"
                                 on_click={on_transcribe.clone()}
                                 disabled={locked}
                                 width="18"
@@ -473,6 +457,7 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
                         }
                     }
                 </div>
+                <p class="text-xs text-muted">{"Provisional reference comparison. No learning grade or automatic pass. If comparison is unavailable, Continue skips assessment."}</p>
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     if let Some(reference) = &props.reference {
                         <PreparedAudioPlayer

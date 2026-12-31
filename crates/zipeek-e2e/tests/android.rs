@@ -161,7 +161,7 @@ async fn android_application() -> HarnessResult<()> {
                     session.checkpoint("remote-provider-preference").await
                 }.await;
                 let restored = driver.script(
-                    "const key = 'zipeek.preferences.v1'; const value = JSON.parse(localStorage.getItem(key) || '{}'); value.ai_provider_preference = arguments[0]; localStorage.setItem(key, JSON.stringify(value)); return true;",
+                    include_str!("../fixtures/browser_probes/android/restore_provider_preference.js"),
                     vec![previous],
                 ).await;
                 result?;

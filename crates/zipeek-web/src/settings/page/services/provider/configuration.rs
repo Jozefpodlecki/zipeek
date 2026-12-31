@@ -118,12 +118,21 @@ impl ProviderConfiguration {
 #[hook]
 pub fn use_provider_configuration(runtime: RuntimeKind) -> ProviderConfiguration {
     let preferences = use_preferences_service();
+    let saved = use_preferences()
+        .effective_ai_provider(runtime)
+        .unwrap_or_else(|| AiProvider::default_for(runtime));
     let draft = {
         let preferences = preferences.clone();
         use_reducer(move || {
             ProviderDraft::new(preferences.ai_provider_preference(runtime), runtime)
         })
     };
+    {
+        let draft = draft.clone();
+        use_effect_with(saved, move |saved| {
+            draft.dispatch(ProviderAction::Synchronize(saved.clone()));
+        });
+    }
     ProviderConfiguration {
         draft,
         preferences,

@@ -20,7 +20,7 @@ pub fn hunt_progress() -> Html {
                 if context.consecutive_misses() >= 7 {
                     "Reveal word is available."
                 } else {
-                    "Use Hint to highlight an unfinished word."
+                    "Use Hint to show an unfinished word in order."
                 }
             };
             html! { <p
@@ -44,7 +44,7 @@ pub fn hunt_progress() -> Html {
                             data-hunt-hint-message=""
                             class="sr-only"
                         >
-                            {format!("Try a {count}-character word beginning with {first}.")}
+                            {format!("Select the numbered tiles from 1 to {count}, beginning with {first}.")}
                         </p>
                     }
                 })
@@ -74,11 +74,10 @@ pub fn hunt_progress() -> Html {
                 <div
                     class="flex items-center justify-between gap-3"
                 >
-                    <Icon
-                        data={IconData::LUCIDE_BOOK_OPEN}
-                        width="18px"
-                        height="18px"
-                    />
+                    <span class="flex items-center gap-2 text-sm font-semibold">
+                        <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
+                        {"Meanings"}
+                    </span>
                     <span
                         class="text-sm tabular-nums"
                         data-hunt-progress=""
@@ -100,57 +99,47 @@ pub fn hunt_progress() -> Html {
                 {hint_content}
             </div>
             <div
-                data-hunt-completed-scroll=""
+                data-hunt-clues-scroll=""
                 class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3"
             >
 
                 <ul
                     class="grid gap-2"
-                    data-hunt-found=""
+                    data-hunt-clues=""
+                    aria-label="Word meanings"
                 >
-                    {for board.completed_words().into_iter().map(|word| html! {
-                        <li
-                            key={word.hanzi.clone()}
-                            class="flex items-start justify-between gap-2 border-b border-line pb-2 last:border-b-0"
-                        >
-                            <div
-                                class="min-w-0 flex-1"
-                            >
-                                <span
-                                    class="flex flex-wrap items-baseline gap-x-2"
-                                >
-                                    <span
-                                        class={Typography::SectionTitle.class()}
-                                        data-hunt-found-word=""
-                                    >
-                                        {word.hanzi.clone()}
+                    {for board.target_words().into_iter().map(|word| {
+                        let is_found = board.found.contains(&word.hanzi);
+                        html! {
+                            <li key={word.hanzi.clone()}
+                                class="flex items-start gap-2 border-b border-line pb-2 last:border-b-0"
+                                data-hunt-clue="" data-hunt-clue-found={is_found.to_string()}>
+                                <span class={classes!("mt-0.5", "shrink-0", if is_found { "text-practice-correct" } else { "text-muted" })} aria-hidden="true">
+                                    <Icon data={if is_found { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_CIRCLE }} width="16px" height="16px" />
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    if is_found {
+                                        <span class="flex flex-wrap items-baseline gap-x-2">
+                                            <span class={Typography::SectionTitle.class()} data-hunt-found-word="" lang="zh-Hans">{word.hanzi.clone()}</span>
+                                            if let Some(reading) = word.pinyin.clone() {
+                                                <span class={Typography::Caption.class()} data-hunt-found-pinyin="">{reading}</span>
+                                            }
+                                        </span>
+                                    }
+                                    <span class="block break-words text-sm text-ink" data-hunt-clue-meaning="" data-hunt-found-meaning={is_found.then_some("")}>
+                                        {word.meaning.unwrap_or_else(|| "Definition unavailable".to_owned())}
                                     </span>
-                                    {if let Some(reading) = word.pinyin {
-                                        html! {<span
-                                            class={Typography::Caption.class()}
-                                            data-hunt-found-pinyin=""
-                                        >
-                                            {reading}
-                                        </span>}
-                                    } else { Html::default() }}
-                                </span>
-                                <span
-                                    class="block text-sm text-muted"
-                                    data-hunt-found-meaning=""
-                                >
-                                    {word.meaning.unwrap_or_else(|| "Definition unavailable".to_owned())}
-                                </span>
-                            </div>
-                            <span
-                                data-hunt-word-audio=""
-                                class="shrink-0"
-                            >
-                                <ListenButton
-                                    hanzi={word.hanzi}
-                                    compact={true}
-                                />
-                            </span>
-                        </li>
+                                    if !is_found {
+                                        <span class={Typography::Caption.class()}>{format!("{} characters", word.hanzi.chars().count())}</span>
+                                    }
+                                </div>
+                                if is_found {
+                                    <span data-hunt-word-audio="" class="shrink-0">
+                                        <ListenButton hanzi={word.hanzi} compact={true} />
+                                    </span>
+                                }
+                            </li>
+                        }
                     })}
                 </ul>
                 {final_hunt_round_notice}

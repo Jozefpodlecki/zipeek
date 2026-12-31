@@ -14,7 +14,7 @@ static NEXT_ID: AtomicUsize = AtomicUsize::new(1);
 
 #[derive(Clone, PartialEq)]
 pub struct Dropdown {
-    pub anchor: NodeRef,
+    pub(in crate::input) anchor: NodeRef,
     popup: NodeRef,
     id: AttrValue,
     interaction: UseReducerHandle<DropdownState>,

@@ -1,4 +1,5 @@
 mod board;
+mod layout;
 
 use self::board::MatchingBoard;
 use super::{audio::AudioPreparation, playback::use_quiz_playback, state::QuizInteractionState};

@@ -4,6 +4,8 @@ The native `zipeek-tts-stt` service owns inference, audio validation, codecs and
 
 ## Runtime and transport
 
+The service remains loopback-only. Optional private LAN sharing uses the authenticated native speech gateway, with separate TLS identity and revocable credentials; Android calls it through typed native IPC. Only TTS and non-sensitive capabilities are exposed, including the existing uncached previews. Remote STT and assessment remain unavailable. See [remote providers](remote-ai-providers.md).
+
 All production AI executables use [persistent service logging](ai-service-logging.md). Speech also supplies request-correlated, debug-level signal diagnostics and [shared conservative loudness processing](speech-loudness.md), with configuration in cache identity.
 
 Production TTS and STT default to CUDA. Set `ZIPEEK_TTS_DEVICE=cpu` or `ZIPEEK_STT_DEVICE=cpu` before service startup to request CPU. CUDA initialization failures are errors, not silent CPU fallback.
@@ -18,6 +20,7 @@ Production TTS and STT default to CUDA. Set `ZIPEEK_TTS_DEVICE=cpu` or `ZIPEEK_S
 | `/v1/tts/expressive` | POST | Explicit expressive neural profile; same text and audio contract |
 | `/v1/stt` | POST | Bounded audio; transcript |
 | `/v1/acoustic-analysis` | POST | Descriptive acoustic measurements |
+| `/v1/pronunciation-assessment` | POST | Provisional reference-aligned syllable measurements |
 | `/v1/tts-cache` | POST | Typed cache maintenance |
 | `/v1/tts-cache/audio` | POST | Cached WAV by digest (memory or disk) |
 | `/v1/tts-cache/page` | POST | Bounded recording search and pagination |
@@ -104,3 +107,18 @@ For three 1.7B cases, identical Rust-generated codebooks decoded through the ups
 Random voice preferences are resolved by the browser local-speech client, not the service. The client queries supported speakers for each random synthesis request and maintains independent pronunciation and expressive shuffle bags. Existing preference keys select Vivian/Serena, all known supported speakers, or a custom mask (Vivian=1, Serena=2, Uncle Fu=4, Dylan=8, Eric=16). Only concrete speaker keys are sent to synthesis endpoints; empty pools are rejected. The service retains effective-speaker cache identity. Prepared waveform replay does not resynthesize. Session selection and retry pinning remain outstanding.
 
 The normal application header exposes a bug-icon diagnostics panel with an on-open capability query, explicit refresh and copy action. It reports configured provider, last selected playback source, last requested local speakers, service version, backend, configured checkpoints/devices and reported readiness/failures. Playback source selection uses the existing typed speech notification channel; it is not proof of successful playback. The panel does not claim actual device, precision, cache hit or model revision when not reported. No continuous polling is used.
+
+## Provisional pronunciation reference comparison
+
+The pronunciation-assessment endpoint uses bounded Postcard requests and responses owned by `zipeek-tts-stt-client::pronunciation_protocol`: at most 2 MiB per request, eight reading-labelled reference syllables and 16 KiB per response. Each canonical learner WAV is limited to 30 seconds; reference clips are individually bounded. Existing trusted local Host/Origin and native bridge restrictions apply. Capability discovery advertises `pronunciation_assessment=true` independently of ASR readiness.
+
+Native DSP decodes and extracts existing Qwen log-Mel features in a blocking worker under the acoustic-analysis semaphore. Twelve non-energy cepstral coefficients form normalized spectral descriptors at 40 ms intervals. Monotonic bounded dynamic time warping aligns learner frames to concatenated recorded reference units using spectral distance, without using pitch as the alignment target. Per-syllable output includes learner time span, spectral distance, duration ratio, voiced coverage and median-relative pitch-shape difference. This is reference comparison, not calibrated phoneme recognition or tone classification.
+
+Operational abstention limits include RMS below 0.008, clipped fraction above 0.01, fewer than four active analysis frames, whole-recording duration ratio outside 0.35?2.8, unit ratio outside 0.25?4.0, or spectral alignment distance above 0.65. Pitch comparison requires at least three voiced learner frames and 40% learner voiced coverage. These guardrails and all feedback thresholds are provisional engineering limits, not measured probabilities or validated learner thresholds.
+
+Application owns portable descriptive feedback policy. Its provisional small-difference thresholds are spectral distance 0.25 and relative pitch difference 1.5 semitones; they do not establish correctness. Services require ready local ASR and assessment capability, verify recognized target words separately, and compare only exact reading-specific recorded syllables. Text-only TTS is usable for fallback listening but cannot substitute for a qualified assessment reference. Browser owns decoding, cancellation, bounded transport and response/reference identity validation; Web owns reactive feedback. No new model, crate, dependency version or mastery protocol is introduced.
+
+Practice stays ungraded and requires explicit continuation. Transcript equality never produces an automatic pronunciation pass. Missing references, wrong/empty recognized words, poor audio and failed requests have visible unavailable feedback; retries remain explicit. Existing request scopes and browser operation guards invalidate discarded or superseded results. Recordings are sent only to the configured trusted local service and are not written into learning-history grades. No labelled learner corpus was supplied: human pronunciation/tone accuracy and microphone usability remain unaccepted.
+
+
+The `pronunciation_assessment` browser suite exercises real recording/canonicalization and the native comparison endpoint with deterministic synthetic signals. Transcripts, capabilities and exact-reference fixtures are controlled, so this is transport/DSP/lifecycle acceptance rather than ASR-model or pronunciation-accuracy validation. Both deployment prefixes use the existing trusted development origin; production origin rules are unchanged. See [E2E architecture](../../testing-quality/e2e/e2e-architecture.md#pronunciation-pipeline-acceptance) and the root handoff for actual execution evidence.

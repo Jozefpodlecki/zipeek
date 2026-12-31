@@ -1,6 +1,8 @@
 use std::collections::HashMap;
+use std::fmt::{self, Display, Formatter};
 
 use rand::{TryRng, rngs::SysRng};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
@@ -9,6 +11,27 @@ const TOKEN_BYTES: usize = 32;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct DeviceId(u128);
+
+impl DeviceId {
+    pub fn parse(value: &str) -> Option<Self> {
+        (value.len() == 32)
+            .then(|| u128::from_str_radix(value, 16).ok())
+            .flatten()
+            .map(Self)
+    }
+}
+
+impl Display for DeviceId {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{:032x}", self.0)
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct GrantRecord {
+    device: String,
+    digest: Vec<u8>,
+}
 
 struct PairingToken([u8; TOKEN_BYTES]);
 
@@ -85,6 +108,48 @@ pub enum GatewayCredentialError {
 pub struct GatewayCredentials(HashMap<TokenDigest, DeviceId>);
 
 impl GatewayCredentials {
+    pub(super) fn decode(bytes: &[u8]) -> Result<Self, String> {
+        let records: Vec<GrantRecord> =
+            serde_json::from_slice(bytes).map_err(|_| "Invalid gateway grants")?;
+        if records.len() > MAX_DEVICES {
+            return Err("Too many gateway grants".into());
+        }
+        let mut result = Self::default();
+        for record in records {
+            let device = DeviceId::parse(&record.device).ok_or("Invalid gateway device")?;
+            let digest = TokenDigest(
+                record
+                    .digest
+                    .try_into()
+                    .map_err(|_| "Invalid gateway digest")?,
+            );
+            if result.0.values().any(|existing| *existing == device)
+                || result.0.insert(digest, device).is_some()
+            {
+                return Err("Duplicate gateway grant".into());
+            }
+        }
+        Ok(result)
+    }
+
+    pub(super) fn encode(&self) -> Result<Vec<u8>, String> {
+        let mut records = self
+            .0
+            .iter()
+            .map(|(digest, device)| GrantRecord {
+                device: device.to_string(),
+                digest: digest.0.to_vec(),
+            })
+            .collect::<Vec<_>>();
+        records.sort_by(|left, right| left.device.cmp(&right.device));
+        serde_json::to_vec(&records).map_err(|_| "Could not encode gateway grants".into())
+    }
+
+    pub fn devices(&self) -> Vec<DeviceId> {
+        let mut devices = self.0.values().copied().collect::<Vec<_>>();
+        devices.sort_by_key(|device| device.0);
+        devices
+    }
     pub fn issue(&mut self) -> Result<IssuedCredential, GatewayCredentialError> {
         if self.0.len() >= MAX_DEVICES {
             return Err(GatewayCredentialError::Capacity);

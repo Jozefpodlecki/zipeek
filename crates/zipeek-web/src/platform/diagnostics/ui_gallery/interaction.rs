@@ -15,6 +15,7 @@ pub fn interaction_examples() -> Html {
     let open = use_state(|| false);
     let active = use_state(|| 0usize);
     let page = use_state(|| 0usize);
+    let more_page = use_state(|| 0usize);
     let chip = use_state(|| true);
     let matches: Vec<&'static str> = OPTIONS
         .iter()
@@ -130,6 +131,14 @@ pub fn interaction_examples() -> Html {
                 class="flex items-center gap-2"
                 button_class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50"
                 on_change={on_page}
+            />
+            <Pagination
+                position={PagePosition { index: *more_page, count: *more_page + 1 }}
+                has_more={true}
+                label="Example pagination with more pages available"
+                class="flex items-center gap-2"
+                button_class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50"
+                on_change={Callback::from(move |index| more_page.set(index))}
             />
             if *chip { <FilterChip label="HSK 3" {on_remove} /> }
             else { <Button on_click={Callback::from(move |_: MouseEvent| chip.set(true))} class="text-sm text-accent">{"Restore filter"}</Button> }

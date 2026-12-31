@@ -8,22 +8,72 @@
 
 [data-write-hanzi-character-navigation] {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: .5rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  background: var(--color-surface);
 }
 
 .studio-writing-board {
-  grid-column: 1 / -1;
+  grid-column: 2;
   grid-row: 1;
 }
 
-[data-write-hanzi-character-navigation] > button:last-child {
-  justify-self: end;
+.studio-writing-board:only-child {
+  grid-column: 1 / -1;
+}
+
+.studio-writing-board .write-hanzi-board {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.studio-character-step {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  background: transparent;
+}
+
+.studio-character-step:first-child {
+  border-inline-end: 1px solid var(--color-line);
+}
+.studio-character-step:last-child {
+  border-inline-start: 1px solid var(--color-line);
+}
+.studio-character-step:hover:not(:disabled) {
+  background: var(--color-raised);
+}
+.studio-character-step:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -3px;
+}
+.studio-character-step:disabled {
+  opacity: .35;
+}
+
+.studio-picker-heading {
+  display: none;
+}
+
+[data-component="write-hanzi-vocabulary-source"] {
+  max-height: max(20rem, calc(100dvh - 9rem));
+}
+
+#studio-word-picker {
+  min-height: 0;
+  flex: 1;
 }
 
 #studio-word-picker [aria-label="Vocabulary suggestions"] {
-  max-height: min(40dvh, 24rem);
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
 }
 
@@ -32,8 +82,8 @@
 }
 
 @container hanzi-studio (width < 760px) {
-  [data-vocabulary-open="false"] .studio-word-heading {
-    display: none;
+  .studio-picker-heading {
+    display: flex;
   }
 
   [data-vocabulary-open="false"] .studio-word-summary {
@@ -58,21 +108,17 @@
     display: none;
   }
 
-  [data-write-hanzi-character-navigation] {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .studio-writing-board {
-    grid-column: auto;
-    grid-row: auto;
-  }
-
-  .studio-writing-board:only-child {
-    grid-column: 1 / -1;
-  }
-
-  #studio-word-picker [aria-label="Vocabulary suggestions"], [data-recognition-candidates] {
+  [data-recognition-candidates] {
     max-height: max(12rem, calc(100dvh - 18rem));
     overflow-y: auto;
   }
+}
+
+@keyframes studio-result-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-result-entry { animation: studio-result-enter 140ms ease-out; }
 }

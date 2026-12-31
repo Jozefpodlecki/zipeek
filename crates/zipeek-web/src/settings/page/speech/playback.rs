@@ -62,7 +62,7 @@ pub fn speech_playback(props: &SpeechPlaybackProps) -> Html {
                     >
                         {match source {
                             PronunciationSource::Browser => "Played using browser synthesis.",
-                            PronunciationSource::Local => "Played using the local speech engine.",
+                            PronunciationSource::Local => "Played using the connected speech service.",
                             PronunciationSource::Recorded => "Played using recorded Mandarin audio.",
                         }}
                     </p>
